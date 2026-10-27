@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { PlanSummaryResponse } from "@/types";
+
+interface PlanCardProps {
+  plan: PlanSummaryResponse;
+}
+
+export default function PlanCard({ plan }: PlanCardProps) {
+  const percent =
+    plan.total_steps > 0
+      ? Math.round((plan.completed_steps / plan.total_steps) * 100)
+      : 0;
+
+  const isCompleted = percent === 100;
+
+  const formattedDate = new Date(plan.created_at).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <span
+            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+              plan.target_role === "Web Developer"
+                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+            }`}
+          >
+            {plan.target_role === "Web Developer" ? "🌐" : "🤖"}{" "}
+            {plan.target_role}
+          </span>
+          <span className="text-xs text-slate-500 font-medium">
+            {formattedDate}
+          </span>
+        </div>
+
+        <h3 className="font-semibold text-slate-900 text-base mb-1">
+          {plan.target_role} Roadmap
+        </h3>
+        <p className="text-xs text-slate-500 mb-4">
+          Personalized curriculum &middot; Prompt {plan.prompt_version}
+        </p>
+
+        {/* Progress bar */}
+        <div className="mb-4">
+          <div className="flex justify-between items-center text-xs font-medium text-slate-600 mb-1.5">
+            <span>Progress</span>
+            <span className="font-semibold text-slate-800">
+              {plan.completed_steps} / {plan.total_steps} steps ({percent}%)
+            </span>
+          </div>
+          <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div
+              className={`h-2.5 rounded-full transition-all duration-300 ${
+                isCompleted ? "bg-emerald-500" : "bg-indigo-600"
+              }`}
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+        <span className="text-xs text-slate-500">
+          {isCompleted ? "🎉 Completed!" : `${plan.total_steps - plan.completed_steps} steps remaining`}
+        </span>
+        <Link
+          href={`/plan/${plan.id}`}
+          className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-indigo-50 transition-colors"
+        >
+          View Plan &rarr;
+        </Link>
+      </div>
+    </div>
+  );
+}

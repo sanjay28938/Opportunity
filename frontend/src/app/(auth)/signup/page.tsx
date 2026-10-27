@@ -1,0 +1,130 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { authApi } from "@/lib/api";
+import { setToken, setUser } from "@/lib/auth";
+
+export default function SignupPage() {
+  const router = useRouter();
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      // 1. Create account
+      const newUser = await authApi.signup({
+        full_name: fullName,
+        email,
+        password,
+      });
+
+      // 2. Automatically log in to retrieve JWT
+      const tokenResponse = await authApi.login({
+        email,
+        password,
+      });
+
+      setToken(tokenResponse.access_token);
+      setUser(newUser);
+
+      // 3. Direct new student to profile onboarding
+      router.push("/onboarding");
+    } catch (err: any) {
+      setError(err.message || "Failed to create account. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-md mx-auto mt-6 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+      <div className="text-center mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
+        <p className="text-sm text-slate-500 mt-1">
+          Start your personalized tech career journey
+        </p>
+      </div>
+
+      {error && (
+        <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">
+            Full Name
+          </label>
+          <input
+            type="text"
+            required
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Aarav Sharma"
+            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-900 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">
+            College Email
+          </label>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="student@college.edu.in"
+            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-900 text-sm"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">
+            Password
+          </label>
+          <input
+            type="password"
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-900 text-sm"
+          />
+          <p className="text-xs text-slate-400 mt-1">At least 8 characters</p>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-sm transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {loading ? "Creating account..." : "Sign Up"}
+        </button>
+      </form>
+
+      <div className="mt-6 text-center text-sm text-slate-500">
+        Already have an account?{" "}
+        <Link href="/login" className="text-indigo-600 hover:underline font-medium">
+          Log in
+        </Link>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,153 @@
+from datetime import datetime
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
+
+# --- Types & Enums ---
+StepType = Literal["learn", "practice", "project"]
+FitLevel = Literal["low", "medium", "high"]
+PriorityLevel = Literal["high", "medium", "low"]
+
+
+# --- 1. Roles Analysis Schemas ---
+class RoleFit(BaseModel):
+    role_name: Literal["Web Developer", "Data/AI Beginner"] = Field(
+        ...,
+        description="Target role name (strictly 'Web Developer' or 'Data/AI Beginner')",
+    )
+    fit_level: FitLevel = Field(
+        ...,
+        description="Qualitative fit based on current skills and background (low, medium, high - no fake percentages)",
+    )
+    reasons: list[str] = Field(
+        ...,
+        min_length=1,
+        description="Clear, honest justification for this fit level based on the student's profile",
+    )
+    strengths: list[str] = Field(
+        ...,
+        description="Student's existing skills or aptitudes that translate well to this role",
+    )
+
+
+class RolesAnalysis(BaseModel):
+    roles: list[RoleFit] = Field(
+        ...,
+        min_length=2,
+        max_length=2,
+        description="Analysis of both supported target roles",
+    )
+
+
+# --- 2. Skill Gaps Schemas ---
+class SkillItem(BaseModel):
+    skill: str = Field(..., description="Name of the technology or concept")
+    priority: PriorityLevel = Field(..., description="Learning priority: high, medium, or low")
+    reason: str = Field(..., description="Short explanation of why this skill is needed for the target role")
+
+
+class SkillGapsAnalysis(BaseModel):
+    existing_strengths: list[SkillItem] = Field(
+        default_factory=list,
+        description="Skills the student already knows that directly transfer to the target role",
+    )
+    missing_skills: list[SkillItem] = Field(
+        ...,
+        description="Critical skills the student currently lacks that are required for the target role",
+    )
+    partial_skills: list[SkillItem] = Field(
+        default_factory=list,
+        description="Skills where the student has elementary familiarity but needs deeper production mastery",
+    )
+
+
+# --- 3. Roadmap Schemas ---
+class RoadmapStep(BaseModel):
+    title: str = Field(..., description="Action-oriented title for the step")
+    description: str = Field(
+        ...,
+        description="Concise, 1-2 sentence technical guidance and specific concepts (no URLs or courses)",
+    )
+    estimated_hours: int = Field(..., ge=1, description="Estimated hours required to complete this step")
+    type: StepType = Field(..., description="Step category: learn, practice, or project")
+
+
+class RoadmapPhase(BaseModel):
+    name: str = Field(..., description="Phase title (e.g., Foundations, API Design, Capstone)")
+    goal: str = Field(..., description="Concrete, verifiable milestone achieved at phase completion")
+    weeks: list[int] = Field(..., min_length=1, description="Week numbers covered by this phase")
+    steps: list[RoadmapStep] = Field(..., min_length=1, description="Steps within this phase")
+
+
+class Roadmap(BaseModel):
+    summary: str = Field(..., description="Personalized assessment and timeline pacing overview")
+    total_weeks: int = Field(..., ge=1, description="Total duration of the roadmap in weeks")
+    phases: list[RoadmapPhase] = Field(..., min_length=1, description="Sequential phases of the roadmap")
+
+
+# --- 4. Project Suggestions Schemas ---
+class ProjectIdea(BaseModel):
+    title: str = Field(..., description="Distinctive project name avoiding generic clones")
+    problem_statement: str = Field(..., description="Real problem the application solves")
+    real_world_use_case: str = Field(..., description="Practical industry or consumer context")
+    required_skills: list[str] = Field(..., min_length=1, description="Skills exercised by building this")
+    suggested_stack: list[str] = Field(..., min_length=1, description="Concrete technologies and libraries")
+    key_features: list[str] = Field(..., min_length=2, description="Essential features to implement")
+    milestones: list[str] = Field(..., min_length=2, description="Ordered implementation checkpoints")
+    why_resume_worthy: str = Field(..., description="Why this demonstrates production readiness to recruiters")
+
+
+class ProjectSuggestions(BaseModel):
+    projects: list[ProjectIdea] = Field(
+        ...,
+        min_length=3,
+        max_length=3,
+        description="Exactly 3 tailored, non-trivial, resume-worthy project concepts",
+    )
+
+
+# --- 5. Composite Plan Result Schema ---
+class PlanResult(BaseModel):
+    roles_analysis: RolesAnalysis
+    skill_gaps: SkillGapsAnalysis
+    roadmap: Roadmap
+    projects: ProjectSuggestions
+
+
+# --- 6. Database / API Response Schemas ---
+class PlanStepResponse(BaseModel):
+    id: int
+    plan_id: int
+    phase_name: str
+    title: str
+    description: str
+    estimated_hours: int
+    step_type: str
+    order_index: int
+    is_done: bool
+    completed_at: datetime | None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PlanResponse(BaseModel):
+    id: int
+    user_id: int
+    target_role: str
+    result_json: PlanResult
+    prompt_version: str
+    created_at: datetime
+    steps: list[PlanStepResponse]
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PlanSummaryResponse(BaseModel):
+    id: int
+    user_id: int
+    target_role: str
+    prompt_version: str
+    created_at: datetime
+    total_steps: int
+    completed_steps: int
+
+    model_config = ConfigDict(from_attributes=True)
