@@ -123,13 +123,25 @@ export default function OnboardingPage() {
 
   return (
     <div className="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
           Tell us about yourself
         </h1>
         <p className="text-slate-500 mt-2 text-sm">
           We use this information to calculate your skill gaps and generate a customized roadmap.
         </p>
+      </div>
+
+      {/* Privacy Notice directly above the profile form */}
+      <div className="mb-6 p-3.5 bg-indigo-50/70 border border-indigo-100 rounded-xl text-xs text-indigo-900 flex items-center gap-2">
+        <span>🔒</span>
+        <span>
+          We use your details only to build your plan. See our{" "}
+          <a href="/privacy" target="_blank" className="underline font-semibold hover:text-indigo-950">
+            Privacy Policy
+          </a>{" "}
+          for details.
+        </span>
       </div>
 
       {error && (
@@ -202,6 +214,7 @@ export default function OnboardingPage() {
             <input
               type="text"
               required
+              maxLength={200}
               value={collegeName}
               onChange={(e) => setCollegeName(e.target.value)}
               placeholder="e.g. Anna University, VIT, DTU"
@@ -216,6 +229,7 @@ export default function OnboardingPage() {
             <input
               type="text"
               required
+              maxLength={100}
               value={course}
               onChange={(e) => setCourse(e.target.value)}
               placeholder="e.g. B.Tech CSE, BCA, B.Sc IT"
@@ -223,6 +237,7 @@ export default function OnboardingPage() {
             />
           </div>
         </div>
+
 
         {/* Year of study and hours */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -19,7 +19,22 @@ export default function RootLayout({
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
           {children}
         </main>
+        <footer className="border-t border-slate-200 bg-white py-6 mt-auto">
+          <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <span>&copy; {new Date().getFullYear()} OpportunityAI. Built for college students in India.</span>
+            <div className="flex items-center gap-4">
+              <a href="/privacy" className="hover:text-indigo-600 transition-colors underline">
+                Privacy Policy
+              </a>
+              <span>&middot;</span>
+              <a href="mailto:contact@opportunityai.org" className="hover:text-indigo-600 transition-colors">
+                Support: contact@opportunityai.org
+              </a>
+            </div>
+          </div>
+        </footer>
       </body>
     </html>
   );
 }
+

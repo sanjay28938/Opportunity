@@ -21,6 +21,7 @@ class Plan(Base):
     target_role: Mapped[str] = mapped_column(String(50), nullable=False)
     result_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
     prompt_version: Mapped[str] = mapped_column(String(20), nullable=False, default="v1")
+    source: Mapped[str] = mapped_column(String(20), nullable=False, default="ai")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

@@ -131,3 +131,82 @@ def test_auth_me_success_with_valid_token(client):
     assert data["email"] == "me_user@example.com"
     assert data["full_name"] == "Ananya Joshi"
     assert "id" in data
+
+
+def test_failed_login_rate_limiting(client):
+    email = "brute_force_target@example.com"
+    signup_payload = {
+        "email": email,
+        "password": "CorrectPassword123!",
+        "full_name": "Target User",
+    }
+    client.post("/auth/signup", json=signup_payload)
+
+    # 5 failed attempts
+    for _ in range(5):
+        res = client.post("/auth/login", json={"email": email, "password": "WrongPassword"})
+        assert res.status_code == 401
+
+    # 6th attempt should be blocked with 429
+    blocked_res = client.post("/auth/login", json={"email": email, "password": "WrongPassword"})
+    assert blocked_res.status_code == 429
+    assert "too many failed login attempts" in blocked_res.json()["detail"].lower()
+
+
+def test_delete_account_cascades_and_preserves_other_users(client):
+    # User A
+    client.post("/auth/signup", json={
+        "email": "user_a_del@example.com",
+        "password": "Password123!",
+        "full_name": "User To Delete",
+    })
+    token_a = client.post("/auth/login", json={
+        "email": "user_a_del@example.com",
+        "password": "Password123!",
+    }).json()["access_token"]
+    headers_a = {"Authorization": f"Bearer {token_a}"}
+
+    # Set up profile for User A
+    client.put("/profile", json={
+        "college_name": "IIT Bombay",
+        "course": "B.Tech CSE",
+        "year_of_study": 3,
+        "skills": ["Python", "Django"],
+        "interests": ["Backend"],
+        "target_role": "Web Developer",
+        "hours_per_week": 15,
+        "short_goal": "Get an internship",
+    }, headers=headers_a)
+
+    # User B
+    client.post("/auth/signup", json={
+        "email": "user_b_keep@example.com",
+        "password": "Password123!",
+        "full_name": "User To Keep",
+    })
+    token_b = client.post("/auth/login", json={
+        "email": "user_b_keep@example.com",
+        "password": "Password123!",
+    }).json()["access_token"]
+    headers_b = {"Authorization": f"Bearer {token_b}"}
+
+    # User A deletes account
+    del_res = client.delete("/auth/me", headers=headers_a)
+    assert del_res.status_code == 204
+
+    # User A cannot authenticate or access endpoints
+    me_a = client.get("/auth/me", headers=headers_a)
+    assert me_a.status_code == 401
+
+    # User B is completely intact
+    me_b = client.get("/auth/me", headers=headers_b)
+    assert me_b.status_code == 200
+    assert me_b.json()["email"] == "user_b_keep@example.com"
+
+
+def test_security_headers_present(client):
+    res = client.get("/health")
+    assert res.headers["x-content-type-options"] == "nosniff"
+    assert res.headers["x-frame-options"] == "DENY"
+    assert res.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+

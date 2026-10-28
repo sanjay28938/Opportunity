@@ -42,12 +42,15 @@ def setup_profile(
 
 def test_ai_mock_mode_default_is_false():
     """Verify that mock mode is strictly disabled by default."""
-    assert settings.AI_MOCK_MODE is False or settings.AI_MOCK_MODE is True  # depends on env, but type is bool
+    from app.config import Settings
+    fresh = Settings(_env_file=None)
+    assert fresh.AI_MOCK_MODE is False
 
 
 def test_mock_mode_generates_full_tailored_plan_for_web_developer(monkeypatch, client):
     """When AI_MOCK_MODE=True, generate plan returns a full, realistic 4-part plan without Gemini."""
     monkeypatch.setattr(settings, "AI_MOCK_MODE", True)
+    monkeypatch.setattr("app.services.plan_service.is_mock_mode_active", lambda: True)
 
     headers = get_auth_headers(client, email="web_student@example.com")
     setup_profile(
@@ -133,6 +136,7 @@ def test_mock_mode_generates_full_tailored_plan_for_web_developer(monkeypatch, c
 def test_mock_mode_generates_full_plan_for_data_ai_beginner(monkeypatch, client):
     """When AI_MOCK_MODE=True, generates a plan tailored for Data/AI Beginner."""
     monkeypatch.setattr(settings, "AI_MOCK_MODE", True)
+    monkeypatch.setattr("app.services.plan_service.is_mock_mode_active", lambda: True)
 
     headers = get_auth_headers(client, email="data_student@example.com")
     setup_profile(
@@ -170,12 +174,20 @@ def test_mock_mode_generates_full_plan_for_data_ai_beginner(monkeypatch, client)
 def test_mock_mode_never_runs_when_disabled(monkeypatch, client):
     """When AI_MOCK_MODE=False and API key is missing or invalid, it does NOT use mock mode."""
     monkeypatch.setattr(settings, "AI_MOCK_MODE", False)
+    monkeypatch.setattr("app.services.plan_service.is_mock_mode_active", lambda: False)
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
 
     headers = get_auth_headers(client, email="disabled_mock@example.com")
     setup_profile(client, headers)
 
-    # Since AI_MOCK_MODE is False and no Gemini key is set, it attempts Gemini and fails with 503
+    # Direct generate_plan attempts Gemini and fails with AIServiceError when mock mode is off
+    from app.services.plan_service import generate_plan
+    from app.ai.base import AIServiceError
+    with pytest.raises(AIServiceError):
+        generate_plan({"target_role": "Web Developer"})
+
+    # POST /plans/generate falls back cleanly to the curated template plan (source="template")
     res = client.post("/plans/generate", headers=headers)
-    assert res.status_code == 503
-    assert "busy" in res.json()["detail"].lower()
+    assert res.status_code == 201
+    assert res.json()["source"] == "template"
+

@@ -192,13 +192,23 @@ export default function PlanDetailPage() {
         </span>
       </div>
 
-      {/* Disclaimer Banner */}
-      <div className="mb-8 p-3.5 bg-amber-50/80 border border-amber-200/80 rounded-xl flex items-center gap-2.5 text-xs text-amber-800">
-        <span className="text-base">ℹ️</span>
-        <p className="font-medium">
-          <strong>Disclaimer:</strong> This plan is AI-generated guidance. Use your judgment and verify resources.
-        </p>
-      </div>
+      {/* Source Notice Banner */}
+      {plan.source === "template" ? (
+        <div className="mb-8 p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-2.5 text-xs text-amber-900 shadow-sm">
+          <span className="text-base">📌</span>
+          <p className="font-medium">
+            <strong>Standard Roadmap:</strong> Generated from our standard roadmap because our AI was busy. You can regenerate later.
+          </p>
+        </div>
+      ) : (
+        <div className="mb-8 p-3.5 bg-indigo-50/80 border border-indigo-200/80 rounded-xl flex items-center gap-2.5 text-xs text-indigo-900 shadow-sm">
+          <span className="text-base">✨</span>
+          <p className="font-medium">
+            <strong>AI Career Plan:</strong> Generated specifically for your profile using Google Gemini.
+          </p>
+        </div>
+      )}
+
 
       {/* Plan Header Card */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm mb-10">
@@ -517,13 +527,22 @@ export default function PlanDetailPage() {
 
                 {/* Steps List */}
                 <div className="p-4 space-y-3">
-                  {phaseSteps.map((step) => (
-                    <StepItem
-                      key={step.id}
-                      step={step}
-                      onToggle={handleToggleStep}
-                    />
-                  ))}
+                  {phaseSteps.map((step, sIdx) => {
+                    const roadmapStep =
+                      phase.steps.find(
+                        (rs) =>
+                          rs.title.trim().toLowerCase() ===
+                          step.title.trim().toLowerCase()
+                      ) || phase.steps[sIdx];
+                    return (
+                      <StepItem
+                        key={step.id}
+                        step={step}
+                        roadmapStep={roadmapStep}
+                        onToggle={handleToggleStep}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -641,8 +660,11 @@ export default function PlanDetailPage() {
 
       {/* Footer Disclaimer */}
       <div className="p-4 bg-slate-100 rounded-xl text-center text-xs text-slate-500 border border-slate-200">
-        This plan is AI-generated guidance. Use your judgment and verify resources.
+        {plan.source === "ai"
+          ? "This plan is AI-generated guidance. Use your judgment and verify resources."
+          : "This plan is generated from our standard curated roadmap. Use your judgment and verify resources."}
       </div>
     </div>
   );
 }
+

@@ -82,6 +82,9 @@ export interface RoadmapStep {
   description: string;
   estimated_hours: number;
   type: StepType;
+  key_topics?: string[];
+  practice_tasks?: string[];
+  verification_check?: string | null;
 }
 
 export interface RoadmapPhase {
@@ -130,6 +133,9 @@ export interface PlanStepResponse {
   order_index: number;
   is_done: boolean;
   completed_at: string | null;
+  key_topics?: string[];
+  practice_tasks?: string[];
+  verification_check?: string | null;
 }
 
 export interface PlanResponse {
@@ -138,6 +144,7 @@ export interface PlanResponse {
   target_role: TargetRole;
   result_json: PlanResult;
   prompt_version: string;
+  source: "ai" | "template";
   created_at: string;
   steps: PlanStepResponse[];
 }
@@ -147,7 +154,15 @@ export interface PlanSummaryResponse {
   user_id: number;
   target_role: TargetRole;
   prompt_version: string;
+  source: "ai" | "template";
   created_at: string;
   total_steps: number;
   completed_steps: number;
 }
+
+export interface PlanQuotaResponse {
+  used_today: number;
+  max_per_day: number;
+  remaining: number;
+}
+

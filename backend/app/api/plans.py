@@ -1,8 +1,10 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.ai.base import AIServiceError, AIValidationError
 from app.api.deps import get_db, get_current_user, check_plan_generation_rate_limit
+from app.config import settings
 from app.models.user import User
 from app.schemas.plan import (
     PlanResponse,
@@ -10,6 +12,8 @@ from app.schemas.plan import (
     PlanStepResponse,
 )
 from app.services import profile_service, plan_service
+
+logger = logging.getLogger("opportunity.api.plans")
 
 router = APIRouter(tags=["plans"])
 
@@ -40,7 +44,8 @@ def generate_user_plan(
             profile=profile,
         )
         return plan
-    except (AIServiceError, AIValidationError):
+    except (AIServiceError, AIValidationError) as exc:
+        logger.error("Plan generation error: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Our AI is busy, please try again in a minute.",
@@ -64,12 +69,31 @@ def list_user_plans(
             user_id=p.user_id,
             target_role=p.target_role,
             prompt_version=p.prompt_version,
+            source=getattr(p, "source", "ai"),
             created_at=p.created_at,
             total_steps=len(p.steps),
             completed_steps=sum(1 for s in p.steps if s.is_done),
         )
         for p in plans
     ]
+
+
+@router.get(
+    "/plans/quota",
+    status_code=status.HTTP_200_OK,
+    summary="Get remaining plan generation attempts for today",
+)
+def get_plan_generation_quota(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, int]:
+    used = plan_service.count_today_plans_for_user(db, current_user.id)
+    limit = settings.MAX_PLANS_PER_USER_PER_DAY
+    return {
+        "used_today": used,
+        "max_per_day": limit,
+        "remaining": max(0, limit - used),
+    }
 
 
 @router.get(

@@ -10,18 +10,22 @@ from app.schemas.auth import SignupRequest, LoginRequest
 
 
 def hash_password(plain_password: str) -> str:
-    """Hashes a plaintext password using bcrypt with auto-generated salt."""
+    """Hashes a plaintext password using bcrypt with auto-generated salt (max 72 bytes)."""
     salt = bcrypt.gensalt()
-    hashed = bcrypt.hashpw(plain_password.encode("utf-8"), salt)
+    # bcrypt truncates at 72 bytes; slicing bytes prevents library errors on multi-byte chars
+    pw_bytes = plain_password.encode("utf-8")[:72]
+    hashed = bcrypt.hashpw(pw_bytes, salt)
     return hashed.decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verifies a plaintext password against its bcrypt hash."""
+    pw_bytes = plain_password.encode("utf-8")[:72]
     return bcrypt.checkpw(
-        plain_password.encode("utf-8"),
+        pw_bytes,
         hashed_password.encode("utf-8"),
     )
+
 
 
 def create_access_token(subject: str | int, expires_delta: timedelta | None = None) -> str:
@@ -80,3 +84,10 @@ def authenticate_user(db: Session, login_data: LoginRequest) -> User | None:
     if not verify_password(login_data.password, user.hashed_password):
         return None
     return user
+
+
+def delete_user(db: Session, user: User) -> None:
+    """Permanently deletes a user and cascades deletion to profile, plans, and steps."""
+    db.delete(user)
+    db.commit()
+

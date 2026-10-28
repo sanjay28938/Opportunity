@@ -106,6 +106,12 @@ export default function ProfilePage() {
             >
               Edit Profile
             </Link>
+            <Link
+              href="/settings"
+              className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg text-sm transition-colors"
+            >
+              Settings
+            </Link>
             <button
               onClick={loadData}
               title="Refresh from backend"
@@ -113,6 +119,7 @@ export default function ProfilePage() {
             >
               🔄 Refresh
             </button>
+
           </div>
         </div>
 

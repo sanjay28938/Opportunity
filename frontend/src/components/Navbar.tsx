@@ -55,12 +55,23 @@ export default function Navbar() {
               >
                 Profile
               </Link>
+              <Link
+                href="/settings"
+                className={`text-sm font-medium transition-colors ${
+                  pathname === "/settings"
+                    ? "text-indigo-600"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Settings
+              </Link>
               <button
                 onClick={handleLogout}
                 className="text-sm font-medium text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-md transition-colors"
               >
                 Log Out
               </button>
+
             </>
           ) : (
             <>

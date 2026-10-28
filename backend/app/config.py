@@ -34,7 +34,14 @@ class Settings(BaseSettings):
     @computed_field
     @property
     def cors_origins(self) -> list[str]:
-        return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",") if origin.strip()]
+        # Disallow wildcard '*' to prevent credential leakage
+        origins = [
+            origin.strip()
+            for origin in self.ALLOWED_ORIGINS.split(",")
+            if origin.strip() and origin.strip() != "*"
+        ]
+        return origins or ["http://localhost:3000"]
+
 
 
 settings = Settings()

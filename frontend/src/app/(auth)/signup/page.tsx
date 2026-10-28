@@ -11,6 +11,7 @@ export default function SignupPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,6 +21,11 @@ export default function SignupPage() {
 
     if (password.length < 8) {
       setError("Password must be at least 8 characters long.");
+      return;
+    }
+
+    if (!agreePrivacy) {
+      setError("You must agree to the Privacy Policy to create an account.");
       return;
     }
 
@@ -73,6 +79,7 @@ export default function SignupPage() {
           <input
             type="text"
             required
+            maxLength={100}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Aarav Sharma"
@@ -87,6 +94,7 @@ export default function SignupPage() {
           <input
             type="email"
             required
+            maxLength={255}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="student@college.edu.in"
@@ -102,22 +110,42 @@ export default function SignupPage() {
             type="password"
             required
             minLength={8}
+            maxLength={100}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
             className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-900 text-sm"
           />
-          <p className="text-xs text-slate-400 mt-1">At least 8 characters</p>
+          <p className="text-xs text-slate-400 mt-1">Between 8 and 100 characters</p>
+        </div>
+
+        <div className="flex items-start gap-2 pt-1">
+          <input
+            id="agreePrivacy"
+            type="checkbox"
+            required
+            checked={agreePrivacy}
+            onChange={(e) => setAgreePrivacy(e.target.checked)}
+            className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+          />
+          <label htmlFor="agreePrivacy" className="text-xs text-slate-600 leading-snug cursor-pointer">
+            I agree to the{" "}
+            <Link href="/privacy" target="_blank" className="text-indigo-600 underline font-medium hover:text-indigo-700">
+              Privacy Policy
+            </Link>{" "}
+            and consent to using my profile to build my plan.
+          </label>
         </div>
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !agreePrivacy}
           className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-sm transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {loading ? "Creating account..." : "Sign Up"}
         </button>
       </form>
+
 
       <div className="mt-6 text-center text-sm text-slate-500">
         Already have an account?{" "}

@@ -3,12 +3,12 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class SignupRequest(BaseModel):
-    email: EmailStr = Field(..., description="Valid student email address")
+    email: EmailStr = Field(..., max_length=255, description="Valid student email address")
     password: str = Field(
         ...,
         min_length=8,
-        max_length=72,
-        description="Password must be between 8 and 72 characters",
+        max_length=100,
+        description="Password must be between 8 and 100 characters",
     )
     full_name: str = Field(
         ...,
@@ -19,8 +19,8 @@ class SignupRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str = Field(..., min_length=1)
+    email: EmailStr = Field(..., max_length=255)
+    password: str = Field(..., min_length=1, max_length=100)
 
 
 class TokenResponse(BaseModel):

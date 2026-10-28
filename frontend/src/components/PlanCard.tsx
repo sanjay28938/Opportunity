@@ -25,20 +25,32 @@ export default function PlanCard({ plan }: PlanCardProps) {
     <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between mb-3">
-          <span
-            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
-              plan.target_role === "Web Developer"
-                ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-            }`}
-          >
-            {plan.target_role === "Web Developer" ? "🌐" : "🤖"}{" "}
-            {plan.target_role}
-          </span>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span
+              className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                plan.target_role === "Web Developer"
+                  ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                  : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+              }`}
+            >
+              {plan.target_role === "Web Developer" ? "🌐" : "🤖"}{" "}
+              {plan.target_role}
+            </span>
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                plan.source === "template"
+                  ? "bg-amber-50 text-amber-800 border border-amber-200"
+                  : "bg-purple-50 text-purple-700 border border-purple-200"
+              }`}
+            >
+              {plan.source === "template" ? "Standard Roadmap" : "AI Plan"}
+            </span>
+          </div>
           <span className="text-xs text-slate-500 font-medium">
             {formattedDate}
           </span>
         </div>
+
 
         <h3 className="font-semibold text-slate-900 text-base mb-1">
           {plan.target_role} Roadmap

@@ -9,6 +9,7 @@ import {
   PlanResponse,
   PlanSummaryResponse,
   PlanStepResponse,
+  PlanQuotaResponse,
 } from "@/types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -59,6 +60,10 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
     throw error;
   }
 
+  if (response.status === 204) {
+    return {} as T;
+  }
+
   return response.json() as Promise<T>;
 }
 
@@ -79,6 +84,12 @@ export const authApi = {
 
   getMe: async (): Promise<User> => {
     return apiFetch<User>("/auth/me");
+  },
+
+  deleteMe: async (): Promise<void> => {
+    return apiFetch<void>("/auth/me", {
+      method: "DELETE",
+    });
   },
 };
 
@@ -117,10 +128,15 @@ export const planApi = {
     return apiFetch<PlanResponse>(`/plans/${planId}`);
   },
 
+  getQuota: async (): Promise<PlanQuotaResponse> => {
+    return apiFetch<PlanQuotaResponse>("/plans/quota");
+  },
+
   toggleStep: async (stepId: number): Promise<PlanStepResponse> => {
     return apiFetch<PlanStepResponse>(`/plan-steps/${stepId}`, {
       method: "PATCH",
     });
   },
 };
+
 

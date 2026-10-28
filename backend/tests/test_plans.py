@@ -3,6 +3,7 @@ import pytest
 
 from app.ai.base import AIValidationError
 from app.schemas.plan import (
+    PlanResult,
     RolesAnalysis,
     RoleFit,
     SkillGapsAnalysis,
@@ -12,6 +13,180 @@ from app.schemas.plan import (
     RoadmapStep,
     ProjectSuggestions,
     ProjectIdea,
+)
+
+
+SAMPLE_ROLES = RolesAnalysis(
+    roles=[
+        RoleFit(
+            role_name="Web Developer",
+            fit_level="high",
+            reasons=["Strong JavaScript and HTML fundamentals."],
+            strengths=["Frontend development", "Component design"],
+        ),
+        RoleFit(
+            role_name="Data/AI Beginner",
+            fit_level="medium",
+            reasons=["Has Python foundations but needs statistics."],
+            strengths=["Scripting and logic"],
+        ),
+    ]
+)
+
+SAMPLE_GAPS = SkillGapsAnalysis(
+    existing_strengths=[
+        SkillItem(skill="JavaScript", priority="high", reason="Core web language"),
+        SkillItem(skill="Python", priority="medium", reason="Backend scripting"),
+    ],
+    missing_skills=[
+        SkillItem(skill="FastAPI", priority="high", reason="Modern API framework"),
+        SkillItem(skill="PostgreSQL", priority="high", reason="Relational persistence"),
+    ],
+    partial_skills=[
+        SkillItem(skill="HTML/CSS", priority="low", reason="Needs responsive layouts"),
+    ],
+)
+
+SAMPLE_ROADMAP = Roadmap(
+    summary="Personalized 8-week roadmap to build production full-stack engineering skills.",
+    total_weeks=8,
+    phases=[
+        RoadmapPhase(
+            name="Phase 1: Backend Architecture",
+            goal="Build robust REST APIs with FastAPI.",
+            weeks=[1, 2],
+            steps=[
+                RoadmapStep(
+                    title="FastAPI CRUD Models",
+                    description="Design REST endpoints with Pydantic validation.",
+                    estimated_hours=6,
+                    type="learn",
+                ),
+                RoadmapStep(
+                    title="SQLAlchemy Persistence",
+                    description="Configure models and Alembic migrations.",
+                    estimated_hours=8,
+                    type="practice",
+                ),
+                RoadmapStep(
+                    title="Relational Constraints",
+                    description="Implement foreign keys and indexed queries.",
+                    estimated_hours=8,
+                    type="practice",
+                ),
+                RoadmapStep(
+                    title="Service Layer Pattern",
+                    description="Decouple business logic from route handlers.",
+                    estimated_hours=6,
+                    type="practice",
+                ),
+            ],
+        ),
+        RoadmapPhase(
+            name="Phase 2: Authentication & Security",
+            goal="Implement secure token auth and role-based access.",
+            weeks=[3, 4, 5],
+            steps=[
+                RoadmapStep(
+                    title="JWT Authentication Flow",
+                    description="Implement bcrypt hashing and Bearer security.",
+                    estimated_hours=8,
+                    type="learn",
+                ),
+                RoadmapStep(
+                    title="Session Management",
+                    description="Store refresh tokens and build revoke middleware.",
+                    estimated_hours=8,
+                    type="practice",
+                ),
+                RoadmapStep(
+                    title="Rate Limiting",
+                    description="Protect sensitive endpoints against brute force.",
+                    estimated_hours=10,
+                    type="practice",
+                ),
+                RoadmapStep(
+                    title="Unit & Integration Tests",
+                    description="Write pytest suites for protected routes.",
+                    estimated_hours=8,
+                    type="project",
+                ),
+            ],
+        ),
+        RoadmapPhase(
+            name="Phase 3: Production Capstone",
+            goal="Deploy and polish full-stack portfolio service.",
+            weeks=[6, 7, 8],
+            steps=[
+                RoadmapStep(
+                    title="Frontend Integration",
+                    description="Connect React dashboard with authenticated API endpoints.",
+                    estimated_hours=8,
+                    type="project",
+                ),
+                RoadmapStep(
+                    title="Background Tasks",
+                    description="Offload email and report generation asynchronously.",
+                    estimated_hours=10,
+                    type="project",
+                ),
+                RoadmapStep(
+                    title="Dockerization",
+                    description="Write multi-stage Dockerfile and docker-compose.",
+                    estimated_hours=8,
+                    type="practice",
+                ),
+                RoadmapStep(
+                    title="CI/CD Pipeline",
+                    description="Configure automated test runs on GitHub Actions.",
+                    estimated_hours=8,
+                    type="project",
+                ),
+            ],
+        ),
+    ],
+)
+
+SAMPLE_PROJECTS = ProjectSuggestions(
+    projects=[
+        ProjectIdea(
+            title="Campus Gear Hub",
+            problem_statement="Peer-to-peer equipment sharing for college labs.",
+            real_world_use_case="Student equipment reservation system.",
+            required_skills=["FastAPI", "SQLAlchemy", "React"],
+            suggested_stack=["FastAPI", "SQLite", "Next.js"],
+            key_features=["Authentication", "Item catalog", "Booking calendar"],
+            milestones=["API setup", "Database schema", "Frontend UI"],
+            why_resume_worthy="Proves full-stack proficiency with relational constraints.",
+        ),
+        ProjectIdea(
+            title="Real-Time Bus Telemetry",
+            problem_statement="Live college transit tracking with latency compensation.",
+            real_world_use_case="Campus transport fleet management.",
+            required_skills=["Python", "WebSockets", "FastAPI"],
+            suggested_stack=["FastAPI", "Redis/In-Memory", "Leaflet"],
+            key_features=["WebSocket streaming", "Map visualization", "ETA computation"],
+            milestones=["Stream generator", "Frontend map", "ETA engine"],
+            why_resume_worthy="Demonstrates asynchronous streaming and real-time event handling.",
+        ),
+        ProjectIdea(
+            title="Resume ATS Analyzer",
+            problem_statement="Parsing academic resumes against placement rubrics.",
+            real_world_use_case="Placement preparation diagnostic tool.",
+            required_skills=["Python", "Regex", "Pydantic"],
+            suggested_stack=["Python", "Pydantic", "PyPDF"],
+            key_features=["PDF extraction", "Skill matching", "Score report"],
+            milestones=["Parser setup", "Rubric matcher", "Report generator"],
+            why_resume_worthy="Showcases data parsing, validation, and domain tooling.",
+        ),
+    ]
+)
+
+SAMPLE_PLAN_RESULT = PlanResult(
+    roles_analysis=SAMPLE_ROLES,
+    skill_gaps=SAMPLE_GAPS,
+    roadmap=SAMPLE_ROADMAP,
+    projects=SAMPLE_PROJECTS,
 )
 
 
@@ -53,111 +228,16 @@ def mock_generate_structured_success(*args, **kwargs):
     if response_schema is None and args:
         response_schema = args[-1]
 
-    if response_schema == RolesAnalysis:
-        return RolesAnalysis(
-            roles=[
-                RoleFit(
-                    role_name="Web Developer",
-                    fit_level="high",
-                    reasons=["Strong JavaScript and HTML fundamentals."],
-                    strengths=["Frontend development", "Component design"],
-                ),
-                RoleFit(
-                    role_name="Data/AI Beginner",
-                    fit_level="medium",
-                    reasons=["Has Python foundations but needs statistics."],
-                    strengths=["Scripting and logic"],
-                ),
-            ]
-        )
+    if response_schema == PlanResult:
+        return SAMPLE_PLAN_RESULT
+    elif response_schema == RolesAnalysis:
+        return SAMPLE_ROLES
     elif response_schema == SkillGapsAnalysis:
-        return SkillGapsAnalysis(
-            existing_strengths=[
-                SkillItem(skill="JavaScript", priority="high", reason="Core web language"),
-                SkillItem(skill="Python", priority="medium", reason="Backend scripting"),
-            ],
-            missing_skills=[
-                SkillItem(skill="FastAPI", priority="high", reason="Modern API framework"),
-                SkillItem(skill="PostgreSQL", priority="high", reason="Relational persistence"),
-            ],
-            partial_skills=[
-                SkillItem(skill="HTML/CSS", priority="low", reason="Needs responsive layouts"),
-            ],
-        )
+        return SAMPLE_GAPS
     elif response_schema == Roadmap:
-        return Roadmap(
-            summary="Personalized 10-week roadmap to build production full-stack engineering skills.",
-            total_weeks=10,
-            phases=[
-                RoadmapPhase(
-                    name="Phase 1: Backend Architecture",
-                    goal="Build robust REST APIs with FastAPI.",
-                    weeks=[1, 2, 3],
-                    steps=[
-                        RoadmapStep(
-                            title="FastAPI CRUD Models",
-                            description="Design REST endpoints with Pydantic validation.",
-                            estimated_hours=6,
-                            type="learn",
-                        ),
-                        RoadmapStep(
-                            title="SQLAlchemy Persistence",
-                            description="Configure models and Alembic migrations.",
-                            estimated_hours=8,
-                            type="practice",
-                        ),
-                    ],
-                ),
-                RoadmapPhase(
-                    name="Phase 2: Authentication & Capstone",
-                    goal="Implement secure auth and complete project.",
-                    weeks=[4, 5],
-                    steps=[
-                        RoadmapStep(
-                            title="JWT Authentication Flow",
-                            description="Implement bcrypt hashing and Bearer security.",
-                            estimated_hours=6,
-                            type="project",
-                        ),
-                    ],
-                ),
-            ],
-        )
+        return SAMPLE_ROADMAP
     elif response_schema == ProjectSuggestions:
-        return ProjectSuggestions(
-            projects=[
-                ProjectIdea(
-                    title="Campus Gear Hub",
-                    problem_statement="Peer-to-peer equipment sharing for college labs.",
-                    real_world_use_case="Student equipment reservation system.",
-                    required_skills=["FastAPI", "SQLAlchemy", "React"],
-                    suggested_stack=["FastAPI", "SQLite", "Next.js"],
-                    key_features=["Authentication", "Item catalog", "Booking calendar"],
-                    milestones=["API setup", "Database schema", "Frontend UI"],
-                    why_resume_worthy="Proves full-stack proficiency with relational constraints.",
-                ),
-                ProjectIdea(
-                    title="Real-Time Bus Telemetry",
-                    problem_statement="Live college transit tracking with latency compensation.",
-                    real_world_use_case="Campus transport fleet management.",
-                    required_skills=["Python", "WebSockets", "FastAPI"],
-                    suggested_stack=["FastAPI", "Redis/In-Memory", "Leaflet"],
-                    key_features=["WebSocket streaming", "Map visualization", "ETA computation"],
-                    milestones=["Stream generator", "Frontend map", "ETA engine"],
-                    why_resume_worthy="Demonstrates asynchronous streaming and real-time event handling.",
-                ),
-                ProjectIdea(
-                    title="Resume ATS Analyzer",
-                    problem_statement="Parsing academic resumes against placement rubrics.",
-                    real_world_use_case="Placement preparation diagnostic tool.",
-                    required_skills=["Python", "Regex", "Pydantic"],
-                    suggested_stack=["Python", "Pydantic", "PyPDF"],
-                    key_features=["PDF extraction", "Skill matching", "Score report"],
-                    milestones=["Parser setup", "Rubric matcher", "Report generator"],
-                    why_resume_worthy="Showcases data parsing, validation, and domain tooling.",
-                ),
-            ]
-        )
+        return SAMPLE_PROJECTS
     raise ValueError(f"Unexpected schema requested: {response_schema}")
 
 
@@ -190,10 +270,12 @@ def test_generate_plan_success_and_saves_steps(mock_ai, client):
     assert "projects" in result
     assert len(result["projects"]["projects"]) == 3
 
+    assert mock_ai.call_count == 1  # Verifies SINGLE AI call per plan!
+
     # Verify steps created and persisted
     assert "steps" in plan
     steps = plan["steps"]
-    assert len(steps) == 3  # 2 steps in phase 1 + 1 step in phase 2
+    assert len(steps) == 12  # 3 phases with 4 steps each
     assert steps[0]["order_index"] == 1
     assert steps[0]["is_done"] is False
     assert steps[0]["completed_at"] is None
@@ -215,7 +297,7 @@ def test_list_plans_and_get_by_id(mock_ai, client):
     assert len(summaries) >= 1
     summary = summaries[0]
     assert summary["id"] == created_id
-    assert summary["total_steps"] == 3
+    assert summary["total_steps"] == 12
     assert summary["completed_steps"] == 0
 
     # 2. Get plan by ID
@@ -223,7 +305,7 @@ def test_list_plans_and_get_by_id(mock_ai, client):
     assert get_res.status_code == 200
     fetched = get_res.json()
     assert fetched["id"] == created_id
-    assert len(fetched["steps"]) == 3
+    assert len(fetched["steps"]) == 12
 
 
 @patch("app.ai.gemini_client.GeminiClient.generate_structured", side_effect=mock_generate_structured_success)
@@ -291,10 +373,131 @@ def test_plan_generation_rate_limit(mock_ai, client):
 
 
 @patch("app.ai.gemini_client.GeminiClient.generate_structured", side_effect=AIValidationError("Mocked AI failure"))
-def test_ai_failure_returns_friendly_503(mock_ai, client):
+def test_ai_failure_falls_back_to_template_plan_and_persists_steps(mock_ai, client):
     headers = get_auth_headers(client, email="ai_failure_user@example.com")
-    setup_profile(client, headers)
+    setup_profile(client, headers, target_role="Web Developer")
 
     res = client.post("/plans/generate", headers=headers)
-    assert res.status_code == 503
-    assert res.json()["detail"] == "Our AI is busy, please try again in a minute."
+    assert res.status_code == 201
+    plan = res.json()
+
+    assert plan["source"] == "template"
+    assert "steps" in plan
+    assert len(plan["steps"]) >= 4
+    assert plan["steps"][0]["order_index"] == 1
+    assert plan["steps"][0]["is_done"] is False
+    assert len(plan["result_json"]["projects"]["projects"]) == 3
+
+
+def test_get_plan_quota(client):
+    headers = get_auth_headers(client, email="quota_user@example.com")
+    setup_profile(client, headers)
+
+    quota_res = client.get("/plans/quota", headers=headers)
+    assert quota_res.status_code == 200
+    data = quota_res.json()
+    assert data["used_today"] == 0
+    assert data["max_per_day"] == 5
+    assert data["remaining"] == 5
+
+
+def test_generate_plan_direct_call_is_single_ai_call():
+    """Verify that plan_service.generate_plan makes exactly one AI call."""
+    from unittest.mock import MagicMock
+    from app.services.plan_service import generate_plan
+
+    mock_client = MagicMock()
+    mock_client.generate_structured.return_value = SAMPLE_PLAN_RESULT
+    mock_client.last_token_usage = {
+        "prompt_tokens": 450,
+        "candidate_tokens": 1200,
+        "total_tokens": 1650,
+    }
+
+    profile = {
+        "college_name": "IIT Bombay",
+        "course": "B.Tech",
+        "year_of_study": 3,
+        "skills": ["Python", "FastAPI"],
+        "interests": ["Backend Systems"],
+        "target_role": "Web Developer",
+        "hours_per_week": 15,
+        "short_goal": "Master backend engineering.",
+    }
+
+    plan = generate_plan(profile, ai_client=mock_client)
+    assert isinstance(plan, PlanResult)
+    assert mock_client.generate_structured.call_count == 1
+
+
+def test_plain_code_validation_unrealistic_hours_retries_and_falls_back(client):
+    """If AI output has step hours that do not fit the available time budget,
+    it retries once, then cleanly falls back to the template plan.
+    """
+    import copy
+
+    bad_plan = copy.deepcopy(SAMPLE_PLAN_RESULT)
+    for phase in bad_plan.roadmap.phases:
+        for step in phase.steps:
+            step.estimated_hours = 1
+
+    with patch(
+        "app.ai.gemini_client.GeminiClient.generate_structured",
+        return_value=bad_plan,
+    ) as mock_ai:
+        headers = get_auth_headers(client, email="hours_retry_user@example.com")
+        setup_profile(client, headers, target_role="Web Developer")
+
+        res = client.post("/plans/generate", headers=headers)
+        assert res.status_code == 201
+        plan = res.json()
+
+        assert mock_ai.call_count == 2
+        assert plan["source"] == "template"
+
+
+def test_plain_code_validation_disallowed_url_retries_and_falls_back(client):
+    """If AI output contains disallowed external URLs or course platform names,
+    it retries once, then cleanly falls back to the template plan.
+    """
+    import copy
+
+    url_plan = copy.deepcopy(SAMPLE_PLAN_RESULT)
+    url_plan.roadmap.phases[0].steps[0].description = (
+        "Check out https://coursera.org/learn/fastapi for tutorial basics."
+    )
+
+    with patch(
+        "app.ai.gemini_client.GeminiClient.generate_structured",
+        return_value=url_plan,
+    ) as mock_ai:
+        headers = get_auth_headers(client, email="url_retry_user@example.com")
+        setup_profile(client, headers, target_role="Web Developer")
+
+        res = client.post("/plans/generate", headers=headers)
+        assert res.status_code == 201
+        plan = res.json()
+
+        assert mock_ai.call_count == 2
+        assert plan["source"] == "template"
+
+
+def test_telemetry_logging_privacy_safe(client, caplog):
+    """Verify that plan generation logs latency and token usage without personal data or API keys."""
+    import logging
+
+    with patch(
+        "app.ai.gemini_client.GeminiClient.generate_structured",
+        return_value=SAMPLE_PLAN_RESULT,
+    ):
+        with caplog.at_level(logging.INFO):
+            headers = get_auth_headers(client, email="telemetry_user@example.com")
+            setup_profile(client, headers, target_role="Web Developer")
+
+            res = client.post("/plans/generate", headers=headers)
+            assert res.status_code == 201
+
+            log_text = caplog.text
+            assert "Plan generation completed in" in log_text
+            assert "telemetry_user@example.com" not in log_text
+

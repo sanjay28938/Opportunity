@@ -47,6 +47,7 @@ out/
 
   *.bak
   .env.local
+powershell.cmd
   .env.*.local
 *.bak
 .env.local

@@ -69,6 +69,18 @@ class RoadmapStep(BaseModel):
     )
     estimated_hours: int = Field(..., ge=1, description="Estimated hours required to complete this step")
     type: StepType = Field(..., description="Step category: learn, practice, or project")
+    key_topics: list[str] = Field(
+        default_factory=list,
+        description="Core syllabus topics, APIs, and concepts to prepare and master",
+    )
+    practice_tasks: list[str] = Field(
+        default_factory=list,
+        description="Concrete practice challenges or coding problems to solve",
+    )
+    verification_check: str | None = Field(
+        default=None,
+        description="Concrete self-check question or verification criterion",
+    )
 
 
 class RoadmapPhase(BaseModel):
@@ -125,6 +137,9 @@ class PlanStepResponse(BaseModel):
     order_index: int
     is_done: bool
     completed_at: datetime | None
+    key_topics: list[str] = Field(default_factory=list)
+    practice_tasks: list[str] = Field(default_factory=list)
+    verification_check: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -135,6 +150,7 @@ class PlanResponse(BaseModel):
     target_role: str
     result_json: PlanResult
     prompt_version: str
+    source: str = "ai"
     created_at: datetime
     steps: list[PlanStepResponse]
 
@@ -146,6 +162,7 @@ class PlanSummaryResponse(BaseModel):
     user_id: int
     target_role: str
     prompt_version: str
+    source: str = "ai"
     created_at: datetime
     total_steps: int
     completed_steps: int

@@ -35,6 +35,12 @@ class GeminiClient(BaseAIClient):
         )
         self.timeout = timeout if timeout is not None else settings.GEMINI_TIMEOUT_SECONDS
         self.max_output_tokens = max_output_tokens
+        self.last_latency: float | None = None
+        self.last_token_usage: dict[str, int | None] = {
+            "prompt_tokens": None,
+            "candidate_tokens": None,
+            "total_tokens": None,
+        }
 
     def _sanitize(self, message: str) -> str:
         """Removes API keys or potential credential tokens from error messages and logs."""
@@ -188,10 +194,40 @@ class GeminiClient(BaseAIClient):
             temperature=0.2,
         )
 
+        start_time = time.perf_counter()
         response = client.models.generate_content(
             model=model_name,
             contents=user_prompt,
             config=config,
+        )
+        call_latency = round(time.perf_counter() - start_time, 3)
+
+        usage = getattr(response, "usage_metadata", None)
+        prompt_tokens = getattr(usage, "prompt_token_count", None) if usage is not None else None
+        candidates_tokens = getattr(usage, "candidates_token_count", None) if usage is not None else None
+        total_tokens = getattr(usage, "total_token_count", None) if usage is not None else None
+
+        if hasattr(prompt_tokens, "_mock_return_value"):
+            prompt_tokens = None
+        if hasattr(candidates_tokens, "_mock_return_value"):
+            candidates_tokens = None
+        if hasattr(total_tokens, "_mock_return_value"):
+            total_tokens = None
+
+        self.last_latency = call_latency
+        self.last_token_usage = {
+            "prompt_tokens": prompt_tokens,
+            "candidate_tokens": candidates_tokens,
+            "total_tokens": total_tokens,
+        }
+
+        logger.info(
+            "Gemini AI call completed in %.2fs (model=%s, prompt_tokens=%s, candidate_tokens=%s, total_tokens=%s)",
+            call_latency,
+            model_name,
+            prompt_tokens,
+            candidates_tokens,
+            total_tokens,
         )
 
         if hasattr(response, "parsed") and isinstance(response.parsed, response_schema):

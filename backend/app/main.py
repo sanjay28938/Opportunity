@@ -8,6 +8,7 @@ from app.api.profiles import router as profiles_router
 from app.api.plans import router as plans_router
 from app.config import settings
 from app.database import Base, engine
+from app.services.plan_service import is_mock_mode_active
 import app.models  # ensure models are registered with Base metadata
 
 logger = logging.getLogger("opportunity.api")
@@ -15,9 +16,7 @@ logger = logging.getLogger("opportunity.api")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Ensure tables exist (helpful for local dev; Alembic manages migrations)
-    Base.metadata.create_all(bind=engine)
-    if settings.AI_MOCK_MODE:
+    if is_mock_mode_active():
         logger.warning(
             "\n" + "=" * 70 + "\n"
             "⚠️  WARNING: AI_MOCK_MODE IS ENABLED!\n"
@@ -43,6 +42,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Security Headers Middleware
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
 
 # Register routers
 app.include_router(auth_router)
