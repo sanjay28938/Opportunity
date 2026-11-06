@@ -9,6 +9,8 @@ def test_signup_success(client):
         "email": "student@example.com",
         "password": "Password123!",
         "full_name": "Aarav Sharma",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     response = client.post("/auth/signup", json=payload)
     assert response.status_code == 201
@@ -24,6 +26,8 @@ def test_signup_duplicate_email_fails(client):
         "email": "duplicate@example.com",
         "password": "Password123!",
         "full_name": "Rohan Verma",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     first_res = client.post("/auth/signup", json=payload)
     assert first_res.status_code == 201
@@ -38,6 +42,8 @@ def test_signup_validation_short_password(client):
         "email": "short@example.com",
         "password": "short",
         "full_name": "Pooja Patel",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     response = client.post("/auth/signup", json=payload)
     assert response.status_code == 422
@@ -48,6 +54,8 @@ def test_signup_validation_invalid_email(client):
         "email": "not-an-email",
         "password": "ValidPassword123!",
         "full_name": "Pooja Patel",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     response = client.post("/auth/signup", json=payload)
     assert response.status_code == 422
@@ -58,6 +66,8 @@ def test_login_success(client):
         "email": "loginuser@example.com",
         "password": "SecurePassword123",
         "full_name": "Priya Nair",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     signup_res = client.post("/auth/signup", json=signup_payload)
     assert signup_res.status_code == 201
@@ -79,6 +89,8 @@ def test_login_wrong_password_fails(client):
         "email": "wrongpwd@example.com",
         "password": "CorrectPassword123",
         "full_name": "Karan Mehra",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     client.post("/auth/signup", json=signup_payload)
 
@@ -115,6 +127,8 @@ def test_auth_me_success_with_valid_token(client):
         "email": "me_user@example.com",
         "password": "SuperPassword123",
         "full_name": "Ananya Joshi",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     client.post("/auth/signup", json=signup_payload)
 
@@ -139,6 +153,8 @@ def test_failed_login_rate_limiting(client):
         "email": email,
         "password": "CorrectPassword123!",
         "full_name": "Target User",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     client.post("/auth/signup", json=signup_payload)
 
@@ -159,6 +175,8 @@ def test_delete_account_cascades_and_preserves_other_users(client):
         "email": "user_a_del@example.com",
         "password": "Password123!",
         "full_name": "User To Delete",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     })
     token_a = client.post("/auth/login", json={
         "email": "user_a_del@example.com",
@@ -173,7 +191,7 @@ def test_delete_account_cascades_and_preserves_other_users(client):
         "year_of_study": 3,
         "skills": ["Python", "Django"],
         "interests": ["Backend"],
-        "target_role": "Web Developer",
+        "target_role": "Full Stack Web Developer",
         "hours_per_week": 15,
         "short_goal": "Get an internship",
     }, headers=headers_a)
@@ -183,6 +201,8 @@ def test_delete_account_cascades_and_preserves_other_users(client):
         "email": "user_b_keep@example.com",
         "password": "Password123!",
         "full_name": "User To Keep",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     })
     token_b = client.post("/auth/login", json={
         "email": "user_b_keep@example.com",

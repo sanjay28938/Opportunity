@@ -19,8 +19,12 @@ class Plan(Base):
         index=True,
     )
     target_role: Mapped[str] = mapped_column(String(50), nullable=False)
+    duration_months: Mapped[int] = mapped_column(Integer, server_default="3", default=3, nullable=False)
+    roadmap_pattern: Mapped[str] = mapped_column(String(30), server_default="pattern_2", default="pattern_2", nullable=False)
+    starting_level: Mapped[str] = mapped_column(String(30), server_default="beginner", default="beginner", nullable=False)
+    checkpoint_schedule: Mapped[list[dict[str, Any]]] = mapped_column(JSON, server_default="[]", default=list, nullable=False)
     result_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
-    prompt_version: Mapped[str] = mapped_column(String(20), nullable=False, default="v1")
+    prompt_version: Mapped[str] = mapped_column(String(20), nullable=False, default="v2")
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="ai")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -49,6 +53,7 @@ class PlanStep(Base):
         index=True,
     )
     phase_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    checkpoint_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     estimated_hours: Mapped[int] = mapped_column(Integer, nullable=False)

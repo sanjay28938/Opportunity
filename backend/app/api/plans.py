@@ -11,7 +11,8 @@ from app.schemas.plan import (
     PlanSummaryResponse,
     PlanStepResponse,
 )
-from app.services import profile_service, plan_service
+from app.schemas.hint import HintRequest, HintResponse, PracticeAttemptResponse
+from app.services import profile_service, plan_service, hint_service
 
 logger = logging.getLogger("opportunity.api.plans")
 
@@ -28,12 +29,12 @@ def generate_user_plan(
     current_user: User = Depends(check_plan_generation_rate_limit),
     db: Session = Depends(get_db),
 ) -> PlanResponse:
-    # 1. Verify student profile exists
+    # 1. Verify student profile exists and onboarding is complete
     profile = profile_service.get_profile_by_user_id(db, current_user.id)
-    if not profile:
+    if not profile or not profile.onboarding_completed:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Please complete your student profile before generating a career plan.",
+            detail="Please complete your student profile onboarding before generating a career plan.",
         )
 
     # 2. Execute plan generation pipeline and persist
@@ -43,6 +44,7 @@ def generate_user_plan(
             user=current_user,
             profile=profile,
         )
+        plan.next_checkpoint = plan_service.get_next_checkpoint(plan)
         return plan
     except (AIServiceError, AIValidationError) as exc:
         logger.error("Plan generation error: %s", exc)
@@ -68,6 +70,10 @@ def list_user_plans(
             id=p.id,
             user_id=p.user_id,
             target_role=p.target_role,
+            duration_months=getattr(p, "duration_months", 3),
+            roadmap_pattern=getattr(p, "roadmap_pattern", "pattern_2"),
+            starting_level=getattr(p, "starting_level", "beginner"),
+            next_checkpoint=plan_service.get_next_checkpoint(p),
             prompt_version=p.prompt_version,
             source=getattr(p, "source", "ai"),
             created_at=p.created_at,
@@ -113,6 +119,7 @@ def get_user_plan_by_id(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Plan not found.",
         )
+    plan.next_checkpoint = plan_service.get_next_checkpoint(plan)
     return plan
 
 
@@ -134,3 +141,41 @@ def toggle_step_completion(
             detail="Plan step not found.",
         )
     return step
+
+
+@router.post(
+    "/plan-steps/{step_id}/hint",
+    response_model=HintResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Unlock progressive hint for a practice problem",
+)
+def request_step_hint(
+    step_id: int,
+    payload: HintRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> HintResponse:
+    return hint_service.request_hint_for_step(
+        db=db,
+        user_id=current_user.id,
+        step_id=step_id,
+        payload=payload,
+    )
+
+
+@router.get(
+    "/plan-steps/{step_id}/hints",
+    response_model=list[PracticeAttemptResponse],
+    status_code=status.HTTP_200_OK,
+    summary="Get all unlocked hints for a plan step",
+)
+def get_step_hints(
+    step_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[PracticeAttemptResponse]:
+    return hint_service.get_step_hints(
+        db=db,
+        user_id=current_user.id,
+        step_id=step_id,
+    )

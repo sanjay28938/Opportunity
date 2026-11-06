@@ -19,13 +19,13 @@ from app.schemas.plan import (
 SAMPLE_ROLES = RolesAnalysis(
     roles=[
         RoleFit(
-            role_name="Web Developer",
+            role_name="Full Stack Web Developer",
             fit_level="high",
             reasons=["Strong JavaScript and HTML fundamentals."],
             strengths=["Frontend development", "Component design"],
         ),
         RoleFit(
-            role_name="Data/AI Beginner",
+            role_name="Data Analyst",
             fit_level="medium",
             reasons=["Has Python foundations but needs statistics."],
             strengths=["Scripting and logic"],
@@ -48,13 +48,14 @@ SAMPLE_GAPS = SkillGapsAnalysis(
 )
 
 SAMPLE_ROADMAP = Roadmap(
-    summary="Personalized 8-week roadmap to build production full-stack engineering skills.",
-    total_weeks=8,
+    summary="Personalized 12-week roadmap to build production full-stack engineering skills.",
+    total_weeks=12,
     phases=[
         RoadmapPhase(
             name="Phase 1: Backend Architecture",
             goal="Build robust REST APIs with FastAPI.",
-            weeks=[1, 2],
+            weeks=[1, 2, 3],
+            checkpoint_index=1,
             steps=[
                 RoadmapStep(
                     title="FastAPI CRUD Models",
@@ -74,18 +75,13 @@ SAMPLE_ROADMAP = Roadmap(
                     estimated_hours=8,
                     type="practice",
                 ),
-                RoadmapStep(
-                    title="Service Layer Pattern",
-                    description="Decouple business logic from route handlers.",
-                    estimated_hours=6,
-                    type="practice",
-                ),
             ],
         ),
         RoadmapPhase(
             name="Phase 2: Authentication & Security",
             goal="Implement secure token auth and role-based access.",
-            weeks=[3, 4, 5],
+            weeks=[4, 5, 6],
+            checkpoint_index=2,
             steps=[
                 RoadmapStep(
                     title="JWT Authentication Flow",
@@ -105,18 +101,13 @@ SAMPLE_ROADMAP = Roadmap(
                     estimated_hours=10,
                     type="practice",
                 ),
-                RoadmapStep(
-                    title="Unit & Integration Tests",
-                    description="Write pytest suites for protected routes.",
-                    estimated_hours=8,
-                    type="project",
-                ),
             ],
         ),
         RoadmapPhase(
             name="Phase 3: Production Capstone",
             goal="Deploy and polish full-stack portfolio service.",
-            weeks=[6, 7, 8],
+            weeks=[7, 8, 9],
+            checkpoint_index=3,
             steps=[
                 RoadmapStep(
                     title="Frontend Integration",
@@ -131,6 +122,20 @@ SAMPLE_ROADMAP = Roadmap(
                     type="project",
                 ),
                 RoadmapStep(
+                    title="Service Layer Pattern",
+                    description="Decouple business logic from route handlers.",
+                    estimated_hours=6,
+                    type="practice",
+                ),
+            ],
+        ),
+        RoadmapPhase(
+            name="Phase 4: Containerization & CI/CD",
+            goal="Containerize backend services and automate test validation.",
+            weeks=[10, 11, 12],
+            checkpoint_index=4,
+            steps=[
+                RoadmapStep(
                     title="Dockerization",
                     description="Write multi-stage Dockerfile and docker-compose.",
                     estimated_hours=8,
@@ -139,6 +144,12 @@ SAMPLE_ROADMAP = Roadmap(
                 RoadmapStep(
                     title="CI/CD Pipeline",
                     description="Configure automated test runs on GitHub Actions.",
+                    estimated_hours=8,
+                    type="project",
+                ),
+                RoadmapStep(
+                    title="Unit & Integration Tests",
+                    description="Write pytest suites for protected routes.",
                     estimated_hours=8,
                     type="project",
                 ),
@@ -187,6 +198,8 @@ SAMPLE_PLAN_RESULT = PlanResult(
     skill_gaps=SAMPLE_GAPS,
     roadmap=SAMPLE_ROADMAP,
     projects=SAMPLE_PROJECTS,
+    duration_months=3,
+    starting_level="intermediate",
 )
 
 
@@ -196,6 +209,8 @@ def get_auth_headers(client, email: str = "student_plan@example.com") -> dict[st
         "email": email,
         "password": "SecurePassword123!",
         "full_name": "Plan Tester",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
     login_res = client.post(
@@ -206,7 +221,12 @@ def get_auth_headers(client, email: str = "student_plan@example.com") -> dict[st
     return {"Authorization": f"Bearer {token}"}
 
 
-def setup_profile(client, headers: dict[str, str], target_role: str = "Web Developer") -> dict:
+def setup_profile(
+    client,
+    headers: dict[str, str],
+    target_role: str = "Full Stack Web Developer",
+    duration_months: int = 3,
+) -> dict:
     payload = {
         "college_name": "BITS Pilani",
         "course": "B.Tech CSE",
@@ -214,6 +234,7 @@ def setup_profile(client, headers: dict[str, str], target_role: str = "Web Devel
         "skills": ["JavaScript", "Python", "HTML"],
         "interests": ["Full Stack", "Distributed Systems"],
         "target_role": target_role,
+        "duration_months": duration_months,
         "hours_per_week": 15,
         "short_goal": "Secure a summer software engineering internship.",
     }
@@ -251,14 +272,14 @@ def test_generate_plan_without_profile_fails(client):
 @patch("app.ai.gemini_client.GeminiClient.generate_structured", side_effect=mock_generate_structured_success)
 def test_generate_plan_success_and_saves_steps(mock_ai, client):
     headers = get_auth_headers(client, email="success_plan@example.com")
-    setup_profile(client, headers, target_role="Web Developer")
+    setup_profile(client, headers, target_role="Full Stack Web Developer")
 
     res = client.post("/plans/generate", headers=headers)
     assert res.status_code == 201
     plan = res.json()
 
     assert "id" in plan
-    assert plan["target_role"] == "Web Developer"
+    assert plan["target_role"] == "Full Stack Web Developer"
     assert "result_json" in plan
 
     # Verify structured outputs in result_json
@@ -375,7 +396,7 @@ def test_plan_generation_rate_limit(mock_ai, client):
 @patch("app.ai.gemini_client.GeminiClient.generate_structured", side_effect=AIValidationError("Mocked AI failure"))
 def test_ai_failure_falls_back_to_template_plan_and_persists_steps(mock_ai, client):
     headers = get_auth_headers(client, email="ai_failure_user@example.com")
-    setup_profile(client, headers, target_role="Web Developer")
+    setup_profile(client, headers, target_role="Full Stack Web Developer")
 
     res = client.post("/plans/generate", headers=headers)
     assert res.status_code == 201
@@ -420,7 +441,8 @@ def test_generate_plan_direct_call_is_single_ai_call():
         "year_of_study": 3,
         "skills": ["Python", "FastAPI"],
         "interests": ["Backend Systems"],
-        "target_role": "Web Developer",
+        "target_role": "Full Stack Web Developer",
+        "duration_months": 3,
         "hours_per_week": 15,
         "short_goal": "Master backend engineering.",
     }
@@ -430,23 +452,22 @@ def test_generate_plan_direct_call_is_single_ai_call():
     assert mock_client.generate_structured.call_count == 1
 
 
-def test_plain_code_validation_unrealistic_hours_retries_and_falls_back(client):
-    """If AI output has step hours that do not fit the available time budget,
+def test_plain_code_validation_invalid_phase_count_retries_and_falls_back(client):
+    """If AI output has phase count that does not match the program duration,
     it retries once, then cleanly falls back to the template plan.
     """
     import copy
 
     bad_plan = copy.deepcopy(SAMPLE_PLAN_RESULT)
-    for phase in bad_plan.roadmap.phases:
-        for step in phase.steps:
-            step.estimated_hours = 1
+    # 3-month program requires 4 phases, so providing 2 phases triggers validation retry & fallback
+    bad_plan.roadmap.phases = bad_plan.roadmap.phases[:2]
 
     with patch(
         "app.ai.gemini_client.GeminiClient.generate_structured",
         return_value=bad_plan,
     ) as mock_ai:
-        headers = get_auth_headers(client, email="hours_retry_user@example.com")
-        setup_profile(client, headers, target_role="Web Developer")
+        headers = get_auth_headers(client, email="phase_retry_user@example.com")
+        setup_profile(client, headers, target_role="Full Stack Web Developer")
 
         res = client.post("/plans/generate", headers=headers)
         assert res.status_code == 201
@@ -472,7 +493,7 @@ def test_plain_code_validation_disallowed_url_retries_and_falls_back(client):
         return_value=url_plan,
     ) as mock_ai:
         headers = get_auth_headers(client, email="url_retry_user@example.com")
-        setup_profile(client, headers, target_role="Web Developer")
+        setup_profile(client, headers, target_role="Full Stack Web Developer")
 
         res = client.post("/plans/generate", headers=headers)
         assert res.status_code == 201
@@ -492,7 +513,7 @@ def test_telemetry_logging_privacy_safe(client, caplog):
     ):
         with caplog.at_level(logging.INFO):
             headers = get_auth_headers(client, email="telemetry_user@example.com")
-            setup_profile(client, headers, target_role="Web Developer")
+            setup_profile(client, headers, target_role="Full Stack Web Developer")
 
             res = client.post("/plans/generate", headers=headers)
             assert res.status_code == 201

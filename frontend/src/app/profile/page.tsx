@@ -131,17 +131,17 @@ export default function ProfilePage() {
             </span>
             <div className="mt-1">
               <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                {profile.target_role === "Web Developer" ? "🌐" : "🤖"} {profile.target_role}
+                {profile.target_role.toLowerCase().includes("web") ? "🌐" : profile.target_role.toLowerCase().includes("data") ? "📊" : profile.target_role.toLowerCase().includes("java") ? "☕" : profile.target_role.toLowerCase().includes("python") ? "🐍" : "💻"} {profile.target_role}
               </span>
             </div>
           </div>
 
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Weekly Commitment
+              Program Duration
             </span>
             <p className="mt-1 text-slate-800 font-medium">
-              {profile.hours_per_week} hours / week
+              {profile.duration_months || 5} Months Track
             </p>
           </div>
 
@@ -168,18 +168,31 @@ export default function ProfilePage() {
         <div className="mt-6 pt-6 border-t border-slate-100 space-y-4">
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-2">
-              Existing Skills
+              Domain Skills Checklist
             </span>
-            <div className="flex flex-wrap gap-2">
-              {profile.skills.map((skill, idx) => (
-                <span
-                  key={idx}
-                  className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium"
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
+            {profile.self_rated_skills && profile.self_rated_skills.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {profile.self_rated_skills.map((s, idx) => (
+                  <span
+                    key={idx}
+                    className="px-3 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium"
+                  >
+                    {s.skill}: <strong className="text-indigo-600 font-semibold">{s.level}</strong>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {profile.skills.map((skill, idx) => (
+                  <span
+                    key={idx}
+                    className="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {profile.interests && profile.interests.length > 0 && (

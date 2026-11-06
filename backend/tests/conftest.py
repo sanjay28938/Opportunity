@@ -6,6 +6,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
+import app.models  # noqa: F401
+from app.models.college import College
+from app.models.domain import Domain
 from app.main import app
 
 # In-memory SQLite with StaticPool so all threads/sessions share the same in-memory DB during tests
@@ -23,6 +26,23 @@ TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_
 def setup_test_db():
     """Create all tables in memory once for the test session."""
     Base.metadata.create_all(bind=test_engine)
+    with TestingSessionLocal() as session:
+        college = College(
+            id=1,
+            name="Demo Institute of Technology",
+            city="Tech City",
+            college_code="CAMPUS-2026",
+            status="active",
+        )
+        session.add(college)
+        domains = [
+            Domain(id=1, name="Java Developer", description="Core Java, OOP, backend systems"),
+            Domain(id=2, name="Python Developer", description="Python backend, scripting, APIs"),
+            Domain(id=3, name="Full Stack Web Developer", description="Frontend, backend, databases, APIs"),
+            Domain(id=4, name="Data Analyst", description="SQL, Python, statistics, dashboards"),
+        ]
+        session.add_all(domains)
+        session.commit()
     yield
     Base.metadata.drop_all(bind=test_engine)
 

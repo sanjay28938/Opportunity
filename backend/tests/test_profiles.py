@@ -4,6 +4,8 @@ def get_auth_headers(client, email: str = "student@example.com") -> dict[str, st
         "email": email,
         "password": "SecurePassword123!",
         "full_name": "Test Student",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
     login_res = client.post(
@@ -21,7 +23,7 @@ def sample_profile_data() -> dict:
         "year_of_study": 3,
         "skills": ["Python", "JavaScript", "SQL"],
         "interests": ["Full Stack", "Open Source"],
-        "target_role": "Web Developer",
+        "target_role": "Full Stack Web Developer",
         "hours_per_week": 20,
         "short_goal": "Crack a product company internship in 6 months",
     }
@@ -48,7 +50,7 @@ def test_create_and_get_profile(client):
     assert put_res.status_code == 200
     created = put_res.json()
     assert created["college_name"] == "IIT Bombay"
-    assert created["target_role"] == "Web Developer"
+    assert created["target_role"] == "Full Stack Web Developer"
     assert created["skills"] == ["Python", "JavaScript", "SQL"]
     assert created["hours_per_week"] == 20
     assert "id" in created
@@ -69,7 +71,7 @@ def test_update_profile_upsert(client):
 
     # Update profile
     payload["college_name"] = "IIT Delhi"
-    payload["target_role"] = "Data/AI Beginner"
+    payload["target_role"] = "Data Analyst"
     payload["hours_per_week"] = 25
     payload["skills"] = ["Python", "Pandas", "NumPy"]
 
@@ -77,7 +79,7 @@ def test_update_profile_upsert(client):
     assert update_res.status_code == 200
     updated = update_res.json()
     assert updated["college_name"] == "IIT Delhi"
-    assert updated["target_role"] == "Data/AI Beginner"
+    assert updated["target_role"] == "Data Analyst"
     assert updated["hours_per_week"] == 25
     assert updated["skills"] == ["Python", "Pandas", "NumPy"]
 
@@ -85,7 +87,7 @@ def test_update_profile_upsert(client):
 def test_invalid_target_role_rejected(client):
     headers = get_auth_headers(client, email="invalidrole@example.com")
     payload = sample_profile_data()
-    payload["target_role"] = "DevOps Engineer"  # Only "Web Developer" or "Data/AI Beginner" allowed
+    payload["target_role"] = "DevOps Engineer"  # Not a seeded domain in DB
 
     response = client.put("/profile", json=payload, headers=headers)
     assert response.status_code == 422
@@ -135,7 +137,7 @@ def test_user_cannot_access_or_modify_another_users_profile(client):
     # Student A creates a profile
     payload_a = sample_profile_data()
     payload_a["college_name"] = "College A"
-    payload_a["target_role"] = "Web Developer"
+    payload_a["target_role"] = "Full Stack Web Developer"
     res_a = client.put("/profile", json=payload_a, headers=headers_a)
     assert res_a.status_code == 200
     profile_a = res_a.json()
@@ -147,7 +149,7 @@ def test_user_cannot_access_or_modify_another_users_profile(client):
     # Student B creates their own profile
     payload_b = sample_profile_data()
     payload_b["college_name"] = "College B"
-    payload_b["target_role"] = "Data/AI Beginner"
+    payload_b["target_role"] = "Data Analyst"
     res_b_create = client.put("/profile", json=payload_b, headers=headers_b)
     assert res_b_create.status_code == 200
     profile_b = res_b_create.json()
@@ -159,9 +161,9 @@ def test_user_cannot_access_or_modify_another_users_profile(client):
     # Student A still gets Student A's profile
     get_a = client.get("/profile", headers=headers_a).json()
     assert get_a["college_name"] == "College A"
-    assert get_a["target_role"] == "Web Developer"
+    assert get_a["target_role"] == "Full Stack Web Developer"
 
     # Student B still gets Student B's profile
     get_b = client.get("/profile", headers=headers_b).json()
     assert get_b["college_name"] == "College B"
-    assert get_b["target_role"] == "Data/AI Beginner"
+    assert get_b["target_role"] == "Data Analyst"

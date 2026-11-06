@@ -1,5 +1,4 @@
-from typing import Generator
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
@@ -13,6 +12,7 @@ security = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
     db: Session = Depends(get_db),
 ) -> User:
@@ -50,6 +50,21 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated. Please contact your administrator.",
+        )
+
+    # Forced password change gate
+    if user.must_change_password:
+        path = request.url.path
+        if not (path.endswith("/auth/change-password") or path.endswith("/auth/me") or path.endswith("/auth/logout")):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Password change required before accessing other resources.",
+            )
+
     return user
 
 
@@ -65,3 +80,22 @@ def check_plan_generation_rate_limit(
             detail=f"Daily plan generation limit reached ({settings.MAX_PLANS_PER_USER_PER_DAY} plans per day). Please try again tomorrow.",
         )
     return current_user
+
+
+def require_role(allowed_roles: list[str]):
+    """Returns a dependency ensuring current_user belongs to one of allowed_roles."""
+    def role_dependency(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Access forbidden: requires role in {allowed_roles}, but current role is '{current_user.role}'.",
+            )
+        return current_user
+    return role_dependency
+
+
+require_student = require_role(["student"])
+require_college_admin = require_role(["college_admin"])
+require_head_admin = require_role(["head_admin"])
+require_admin = require_role(["college_admin", "head_admin"])
+

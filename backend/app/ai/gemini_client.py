@@ -151,10 +151,10 @@ class GeminiClient(BaseAIClient):
 
         # 2. Check for 503/504 Service Unavailable / Deadline Exceeded / High Demand
         if self._is_503_or_504(exc):
-            return 5.0 if attempt == 0 else 15.0
+            return 1.0 if attempt == 0 else 2.0
 
         # 3. Standard transient failure
-        return 2.0 if attempt == 0 else 4.0
+        return 1.0 if attempt == 0 else 2.0
 
     def _get_sdk_client(self):
         """Initializes and returns the google-genai client."""

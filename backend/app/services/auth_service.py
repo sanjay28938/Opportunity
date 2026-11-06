@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import bcrypt
 import jwt
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.config import settings
 from app.models.user import User
@@ -62,18 +62,64 @@ def get_user_by_id(db: Session, user_id: int) -> User | None:
     return db.execute(statement).scalar_one_or_none()
 
 
+from fastapi import HTTPException, status
+from app.models.college import College
+
+
 def create_user(db: Session, signup_data: SignupRequest) -> User:
-    """Creates a new user with a securely hashed password."""
+    """Creates a new student user after validating mandatory consent and college invite code."""
+    # 1. Mandatory student consent check
+    if not signup_data.consent_given:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Academic data sharing consent is mandatory to register as a student.",
+        )
+
+    # 2. Mandatory college invite code validation
+    code = signup_data.college_code.strip().upper()
+    stmt = select(College).where(func.upper(College.college_code) == code, College.status == "active")
+    college = db.execute(stmt).scalar_one_or_none()
+    if not college:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid or inactive college invite code '{signup_data.college_code}'. Please obtain a valid code from your college.",
+        )
+
     normalized_email = signup_data.email.lower().strip()
     user = User(
         email=normalized_email,
         full_name=signup_data.full_name.strip(),
         hashed_password=hash_password(signup_data.password),
+        role="student",
+        college_id=college.id,
+        consent_given=True,
+        consent_timestamp=datetime.now(timezone.utc),
+        must_change_password=False,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
     return user
+
+
+def change_user_password(
+    db: Session, user: User, current_password: str, new_password: str
+) -> None:
+    """Verifies existing credentials, updates password hash, and clears must_change_password flag."""
+    if not verify_password(current_password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+    if len(new_password) < 8:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be at least 8 characters long.",
+        )
+    user.hashed_password = hash_password(new_password)
+    user.must_change_password = False
+    db.commit()
+    db.refresh(user)
 
 
 def authenticate_user(db: Session, login_data: LoginRequest) -> User | None:
@@ -83,6 +129,11 @@ def authenticate_user(db: Session, login_data: LoginRequest) -> User | None:
         return None
     if not verify_password(login_data.password, user.hashed_password):
         return None
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated. Please contact your administrator.",
+        )
     return user
 
 

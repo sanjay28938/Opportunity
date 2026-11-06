@@ -1,13 +1,20 @@
-"""Curated Template Plan Generator for OpportunityAI.
+"""Curated Dual-Pattern Duration-Based Template Plan Generator for OpportunityAI.
 
-Fallback generator triggered when the AI provider is unavailable (503/504/429).
-Personalized strictly through deterministic code logic:
-- Removes topics the student already knows
-- Scales step hours and phase duration to hours_per_week
-- Calibrates starting phase by year of study and existing skill depth
+Fallback generator triggered when AI provider is unavailable (503/504/429/timeout)
+or in mock mode. Produces fully personalized, deterministic plans based on:
+- Domain track (Java Developer, Python Developer, Full Stack Web Developer, Data Analyst)
+- Roadmap Pattern:
+    * Pattern 1 (Score >= 50%): Mastery & Acceleration Track (minimum 5-6 months, fast-tracks into production architecture, APIs, microservices, distributed systems, and enterprise portfolio capstones).
+    * Pattern 2 (Score < 50% or unassessed): Foundation Builder Track (minimum 6-8 months, progressive zero-to-hero scaffolding from basic fundamentals to enterprise production engineering).
+- Duration track: Calibrated by domain (Full Stack 6-8M, Java 5-7M, Python 5-6M, Data Analyst 5-6M), with 3M supported for fast-track benchmarks.
+- Diagnostic starting level: beginner, beginner_plus, intermediate, advanced.
+- Checkpoint schedule every 20 days.
+- Step Duality: Theory steps include conceptual Q&A drills; coding steps include problem-solving challenges.
 """
+from datetime import datetime, timezone, timedelta
 from typing import Any
 from app.schemas.plan import (
+    CheckpointScheduleItem,
     FitLevel,
     PlanResult,
     ProjectIdea,
@@ -20,10 +27,127 @@ from app.schemas.plan import (
     SkillGapsAnalysis,
     SkillItem,
 )
+from app.ai.pattern2_curricula import (
+    JAVA_PATTERN_2_CURRICULUM,
+    PYTHON_PATTERN_2_CURRICULUM,
+)
+
+DOMAIN_TRACK_SPECS: dict[str, dict[str, dict[str, int]]] = {
+    "Full Stack Web Developer": {
+        "pattern_1": {"duration_months": 6, "phases": 9, "weeks": 26},
+        "pattern_2": {"duration_months": 8, "phases": 12, "weeks": 34},
+    },
+    "Web Developer": {
+        "pattern_1": {"duration_months": 6, "phases": 9, "weeks": 26},
+        "pattern_2": {"duration_months": 8, "phases": 12, "weeks": 34},
+    },
+    "Java Developer": {
+        "pattern_1": {"duration_months": 5, "phases": 7, "weeks": 22},
+        "pattern_2": {"duration_months": 7, "phases": 10, "weeks": 30},
+    },
+    "Python Developer": {
+        "pattern_1": {"duration_months": 5, "phases": 7, "weeks": 22},
+        "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
+    },
+    "Data Analyst": {
+        "pattern_1": {"duration_months": 5, "phases": 7, "weeks": 22},
+        "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
+    },
+}
+
+
+def get_domain_track_spec(domain_name: str, roadmap_pattern: str = "pattern_2") -> dict[str, int]:
+    """Returns the calibrated duration, phase count, and weeks for a given domain and pattern."""
+    clean_domain = "Python Developer"
+    for d in DOMAIN_TRACK_SPECS:
+        if d.lower() in (domain_name or "").lower():
+            clean_domain = d
+            break
+    pattern_key = "pattern_1" if roadmap_pattern == "pattern_1" else "pattern_2"
+    return DOMAIN_TRACK_SPECS[clean_domain][pattern_key]
+
+
+def get_expected_phase_count(duration_months: int) -> int:
+    """Returns the expected phase count matching 20-day milestone checkpoints for a given duration."""
+    mapping = {
+        3: 4,
+        4: 6,
+        5: 7,
+        6: 9,
+        7: 10,
+        8: 12,
+        9: 13,
+        12: 18,
+    }
+    return mapping.get(duration_months, max(4, round((duration_months * 30) / 20)))
+
+
+def _build_checkpoint_schedule(
+    phases: list[RoadmapPhase],
+    duration_months: int,
+    start_date: datetime,
+) -> list[CheckpointScheduleItem]:
+    num_checkpoints = len(phases)
+    schedule: list[CheckpointScheduleItem] = []
+
+    for idx in range(1, num_checkpoints + 1):
+        day_num = idx * 20
+        sched_date = (start_date + timedelta(days=day_num)).strftime("%Y-%m-%d")
+        phase = phases[idx - 1] if idx - 1 < len(phases) else phases[-1]
+        concepts = [t for s in phase.steps for t in s.key_topics][:4]
+
+        schedule.append(
+            CheckpointScheduleItem(
+                checkpoint_index=idx,
+                day_number=day_num,
+                scheduled_date=sched_date,
+                phase_name=phase.name,
+                target_concepts=concepts,
+            )
+        )
+        if idx - 1 < len(phases):
+            phases[idx - 1].checkpoint_index = idx
+
+    return schedule
+
+
+def _make_step(
+    title: str,
+    desc: str,
+    stype: str,
+    topics: list[str],
+    tasks: list[str],
+    check: str,
+    theory_q: str | None = None,
+    theory_a: str | None = None,
+    coding_prob: str | None = None,
+) -> RoadmapStep:
+    if stype == "learn" and not theory_q:
+        topic_highlight = topics[0] if topics else title
+        theory_q = f"Q: In {title}, explain the architectural purpose of {topic_highlight} and the trade-offs involved."
+        theory_a = f"Self-Check: {check}"
+    elif stype == "practice" and not coding_prob:
+        topic_highlight = topics[0] if topics else title
+        coding_prob = f"Problem: Implement a production-grade module demonstrating {topic_highlight}. Handle boundary edge cases and verify correctness with tests."
+    elif stype == "project" and not coding_prob:
+        coding_prob = f"Milestone Task: Build and test {title} incorporating {', '.join(topics[:2]) if topics else 'core concepts'}."
+
+    return RoadmapStep(
+        title=title,
+        description=desc,
+        estimated_hours=6,
+        type=stype,  # type: ignore
+        key_topics=topics,
+        practice_tasks=tasks,
+        verification_check=check,
+        theory_question=theory_q,
+        theory_answer=theory_a,
+        coding_problem=coding_prob,
+    )
 
 
 def generate_template_plan(profile: Any) -> PlanResult:
-    """Generates a curated template plan tailored deterministically by code."""
+    """Generates a curated template plan tailored deterministically by domain, pattern, and duration."""
     if isinstance(profile, dict):
         p_data = profile
     elif hasattr(profile, "model_dump"):
@@ -33,138 +157,264 @@ def generate_template_plan(profile: Any) -> PlanResult:
     else:
         p_data = {}
 
-    target_role = p_data.get("target_role", "Web Developer")
-    raw_skills = p_data.get("skills", [])
-    skills = [s.strip() for s in raw_skills if s and s.strip()]
-    skills_lower = {s.lower() for s in skills}
-    hours_per_week = max(1, min(60, int(p_data.get("hours_per_week", 15))))
-    year = int(p_data.get("year_of_study", 2))
-    course = p_data.get("course", "Engineering")
-    college = p_data.get("college_name", "College")
-    is_web = target_role == "Web Developer"
+    target_role = p_data.get("target_role", "Python Developer")
 
-    # Pacing: calculate hours per step based on weekly commitment
-    # e.g. for 15 hrs/week with 2 steps per week -> ~7-8 hrs per step
-    step_hours = max(2, min(15, hours_per_week // 2))
+    # Pattern Selection: Pattern 1 if score >= 50, Pattern 2 otherwise
+    diagnostic_score = p_data.get("diagnostic_score")
+    roadmap_pattern = p_data.get("roadmap_pattern")
+    if not roadmap_pattern:
+        if diagnostic_score is not None:
+            try:
+                numeric_score = float(diagnostic_score)
+                roadmap_pattern = "pattern_1" if numeric_score >= 50.0 else "pattern_2"
+            except (ValueError, TypeError):
+                roadmap_pattern = "pattern_2"
+        else:
+            roadmap_pattern = "pattern_2"
 
-    # --- 1. Roles Analysis ---
-    if is_web:
-        web_fit: FitLevel = "high" if len(skills) >= 2 else "medium"
-        data_fit: FitLevel = "medium" if any("python" in s for s in skills_lower) else "low"
-
-        web_strengths = skills if skills else ["Programming fundamentals", "Logical decomposition"]
-        web_reasons = [
-            f"Curated standard pathway aligned with your stated target role of {target_role}.",
-            f"Coursework in {course} (Year {year}) provides sufficient foundation for web architecture.",
-            f"Existing skills ({', '.join(skills) if skills else 'general engineering'}) provide launchpad for application development.",
-        ]
-        data_strengths = ["Structured reasoning", "Algorithmic thinking"]
-        data_reasons = [
-            "Alternative analytical track requiring additional statistical and modeling foundations.",
-            "Can serve as an optional secondary pathway after core web API mastery.",
-        ]
+    domain_spec = get_domain_track_spec(target_role, roadmap_pattern)
+    raw_duration = p_data.get("duration_months")
+    # If explicitly passed in p_data and it's valid, respect it; otherwise use domain spec
+    if raw_duration is not None and int(raw_duration) in (3, 4, 5, 6, 7, 8, 9, 10, 12):
+        duration_months = int(raw_duration)
     else:
-        data_fit = "high" if any(k in skills_lower for k in ("python", "sql", "math")) else "medium"
-        web_fit = "medium" if any(k in skills_lower for k in ("javascript", "html", "react")) else "low"
+        duration_months = domain_spec["duration_months"]
 
-        data_strengths = skills if skills else ["Analytical mindset", "Mathematical logic"]
-        data_reasons = [
-            f"Curated standard pathway aligned with your stated target role of {target_role}.",
-            f"Academic background in {course} provides a strong base for data manipulation and pipelines.",
-            f"Prior exposure to {', '.join(skills) if skills else 'logic'} accelerates data workflow learning.",
-        ]
-        web_strengths = ["System logic", "Data formatting"]
-        web_reasons = [
-            "Complementary pathway for building interactive dashboards and API gateways.",
-            "Requires learning modern UI component architectures and client-side protocols.",
-        ]
+    expected_phase_count = get_expected_phase_count(duration_months)
 
-    roles_analysis = RolesAnalysis(
-        roles=[
-            RoleFit(
-                role_name="Web Developer",
-                fit_level=web_fit,
-                reasons=web_reasons,
-                strengths=web_strengths,
-            ),
-            RoleFit(
-                role_name="Data/AI Beginner",
-                fit_level=data_fit,
-                reasons=data_reasons,
-                strengths=data_strengths,
-            ),
-        ]
+    starting_level = p_data.get("starting_level", "beginner")
+    pattern_name = (
+        "Pattern 1 (Mastery & Acceleration Track)"
+        if roadmap_pattern == "pattern_1"
+        else "Pattern 2 (Foundation Builder Track)"
     )
 
-    # --- 2. Skill Gaps (Filtered by what student already knows) ---
-    existing_strengths: list[SkillItem] = [
-        SkillItem(
-            skill=s,
-            priority="medium",
-            reason=f"Existing declared skill directly transferrable to {target_role}.",
-        )
-        for s in skills
-    ]
+    # Domain classification flags
+    role_lower = target_role.lower()
+    is_java = "java" in role_lower
+    is_data = "data" in role_lower or "analyst" in role_lower or "analytics" in role_lower
+    is_python = "python" in role_lower and not is_data
+    is_web = not (is_java or is_data or is_python)
 
+    # 1. Roles Analysis
     if is_web:
-        potential_missing = [
-            ("FastAPI & REST APIs", "high", "Core framework for building type-safe asynchronous web services."),
-            ("PostgreSQL & SQLAlchemy", "high", "Relational persistence, data integrity constraints, and migrations."),
-            ("JWT Auth & Security", "high", "Required for token-based authentication and user session management."),
-            ("Docker & Containerization", "medium", "Industry standard for packaging and deploying reproducible services."),
-        ]
-        # Filter out anything student already knows
-        missing_skills = [
-            SkillItem(skill=name, priority=prio, reason=desc)
-            for name, prio, desc in potential_missing
-            if not any(k in name.lower() for k in skills_lower)
-        ]
-        partial_skills = [
-            SkillItem(
-                skill="Git & GitHub Team Workflows",
-                priority="medium",
-                reason="Branch management, pull requests, and resolving merge conflicts.",
-            ),
-            SkillItem(
-                skill="Tailwind CSS & Responsive Design",
-                priority="low",
-                reason="Designing interfaces that render cleanly on mobile and desktop viewports.",
-            ),
-        ]
-    else:
-        potential_missing = [
-            ("Pandas & NumPy Data Wrangling", "high", "Tabular data cleaning, transformation, and numerical aggregation."),
-            ("Scikit-Learn Machine Learning", "high", "Supervised classification, regression, and cross-validation pipelines."),
-            ("SQL Window Functions & Aggregations", "high", "Extracting and shaping analytical datasets from relational databases."),
-            ("Model Diagnostics & Validation Metrics", "medium", "Evaluation using ROC-AUC, precision-recall, and error analysis."),
-        ]
-        missing_skills = [
-            SkillItem(skill=name, priority=prio, reason=desc)
-            for name, prio, desc in potential_missing
-            if not any(k in name.lower() for k in skills_lower)
-        ]
-        partial_skills = [
-            SkillItem(
-                skill="Python for Data Structures",
-                priority="medium",
-                reason="Optimization of algorithmic complexity and vectorization.",
-            ),
-            SkillItem(
-                skill="Data Visualization with Seaborn",
-                priority="low",
-                reason="Creating insightful diagnostic charts and exploratory figures.",
-            ),
-        ]
-
-    # Ensure at least 1 missing skill is present
-    if not missing_skills:
-        missing_skills.append(
-            SkillItem(
-                skill="Cloud Deployment & CI/CD",
-                priority="high",
-                reason="Automated continuous integration testing and production container hosting.",
-            )
+        roles_analysis = RolesAnalysis(
+            roles=[
+                RoleFit(
+                    role_name="Full Stack Web Developer",
+                    fit_level="high",
+                    reasons=[
+                        f"Strong conceptual match for Full Stack Web Developer under {pattern_name}.",
+                        f"Targeting structured advancement through {expected_phase_count} milestone phases.",
+                    ],
+                    strengths=[
+                        "Systematic problem solving",
+                        "Core architectural potential",
+                        "Structured learning capacity",
+                    ],
+                ),
+                RoleFit(
+                    role_name="Data Analyst",
+                    fit_level="medium",
+                    reasons=[
+                        "Complementary analytical track for data-driven web applications and telemetry.",
+                        "Enables full product lifecycle engineering.",
+                    ],
+                    strengths=[
+                        "Database schema modeling",
+                        "Analytical query optimization",
+                        "Data visualization",
+                    ],
+                ),
+            ]
         )
+    elif is_data:
+        roles_analysis = RolesAnalysis(
+            roles=[
+                RoleFit(
+                    role_name="Data Analyst",
+                    fit_level="high",
+                    reasons=[
+                        f"Strong conceptual match for Data Analyst under {pattern_name}.",
+                        f"Targeting structured advancement through {expected_phase_count} milestone phases.",
+                    ],
+                    strengths=[
+                        "Statistical reasoning",
+                        "Data transformation pipelines",
+                        "Insight extraction",
+                    ],
+                ),
+                RoleFit(
+                    role_name="Full Stack Web Developer",
+                    fit_level="medium",
+                    reasons=[
+                        "Complementary engineering track for shipping data-driven dashboards and APIs.",
+                        "Broadens product-facing software engineering competency.",
+                    ],
+                    strengths=[
+                        "API integration",
+                        "UI state presentation",
+                        "Defensive data handling",
+                    ],
+                ),
+            ]
+        )
+    else:
+        roles_analysis = RolesAnalysis(
+            roles=[
+                RoleFit(
+                    role_name=target_role,
+                    fit_level="high",
+                    reasons=[
+                        f"Strong conceptual match for {target_role} under {pattern_name}.",
+                        f"Targeting structured advancement through {expected_phase_count} milestone phases.",
+                    ],
+                    strengths=[
+                        "Systematic problem solving",
+                        "Core architectural potential",
+                        "Structured learning capacity",
+                    ],
+                ),
+                RoleFit(
+                    role_name=f"Associate {target_role}",
+                    fit_level="medium" if roadmap_pattern == "pattern_2" else "high",
+                    reasons=[
+                        f"Ideal entry-level alignment for campus placement and engineering internships.",
+                        "Syllabus addresses core competencies required by tier-1 hiring managers.",
+                    ],
+                    strengths=[
+                        "Clean code discipline",
+                        "Modular system decomposition",
+                        "Defensive error handling",
+                    ],
+                ),
+            ]
+        )
+
+    # 2. Skill Gaps Analysis
+    existing_strengths: list[SkillItem] = []
+    missing_skills: list[SkillItem] = []
+    partial_skills: list[SkillItem] = []
+
+    if is_java:
+        if roadmap_pattern == "pattern_1":
+            existing_strengths = [
+                SkillItem(skill="Core Java & OOP", priority="high", reason="Mastered class inheritance, polymorphism, and basic mechanics."),
+                SkillItem(skill="Basic Collections", priority="medium", reason="Comfortable with ArrayList and HashMap lookups."),
+            ]
+            missing_skills = [
+                SkillItem(skill="Spring Boot 3 REST Architecture", priority="high", reason="Essential for enterprise backend engineering."),
+                SkillItem(skill="Hibernate/JPA Optimization", priority="high", reason="Critical for scalable relational data persistence without N+1 queries."),
+                SkillItem(skill="Microservices & Event Streaming", priority="medium", reason="Required for distributed enterprise architectures."),
+            ]
+            partial_skills = [
+                SkillItem(skill="Multi-threading & Virtual Threads", priority="high", reason="Needs production Project Loom concurrency patterns."),
+                SkillItem(skill="Docker & TestContainers", priority="medium", reason="Needs containerized integration testing experience."),
+            ]
+        else:
+            existing_strengths = [
+                SkillItem(skill="Logical Problem Solving", priority="high", reason="Demonstrates good algorithmic thinking."),
+                SkillItem(skill="Basic Computer Science Fundamentals", priority="medium", reason="Understanding of memory and program structure."),
+            ]
+            missing_skills = [
+                SkillItem(skill="Core Java OOP & Syntax Mastery", priority="high", reason="Must master encapsulation, interfaces, and exception handling."),
+                SkillItem(skill="Java Collections Framework", priority="high", reason="Must understand Lists, Sets, and Map data structures."),
+                SkillItem(skill="Spring Boot Basics", priority="high", reason="Foundation for creating production web endpoints."),
+            ]
+            partial_skills = [
+                SkillItem(skill="Control Flow & Debugging", priority="high", reason="Needs guided drills diagnosing stack traces and runtime exceptions."),
+                SkillItem(skill="Relational SQL Databases", priority="medium", reason="Needs practice writing normalized SQL queries and joins."),
+            ]
+
+    elif is_data:
+        if roadmap_pattern == "pattern_1":
+            existing_strengths = [
+                SkillItem(skill="Basic SQL & Aggregations", priority="high", reason="Solid querying, filtering, and grouping foundations."),
+                SkillItem(skill="Python Tabular Data Basics", priority="medium", reason="Comfortable importing data and running exploratory operations."),
+            ]
+            missing_skills = [
+                SkillItem(skill="Advanced SQL Window Functions", priority="high", reason="Crucial for cohort analysis, rolling metrics, and period-over-period deltas."),
+                SkillItem(skill="Vectorized Pandas & DuckDB", priority="high", reason="Required for high-performance in-memory analytical pipelines."),
+                SkillItem(skill="Executive Dashboarding with Streamlit", priority="medium", reason="Key for stakeholder communication and KPI storytelling."),
+            ]
+            partial_skills = [
+                SkillItem(skill="Statistical Hypothesis Testing", priority="high", reason="Needs hands-on A/B experimentation and regression modeling."),
+                SkillItem(skill="Data Modeling & Dimensional Warehousing", priority="medium", reason="Needs star schema design and ETL ingestion patterns."),
+            ]
+        else:
+            existing_strengths = [
+                SkillItem(skill="Analytical Reasoning", priority="high", reason="Good capacity for identifying data patterns and anomalies."),
+                SkillItem(skill="Basic Spreadsheet Analytics", priority="medium", reason="Familiarity with tabular row/column layouts and formulas."),
+            ]
+            missing_skills = [
+                SkillItem(skill="SQL Querying & Multi-Table Joins", priority="high", reason="Core prerequisite for querying relational databases."),
+                SkillItem(skill="Python for Data Analysis (Pandas/NumPy)", priority="high", reason="Fundamental for modern automated data manipulation."),
+                SkillItem(skill="Data Visualization & Charting", priority="medium", reason="Essential for communicating trends and outlier analysis."),
+            ]
+            partial_skills = [
+                SkillItem(skill="Data Cleaning & Missing Value Hygiene", priority="high", reason="Needs structured practice handling nulls, duplicates, and bad formats."),
+                SkillItem(skill="Business Metric Calculation", priority="medium", reason="Needs guidance calculating conversion rates and customer cohorts."),
+            ]
+
+    elif is_python:
+        if roadmap_pattern == "pattern_1":
+            existing_strengths = [
+                SkillItem(skill="Python Syntax & Data Structures", priority="high", reason="Clean grasp of lists, dicts, functions, and standard libraries."),
+                SkillItem(skill="Basic Scripting & File I/O", priority="medium", reason="Can automate basic file operations and data parsing."),
+            ]
+            missing_skills = [
+                SkillItem(skill="AsyncIO & High-Concurrency APIs", priority="high", reason="Mandatory for high-throughput modern Python microservices."),
+                SkillItem(skill="FastAPI & Pydantic v2 Architecture", priority="high", reason="Primary framework for production REST services and validation."),
+                SkillItem(skill="SQLAlchemy 2.0 & PostgreSQL Persistence", priority="high", reason="Critical for asynchronous ORM database management."),
+            ]
+            partial_skills = [
+                SkillItem(skill="Pytest Automation & Test Fixtures", priority="medium", reason="Needs rigorous integration testing and mock coverage."),
+                SkillItem(skill="Docker Containerization & Celery Queues", priority="medium", reason="Needs distributed asynchronous job processing experience."),
+            ]
+        else:
+            existing_strengths = [
+                SkillItem(skill="Logical Algorithmic Thinking", priority="high", reason="Good foundation in step-by-step program reasoning."),
+                SkillItem(skill="Basic Programming Concepts", priority="medium", reason="Understands variables, conditions, and basic logic."),
+            ]
+            missing_skills = [
+                SkillItem(skill="Python Core Syntax & Control Flow", priority="high", reason="Must master indentation, loops, and error diagnosis."),
+                SkillItem(skill="Object-Oriented Python (Classes & Methods)", priority="high", reason="Core prerequisite for scalable code organization."),
+                SkillItem(skill="RESTful API Development with FastAPI", priority="high", reason="Essential for backend web services and API endpoints."),
+            ]
+            partial_skills = [
+                SkillItem(skill="Error Handling (try-except)", priority="high", reason="Needs drills catching specific exceptions and writing robust code."),
+                SkillItem(skill="Database Interaction with SQLite/Postgres", priority="medium", reason="Needs guided practice running CRUD queries and migrations."),
+            ]
+
+    else:  # Full Stack Web Developer
+        if roadmap_pattern == "pattern_1":
+            existing_strengths = [
+                SkillItem(skill="JavaScript ES6+ & Basic React", priority="high", reason="Familiar with components, hooks, and modern frontend syntax."),
+                SkillItem(skill="Responsive HTML/CSS & Tailwind", priority="medium", reason="Can build modern responsive layouts cleanly."),
+            ]
+            missing_skills = [
+                SkillItem(skill="Strict TypeScript Generics & Zod", priority="high", reason="Standard for robust production enterprise codebases."),
+                SkillItem(skill="Next.js App Router & Server Components", priority="high", reason="Modern hybrid SSR/SSG full-stack architecture."),
+                SkillItem(skill="Prisma ORM & PostgreSQL Relational Modeling", priority="high", reason="Essential for type-safe database schemas and transactions."),
+            ]
+            partial_skills = [
+                SkillItem(skill="Server State & TanStack Query", priority="high", reason="Needs optimistic updates and cache invalidation patterns."),
+                SkillItem(skill="Authentication (NextAuth / JWT) & Docker", priority="medium", reason="Needs production session management and containerization."),
+            ]
+        else:
+            existing_strengths = [
+                SkillItem(skill="JavaScript & Web Fundamentals", priority="high", reason="Basic understanding of JavaScript syntax and browser interactions."),
+                SkillItem(skill="Visual Design Sense", priority="medium", reason="Good eye for layout balance and user interfaces."),
+            ]
+            missing_skills = [
+                SkillItem(skill="Semantic HTML5 & CSS3 Box Model", priority="high", reason="The foundation of accessible, responsive web interfaces."),
+                SkillItem(skill="Modern JavaScript Logic & DOM Events", priority="high", reason="Core programming engine for dynamic web interactivity."),
+                SkillItem(skill="React Component Architecture & State", priority="high", reason="Primary frontend library required by junior developer roles."),
+            ]
+            partial_skills = [
+                SkillItem(skill="CSS Flexbox & Grid Systems", priority="high", reason="Needs guided practice building complex responsive layouts."),
+                SkillItem(skill="Asynchronous JavaScript & Fetch API", priority="medium", reason="Needs drills consuming JSON APIs and handling errors."),
+            ]
 
     skill_gaps = SkillGapsAnalysis(
         existing_strengths=existing_strengths,
@@ -172,666 +422,666 @@ def generate_template_plan(profile: Any) -> PlanResult:
         partial_skills=partial_skills,
     )
 
-    # --- 3. Roadmap Calibration by Year and Existing Skill Depth ---
-    is_advanced_student = year >= 3 or len(skills) >= 3
+    # 3. Roadmap Phases (Strictly Basic -> Intermediate -> Advanced Progression)
+    phases: list[RoadmapPhase] = []
+    total_weeks = 12 if duration_months == 3 else 24 if duration_months == 6 else duration_months * 4
 
-    if is_web:
-        if is_advanced_student:
-            # Skip basic syntax, start directly at production architecture & integration
-            phases = [
-                RoadmapPhase(
-                    name="Phase 1: REST API Architecture & Persistence",
-                    goal="Build production-grade FastAPI services with SQLAlchemy 2.0 and Alembic.",
-                    weeks=[1, 2, 3],
-                    steps=[
-                        RoadmapStep(
-                            title="FastAPI Models & Strict Pydantic Validation",
-                            description="Design declarative database models, foreign key relationships, and request schemas.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "SQLAlchemy 2.0 DeclarativeBase, Mapped types, and mapped_column",
-                                "1-to-many and many-to-many relationships with lazy='selectin' and cascades",
-                                "Pydantic v2 BaseModels with Field validation, ConfigDict(from_attributes=True)",
-                                "Dependency injection with yield sessions for automatic transaction commit/rollback",
+    # ------------------ JAVA CURRICULA ------------------
+    if is_java:
+        if roadmap_pattern == "pattern_1":
+            if duration_months == 3:
+                phase_raw = [
+                    ("Phase 1: Modern Java 21, Concurrency & Virtual Threads", "Master Project Loom virtual threads, pattern matching, records, and lock-free concurrency.",
+                     [("Modern Java 21 Language Features", "Adopt records, sealed classes, pattern matching, and strict generics.", "learn", ["Java 21 Records & Pattern Matching", "Sealed Classes & Interfaces", "Generic Bounded Type Parameters"], ["Implement generic entity repository", "Refactor data carriers to immutable records"], "Compiler verifies exhaustive pattern matching"),
+                      ("Virtual Threads & Asynchronous I/O", "Build high-throughput parallel services using Project Loom.", "practice", ["Virtual Threads (Executors.newVirtualThreadPerTaskExecutor)", "CompletableFuture chaining", "Structured Concurrency API"], ["Process 10,000 simulated HTTP requests with virtual threads", "Chain asynchronous database calls"], "Benchmark shows virtual threads handle 10k tasks without OOM"),
+                      ("Memory Model & Thread Safety", "Prevent data races using atomic primitives and concurrent collections.", "practice", ["ConcurrentHashMap internals", "AtomicReference and LongAdder", "Thread-safe singleton patterns"], ["Implement thread-safe token bucket rate limiter", "Write multi-threaded concurrency unit test"], "Concurrency test passes with zero race conditions")]),
+                    ("Phase 2: Production Spring Boot 3 & Microservice Core", "Build high-performance REST microservices with Spring Data JPA and caching.",
+                     [("Spring Boot 3 REST Architecture", "Design clean REST endpoints with Jakarta bean validation and global errors.", "learn", ["@RestController and @RequestMapping", "Jakarta Bean Validation @NotNull, @Size", "Global Exception Handler @ControllerAdvice"], ["Create POST /orders endpoint with validation", "Handle 400 Bad Request with standardized error JSON"], "Controller tests return 201 on valid body"),
+                      ("High-Performance Spring Data JPA", "Optimize database persistence and avoid N+1 query traps.", "practice", ["Entity graph fetching (@EntityGraph)", "Paginated derived queries & JPQL", "HikariCP connection pool tuning"], ["Model Order-OrderItem relationship", "Write paginated query with join fetch"], "Hibernate SQL logs confirm zero N+1 query overhead"),
+                      ("Redis Caching & Response Acceleration", "Accelerate hot read queries using distributed Redis caching.", "practice", ["Spring Cache abstraction (@Cacheable, @CacheEvict)", "RedisTemplate and key serialization", "Cache TTL and stale data handling"], ["Cache product catalog queries with 10-minute TTL", "Evict cache on product update"], "Cache hit response latency drops below 15ms")]),
+                    ("Phase 3: Distributed Security, Messaging & Testing", "Implement stateless JWT security, RabbitMQ/Kafka message queues, and TestContainers.",
+                     [("Spring Security 6 & JWT Auth", "Secure endpoints with stateless JSON Web Tokens and role checks.", "learn", ["SecurityFilterChain configuration", "JWT token generation and claims parsing", "OncePerRequestFilter authentication filter"], ["Implement POST /auth/login issuing JWT", "Protect private endpoints with Bearer auth"], "Secured endpoint returns 401 without Bearer token"),
+                      ("Asynchronous Event Messaging", "Decouple services using message broker queues and events.", "practice", ["RabbitMQ / Kafka producer and consumer", "Dead-letter queues and retry mechanisms", "Idempotent event processing"], ["Publish OrderPlacedEvent to message queue", "Consume event asynchronously in notification worker"], "Queue consumer receives and processes message successfully"),
+                      ("TestContainers & JUnit 5 Testing", "Write rigorous integration tests running against real Dockerized PostgreSQL.", "practice", ["TestContainers PostgreSQLContainer", "JUnit 5 @SpringBootTest", "Mockito service mocking"], ["Write 12 integration tests with TestContainers", "Achieve >= 80% branch coverage on service layer"], "All integration tests pass against live containerized database")]),
+                    ("Phase 4: Cloud Native Deployment, Observability & Capstone", "Deliver a production-ready, containerized microservice system with metrics.",
+                     [("Docker Containerization & Multi-Stage Builds", "Package the Java runtime into a minimal, secure container.", "project", ["Dockerfile multi-stage build pattern", "JVM container memory tuning (-XX:+UseContainerSupport)", "Docker Compose multi-service network"], ["Write Dockerfile for Spring Boot microservice", "Assemble Docker Compose with PostgreSQL & Redis"], "Container starts cleanly and passes health check"),
+                      ("Production Observability & Metrics", "Expose readiness/liveness checks, Prometheus metrics, and structured logs.", "practice", ["Spring Boot Actuator health endpoints", "Micrometer metric counters and timers", "Structured JSON logging with Logback"], ["Configure /actuator/health readiness check", "Instrument checkout API with Micrometer timer"], "Prometheus scrapes /actuator/prometheus successfully"),
+                      ("Enterprise Capstone Delivery", "Deliver complete production service with OpenAPI docs and README.", "project", ["Springdoc OpenAPI Swagger UI", "End-to-end integration test execution", "Recruiter-ready portfolio documentation"], ["Publish Swagger UI at /swagger-ui.html", "Run full integration verification"], "All integration tests pass end-to-end")]),
+                ]
+            else:
+                phase_defs = [
+                    ("Phase 1: Modern Java 21 & High-Performance Collections", "Master records, sealed types, pattern matching, and custom collections."),
+                    ("Phase 2: Concurrency, Multi-threading & Virtual Threads", "Build concurrent systems with Project Loom, virtual threads, and atomic locks."),
+                    ("Phase 3: Spring Boot 3 Microservices & Clean Architecture", "Design modular services with clean domain boundaries and DTO validation."),
+                    ("Phase 4: High-Performance JPA, Hibernate & PostgreSQL", "Optimize relational queries, indexing, and connection pooling."),
+                    ("Phase 5: Enterprise Security & Identity Management", "Implement Spring Security 6, JWT token signing, and role-based permissions."),
+                    ("Phase 6: Asynchronous Event-Driven Architecture", "Publish and consume events using message queues with retries and dead letters."),
+                    ("Phase 7: Testing Rigor & Quality Engineering", "Achieve >= 80% test coverage with JUnit 5, Mockito, and TestContainers."),
+                    ("Phase 8: Caching, Resilience & Distributed Patterns", "Implement Redis caching, circuit breakers with Resilience4j, and rate limiting."),
+                    ("Phase 9: Enterprise Capstone & Production Launch", "Deploy containerized microservices with Actuator metrics, Swagger, and CI/CD."),
+                    ("Phase 10: Advanced Distributed Systems & Placement Mastery", "Master distributed transactions, Saga patterns, and mock placement interviews."),
+                ]
+                phase_raw = []
+                for p_idx, (p_title, p_goal) in enumerate(phase_defs[:expected_phase_count], start=1):
+                    phase_raw.append((
+                        p_title,
+                        p_goal,
+                        [
+                            (f"{p_title.split(':')[1].strip()} - Core Architecture", f"Master advanced production concepts required for {p_title}.", "learn", [f"Java Enterprise Architecture Module {p_idx}", "Production Design Standards", "Performance Optimization"], [f"Implement technical drill for Phase {p_idx}", "Solve 2 challenge engineering exercises"], f"Architecture principles verified for Phase {p_idx}"),
+                            (f"{p_title.split(':')[1].strip()} - Practical Implementation", f"Implement robust working modules and unit tests for {p_title}.", "practice", ["Design patterns", "Error handling & boundary checks", "Thread safety & scalability"], ["Code end-to-end service module", "Write automated unit test coverage"], "Automated test suite validates correctness"),
+                            (f"{p_title.split(':')[1].strip()} - Integration & Checkpoint Prep", f"Verify system integration in preparation for Checkpoint {p_idx} evaluation.", "project" if p_idx in (4, 7, 9, 10) else "practice", ["Integration validation", "Latency benchmarking", "Production readiness checks"], ["Run integration test suite", f"Review Checkpoint {p_idx} syllabus concepts"], f"Ready for 20-day Checkpoint {p_idx} assessment"),
+                        ]
+                    ))
+        else:  # Java Pattern 2 (Foundation Builder Track: Basic -> Intermediate -> Advanced)
+            if duration_months == 3:
+                phase_raw = [
+                    ("Phase 1: Core Java Syntax, Control Flow & Debugging", "Master fundamental Java mechanics, types, loops, and learn to debug common errors.",
+                     [("Java Syntax, Variables & Primitives", "Understand data types, variables, arithmetic, and basic I/O.", "learn", ["Primitive data types (int, double, boolean)", "Variable declaration and scope", "Scanner user input and output formatting"], ["Write a console application calculating student grades", "Implement tax calculation with conditionals"], "Program compiles and produces expected output"),
+                      ("Loops, Conditionals & Debugging Drills", "Master control flow and diagnose common syntax/runtime errors.", "practice", ["if-else and switch expressions", "for, while, and do-while loops", "Reading stack traces and fixing NullPointerException"], ["Solve 5 loop drills (reversing arrays, finding max/min)", "Debug 3 intentional code errors in sample code"], "All 5 loop challenges execute without errors"),
+                      ("Methods & Modular Code", "Decompose logic into reusable methods with proper parameters and returns.", "practice", ["Method signatures, parameters, and return types", "Pass-by-value semantics in Java", "Method overloading basics"], ["Refactor console app into reusable helper methods", "Write unit method testing input boundaries"], "Helper methods return accurate results across boundary inputs")]),
+                    ("Phase 2: Object-Oriented Programming & Collections", "Build object models with classes, encapsulation, and manipulate data with collections.",
+                     [("Classes, Objects & Encapsulation", "Define domain entities with constructors, getters, and private fields.", "learn", ["Classes, instances, and the new keyword", "Constructors and this reference", "Encapsulation with private fields and getters/setters"], ["Create a Student and Course domain model", "Enforce validation in setter methods"], "Object attributes cannot be mutated outside validation rules"),
+                      ("Inheritance, Interfaces & Polymorphism", "Share behavior cleanly through class hierarchies and contracts.", "practice", ["Class inheritance (extends) and super()", "Interfaces and implementation contracts", "Method overriding and @Override annotation"], ["Build a PaymentProcessor interface with CreditCard and UPI classes", "Demonstrate polymorphic processor execution"], "Interface methods execute correct subclass logic"),
+                      ("Java Collections: ArrayList & HashMap", "Store and query in-memory lists and key-value records.", "practice", ["ArrayList CRUD operations and iteration", "HashMap key-value mapping and lookups", "Handling NoSuchElementException safely"], ["Build an in-memory student registry with ArrayList and HashMap", "Implement search by student ID"], "Registry returns correct record on ID lookup")]),
+                    ("Phase 3: Relational SQL & Spring Boot 3 REST Core", "Connect Java applications to relational databases and create working REST endpoints.",
+                     [("SQL Queries & Relational Tables", "Write basic SQL to query, filter, and join relational tables.", "learn", ["Primary keys, foreign keys, and table schemas", "SELECT queries with WHERE and ORDER BY", "INNER and LEFT JOIN across related tables"], ["Write schema for course enrollment system", "Join students and enrollments tables"], "SQL queries return matching relational rows"),
+                      ("Spring Boot 3 REST Controller Essentials", "Build working RESTful controllers returning JSON responses.", "practice", ["@RestController and @GetMapping/@PostMapping", "Handling path variables and request bodies", "HTTP response status codes (200, 201, 404)"], ["Create REST controller for student resources", "Return ResponseEntity with appropriate status code"], "GET and POST endpoints respond with valid JSON"),
+                      ("Data Persistence with Spring Data JPA", "Persist entities automatically into relational database with JPA.", "practice", ["@Entity and @Table annotations", "JpaRepository interface methods", "Database migrations with Flyway or schema-ddl"], ["Define StudentEntity with generated ID", "Implement repository save and findById operations"], "Entity records persist cleanly across application restarts")]),
+                    ("Phase 4: Guided Full-Stack Java Capstone & Testing", "Assemble a complete backend CRUD service with automated tests and documentation.",
+                     [("Writing Automated Tests with JUnit 5", "Write unit tests verifying service logic and controller routes.", "practice", ["JUnit 5 @Test and assertions", "Mockito @Mock and @InjectMocks", "Testing success and error exception paths"], ["Write 8 unit tests for service layer", "Verify controller returns 404 on missing entity"], "All JUnit 5 unit tests pass cleanly"),
+                      ("Guided Capstone Project Build", "Build a complete Campus Course Enrollment or Hostel Management backend.", "project", ["Layered architecture (controllers, services, repositories)", "CRUD endpoints (Create, Read, Update, Delete)", "Global exception handling with @ControllerAdvice"], ["Build complete course enrollment workflow", "Add search, filter, and pagination support"], "Complete CRUD workflow verified via Postman or Swagger"),
+                      ("Portfolio README & Deployment", "Package your Java application into a JAR and publish to GitHub.", "project", ["Maven/Gradle clean package execution", "Writing a comprehensive project README", "Publishing clean repository with commit history"], ["Build executable JAR file", "Publish recruiter-ready GitHub repository"], "Repository includes clear architecture and setup guide")]),
+                ]
+            else:
+                phase_defs = [
+                    ("Phase 1: Java Syntax, Variables, Types & Primitives", "Master fundamental Java syntax, data types, variables, and basic arithmetic."),
+                    ("Phase 2: Conditionals, Loops & Defensive Debugging", "Master if-else conditions, while/for loops, and learn to diagnose common exceptions."),
+                    ("Phase 3: Methods, Arrays & Modular Programming", "Decompose programs into reusable methods, work with arrays, and pass parameters."),
+                    ("Phase 4: Object-Oriented Java: Classes & Encapsulation", "Model domain objects using classes, private fields, constructors, and getters/setters."),
+                    ("Phase 5: Inheritance, Interfaces & Polymorphism", "Implement inheritance hierarchies, abstract contracts with interfaces, and polymorphic dispatch."),
+                    ("Phase 6: Java Collections Framework & Generics", "Store and query data with ArrayList, HashSet, HashMap, and write generic classes."),
+                    ("Phase 7: Relational SQL & Spring Boot 3 Core APIs", "Design relational database tables and expose RESTful endpoints with Spring Boot."),
+                    ("Phase 8: Spring Data JPA, Hibernate & PostgreSQL", "Map entity relationships (1-to-many), write JPQL queries, and execute transactions."),
+                    ("Phase 9: Spring Security 6 & JWT Token Authentication", "Protect private endpoints with JSON Web Tokens, password hashing, and role checks."),
+                    ("Phase 10: Docker Packaging, Unit Testing & Capstone Launch", "Achieve test coverage with JUnit 5, package into Docker, and deliver a production capstone."),
+                ]
+                phase_raw = []
+                for p_idx, (p_title, p_goal) in enumerate(phase_defs[:expected_phase_count], start=1):
+                    curric = JAVA_PATTERN_2_CURRICULUM.get(p_idx)
+                    clean_phase_title = p_title.split(":")[1].strip() if ":" in p_title else p_title
+                    if curric:
+                        phase_raw.append((
+                            p_title,
+                            p_goal,
+                            [
+                                (
+                                    f"{clean_phase_title} - Core Concepts & Syntax",
+                                    f"Guided conceptual walkthrough and syntax foundations for {p_title}.",
+                                    "learn",
+                                    curric["concepts"],
+                                    curric["tasks"],
+                                    curric["check"],
+                                    curric["theory_q"],
+                                    curric["theory_a"],
+                                    None,
+                                ),
+                                (
+                                    f"{clean_phase_title} - Hands-on Practice",
+                                    f"Write working code drills with step-by-step guidance for {p_title}.",
+                                    "practice",
+                                    curric["concepts"][1:4],
+                                    curric["tasks"],
+                                    curric["check"],
+                                    None,
+                                    None,
+                                    curric["coding_prob"],
+                                ),
+                                (
+                                    f"{clean_phase_title} - Review & Checkpoint Prep",
+                                    f"Consolidate learning in preparation for Checkpoint {p_idx} evaluation.",
+                                    "project" if p_idx in (4, 7, 9, 10) else "practice",
+                                    curric["concepts"][:3],
+                                    ["Solve review challenge problem", f"Review Checkpoint {p_idx} syllabus topics"],
+                                    f"Ready for 20-day Checkpoint {p_idx} assessment",
+                                    None,
+                                    None,
+                                    f"Milestone Review: Solve comprehensive drill covering {', '.join(curric['concepts'][:2])}.",
+                                ),
                             ],
-                            practice_tasks=[
-                                "Problem 1 (Relational Data Layer): Define a Parent-Child relational schema with foreign key cascading and eager-loading query helpers.",
-                                "Problem 2 (Request Schema Validation): Build a typed request validator that coerces timestamps and validates strict enum values.",
+                        ))
+                    else:
+                        phase_raw.append((
+                            p_title,
+                            p_goal,
+                            [
+                                (f"{clean_phase_title} - Step-by-Step Concepts", f"Guided explanation of core fundamentals for {p_title}.", "learn", ["Syntax & Semantics", "Standard Libraries", "Error Debugging Guides"], ["Complete guided coding drill", "Work through 2 beginner exercises"], f"Concept comprehension verified for Phase {p_idx}"),
+                                (f"{clean_phase_title} - Hands-on Practice", f"Write working code drills with step-by-step guidance for {p_title}.", "practice", ["Hands-on syntax drills", "Step-by-step error fixing", "Code commenting standards"], ["Implement practical exercise", "Verify edge case handling"], "Practice drill runs cleanly without errors"),
+                                (f"{clean_phase_title} - Review & Checkpoint Prep", f"Consolidate learning in preparation for Checkpoint {p_idx} evaluation.", "project" if p_idx in (4, 7, 9, 10) else "practice", ["Knowledge review", "Sample questions walkthrough", "Checkpoint syllabus prep"], ["Solve review challenge problem", f"Review Checkpoint {p_idx} syllabus topics"], f"Ready for 20-day Checkpoint {p_idx} assessment"),
                             ],
-                            verification_check="Run automated unit test verifying that invalid payloads trigger 422 errors and cascades delete child records.",
-                        ),
-                        RoadmapStep(
-                            title="Alembic Migrations & Connection Pooling",
-                            description="Configure repeatable schema migrations and resilient database session management.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Alembic environment configuration with target_metadata = Base.metadata",
-                                "Auto-generating revision scripts using alembic revision --autogenerate",
-                                "Engine connection pooling (pool_size, max_overflow, pool_pre_ping)",
-                                "Executing idempotent online and offline database upgrades via alembic upgrade head",
+                        ))
+
+    # ------------------ DATA ANALYST CURRICULA ------------------
+    elif is_data:
+        if roadmap_pattern == "pattern_1":
+            if duration_months == 3:
+                phase_raw = [
+                    ("Phase 1: Advanced SQL Analytics & Dimensional Warehousing", "Master complex analytical SQL, window functions, cohort retention, and star schema modeling.",
+                     [("SQL Window Functions & Analytical Framing", "Compute running totals, moving averages, and ranks across partitions.", "practice", ["ROW_NUMBER(), RANK(), DENSE_RANK()", "LEAD() and LAG() period-over-period delta", "PARTITION BY and sliding window frames"], ["Calculate 7-day rolling revenue average", "Rank top 3 products per region"], "Window query returns correct moving metrics"),
+                      ("Cohort Analysis & CTE Optimization", "Structure multi-step conversion funnel queries using chained CTEs.", "practice", ["WITH chained Common Table Expressions", "Customer retention cohort matrix", "Query EXPLAIN execution plan tuning"], ["Write multi-step user conversion funnel query", "Optimize slow query using index scan"], "Funnel query runs with clean execution plan"),
+                      ("Dimensional Modeling & Star Schema", "Design fact and dimension tables for high-throughput reporting.", "learn", ["Fact vs Dimension table separation", "Surrogate keys and slowly changing dimensions", "DuckDB / PostgreSQL analytical storage"], ["Design e-commerce analytics star schema", "Load 100k rows into DuckDB and query aggregations"], "Star schema queries execute in under 100ms")]),
+                    ("Phase 2: High-Performance Python Data Engineering", "Build automated, vectorized data pipelines using Pandas and NumPy.",
+                     [("Vectorized Transformations with Pandas", "Clean, filter, and transform millions of rows without Python loops.", "learn", ["Vectorized column operations and boolean indexing", "Memory reduction with categorical dtypes", "Multi-index grouping and unstacking"], ["Clean messy e-commerce transactions dataset", "Optimize memory usage by >= 50% using dtypes"], "Data pipeline processes dataset with zero loops"),
+                      ("Automated ETL Pipelines & Ingestion", "Automate daily data ingestion, validation, and database loading.", "practice", ["SQLAlchemy read_sql and to_sql batching", "Data validation with Pandera schemas", "Automated error alerting and logging"], ["Build automated daily sales ETL pipeline", "Validate row schema constraints with Pandera"], "ETL pipeline runs end-to-end without errors"),
+                      ("Time Series & Seasonality Decomposition", "Analyze trends, seasonal cycles, and compute moving forecasts.", "practice", ["pd.to_datetime, dt accessor and resampling", "Rolling statistics and exponential smoothing", "Statsmodels seasonal_decompose"], ["Decompose 2 years of daily revenue data", "Generate 30-day baseline moving forecast"], "Time-series decomposition charts output cleanly")]),
+                    ("Phase 3: Statistical Inference & Experimentation", "Design A/B tests, calculate statistical significance, and build regression models.",
+                     [("Hypothesis Testing & A/B Experimentation", "Evaluate statistical significance between treatment and control cohorts.", "learn", ["Two-sample t-test and Mann-Whitney U test", "Chi-Square test for conversion rate independence", "p-values, alpha thresholds, and power analysis"], ["Run A/B test analysis on conversion rates", "Calculate minimum required sample size"], "Statistical test output correctly interprets p-value"),
+                      ("Predictive Regression & Feature Modeling", "Model continuous and categorical outcomes using Scikit-Learn.", "practice", ["Linear and Logistic regression pipelines", "Feature scaling and one-hot encoding", "RMSE, MAE, and ROC-AUC evaluation"], ["Train customer churn predictor on tabular features", "Evaluate feature importance rankings"], "Model achieves >= 0.78 ROC-AUC score"),
+                      ("Exploratory Data Profiling & Insights", "Produce diagnostic visualizations highlighting outliers and correlations.", "practice", ["Seaborn heatmap and pairplot distributions", "IQR outlier detection and winsorization", "Executive KPI summary metrics"], ["Create diagnostic EDA Jupyter notebook", "Formulate 5 actionable business recommendations"], "Visualizations clearly highlight key trends")]),
+                    ("Phase 4: Executive BI Dashboards & Capstone Portfolio", "Build interactive stakeholder dashboards with Streamlit and deliver a recruiter portfolio.",
+                     [("Interactive Dashboarding with Streamlit & Plotly", "Build web-based executive dashboards with live filters and charts.", "project", ["Streamlit st.dataframe and st.plotly_chart", "Interactive sidebar filters (date range, segment)", "Session caching with @st.cache_data"], ["Build 3-tab interactive executive KPI dashboard", "Wire live dynamic filters to charts"], "Dashboard updates responsively on filter change"),
+                      ("Executive Presentation & Metric Storytelling", "Translate analytical findings into executive-ready recommendations.", "practice", ["Executive summary structure", "Translating data anomalies into business ROI", "Writing concise slide-deck bullets"], ["Write 1-page executive brief on findings", "Record 3-minute video presentation"], "Executive brief contains actionable ROI insights"),
+                      ("Portfolio Case Study Publication", "Publish reproducible case study on GitHub with clean documentation.", "project", ["Clean GitHub repository structure", "Jupyter notebook with markdown narrative", "README with findings and screenshots"], ["Publish case study on GitHub with findings", "Include installation and reproduction instructions"], "Portfolio includes clear business insights")]),
+                ]
+            else:
+                phase_defs = [
+                    ("Phase 1: Advanced SQL & Data Extraction Architecture", "Master window functions, CTEs, and execution plan optimization."),
+                    ("Phase 2: Data Modeling, Warehousing & DuckDB ETL", "Design star schemas, dimensional models, and automated ingestion."),
+                    ("Phase 3: High-Performance Data Wrangling with Pandas", "Clean and reshape tabular data using vectorized operations."),
+                    ("Phase 4: Exploratory Data Analysis & Statistical Profiling", "Identify distributions, correlations, and anomalies with Seaborn."),
+                    ("Phase 5: Inferential Statistics & A/B Testing", "Design experiments, test significance, and calculate confidence intervals."),
+                    ("Phase 6: Predictive Modeling & Regression Analytics", "Train regression models, engineer features, and interpret coefficients."),
+                    ("Phase 7: Time-Series Analysis & Financial Forecasting", "Analyze seasonal cycles, trends, and generate moving projections."),
+                    ("Phase 8: BI Visualization & Stakeholder Storytelling", "Design interactive dashboards with Plotly and executive UX principles."),
+                    ("Phase 9: Enterprise Analytics Capstone & Executive Brief", "Publish an interactive analytics web app and documented portfolio."),
+                ]
+                phase_raw = []
+                for p_idx, (p_title, p_goal) in enumerate(phase_defs[:expected_phase_count], start=1):
+                    phase_raw.append((
+                        p_title,
+                        p_goal,
+                        [
+                            (f"{p_title.split(':')[1].strip()} - Advanced Methods", f"Study advanced methodologies and analytical techniques for {p_title}.", "learn", [f"Analytics Architecture Module {p_idx}", "Statistical Methods", "Data Engineering Standards"], [f"Implement practical analytical drill for Phase {p_idx}", "Solve 2 data analysis challenges"], f"Analytical methods verified for Phase {p_idx}"),
+                            (f"{p_title.split(':')[1].strip()} - Practical Execution", f"Execute queries, pipelines, and models for {p_title}.", "practice", ["Pipeline execution", "Data hygiene & validation", "Metric calculation"], ["Build end-to-end analytical notebook", "Validate calculation against baseline totals"], "Calculations match ground-truth metrics"),
+                            (f"{p_title.split(':')[1].strip()} - Insights & Checkpoint Prep", f"Synthesize insights in preparation for Checkpoint {p_idx} evaluation.", "project" if p_idx in (4, 7, 9) else "practice", ["Insight synthesis", "Visualization polish", "Checkpoint syllabus prep"], ["Produce summary charts", f"Review Checkpoint {p_idx} syllabus topics"], f"Ready for 20-day Checkpoint {p_idx} assessment"),
+                        ]
+                    ))
+        else:  # Data Analyst Pattern 2 (Foundation Builder Track: Basic -> Intermediate -> Advanced)
+            if duration_months == 3:
+                phase_raw = [
+                    ("Phase 1: SQL Foundations & Data Querying", "Master fundamental SQL queries, row filtering, sorting, and aggregate functions.",
+                     [("SQL Queries & Row Filtering", "Write SELECT statements with WHERE conditions and ORDER BY sorting.", "learn", ["SELECT specific columns vs SELECT *", "WHERE filters (=, >, <, LIKE, IN, BETWEEN)", "ORDER BY ascending/descending and LIMIT"], ["Query customer table for active users in specific city", "Sort orders by transaction amount descending"], "Query returns expected filtered rows"),
+                      ("SQL Aggregations & Grouping", "Calculate summary metrics across categories using GROUP BY.", "practice", ["COUNT, SUM, AVG, MIN, MAX functions", "GROUP BY column categories", "HAVING filter on aggregated metrics"], ["Calculate total revenue per product category", "Find categories with more than 50 orders using HAVING"], "Aggregations match ground-truth totals"),
+                      ("Table Joins & Multi-Table Queries", "Combine data from related tables using INNER and LEFT JOINs.", "practice", ["Primary keys and foreign key relationships", "INNER JOIN matching records", "LEFT JOIN preserving left table rows and handling NULLs"], ["Join customers and orders tables to view purchase details", "Identify customers who have never placed an order"], "Joined query correctly maps customer names to orders")]),
+                    ("Phase 2: Python Data Basics & Pandas DataFrames", "Learn basic Python syntax and inspect tabular data with Pandas.",
+                     [("Python Basics for Data Analysis", "Understand Python variables, lists, dictionaries, and importing libraries.", "learn", ["Variables and basic types (int, float, str)", "Lists, dictionaries, and iterating data", "Importing pandas as pd and numpy as np"], ["Write Python script calculating basic statistics", "Parse list of customer dictionaries"], "Python script runs cleanly without syntax errors"),
+                      ("Loading & Inspecting Data with Pandas", "Load CSV files into Pandas DataFrames and inspect columns and shapes.", "practice", ["pd.read_csv and df.head()", "df.info(), df.describe(), df.shape", "Selecting single and multiple columns"], ["Load real-world sales CSV dataset", "Inspect data types and summary statistics"], "DataFrame loads and displays summary statistics correctly"),
+                      ("Data Cleaning & Handling Missing Values", "Diagnose and fix null values, duplicates, and inaccurate data types.", "practice", ["df.isnull().sum() and df.dropna()", "Filling missing values with df.fillna(mean/median)", "df.drop_duplicates() and type conversion with .astype()"], ["Clean dirty customer sales dataset", "Impute missing order amounts with median"], "Cleaned DataFrame contains zero unhandled nulls")]),
+                    ("Phase 3: Exploratory Visualization & Business Insights", "Create informative charts using Matplotlib and Seaborn to communicate findings.",
+                     [("Data Visualization with Matplotlib", "Build line charts, bar graphs, and histograms.", "learn", ["plt.plot for trend lines", "plt.bar for category comparisons", "plt.hist for distribution analysis"], ["Plot monthly revenue trend over 12 months", "Create bar chart comparing sales by department"], "Charts render with clear titles and labeled axes"),
+                      ("Statistical Charting with Seaborn", "Identify distributions and relationships with box plots and heatmaps.", "practice", ["sns.boxplot for detecting outliers", "sns.scatterplot for correlations", "sns.heatmap for correlation matrices"], ["Create box plot identifying pricing outliers", "Generate correlation heatmap of numeric variables"], "Heatmap highlights strongest correlated variables cleanly"),
+                      ("Formulating Business Insights", "Translate data charts into practical business takeaways and recommendations.", "practice", ["Identifying key revenue drivers", "Segmenting high-value vs low-value customers", "Writing concise executive takeaways"], ["Draft 3 actionable recommendations based on sales data", "Present findings with annotated charts"], "Recommendations address core business questions accurately")]),
+                    ("Phase 4: Guided Analytics Case Study & Presentation", "Execute a complete end-to-end data analysis project from raw CSV to executive slides.",
+                     [("End-to-End Analytics Workflow", "Clean, query, and analyze an authentic e-commerce or campus dataset.", "project", ["Data hygiene and validation checks", "Summary SQL queries and Pandas aggregations", "Chart generation and visual polish"], ["Perform end-to-end analysis on 5,000-row transaction dataset", "Calculate customer lifetime value and churn rates"], "Analysis pipeline executes with clean reproducible outputs"),
+                      ("Executive Slide Deck & Storytelling", "Structure findings into a clear, professional presentation for stakeholders.", "practice", ["Problem-Insight-Recommendation narrative structure", "Selecting the right chart for the right audience", "Writing non-technical executive summaries"], ["Create 5-slide executive presentation of findings", "Include clear ROI and operational suggestions"], "Slide deck presents findings clearly without jargon"),
+                      ("Portfolio Publication & Documentation", "Publish your Jupyter notebook and project README on GitHub.", "project", ["Organizing notebook with markdown explanations", "Writing an outstanding project README", "Pushing clean repository to GitHub"], ["Publish complete case study repository on GitHub", "Include screenshots of charts and executive summary"], "Portfolio includes clear business insights")]),
+                ]
+            else:
+                phase_defs = [
+                    ("Phase 1: Spreadsheet Data Foundations & Structured Tables", "Master row/column mechanics, spreadsheet formulas, and data hygiene basics."),
+                    ("Phase 2: SQL Foundations: Data Querying & Filtering", "Master SELECT queries, WHERE filtering, operators, and ORDER BY sorting."),
+                    ("Phase 3: SQL Aggregations, GROUP BY & Table Joins", "Compute summary statistics, grouping, HAVING filters, and multi-table relational joins."),
+                    ("Phase 4: Python Programming Essentials for Analytics", "Learn Python variables, lists, dictionaries, loops, and math libraries."),
+                    ("Phase 5: Data Cleaning & Wrangling with Pandas", "Inspect DataFrames, handle nulls, filter rows, and reshape tabular datasets."),
+                    ("Phase 6: Exploratory Data Visualization with Seaborn", "Plot distributions, correlation heatmaps, and outlier box plots."),
+                    ("Phase 7: Advanced Analytical SQL & Window Functions", "Compute rolling averages, period-over-period deltas, and cohort retention matrices."),
+                    ("Phase 8: Business KPI Dashboards with Streamlit", "Build interactive stakeholder dashboards with dynamic date and category filters."),
+                    ("Phase 9: End-to-End Analytics Capstone & Executive Storytelling", "Deliver a complete reproducible analytics portfolio case study and executive brief."),
+                ]
+                phase_raw = []
+                for p_idx, (p_title, p_goal) in enumerate(phase_defs[:expected_phase_count], start=1):
+                    phase_raw.append((
+                        p_title,
+                        p_goal,
+                        [
+                            (f"{p_title.split(':')[1].strip()} - Step-by-Step Concepts", f"Guided explanation of core fundamentals for {p_title}.", "learn", [f"Data Analytics Topic {p_idx}", "Tabular Hygiene", "Query Best Practices"], [f"Complete guided data drill for Phase {p_idx}", "Work through 2 beginner exercises"], f"Concept comprehension verified for Phase {p_idx}"),
+                            (f"{p_title.split(':')[1].strip()} - Hands-on Practice", f"Write working queries and analysis scripts for {p_title}.", "practice", ["Hands-on data drills", "Step-by-step query optimization", "Result validation"], ["Implement practical data exercise", "Verify calculation correctness"], "Practice script runs cleanly without errors"),
+                            (f"{p_title.split(':')[1].strip()} - Review & Checkpoint Prep", f"Consolidate learning in preparation for Checkpoint {p_idx} evaluation.", "project" if p_idx in (4, 7, 9) else "practice", ["Knowledge review", "Sample questions walkthrough", "Checkpoint syllabus prep"], ["Solve review challenge problem", f"Review Checkpoint {p_idx} syllabus topics"], f"Ready for 20-day Checkpoint {p_idx} assessment"),
+                        ]
+                    ))
+
+    # ------------------ PYTHON DEVELOPER CURRICULA ------------------
+    elif is_python:
+        if roadmap_pattern == "pattern_1":
+            if duration_months == 3:
+                phase_raw = [
+                    ("Phase 1: Advanced Python Data Model & Asynchronous I/O", "Master generators, decorators, context managers, and high-performance asyncio event loops.",
+                     [("Python Data Model & Metaprogramming", "Implement custom dunder methods, class decorators, and descriptor protocols.", "learn", ["Dunder methods (__enter__, __exit__, __call__)", "Custom function and class decorators with wraps", "Type annotations and typing generics (TypeVar, Generic)"], ["Build custom timing and retry decorator", "Implement type-safe caching descriptor"], "Type checker passes with strict typing enabled"),
+                      ("High-Concurrency AsyncIO & Event Loops", "Build non-blocking concurrent services using Python's asyncio module.", "practice", ["asyncio.gather, TaskGroups, and semaphores", "Non-blocking HTTP requests with httpx", "Async context managers and streams"], ["Scrape 50 web pages concurrently with rate limit semaphore", "Stream async database query results"], "Concurrent benchmark completes 50 requests in under 2 seconds"),
+                      ("Memory Optimization & Profiling", "Profile CPU and memory bottlenecks using cProfile and tracemalloc.", "practice", ["tracemalloc for memory leak diagnosis", "cProfile and snakeviz flamegraphs", "Using __slots__ for memory footprint reduction"], ["Profile memory usage of 100k domain objects", "Reduce memory consumption by >= 40% with __slots__"], "Memory profile confirms reduced object footprint")]),
+                    ("Phase 2: Scalable FastAPI Microservices & Pydantic v2", "Design high-throughput RESTful microservices with automated validation and dependency injection.",
+                     [("FastAPI Dependency Injection Architecture", "Decouple database sessions, auth checks, and service layers with Depends().", "learn", ["Depends() hierarchy and sub-dependencies", "Yield dependencies for automatic resource cleanup", "Global exception handlers for HTTPException"], ["Implement reusable get_db and get_current_user dependencies", "Create custom exception handler for business validation"], "Route tests succeed using dependency overrides"),
+                      ("High-Performance Pydantic v2 Models", "Validate and serialize complex nested JSON request/response payloads.", "practice", ["field_validator and model_validator modes", "ConfigDict with strict serialization rules", "Computed fields and alias generators"], ["Define nested Order and OrderItem schemas with validation", "Serialize ORM models to JSON without circular refs"], "Pydantic validator catches invalid currency amounts reliably"),
+                      ("Asynchronous SQLAlchemy 2.0 Persistence", "Execute asynchronous relational database queries with connection pooling.", "practice", ["AsyncSession and create_async_engine", "select() statements with joinedload()", "Alembic async database migrations"], ["Write async repository with pagination and sorting", "Generate and apply Alembic migration"], "Database queries execute asynchronously without blocking event loop")]),
+                    ("Phase 3: Distributed Caching, Background Queues & Testing", "Implement Redis caching, Celery/Arq background task queues, and Pytest coverage.",
+                     [("Distributed Redis Caching & Rate Limiting", "Accelerate endpoints and protect services with distributed token buckets.", "learn", ["Redis SET/GET with TTL and key prefixing", "Distributed lock pattern with redlock", "Sliding window rate limiter algorithm"], ["Implement 60-second Redis cache for expensive query", "Add token bucket rate limiter to public endpoints"], "Cache hit response latency drops below 10ms"),
+                      ("Asynchronous Task Workers with Celery / Arq", "Offload long-running computations to background worker processes.", "practice", ["Task definitions and broker configuration", "Delayed tasks and retry on failure", "Dead-letter handling for failed jobs"], ["Create background PDF report generation task", "Configure automatic retry with exponential backoff"], "Worker process picks up and completes task successfully"),
+                      ("Enterprise Test Automation with Pytest", "Write comprehensive unit and integration tests with fixtures and test databases.", "practice", ["pytest fixtures (session, module, function scopes)", "httpx AsyncClient for async route testing", "pytest-cov achieving >= 80% coverage"], ["Write 15 async tests against test PostgreSQL database", "Achieve >= 80% statement coverage"], "All 15 tests pass with required coverage badge")]),
+                    ("Phase 4: Cloud Native Dockerization & Capstone Launch", "Package the microservice stack with Docker and deliver an enterprise portfolio project.",
+                     [("Multi-Stage Production Docker Packaging", "Build minimal, secure Docker images using non-root users.", "project", ["Dockerfile multi-stage build pattern", "uv / poetry dependency caching in Docker", "docker-compose multi-container topology (App, Postgres, Redis)"], ["Write production Dockerfile with non-root security", "Orchestrate full stack with docker-compose up"], "Docker container starts cleanly and passes health check"),
+                      ("Application Observability & Structured Logs", "Instrument service with Prometheus metrics, health checks, and JSON logging.", "practice", ["Prometheus client counters and histograms", "Structured JSON logging with structlog", "/health and /metrics endpoints"], ["Instrument API routes with request duration histogram", "Configure structured logging with request ID tracing"], "Prometheus scrapes /metrics successfully"),
+                      ("Enterprise Capstone Portfolio Launch", "Deliver complete production backend system with full documentation.", "project", ["Comprehensive OpenAPI specification (/docs)", "Postman collection with automated test scripts", "Recruiter-ready GitHub repository with architectural README"], ["Publish interactive API docs and Postman collection", "Run complete end-to-end integration verification"], "All integration tests pass end-to-end")]),
+                ]
+            else:
+                phase_defs = [
+                    ("Phase 1: Advanced Python Data Model & Concurrency", "Master generators, decorators, context managers, and async event loops."),
+                    ("Phase 2: FastAPI Microservices & Pydantic v2 Architecture", "Design modular services with clean dependencies, DTO validation, and error handlers."),
+                    ("Phase 3: Asynchronous Database Persistence with SQLAlchemy 2.0", "Execute async queries, optimize indexes, and run Alembic migrations."),
+                    ("Phase 4: Distributed Caching, Redis & Rate Limiting", "Accelerate query performance with Redis caching and sliding window limiters."),
+                    ("Phase 5: Background Task Queues with Celery & Workers", "Offload heavy computations to asynchronous background worker queues."),
+                    ("Phase 6: Testing Rigor & Quality Engineering with Pytest", "Achieve >= 80% test coverage with async fixtures, mocks, and test databases."),
+                    ("Phase 7: Cloud Native Dockerization & CI/CD Pipelines", "Build multi-stage Docker images and automate test pipelines with GitHub Actions."),
+                    ("Phase 8: Production Observability, Metrics & Telemetry", "Instrument services with Prometheus metrics, structured logs, and health checks."),
+                    ("Phase 9: Enterprise Python Capstone & Production Launch", "Deploy a complete production microservice with live docs and architecture writeup."),
+                ]
+                phase_raw = []
+                for p_idx, (p_title, p_goal) in enumerate(phase_defs[:expected_phase_count], start=1):
+                    phase_raw.append((
+                        p_title,
+                        p_goal,
+                        [
+                            (f"{p_title.split(':')[1].strip()} - Core Mastery", f"Master advanced production concepts required for {p_title}.", "learn", [f"Python Architecture Module {p_idx}", "Production Design Standards", "Performance Tuning"], [f"Implement hands-on drill for Phase {p_idx}", "Solve 2 challenge exercises"], f"Phase {p_idx} self-check criteria verified"),
+                            (f"{p_title.split(':')[1].strip()} - Practical Implementation", f"Build working modules and test coverage for {p_title}.", "practice", ["Implementation patterns", "Error handling & validation", "Edge case coverage"], ["Code end-to-end module", "Write automated unit tests"], "Unit test coverage validates correctness"),
+                            (f"{p_title.split(':')[1].strip()} - Integration & Checkpoint Prep", f"Integrate components in preparation for Checkpoint {p_idx} assessment.", "project" if p_idx in (4, 7, 9) else "practice", ["Integration verification", "Performance benchmark", "Code review standards"], ["Run integration test suite", f"Verify Checkpoint {p_idx} syllabus concepts"], f"Ready for 20-day Checkpoint {p_idx} assessment"),
+                        ]
+                    ))
+        else:  # Python Pattern 2 (Foundation Builder Track: Basic -> Intermediate -> Advanced)
+            if duration_months == 3:
+                phase_raw = [
+                    ("Phase 1: Python Syntax, Data Types & Debugging Drills", "Master fundamental Python syntax, lists, dictionaries, loops, and learn to fix syntax errors.",
+                     [("Python Syntax, Variables & Basic Types", "Understand variables, integers, floats, strings, and formatted output.", "learn", ["Variables and naming conventions", "String operations and f-string formatting", "User input with input() and type casting"], ["Write a console calculator with input validation", "Format receipt output using f-strings"], "Program runs and calculates accurate arithmetic results"),
+                      ("Conditionals, Loops & Debugging Drills", "Master if-elif-else statements, for/while loops, and error diagnosis.", "practice", ["if, elif, else logical conditions", "for and while loops with range()", "Reading traceback errors and fixing IndentationErrors"], ["Solve 5 loop drills (filtering lists, summing numbers)", "Debug 3 intentional syntax errors in sample code"], "All 5 loop challenges execute without errors"),
+                      ("Lists, Dictionaries & Data Structures", "Store and query collections of records using core Python data structures.", "practice", ["List indexing, slicing, append(), and pop()", "Dictionary key-value lookups and methods", "Iterating over dictionaries with .items()"], ["Build in-memory student gradebook using dictionaries", "Implement search by student name"], "Gradebook returns accurate student average and grades")]),
+                    ("Phase 2: Functions, Modularity & OOP Foundations", "Decompose programs into reusable functions, handle errors, and learn OOP classes.",
+                     [("Functions, Arguments & Return Values", "Write reusable modular functions with parameters and return values.", "learn", ["def syntax, parameters, and return statements", "Default arguments and keyword arguments", "Local vs global variable scope"], ["Decompose gradebook app into reusable helper functions", "Write functions with default parameters"], "Functions return accurate outputs across various inputs"),
+                      ("Error Handling with try-except", "Handle unexpected inputs gracefully without crashing the program.", "practice", ["try, except, finally blocks", "Catching specific errors (ValueError, KeyError)", "Raising custom exceptions"], ["Wrap user input in try-except validation loop", "Handle missing dictionary keys safely"], "Program handles invalid inputs without crashing"),
+                      ("Classes, Objects & Methods", "Model real-world entities using classes, __init__, and instance methods.", "practice", ["class definition and __init__ constructor", "self parameter and instance attributes", "Instance methods modifying object state"], ["Create a BankAccount class with deposit and withdraw methods", "Prevent overdraft with conditional validation"], "BankAccount methods update balance correctly and prevent overdraft")]),
+                    ("Phase 3: SQL Databases & FastAPI CRUD Endpoints", "Connect a FastAPI application to a SQLite database and create working REST endpoints.",
+                     [("SQL Queries & SQLite Database Basics", "Create tables and write basic queries to store and retrieve data.", "learn", ["CREATE TABLE, primary keys, and data types", "SELECT, INSERT, UPDATE, DELETE queries", "Using SQLite with Python's sqlite3 module"], ["Create database table for tasks / notes", "Insert sample records and query with filter"], "SQL queries execute and return matching database rows"),
+                      ("FastAPI Route Handlers & JSON Responses", "Build simple REST endpoints returning JSON responses.", "practice", ["FastAPI app initialization and running with uvicorn", "@app.get and @app.post route decorators", "Query parameters and path parameters"], ["Build GET /items and POST /items routes", "Test endpoints using FastAPI interactive /docs"], "Endpoints return valid JSON and status 200 OK"),
+                      ("Pydantic Request Validation", "Validate incoming JSON request bodies using Pydantic schemas.", "practice", ["Pydantic BaseModel definition", "Field types and required attributes", "Handling 422 validation errors"], ["Create request schema for item creation", "Validate title length and positive price"], "Invalid request payloads return descriptive 422 error JSON")]),
+                    ("Phase 4: Guided Capstone API & Automated Testing", "Build a guided CRUD API with Pytest test cases and clean documentation.",
+                     [("Writing Unit Tests with Pytest", "Write automated tests verifying API routes and status codes.", "practice", ["Pytest test function naming conventions", "TestClient from fastapi.testclient", "assert statements checking status codes and JSON"], ["Write 8 unit tests for API endpoints", "Test success and validation error paths"], "All unit tests pass successfully"),
+                      ("Guided Capstone Project Build", "Assemble a complete Task & Project Management REST API.", "project", ["Layered structure (routes, database models, schemas)", "CRUD endpoints (Create, Read, Update, Delete)", "Error handling with HTTPException"], ["Build complete CRUD workflows for Task resources", "Add status filtering (completed / pending)"], "Complete CRUD workflow verified via interactive /docs"),
+                      ("Portfolio README & GitHub Publication", "Document your project with clear instructions for recruiters.", "project", ["Writing an effective project README.md", "Documenting API endpoints with sample requests", "Pushing clean repository to GitHub"], ["Write comprehensive project README", "Publish clean repository with commit history"], "Repository includes clear architecture and setup guide")]),
+                ]
+            else:
+                phase_defs = [
+                    ("Phase 1: Python Programming Fundamentals & Logic", "Learn syntax rules, variable types, arithmetic, and basic I/O."),
+                    ("Phase 2: Iteration, Loops & List Comprehensions", "Master for/while loops, range(), and iterating over sequences."),
+                    ("Phase 3: Functions, Modules & Scope", "Write reusable modular functions, handle arguments, and import standard modules."),
+                    ("Phase 4: Dictionaries, Sets & File Handling", "Store key-value data, work with JSON files, and read/write text files."),
+                    ("Phase 5: Object-Oriented Python Core", "Build domain models using classes, __init__, self, and instance methods."),
+                    ("Phase 6: Relational Databases & SQL Essentials", "Create tables, execute queries, and connect Python to SQLite/PostgreSQL."),
+                    ("Phase 7: FastAPI Web Framework Basics", "Build REST endpoints with FastAPI, path parameters, and JSON payloads."),
+                    ("Phase 8: Connecting FastAPI to Databases with SQLAlchemy", "Model database tables with SQLAlchemy ORM and perform CRUD operations."),
+                    ("Phase 9: Guided Capstone Backend Project", "Deliver a polished, tested, recruiter-ready REST API with complete docs."),
+                ]
+                phase_raw = []
+                for p_idx, (p_title, p_goal) in enumerate(phase_defs[:expected_phase_count], start=1):
+                    curric = PYTHON_PATTERN_2_CURRICULUM.get(p_idx)
+                    clean_phase_title = p_title.split(":")[1].strip() if ":" in p_title else p_title
+                    if curric:
+                        phase_raw.append((
+                            p_title,
+                            p_goal,
+                            [
+                                (
+                                    f"{clean_phase_title} - Core Concepts & Syntax",
+                                    f"Guided conceptual walkthrough and syntax foundations for {p_title}.",
+                                    "learn",
+                                    curric["concepts"],
+                                    curric["tasks"],
+                                    curric["check"],
+                                    curric["theory_q"],
+                                    curric["theory_a"],
+                                    None,
+                                ),
+                                (
+                                    f"{clean_phase_title} - Hands-on Practice",
+                                    f"Write working code drills with step-by-step guidance for {p_title}.",
+                                    "practice",
+                                    curric["concepts"][1:4],
+                                    curric["tasks"],
+                                    curric["check"],
+                                    None,
+                                    None,
+                                    curric["coding_prob"],
+                                ),
+                                (
+                                    f"{clean_phase_title} - Review & Checkpoint Prep",
+                                    f"Consolidate learning in preparation for Checkpoint {p_idx} evaluation.",
+                                    "project" if p_idx in (4, 7, 9) else "practice",
+                                    curric["concepts"][:3],
+                                    ["Solve review challenge problem", f"Review Checkpoint {p_idx} syllabus topics"],
+                                    f"Ready for 20-day Checkpoint {p_idx} assessment",
+                                    None,
+                                    None,
+                                    f"Milestone Review: Solve comprehensive drill covering {', '.join(curric['concepts'][:2])}.",
+                                ),
                             ],
-                            practice_tasks=[
-                                "Problem 1 (Schema Evolution): Add a new column with default value and generate an Alembic migration script; test upgrade and downgrade.",
-                                "Problem 2 (Connection Pool Stress): Write an async test asserting engine pool recycles dropped connections cleanly using pool_pre_ping.",
+                        ))
+                    else:
+                        phase_raw.append((
+                            p_title,
+                            p_goal,
+                            [
+                                (f"{clean_phase_title} - Step-by-Step Concepts", f"Guided explanation of core fundamentals for {p_title}.", "learn", ["Syntax & Semantics", "Standard Libraries", "Error Debugging Guides"], ["Complete guided coding drill", "Work through 2 beginner exercises"], f"Concept comprehension verified for Phase {p_idx}"),
+                                (f"{clean_phase_title} - Hands-on Practice", f"Write working code drills with step-by-step guidance for {p_title}.", "practice", ["Hands-on syntax drills", "Step-by-step error fixing", "Code commenting standards"], ["Implement practical exercise", "Verify edge case handling"], "Practice drill runs cleanly without errors"),
+                                (f"{clean_phase_title} - Review & Checkpoint Prep", f"Consolidate learning in preparation for Checkpoint {p_idx} evaluation.", "project" if p_idx in (4, 7, 9) else "practice", ["Knowledge review", "Sample questions walkthrough", "Checkpoint syllabus prep"], ["Solve review challenge problem", f"Review Checkpoint {p_idx} syllabus topics"], f"Ready for 20-day Checkpoint {p_idx} assessment"),
                             ],
-                            verification_check="Execute alembic upgrade head on a clean database and verify all tables match the declared schema exactly.",
-                        ),
-                    ],
-                ),
-                RoadmapPhase(
-                    name="Phase 2: Authentication & Full-Stack Integration",
-                    goal="Connect secure Next.js frontend with optimistic UI updates and token auth.",
-                    weeks=[4, 5, 6],
-                    steps=[
-                        RoadmapStep(
-                            title="JWT Authentication Flow & Password Hashing",
-                            description="Implement bcrypt hashing, Bearer security dependencies, and token expiry validation.",
-                            estimated_hours=step_hours,
-                            type="project",
-                            key_topics=[
-                                "Bcrypt password hashing with passlib/hashers and salt rounds",
-                                "Generating HS256 signed JWT tokens with expiry (exp) and subject (sub) claims",
-                                "FastAPI Security OAuth2PasswordBearer reusable dependency",
-                                "HttpOnly cookie or Bearer header storage and token refresh strategy",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Token Service): Implement an auth router with /token and /me endpoints enforcing strict role-based access control.",
-                                "Problem 2 (Auth Interceptor): Build an HTTP client interceptor that attaches Bearer tokens and handles 401 token expiry by redirecting to login.",
-                            ],
-                            verification_check="Assert authenticated routes return 401 without Bearer tokens and 200 OK when given valid signed tokens.",
-                        ),
-                        RoadmapStep(
-                            title="Next.js Client State & Optimistic UI",
-                            description="Build responsive user interfaces with immediate optimistic feedback and error rollback.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Next.js App Router server vs client component boundary ('use client')",
-                                "Optimistic UI state patterns using React useState and useOptimistic",
-                                "Handling asynchronous network failures with rollback state",
-                                "Toast notifications and accessible loading skeletons",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Optimistic Toggle): Implement a task completion toggle that flips instantly in the UI and rolls back if the backend PUT fails.",
-                                "Problem 2 (Error Boundary): Wrap dynamic dashboard views in an error boundary that captures API exceptions with a retry CTA.",
-                            ],
-                            verification_check="Simulate offline network mode in DevTools to confirm optimistic updates rollback and show user error banner.",
-                        ),
-                    ],
-                ),
-                RoadmapPhase(
-                    name="Phase 3: Automated Testing & Containerized Deployment",
-                    goal="Containerize full-stack application and author comprehensive pytest suites.",
-                    weeks=[7, 8, 9, 10],
-                    steps=[
-                        RoadmapStep(
-                            title="Automated Test Suite with pytest",
-                            description="Author integration tests covering authentication boundaries, relational cascades, and error handling.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "pytest fixtures with isolated in-memory or temporary test SQLite/Postgres databases",
-                                "FastAPI TestClient / httpx.AsyncClient integration testing",
-                                "Mocking third-party API dependencies using unittest.mock / pytest-mock",
-                                "Test coverage thresholds and continuous integration test runners",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Integration Suite): Write 5 automated integration tests verifying authentication, invalid inputs, and CRUD persistence.",
-                                "Problem 2 (Mock External Service): Mock an external AI service response and assert graceful degradation when the mock fails.",
-                            ],
-                            verification_check="Execute pytest -v and verify 100% of integration tests pass without touching the production database.",
-                        ),
-                        RoadmapStep(
-                            title="Docker Multi-Stage Build & Production Config",
-                            description="Create lightweight production container images and configure environment variable secrets.",
-                            estimated_hours=step_hours,
-                            type="project",
-                            key_topics=[
-                                "Docker multi-stage builds separating build dependencies from minimal production runners",
-                                "Environment variables security: .env.example templates vs secret injectors",
-                                "Uvicorn production execution flags (workers, proxy-headers, timeout-keep-alive)",
-                                "Docker Compose orchestration linking frontend, backend API, and database services",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Dockerfile Optimization): Author a multi-stage Dockerfile keeping the final backend image under 150MB.",
-                                "Problem 2 (Compose Stack): Write a docker-compose.yml file spinning up backend, frontend, and health-check services.",
-                            ],
-                            verification_check="Run docker compose up --build and confirm all services respond to health check endpoints with HTTP 200.",
-                        ),
-                    ],
-                ),
-            ]
-        else:
-            # Junior / 0 baseline: include foundational phase
-            phases = [
-                RoadmapPhase(
-                    name="Phase 1: Foundations & Core Concepts",
-                    goal="Master foundational web protocols, data structures, and basic scripting.",
-                    weeks=[1, 2, 3, 4],
-                    steps=[
-                        RoadmapStep(
-                            title="HTTP Protocols & REST Principles",
-                            description="Learn HTTP request methods, status codes, headers, and client-server architecture.",
-                            estimated_hours=step_hours,
-                            type="learn",
-                            key_topics=[
-                                "HTTP request/response cycle, headers, status codes (2xx, 4xx, 5xx)",
-                                "REST architectural constraints and idempotency (GET/PUT vs POST/PATCH)",
-                                "JSON serialization and request payload formatting",
-                                "CORS policies and security origin headers",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (HTTP Client Drill): Use curl or fetch() to query a mock public API and parse JSON fields into typed variables.",
-                                "Problem 2 (Status Code Handler): Write a request dispatcher function that handles 404, 401, and 500 errors with friendly messages.",
-                            ],
-                            verification_check="Demonstrate testing GET, POST, and DELETE calls verifying proper response status codes.",
-                        ),
-                        RoadmapStep(
-                            title="Relational Schema Design & SQL Basics",
-                            description="Design tables with primary keys, foreign keys, and write foundational SELECT/INSERT queries.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Relational modeling: 1-to-many and many-to-many table relationships",
-                                "DDL and constraints: PRIMARY KEY, FOREIGN KEY, NOT NULL, and UNIQUE",
-                                "DML queries: SELECT with WHERE, JOIN, ORDER BY, and LIMIT",
-                                "Database normalization principles up to Third Normal Form (3NF)",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Campus Schema): Write SQL to create 'students', 'courses', and 'enrollments' tables with foreign key cascades.",
-                                "Problem 2 (Query Challenge): Write a multi-table INNER JOIN query finding all courses with more than 10 enrolled students.",
-                            ],
-                            verification_check="Execute the schema script in SQLite and confirm foreign key constraints reject orphaned records.",
-                        ),
-                    ],
-                ),
-                RoadmapPhase(
-                    name="Phase 2: Backend REST APIs with FastAPI",
-                    goal="Build functional API endpoints with request validation and database persistence.",
-                    weeks=[5, 6, 7, 8],
-                    steps=[
-                        RoadmapStep(
-                            title="FastAPI Endpoints with Pydantic v2",
-                            description="Implement CRUD operations with strict type validation and customized error payloads.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Pydantic v2 schemas: Field validation, EmailStr, and min/max length constraints",
-                                "FastAPI path and query parameters with type coercion",
-                                "SQLAlchemy ORM models and session management with sessionmaker",
-                                "Dependency injection via Depends(get_db) for atomic transactions",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (CRUD Resource): Build POST, GET, and PATCH endpoints for an 'items' resource with schema validation.",
-                                "Problem 2 (Error Boundary): Catch duplicate key violations and return HTTP 409 Conflict with a clean JSON error response.",
-                            ],
-                            verification_check="Access /docs Swagger UI and execute CRUD actions, confirming all request payloads validate cleanly.",
-                        ),
-                        RoadmapStep(
-                            title="User Authentication with JWT & bcrypt",
-                            description="Implement signup and login endpoints returning signed JSON Web Tokens.",
-                            estimated_hours=step_hours,
-                            type="project",
-                            key_topics=[
-                                "Password hashing using passlib / bcrypt with random salt rounds",
-                                "JWT generation, expiration timestamps (exp claim), and secret signing",
-                                "FastAPI OAuth2PasswordBearer dependency for route protection",
-                                "Decoding Bearer tokens and loading current authenticated user",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Auth Routes): Build POST /auth/signup with bcrypt and POST /auth/login returning access_token.",
-                                "Problem 2 (Protected Endpoint): Create GET /users/me that rejects unauthorized requests with HTTP 401 Unauthorized.",
-                            ],
-                            verification_check="Verify protected routes return 401 without Bearer token and 200 OK with valid signed token.",
-                        ),
-                    ],
-                ),
-                RoadmapPhase(
-                    name="Phase 3: Frontend Integration & Capstone Project",
-                    goal="Deliver a functional end-to-end full stack web application.",
-                    weeks=[9, 10, 11, 12],
-                    steps=[
-                        RoadmapStep(
-                            title="Next.js Frontend & Tailwind Layouts",
-                            description="Build responsive user interfaces that consume backend APIs and display loaded data.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Next.js App Router: layout.tsx, page.tsx, and client components ('use client')",
-                                "Tailwind CSS utility styling: responsive grid, flexbox, and color variables",
-                                "Client API service layer with fetch() and JWT authorization headers",
-                                "Loading skeletons, error states, and optimistic UI feedback",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Auth UI): Create responsive Login and Signup forms with client validation and token storage in localStorage.",
-                                "Problem 2 (Data List): Build an interactive dashboard fetching items from your API with real-time checkbox toggling.",
-                            ],
-                            verification_check="Confirm the Next.js app compiles without TypeScript errors and interacts with the API smoothly.",
-                        ),
-                        RoadmapStep(
-                            title="Portfolio Capstone Assembly",
-                            description="Connect frontend and backend, document repository README, and verify error boundaries.",
-                            estimated_hours=step_hours,
-                            type="project",
-                            key_topics=[
-                                "End-to-end error handling and graceful fallback states",
-                                "Environment variable configuration (.env.example, NEXT_PUBLIC_API_URL)",
-                                "Writing an impactful GitHub README with architecture diagrams and feature demos",
-                                "Deployment readiness: production build check and Dockerfile configuration",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (E2E Flow): Test complete user flow from registration to resource creation and step completion.",
-                                "Problem 2 (README & Demo): Author a structured README detailing setup instructions, tech stack choices, and screenshots.",
-                            ],
-                            verification_check="Verify fresh clone setup works end-to-end and production build succeeds with npm run build.",
-                        ),
-                    ],
-                ),
-            ]
+                        ))
+
+    # ------------------ FULL STACK WEB CURRICULA (Default fallback) ------------------
     else:
-        # Data / AI track
-        if is_advanced_student:
-            phases = [
-                RoadmapPhase(
-                    name="Phase 1: Advanced Feature Engineering & Pipeline Design",
-                    goal="Clean complex datasets and construct reproducible Scikit-Learn transformers.",
-                    weeks=[1, 2, 3],
-                    steps=[
-                        RoadmapStep(
-                            title="Vectorized Data Pipelines with Pandas",
-                            description="Perform multi-table merges, window transformations, and automated outlier handling.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Vectorized operations with NumPy universal functions (ufuncs)",
-                                "Window aggregations and rolling calculations (.rolling(), .expanding())",
-                                "MultiIndex data manipulation, pivot tables, and tabular joins",
-                                "Outlier detection using Tukey's fences (IQR) and Z-score thresholds",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Rolling Metrics): Calculate a 7-day rolling average and exponential moving average for volatile numerical time series.",
-                                "Problem 2 (Robust Outlier Pipeline): Build a clean transform pipeline that clips extreme outliers to the 1st and 99th percentiles.",
-                            ],
-                            verification_check="Verify dataset passes validation asserting zero unexpected NaN values and bounded continuous columns.",
-                        ),
-                        RoadmapStep(
-                            title="Scikit-Learn ColumnTransformer Pipelines",
-                            description="Build reproducible preprocessing pipelines combining categorical encodings and scalers.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Pipeline and ColumnTransformer integration in Scikit-Learn",
-                                "OneHotEncoder vs OrdinalEncoder with handle_unknown='ignore'",
-                                "RobustScaler vs StandardScaler for distributions with outliers",
-                                "Custom transformers extending BaseEstimator and TransformerMixin",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Preprocessing Pipeline): Construct a ColumnTransformer applying scaling to numerical and encoding to categorical columns.",
-                                "Problem 2 (Custom Feature Extractor): Write a custom transformer that extracts cyclical day-of-week sine/cosine features.",
-                            ],
-                            verification_check="Fit pipeline on training data and transform unseen test data without data leakage errors or shape mismatches.",
-                        ),
-                    ],
-                ),
-                RoadmapPhase(
-                    name="Phase 2: Supervised Modeling & Rigorous Evaluation",
-                    goal="Train benchmark models with cross-validation and diagnose error distributions.",
-                    weeks=[4, 5, 6],
-                    steps=[
-                        RoadmapStep(
-                            title="Stratified Cross-Validation & Hyperparameter Tuning",
-                            description="Evaluate Random Forest and Gradient Boosted trees using GridSearchCV and ROC-AUC.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "StratifiedKFold vs RepeatedStratifiedKFold for imbalanced targets",
-                                "RandomForestClassifier and HistGradientBoostingClassifier tuning",
-                                "Hyperparameter search with GridSearchCV and RandomizedSearchCV",
-                                "Evaluation metrics: Precision-Recall AUC (PR-AUC), Brier score, and log-loss",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (GridSearch Benchmark): Tune tree depth and learning rate with 5-fold CV to optimize ROC-AUC on imbalanced data.",
-                                "Problem 2 (PR-AUC Curve): Plot precision-recall curves across 3 different models and select the optimal decision threshold.",
-                            ],
-                            verification_check="Confirm tuned ensemble achieves >= 0.85 ROC-AUC on the held-out test split.",
-                        ),
-                        RoadmapStep(
-                            title="Model Explainability & Feature Importance",
-                            description="Analyze feature importance and SHAP summary plots to interpret model predictions.",
-                            estimated_hours=step_hours,
-                            type="project",
-                            key_topics=[
-                                "Permutation importance vs Gini impurity importance bias",
-                                "SHAP (SHapley Additive exPlanations) values and TreeExplainer",
-                                "Generating SHAP summary beeswarm plots and waterfall charts",
-                                "Translating mathematical feature importances into actionable domain recommendations",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (SHAP Waterfall): Compute SHAP values for a single prediction and plot an explanatory waterfall diagram.",
-                                "Problem 2 (Global Feature Analysis): Identify the top 5 most influential features and document their impact on prediction risk.",
-                            ],
-                            verification_check="Export a SHAP summary figure and write a short summary interpreting the primary drivers of predictions.",
-                        ),
-                    ],
-                ),
-                RoadmapPhase(
-                    name="Phase 3: API Serving & Containerized Inference",
-                    goal="Deploy serialized models behind an asynchronous FastAPI prediction endpoint.",
-                    weeks=[7, 8, 9, 10],
-                    steps=[
-                        RoadmapStep(
-                            title="FastAPI Inference Microservice",
-                            description="Serialize models with Joblib and construct asynchronous endpoints validating input features.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Model persistence with joblib or onnxruntime",
-                                "FastAPI asynchronous endpoint design with typed Pydantic payloads",
-                                "Batch inference optimization with vectorized DataFrame conversion",
-                                "Health check and model metadata endpoints (/health, /metadata)",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Prediction Endpoint): Author POST /v1/predict accepting a batch of candidate records and returning probabilities.",
-                                "Problem 2 (Input Validation Guards): Add Pydantic validators rejecting out-of-range numerical values before reaching the model.",
-                            ],
-                            verification_check="Send test batch requests via curl or pytest and assert latency remains under 50ms with HTTP 200.",
-                        ),
-                        RoadmapStep(
-                            title="Containerize ML Service with Docker",
-                            description="Package Python dependencies and model artifacts into a portable container image.",
-                            estimated_hours=step_hours,
-                            type="project",
-                            key_topics=[
-                                "Writing minimal Dockerfile with python:3.11-slim base",
-                                "Separating model weights from container source files",
-                                "Uvicorn production execution with non-root user security",
-                                "Health checking and memory consumption monitoring in containers",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Container Build): Author a Dockerfile packaging FastAPI and Scikit-Learn dependencies into an image < 350MB.",
-                                "Problem 2 (Docker Smoke Test): Run container locally and execute curl against the containerized /v1/predict endpoint.",
-                            ],
-                            verification_check="Run docker run -p 8000:8000 <image> and verify curl http://localhost:8000/health returns status ok.",
-                        ),
-                    ],
-                ),
-            ]
-        else:
-            phases = [
-                RoadmapPhase(
-                    name="Phase 1: Python Fundamentals & Data Ingestion",
-                    goal="Master data manipulation and tabular transformations with Pandas and NumPy.",
-                    weeks=[1, 2, 3, 4],
-                    steps=[
-                        RoadmapStep(
-                            title="Data Wrangling with Pandas & NumPy",
-                            description="Filter, group, and aggregate tabular datasets, handling missing values and data types.",
-                            estimated_hours=step_hours,
-                            type="learn",
-                            key_topics=[
-                                "NumPy n-dimensional arrays, vectorized slicing, and broadcasting",
-                                "Pandas DataFrame & Series indexing with .loc[], .iloc[], and boolean masks",
-                                "Handling missing values (.isna(), .fillna(), .dropna()) and type casting",
-                                "Group aggregations with .groupby(), .agg(), and pivot tables",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Attendance Filter): Load a student CSV, filter out records with attendance < 75%, and calculate mean score per branch.",
-                                "Problem 2 (Salary Imputation): Detect null values in an employee dataset and impute missing salaries with the median of their job title.",
-                            ],
-                            verification_check="Verify with df.isnull().sum() that clean datasets have 0 null values across critical target columns.",
-                        ),
-                        RoadmapStep(
-                            title="Exploratory Data Analysis & Visualization",
-                            description="Plot distributions, correlations, and categorical breakdowns using Matplotlib and Seaborn.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Histograms and KDE distribution curves with Seaborn (sns.histplot)",
-                                "Pairplots and Pearson correlation matrices (df.corr(), sns.heatmap)",
-                                "Box plots and interquartile ranges (IQR) to detect numerical outliers",
-                                "Formatting charts with titles, custom axes labels, and legend positioning",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Distribution Analysis): Plot a histogram and KDE of student GPAs, highlighting the 25th, 50th, and 75th percentiles.",
-                                "Problem 2 (Feature Correlation Heatmap): Generate an annotated correlation heatmap between hours studied, attendance, and placement rate.",
-                            ],
-                            verification_check="Export two publication-ready PNG charts verifying clear titles, readable labels, and absence of visual overlap.",
-                        ),
-                    ],
-                ),
-                RoadmapPhase(
-                    name="Phase 2: Introductory Machine Learning",
-                    goal="Train baseline regression and classification models on structured datasets.",
-                    weeks=[5, 6, 7, 8],
-                    steps=[
-                        RoadmapStep(
-                            title="Supervised Classification with Scikit-Learn",
-                            description="Train Logistic Regression and Decision Tree classifiers, evaluating confusion matrices.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Scikit-Learn estimator API: fit(), predict(), and predict_proba()",
-                                "Train-test splitting with train_test_split(stratify=y, random_state=42)",
-                                "LogisticRegression and DecisionTreeClassifier implementations",
-                                "Confusion matrix breakdown: True Positives, False Positives, False Negatives",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Placement Classifier): Train a Logistic Regression model to predict student placement status with >= 80% baseline accuracy.",
-                                "Problem 2 (Confusion Matrix Display): Compute and plot the confusion matrix using ConfusionMatrixDisplay to identify false positive rates.",
-                            ],
-                            verification_check="Print a Scikit-Learn classification_report displaying precision, recall, and macro F1 scores.",
-                        ),
-                        RoadmapStep(
-                            title="Model Validation & Metrics",
-                            description="Implement train-test splits and compute accuracy, precision, recall, and F1 scores.",
-                            estimated_hours=step_hours,
-                            type="project",
-                            key_topics=[
-                                "Diagnosing overfitting vs underfitting using training and testing score gaps",
-                                "K-Fold Cross-Validation with cross_val_score(cv=5)",
-                                "Classification vs regression evaluation: ROC-AUC score, MSE, and R2 score",
-                                "Feature scaling with StandardScaler to prevent feature magnitude bias",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (5-Fold Cross Validation): Evaluate a Decision Tree classifier using 5-fold CV and record mean score and variance.",
-                                "Problem 2 (Scaler Impact Benchmark): Train two identical logistic regression models with and without StandardScaler and compare convergence.",
-                            ],
-                            verification_check="Verify that 5-fold cross validation score variance remains under +/- 0.05 across all folds.",
-                        ),
-                    ],
-                ),
-                RoadmapPhase(
-                    name="Phase 3: Practical Application & Prediction API",
-                    goal="Expose trained model predictions through a lightweight API.",
-                    weeks=[9, 10, 11, 12],
-                    steps=[
-                        RoadmapStep(
-                            title="FastAPI Prediction Endpoint",
-                            description="Build a REST API endpoint that accepts JSON features and returns model predictions.",
-                            estimated_hours=step_hours,
-                            type="practice",
-                            key_topics=[
-                                "Model serialization with joblib.dump() and joblib.load()",
-                                "Pydantic v2 input schema validation for feature payloads",
-                                "FastAPI POST /predict endpoint computing in-memory inferences",
-                                "Returning structured JSON with prediction label and confidence probability",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Inference Route): Build POST /predict taking student profile metrics and returning probability of placement.",
-                                "Problem 2 (Input Boundary Validation): Enforce strict bounds (e.g. CGPA between 0.0 and 10.0), returning HTTP 422 on invalid inputs.",
-                            ],
-                            verification_check="Test the endpoint via Swagger UI (/docs) and verify 200 OK responses with confidence probabilities.",
-                        ),
-                        RoadmapStep(
-                            title="Final Portfolio Notebook & Repository",
-                            description="Document analytical methodology, model validation charts, and setup instructions.",
-                            estimated_hours=step_hours,
-                            type="project",
-                            key_topics=[
-                                "Packaging pipeline into a clean main.py script and requirements.txt",
-                                "Writing an engineering-grade README with methodology, metrics, and architecture diagrams",
-                                "Version controlling dataset transformations and model checkpoints with Git",
-                                "Code quality: adhering to PEP 8 style standards and modular helper functions",
-                            ],
-                            practice_tasks=[
-                                "Problem 1 (Modular Pipeline Refactor): Extract data loading, preprocessing, and model inference into clean reusable Python functions.",
-                                "Problem 2 (Portfolio README): Write a GitHub README documenting installation, sample curl commands, and model performance metrics.",
-                            ],
-                            verification_check="Confirm a peer can clone your repo and run 'pip install -r requirements.txt && python main.py' without errors.",
-                        ),
-                    ],
-                ),
-            ]
+        if roadmap_pattern == "pattern_1":
+            if duration_months == 3:
+                phase_raw = [
+                    ("Phase 1: Advanced TypeScript & React 18 / Next.js Architecture", "Master strict typing, custom hooks, React Server Components, and server actions.",
+                     [("Advanced TypeScript Generics & Contracts", "Implement type-safe interfaces, discriminated unions, and API contracts.", "learn", ["TypeScript Generics and Utility Types (Pick, Omit, Partial)", "Discriminated Unions for state modeling", "zod schema validation and type inference"], ["Define strictly typed API response contracts with Zod", "Create generic hook for API data fetching"], "TypeScript compiler emits zero type errors with strict mode"),
+                      ("Next.js 14 App Router & Server Components", "Build hybrid applications leveraging React Server Components and Server Actions.", "practice", ["App router folder hierarchy and layouts", "Server vs Client Component boundaries ('use client')", "Server Actions for form submissions without API routes"], ["Build product listing page using Server Components", "Implement cart mutation using Next.js Server Action"], "Server Component streams data with zero client JS overhead"),
+                      ("Advanced State Management with TanStack Query", "Manage server state with caching, background revalidation, and optimistic updates.", "practice", ["useQuery and useMutation hooks", "Cache keys and query invalidation", "Optimistic UI updates for instant feedback"], ["Wire TanStack Query to dynamic feed", "Implement optimistic like/upvote button"], "UI updates immediately and rolls back cleanly on error")]),
+                    ("Phase 2: Scalable Backend API & Database Persistence", "Design RESTful backend endpoints with Prisma ORM and PostgreSQL.",
+                     [("Next.js API Route Handlers & Middleware", "Expose secure REST endpoints with request validation and rate limiting.", "learn", ["Next.js route.ts handlers (GET, POST, PATCH, DELETE)", "NextRequest and NextResponse helpers", "Middleware for auth token verification"], ["Build CRUD route handlers for primary domain resource", "Add middleware verifying authorization header"], "API route handlers return standardized JSON responses"),
+                      ("Relational Data Modeling with Prisma ORM", "Model database schemas, relations, and execute transactional queries.", "practice", ["schema.prisma model definitions and relations", "prisma.user.findMany with relations and pagination", "Database migrations with prisma migrate dev"], ["Create multi-table schema with one-to-many relations", "Run migration and seed initial data"], "Prisma client generates types and queries execute cleanly"),
+                      ("Database Indexing & Query Optimization", "Optimize SQL query plans and prevent connection pool exhaustion.", "practice", ["PostgreSQL indexes on foreign keys and search fields", "Prisma connection pool configuration", "Database transactions ($transaction API)"], ["Add composite indexes for search queries", "Execute atomic multi-step balance transfer in transaction"], "Database transaction commits atomically without race conditions")]),
+                    ("Phase 3: Authentication, Security & Real-Time Sync", "Implement secure NextAuth/JWT authentication, RBAC, and WebSocket sync.",
+                     [("NextAuth.js & JWT Authentication", "Implement secure authentication with session management and protected routes.", "learn", ["NextAuth credentials and OAuth providers", "JWT callbacks and session token enrichment", "Protecting server and client routes"], ["Configure NextAuth with email/password credentials", "Protect dashboard route with auth redirect"], "Unauthenticated users are redirected to login page"),
+                      ("Real-Time Communication with WebSockets", "Enable instant bidirectional updates between clients and server.", "practice", ["WebSocket / Socket.io server and client setup", "Subscribing to real-time event rooms", "Handling connection drops and reconnection"], ["Build real-time notification toaster", "Broadcast event to all connected room clients"], "Client receives broadcasted event in under 50ms"),
+                      ("End-to-End Testing with Playwright", "Write automated browser tests verifying critical user conversion flows.", "practice", ["Playwright test configuration and fixtures", "Page object model design pattern", "Testing authentication and form submission"], ["Write 5 end-to-end tests for checkout flow", "Run tests across Chromium, Firefox, and WebKit"], "All Playwright browser tests pass in CI")]),
+                    ("Phase 4: Full-Stack Containerization & Capstone Launch", "Deploy a production-grade full-stack SaaS application with Docker and CI/CD.",
+                     [("Docker Containerization for Full-Stack Apps", "Package frontend and backend into optimized production Docker containers.", "project", ["Dockerfile multi-stage build with standalone Next.js", "docker-compose with PostgreSQL and Redis", "Optimizing image size below 150MB"], ["Write production Dockerfile for Next.js application", "Spin up full stack with docker-compose up"], "Application runs reproducibly in container"),
+                      ("Performance Tuning & Core Web Vitals", "Optimize lighthouse scores, image loading, and bundle sizes.", "practice", ["next/image and font optimization", "Dynamic imports and code splitting", "Core Web Vitals (LCP, FID, CLS) optimization"], ["Audit app using Google Lighthouse", "Achieve >= 90 Lighthouse performance score"], "Lighthouse audit achieves score >= 90"),
+                      ("Capstone Portfolio Delivery", "Deliver complete production full-stack project with docs and demo.", "project", ["Clean GitHub repository with architectural README", "Live deployment URL (Vercel / Railway)", "Recruiter walkthrough video demo"], ["Publish live full-stack demo", "Write comprehensive project README"], "Repository includes clear architecture and setup guide")]),
+                ]
+            else:
+                phase_defs = [
+                    ("Phase 1: Advanced TypeScript & Modern React Architecture", "Master strict typing, generics, event loops, custom hooks, and Zod validation."),
+                    ("Phase 2: Next.js 15 App Router & React Server Components", "Build streaming SSR web apps with layout trees, server actions, and client boundaries."),
+                    ("Phase 3: Server State Management & TanStack Query", "Manage server state, cache invalidation, and optimistic UI updates with TanStack Query."),
+                    ("Phase 4: Relational Database Architecture & Prisma ORM", "Design schemas, manage migrations, and execute transactions with PostgreSQL and Prisma."),
+                    ("Phase 5: Secure Web APIs & Identity Management", "Implement NextAuth, JWT session security, CSRF defense, and rate limiting."),
+                    ("Phase 6: Real-Time WebSockets & Async Events", "Build real-time collaborative interfaces and async background events with Redis Pub/Sub."),
+                    ("Phase 7: End-to-End Testing & CI/CD Automation", "Automate testing with Playwright, Vitest, and GitHub Actions workflows."),
+                    ("Phase 8: Docker Containerization & Cloud Infrastructure", "Package frontend and backend into optimized Docker containers with multi-stage builds."),
+                    ("Phase 9: Enterprise SaaS Capstone & Production Launch", "Deploy a complete SaaS platform with cloud hosting, OpenAPI docs, and live demo."),
+                ]
+                phase_raw = []
+                for p_idx, (p_title, p_goal) in enumerate(phase_defs[:expected_phase_count], start=1):
+                    phase_raw.append((
+                        p_title,
+                        p_goal,
+                        [
+                            (f"{p_title.split(':')[1].strip()} - Core Mastery", f"Master advanced production concepts required for {p_title}.", "learn", [f"Full Stack Architecture Module {p_idx}", "Production Design Standards", "Performance Tuning"], [f"Implement hands-on drill for Phase {p_idx}", "Solve 2 challenge exercises"], f"Phase {p_idx} self-check criteria verified"),
+                            (f"{p_title.split(':')[1].strip()} - Practical Implementation", f"Build working modules and test coverage for {p_title}.", "practice", ["Implementation patterns", "Error handling & validation", "Edge case coverage"], ["Code end-to-end module", "Write automated unit tests"], "Unit test coverage validates correctness"),
+                            (f"{p_title.split(':')[1].strip()} - Integration & Checkpoint Prep", f"Integrate components in preparation for Checkpoint {p_idx} assessment.", "project" if p_idx in (4, 7, 9) else "practice", ["Integration verification", "Performance benchmark", "Code review standards"], ["Run integration test suite", f"Verify Checkpoint {p_idx} syllabus concepts"], f"Ready for 20-day Checkpoint {p_idx} assessment"),
+                        ]
+                    ))
+        else:  # Full Stack Pattern 2 (Foundation Builder Track: Basic -> Intermediate -> Advanced, up to 12 phases)
+            if duration_months == 3:
+                phase_raw = [
+                    ("Phase 1: Web Foundations: HTML5, CSS3 & Responsive Design", "Master semantic HTML tags, CSS Flexbox/Grid, and build mobile-responsive web pages.",
+                     [("Semantic HTML5 & Page Structure", "Structure accessible web pages using modern HTML5 semantic elements.", "learn", ["Semantic tags (<header>, <nav>, <main>, <section>, <footer>)", "HTML forms, inputs, labels, and validation attributes", "Browser DevTools DOM inspection"], ["Build a semantic portfolio landing page layout", "Create a contact form with input validation"], "HTML validates cleanly with zero structural errors"),
+                      ("CSS Styling, Box Model & Typography", "Style web pages with colors, fonts, margins, padding, and borders.", "practice", ["CSS selectors and specificity", "The Box Model (content, padding, border, margin)", "Typography and Google Fonts integration"], ["Style landing page with modern typography and card containers", "Fix box-sizing padding overflow issues"], "Cards display with consistent spacing and aligned content"),
+                      ("Responsive Layouts with Flexbox & Media Queries", "Make layouts adapt fluidly across mobile, tablet, and desktop screens.", "practice", ["CSS Flexbox (flex-direction, justify-content, align-items)", "Responsive media queries (@media screen and max-width)", "Mobile-first responsive design habits"], ["Build responsive navigation bar with mobile toggle", "Create 3-column responsive card grid"], "Layout displays cleanly on mobile (375px) and desktop (1200px)")]),
+                    ("Phase 2: JavaScript Essentials & DOM Manipulation", "Add dynamic interactivity to web pages using JavaScript and the DOM API.",
+                     [("JavaScript Variables, Functions & Logic", "Learn JavaScript programming fundamentals, conditionals, and functions.", "learn", ["let, const, and basic data types", "if-else logic and comparison operators", "Function declarations and arrow functions"], ["Write JavaScript functions calculating cart totals", "Validate form input fields using JavaScript"], "Functions execute and return correct mathematical results"),
+                      ("DOM Manipulation & Event Listeners", "Select elements, respond to click events, and modify page content dynamically.", "practice", ["document.querySelector and querySelectorAll", "addEventListener for clicks, inputs, and submits", "Modifying textContent, innerHTML, and classList"], ["Build an interactive counter and dark mode toggle", "Create dynamic modal dialog that opens and closes"], "Modal opens on button click and closes on escape key"),
+                      ("Asynchronous JavaScript & Fetch API", "Fetch JSON data from external APIs and render it on the page.", "practice", ["Promises and async/await syntax", "fetch() GET and POST requests", "Handling loading states and network errors"], ["Fetch data from public JSON API and display cards", "Show friendly error message if API fails"], "Data cards render dynamically after API response")]),
+                    ("Phase 3: React Fundamentals & Component Architecture", "Build modern user interfaces using React components, props, and state.",
+                     [("React Components, JSX & Props", "Decompose UI into reusable, composable React components.", "learn", ["Vite React project setup", "JSX syntax and expression embedding", "Passing data to child components via props"], ["Create reusable Button, Card, and Navbar components", "Render list of products by mapping over array"], "Components render cleanly with props passed from parent"),
+                      ("State Management with useState", "Manage dynamic component state and user interactions in React.", "practice", ["useState hook for local state", "Handling form inputs with controlled components", "Conditional rendering (&&, ternary)"], ["Build interactive task list with add and delete buttons", "Create search filter input that filters items live"], "Task items add and remove without page reload"),
+                      ("Side Effects with useEffect & API Fetching", "Fetch remote data on component mount and handle loading states.", "practice", ["useEffect hook and dependency array rules", "Fetching API data inside useEffect", "Displaying loading spinners and error alerts"], ["Fetch and display live data inside React component", "Handle loading and empty states cleanly"], "Component renders loading spinner while fetching data")]),
+                    ("Phase 4: Guided Full-Stack Capstone & Deployment", "Assemble a full-stack CRUD application, style with Tailwind CSS, and deploy live.",
+                     [("Styling with Tailwind CSS", "Apply utility-first CSS classes for clean, modern interface styling.", "practice", ["Tailwind CSS utility classes (flex, grid, p-4, text-lg)", "Hover, focus, and active interactive states", "Responsive utility prefixes (sm:, md:, lg:)"], ["Style full application using Tailwind CSS", "Ensure polished mobile and desktop responsive views"], "UI looks modern, clean, and consistent across all screens"),
+                      ("Guided Full-Stack Capstone Project Build", "Build a complete Student Course Enrollment or Resource Booking portal.", "project", ["Connecting React frontend to backend API", "CRUD forms (Create, Read, Update, Delete records)", "Toast notifications for success and error messages"], ["Build complete CRUD workflows for resource management", "Implement search, filter, and sorting controls"], "Complete CRUD workflow verified end-to-end"),
+                      ("Deployment & Portfolio Documentation", "Deploy application live to Vercel/Netlify and publish GitHub repository.", "project", ["Deploying frontend to Vercel with environment variables", "Writing an outstanding recruiter README.md", "Publishing clean GitHub repository"], ["Deploy application live on Vercel", "Write comprehensive project README with screenshots"], "Repository includes clear architecture and setup guide")]),
+                ]
+            else:
+                phase_defs = [
+                    ("Phase 1: HTML5 Semantic Markup & Accessible Web Structure", "Learn semantic markup, document outlines, accessible forms, and browser DevTools."),
+                    ("Phase 2: CSS3 Box Model, Styling & Modern Typography", "Master margin/padding, border models, CSS units, colors, and Google Fonts."),
+                    ("Phase 3: Flexbox, Grid & Mobile-First Responsive Design", "Build responsive layouts adapting cleanly from mobile (375px) to desktop (1440px)."),
+                    ("Phase 4: JavaScript Core Programming & Control Flow", "Master let/const, primitives, conditionals, for/while loops, and debugging drills."),
+                    ("Phase 5: DOM Events & Dynamic Page Interactivity", "Select elements, listen to user input/clicks, and update interface elements dynamically."),
+                    ("Phase 6: Asynchronous JavaScript, Promises & Fetch API", "Fetch JSON from remote endpoints, handle async/await, and display loading states."),
+                    ("Phase 7: React Components, JSX & Modular Architecture", "Build reusable interface components with Vite, pass data using props, and render lists."),
+                    ("Phase 8: React State Management & Controlled Forms", "Manage component state with useState and build multi-step interactive forms."),
+                    ("Phase 9: React Hooks, Side Effects & API Integration", "Execute data fetching with useEffect, build custom hooks, and handle errors."),
+                    ("Phase 10: Backend APIs with Node.js/Express & Prisma ORM", "Expose REST endpoints, validate JSON payloads, and connect to PostgreSQL."),
+                    ("Phase 11: Web Security, JWT Authentication & Caching", "Implement user authentication with JWT, protected routes, and Redis caching."),
+                    ("Phase 12: Docker Packaging, Playwright Testing & SaaS Capstone", "Write Playwright E2E tests, package into Docker, and deploy live SaaS capstone."),
+                ]
+                phase_raw = []
+                for p_idx, (p_title, p_goal) in enumerate(phase_defs[:expected_phase_count], start=1):
+                    phase_raw.append((
+                        p_title,
+                        p_goal,
+                        [
+                            (f"{p_title.split(':')[1].strip()} - Step-by-Step Concepts", f"Guided explanation of core web fundamentals for {p_title}.", "learn", [f"Web Development Topic {p_idx}", "Syntax Scaffolding", "Common Pitfalls & Fixes"], [f"Complete guided coding drill for Phase {p_idx}", "Work through 2 beginner exercises"], f"Concept comprehension verified for Phase {p_idx}"),
+                            (f"{p_title.split(':')[1].strip()} - Hands-on Practice", f"Write working code drills with step-by-step guidance for {p_title}.", "practice", ["Hands-on syntax drills", "Step-by-step error fixing", "Code commenting standards"], ["Implement practical exercise", "Verify edge case handling"], "Practice drill runs cleanly without errors"),
+                            (f"{p_title.split(':')[1].strip()} - Review & Checkpoint Prep", f"Consolidate learning in preparation for Checkpoint {p_idx} evaluation.", "project" if p_idx in (4, 8, 12) else "practice", ["Knowledge review", "Sample questions walkthrough", "Checkpoint syllabus prep"], ["Solve review challenge problem", f"Review Checkpoint {p_idx} syllabus topics"], f"Ready for 20-day Checkpoint {p_idx} assessment"),
+                        ]
+                    ))
 
-    total_weeks = sum(len(p.weeks) for p in phases)
-    starting_notice = (
-        f"Calibrated for Year {year} with advanced starting phase."
-        if is_advanced_student
-        else f"Calibrated for Year {year} with foundational pacing."
+    # Assemble phases with calculated weeks
+    for p_idx, (p_title, p_goal, p_steps_raw) in enumerate(phase_raw, start=1):
+        # Calculate proportional weeks for this phase
+        start_w = max(1, round((p_idx - 1) * (total_weeks / len(phase_raw))) + 1)
+        end_w = max(start_w, round(p_idx * (total_weeks / len(phase_raw))))
+        p_weeks = list(range(start_w, end_w + 1)) if end_w >= start_w else [start_w]
+
+        steps: list[RoadmapStep] = []
+        for step_raw in p_steps_raw:
+            s_title = step_raw[0]
+            s_desc = step_raw[1]
+            s_type = step_raw[2]
+            s_topics = step_raw[3]
+            s_tasks = step_raw[4]
+            s_check = step_raw[5]
+            s_theory_q = step_raw[6] if len(step_raw) > 6 else None
+            s_theory_a = step_raw[7] if len(step_raw) > 7 else None
+            s_coding_p = step_raw[8] if len(step_raw) > 8 else None
+            steps.append(
+                _make_step(
+                    s_title,
+                    s_desc,
+                    s_type,
+                    s_topics,
+                    s_tasks,
+                    s_check,
+                    theory_q=s_theory_q,
+                    theory_a=s_theory_a,
+                    coding_prob=s_coding_p,
+                )
+            )
+
+        phases.append(
+            RoadmapPhase(
+                name=p_title,
+                goal=p_goal,
+                weeks=p_weeks,
+                steps=steps,
+            )
+        )
+
+    # Calculate Checkpoint Schedule
+    start_now = datetime.now(timezone.utc)
+    schedule = _build_checkpoint_schedule(phases, duration_months, start_now)
+
+    roadmap_summary = (
+        f"A personalized {duration_months}-Month ({total_weeks}-week) engineering roadmap tailored to your "
+        f"{target_role} track under {pattern_name}. Calibrated to your diagnostic starting level "
+        f"({starting_level.replace('_', ' ').capitalize()}) and organized into {len(phases)} sequential phases "
+        f"mapping directly to 20-day checkpoint assessments."
     )
 
     roadmap = Roadmap(
-        summary=(
-            f"Curated standard curriculum for {target_role} ({hours_per_week} hrs/week). "
-            f"{starting_notice} Designed for {course} students at {college}."
-        ),
+        summary=roadmap_summary,
         total_weeks=total_weeks,
         phases=phases,
     )
 
-    # --- 4. Project Suggestions ---
-    if is_web:
-        projects = [
-            ProjectIdea(
-                title="Campus Resource Exchange Platform",
-                problem_statement="Students struggle to track and borrow shared lab equipment and textbooks efficiently.",
-                real_world_use_case="Campus peer-to-peer equipment reservation system with conflicting schedule validation.",
-                required_skills=["FastAPI", "SQLAlchemy", "PostgreSQL", "Next.js"],
-                suggested_stack=["FastAPI", "SQLite", "Next.js 14", "Tailwind CSS"],
-                key_features=[
-                    "User authentication with campus email domain validation",
-                    "Item catalog with reservation calendar and availability checking",
-                    "Overlapping booking prevention using relational constraints",
-                    "Admin review dashboard with reservation approval actions",
-                ],
-                milestones=[
-                    "Design relational schema and verify Alembic migrations",
-                    "Build validated REST endpoints for reservation transactions",
-                    "Create responsive Next.js reservation interface",
-                    "Author pytest integration tests for booking conflict detection",
-                ],
-                why_resume_worthy="Demonstrates production full-stack engineering with relational constraints and clean validation.",
-            ),
-            ProjectIdea(
-                title="Distributed Background Task Dispatcher",
-                problem_statement="Web services freeze when executing heavy jobs like PDF report generation synchronously.",
-                real_world_use_case="Asynchronous task processing engine with exponential backoff retries and status telemetry.",
-                required_skills=["Python", "FastAPI", "Asynchronous Tasks", "Pydantic"],
-                suggested_stack=["Python 3.11+", "FastAPI", "In-Memory Queue", "Docker"],
-                key_features=[
-                    "Instant task submission returning unique tracking correlation IDs",
-                    "Worker execution loop with simulated exponential backoff retries",
-                    "Status inspection endpoint returning progress percentages",
-                    "Dead-letter storage for unrecoverable task payloads",
-                ],
-                milestones=[
-                    "Implement queue worker loop and retry failure handler",
-                    "Create task enqueueing and status polling REST endpoints",
-                    "Build lightweight monitoring dashboard displaying queue depth",
-                    "Write automated test suite verifying retry scheduling",
-                ],
-                why_resume_worthy="Signals understanding of distributed concurrency, resilient background tasks, and decoupling.",
-            ),
-            ProjectIdea(
-                title="Placement Eligibility & Resume Audit API",
-                problem_statement="Placement cells spend days manually verifying student skill criteria against hiring rubrics.",
-                real_world_use_case="Automated placement screening engine parsing academic profiles and identifying missing prerequisites.",
-                required_skills=["FastAPI", "Pydantic v2", "Regex", "SQLAlchemy"],
-                suggested_stack=["FastAPI", "Pydantic", "SQLite"],
-                key_features=[
-                    "Student profile and placement rubric JSON payload validation",
-                    "Deterministic skill overlap scoring and missing prerequisite audit",
-                    "Cohort analytics report generation in structured JSON format",
-                    "Historical drive eligibility tracking with role requirements",
-                ],
-                milestones=[
-                    "Design strict Pydantic schemas for rubrics and candidate profiles",
-                    "Build comparison engine calculating coverage metrics",
-                    "Develop REST endpoints for single and batch candidate analysis",
-                    "Author tests ensuring deterministic scoring on edge cases",
-                ],
-                why_resume_worthy="Proves ability to build domain-specific internal tooling, rigorous validation, and analytical APIs.",
-            ),
-        ]
+    # 4. Tailored Resume-Worthy Projects
+    if is_data:
+        if roadmap_pattern == "pattern_1":
+            projects = ProjectSuggestions(
+                projects=[
+                    ProjectIdea(
+                        title="Student Cohort Retention & Academic Risk Engine",
+                        problem_statement="Analyzes longitudinal student interaction logs to detect attrition patterns and predict academic intervention needs.",
+                        real_world_use_case="University academic advisory early-warning and student retention platform.",
+                        required_skills=["Python", "SQL Window Functions", "Pandas", "Streamlit", "Statistical Testing"],
+                        suggested_stack=["Python", "Pandas", "PostgreSQL", "Streamlit", "Plotly"],
+                        key_features=["Cohort retention curves", "Multi-segment filtering", "Automated executive summary export"],
+                        milestones=["SQL data warehousing schema", "EDA and statistical correlation notebook", "Interactive Streamlit dashboard"],
+                        why_resume_worthy="Demonstrates complete analytical lifecycle from raw relational warehousing to actionable stakeholder recommendations.",
+                    ),
+                    ProjectIdea(
+                        title="Supply Chain Demand Forecaster & Inventory Optimizer",
+                        problem_statement="Projects 30-day inventory demand spikes and generates automated replenishment alerts across fulfillment hubs.",
+                        real_world_use_case="E-commerce logistics inventory forecasting and stockout prevention.",
+                        required_skills=["Time Series Analysis", "Pandas", "Statsmodels", "FastAPI"],
+                        suggested_stack=["Python", "Statsmodels", "FastAPI", "PostgreSQL"],
+                        key_features=["Moving average and exponential smoothing models", "Seasonal decomposition", "Alert thresholds"],
+                        milestones=["Data ingestion pipeline", "Model cross-validation", "Restocking recommendation API"],
+                        why_resume_worthy="Proves business-oriented predictive modeling and quantitative forecasting rigor on non-trivial datasets.",
+                    ),
+                    ProjectIdea(
+                        title="E-Commerce Multi-Channel Revenue & Churn Intelligence",
+                        problem_statement="Aggregates omni-channel customer purchase patterns to compute customer lifetime value (LTV) and churn hazard.",
+                        real_world_use_case="Retail executive decision-support analytics and cohort monetization.",
+                        required_skills=["Advanced SQL", "NumPy", "Matplotlib", "Plotly Dash"],
+                        suggested_stack=["Python", "DuckDB", "Plotly Dash", "SQL"],
+                        key_features=["RFM segmentation matrix", "Churn hazard scoring", "Interactive funnel visualization"],
+                        milestones=["Warehouse transformation scripts", "Segmentation scoring algorithm", "Executive dashboard tabs"],
+                        why_resume_worthy="Shows executive-ready visualization and revenue attribution analysis without tutorial clones.",
+                    ),
+                ]
+            )
+        else:
+            projects = ProjectSuggestions(
+                projects=[
+                    ProjectIdea(
+                        title="Campus Store Sales Analytics & Inventory Dashboard",
+                        problem_statement="Tracks daily retail sales, top-selling items, and stock replenishment trends across campus store departments.",
+                        real_world_use_case="College bookstore and campus merchandise inventory management.",
+                        required_skills=["SQL Queries", "Pandas", "Matplotlib", "Data Cleaning"],
+                        suggested_stack=["Python", "Pandas", "SQLite", "Matplotlib"],
+                        key_features=["Daily and monthly revenue summaries", "Top 10 bestselling items report", "Low-stock alert thresholds"],
+                        milestones=["Database table creation and data cleaning", "Summary query execution", "Visual chart generation"],
+                        why_resume_worthy="Demonstrates core competence in data cleaning, SQL reporting, and business chart presentation.",
+                    ),
+                    ProjectIdea(
+                        title="Student Course Feedback & Rating Analyzer",
+                        problem_statement="Analyzes end-of-semester student survey responses to calculate satisfaction ratings and identify course improvement areas.",
+                        real_world_use_case="College academic quality assurance and curriculum review.",
+                        required_skills=["Python", "Pandas", "Data Cleaning", "Seaborn"],
+                        suggested_stack=["Python", "Pandas", "Seaborn", "Jupyter"],
+                        key_features=["Rating distributions by department", "Missing response handling", "Summary comparison bar charts"],
+                        milestones=["Survey data cleaning and formatting", "Rating calculation and outlier removal", "Insightful summary report"],
+                        why_resume_worthy="Shows ability to handle survey data hygiene and produce structured, readable reports for stakeholders.",
+                    ),
+                    ProjectIdea(
+                        title="Personal Expense & Budget Analysis Tool",
+                        problem_statement="Parses personal bank statement CSV files to categorize monthly expenses and highlight budget overspending.",
+                        real_world_use_case="Personal finance tracking and expense categorization.",
+                        required_skills=["Python", "CSV File Handling", "Pandas", "Matplotlib"],
+                        suggested_stack=["Python", "Pandas", "Matplotlib"],
+                        key_features=["Automated expense categorization", "Monthly budget vs actual comparison", "Visual spending breakdown pie/bar charts"],
+                        milestones=["CSV parsing and transaction categorization", "Monthly aggregations", "Visual expense breakdown report"],
+                        why_resume_worthy="Proves practical data wrangling skills, file parsing competence, and clear data visualization.",
+                    ),
+                ]
+            )
     else:
-        projects = [
-            ProjectIdea(
-                title="Placement Trend Predictive Analytics Engine",
-                problem_statement="Colleges lack quantitative insights into which student capabilities correlate with placement offers.",
-                real_world_use_case="University analytics department forecasts placement outcomes to prioritize targeted student coaching.",
-                required_skills=["Python", "Pandas", "Scikit-Learn", "FastAPI"],
-                suggested_stack=["Python 3.11+", "Pandas", "Scikit-Learn", "FastAPI"],
-                key_features=[
-                    "Historical placement dataset preprocessing and categorical encoding",
-                    "Stratified cross-validation comparing logistic regression and tree ensembles",
-                    "Feature correlation matrix identifying top hiring indicators",
-                    "REST prediction endpoint returning placement probability scores",
-                ],
-                milestones=[
-                    "Clean raw academic dataset and handle missing values",
-                    "Engineer composite performance features and scale numeric inputs",
-                    "Train Scikit-Learn classification pipelines with cross-validation",
-                    "Deploy FastAPI inference endpoint with Pydantic request validation",
-                ],
-                why_resume_worthy="Demonstrates practical statistical modeling, feature engineering discipline, and API deployment.",
-            ),
-            ProjectIdea(
-                title="Lecture Notes Grounded RAG Assistant",
-                problem_statement="Students struggle to locate precise definitions across hundreds of pages of lecture slides.",
-                real_world_use_case="Grounded question-answering assistant retrieving exact slide citations for exam preparation.",
-                required_skills=["Python", "Vector Embeddings", "FastAPI", "Chunking"],
-                suggested_stack=["Python 3.11+", "FastAPI", "In-Memory Vector Index"],
-                key_features=[
-                    "Document text chunking with sliding character overlap",
-                    "Dense vector embedding generation and cosine similarity search",
-                    "Citation-backed retrieval payload returning exact text passages",
-                    "Query latency telemetry and top-k confidence scoring",
-                ],
-                milestones=[
-                    "Build text parsing pipeline and chunking utility",
-                    "Implement similarity search retriever with ranking thresholds",
-                    "Wrap retrieval pipeline in an asynchronous FastAPI service",
-                    "Write automated tests verifying citation accuracy",
-                ],
-                why_resume_worthy="Showcases modern AI engineering competence, vector indexing, and grounded retrieval design.",
-            ),
-            ProjectIdea(
-                title="Campus Transport Hourly Demand Forecaster",
-                problem_statement="College transit shuttles suffer from overcrowding due to static departure schedules.",
-                real_world_use_case="Transit administrators dynamically schedule buses based on forecasted hourly rider volume.",
-                required_skills=["Time-Series Analysis", "Pandas", "Scikit-Learn", "FastAPI"],
-                suggested_stack=["Python 3.11+", "Pandas", "Scikit-Learn", "FastAPI"],
-                key_features=[
-                    "Temporal feature engineering (hour of day, weekday, exam flags)",
-                    "Regression model predicting passenger demand across routes",
-                    "Peak volume threshold alert generation",
-                    "REST endpoint serving 4-hour forward passenger predictions",
-                ],
-                milestones=[
-                    "Synthesize sensor passenger log data with cyclical timestamps",
-                    "Engineer lag and rolling statistical features with Pandas",
-                    "Train gradient boosted regression forecaster evaluating RMSE",
-                    "Construct FastAPI service serving forecast distributions",
-                ],
-                why_resume_worthy="Proves time-series data processing, operational analytics, and production deployment.",
-            ),
-        ]
+        if roadmap_pattern == "pattern_1":
+            projects = ProjectSuggestions(
+                projects=[
+                    ProjectIdea(
+                        title=f"{target_role} High-Concurrency Campus Resource Engine",
+                        problem_statement="Automates multi-department equipment reservation, scheduling conflict resolution, and concurrent audit logging.",
+                        real_world_use_case="University laboratories and shared high-value equipment borrowing management.",
+                        required_skills=[target_role, "PostgreSQL", "REST APIs", "JWT Auth", "Redis"],
+                        suggested_stack=["Python/FastAPI or Java/Spring Boot", "PostgreSQL", "Docker", "Tailwind CSS"],
+                        key_features=["Role-based approval workflows", "Conflict detection algorithms", "Audit logs export"],
+                        milestones=["Schema design & migrations", "Authenticated REST APIs", "Frontend portal integration"],
+                        why_resume_worthy="Demonstrates complete data integrity, relational modeling, and secure multi-tenant access.",
+                    ),
+                    ProjectIdea(
+                        title="Distributed Background Job & Notification Service",
+                        problem_statement="Processes queued computational tasks asynchronously with automatic retries, dead-letter queues, and worker heartbeats.",
+                        real_world_use_case="High-volume asynchronous notifications and batch report generation.",
+                        required_skills=[target_role, "Async Workers", "Redis / Queues", "Unit Testing"],
+                        suggested_stack=[target_role, "Redis", "Docker Compose", "Prometheus"],
+                        key_features=["Task retry with exponential backoff", "Worker heartbeat telemetry", "Dead-letter queue inspection"],
+                        milestones=["Queue consumer loop", "Retry failure handler", "Telemetry metrics endpoint"],
+                        why_resume_worthy="Shows recruiters you understand distributed reliability, concurrency, and async architecture.",
+                    ),
+                    ProjectIdea(
+                        title="Production Telemetry & Error Audit Platform",
+                        problem_statement="Aggregates application error logs, groups common tracebacks, and provides real-time alerting without leaking sensitive data.",
+                        real_world_use_case="Observability and error tracking platform for development teams.",
+                        required_skills=[target_role, "API Design", "Data Aggregation", "Frontend Charts"],
+                        suggested_stack=[target_role, "PostgreSQL", "Next.js", "Docker"],
+                        key_features=["Sanitized log ingestion API", "Real-time error rate visualization", "Webhook notifications"],
+                        milestones=["Ingestion endpoint with token auth", "Aggregation queries with window functions", "Interactive dashboard UI"],
+                        why_resume_worthy="Highlights your focus on security, observability, and full production software lifecycle.",
+                    ),
+                ]
+            )
+        else:
+            projects = ProjectSuggestions(
+                projects=[
+                    ProjectIdea(
+                        title=f"{target_role} Student Study Group & Mentorship Booking Portal",
+                        problem_statement="Allows students to find peer mentors, browse study groups, and book meeting time slots with calendar confirmation.",
+                        real_world_use_case="University peer tutoring and collaborative student study management.",
+                        required_skills=[target_role, "SQL Databases", "REST APIs", "Form Validation"],
+                        suggested_stack=["FastAPI / Spring Boot / Node.js", "SQLite / PostgreSQL", "HTML/CSS/JS or React"],
+                        key_features=["Slot availability checking", "Booking request and cancellation workflows", "Student profile management"],
+                        milestones=["Database table schemas and CRUD routes", "Input validation and error handling", "Clean user interface"],
+                        why_resume_worthy="Demonstrates solid full-stack CRUD fundamentals, relational database relationships, and clean code organization.",
+                    ),
+                    ProjectIdea(
+                        title="Campus Lost & Found Item Tracking Service",
+                        problem_statement="Provides a centralized directory where students report lost and found items with photo descriptions and status updates.",
+                        real_world_use_case="Campus security and administrative item recovery desk.",
+                        required_skills=[target_role, "REST APIs", "Database Storage", "Search Filtering"],
+                        suggested_stack=[target_role, "SQLite / PostgreSQL", "Postman / Frontend UI"],
+                        key_features=["Item reporting with category tagging", "Search by keyword and date range", "Resolved item verification workflow"],
+                        milestones=["Data model creation and sample records", "Search and filter API routes", "Automated Pytest/JUnit test suite"],
+                        why_resume_worthy="Shows recruiters you can design clean RESTful routes, implement search filtering, and write automated tests.",
+                    ),
+                    ProjectIdea(
+                        title="Personal Course Task & Deadline Tracker",
+                        problem_statement="Helps college students organize assignments, track completion milestones, and receive deadline warning indicators.",
+                        real_world_use_case="Student productivity and semester deadline management.",
+                        required_skills=[target_role, "CRUD Operations", "Data Validation", "Unit Testing"],
+                        suggested_stack=[target_role, "Relational Database", "Tailwind CSS / HTML"],
+                        key_features=["Task categorization by course subject", "Priority indicators (High/Medium/Low)", "Due-date sorting and status toggling"],
+                        milestones=["Schema design with foreign keys", "API route implementation with error handling", "Comprehensive README documentation"],
+                        why_resume_worthy="Highlights your ability to deliver a complete, bug-free application with clean documentation from scratch.",
+                    ),
+                ]
+            )
 
     return PlanResult(
         roles_analysis=roles_analysis,
         skill_gaps=skill_gaps,
         roadmap=roadmap,
-        projects=ProjectSuggestions(projects=projects),
+        projects=projects,
+        duration_months=duration_months,
+        roadmap_pattern=roadmap_pattern,
+        starting_level=starting_level,
+        checkpoint_schedule=schedule,
     )

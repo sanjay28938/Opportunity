@@ -11,7 +11,8 @@ export default function SignupPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [agreePrivacy, setAgreePrivacy] = useState(false);
+  const [collegeCode, setCollegeCode] = useState("");
+  const [agreeConsent, setAgreeConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,8 +25,13 @@ export default function SignupPage() {
       return;
     }
 
-    if (!agreePrivacy) {
-      setError("You must agree to the Privacy Policy to create an account.");
+    if (!collegeCode.trim()) {
+      setError("Please enter your college invite code.");
+      return;
+    }
+
+    if (!agreeConsent) {
+      setError("You must acknowledge the academic data sharing consent to create an account.");
       return;
     }
 
@@ -36,6 +42,8 @@ export default function SignupPage() {
         full_name: fullName,
         email,
         password,
+        college_code: collegeCode.trim().toUpperCase(),
+        consent_given: agreeConsent,
       });
 
       // 2. Automatically log in to retrieve JWT
@@ -104,6 +112,22 @@ export default function SignupPage() {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1">
+            College Invite Code
+          </label>
+          <input
+            type="text"
+            required
+            maxLength={30}
+            value={collegeCode}
+            onChange={(e) => setCollegeCode(e.target.value)}
+            placeholder="CAMPUS-2026"
+            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-900 text-sm font-mono tracking-wider uppercase"
+          />
+          <p className="text-xs text-slate-400 mt-1">Provided by your college administration or training cell.</p>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">
             Password
           </label>
           <input
@@ -119,27 +143,31 @@ export default function SignupPage() {
           <p className="text-xs text-slate-400 mt-1">Between 8 and 100 characters</p>
         </div>
 
+        {/* Draft Privacy Notice */}
+        <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600 space-y-1.5">
+          <p className="font-semibold text-slate-800">Academic Progress & Transparency</p>
+          <p>
+            Your designated college administrator tracks domain readiness, test scores, and roadmaps to assist in placement training and mentoring. Platform administrators have system maintenance access. Your personal data is never sold or shared with third parties.
+          </p>
+        </div>
+
         <div className="flex items-start gap-2 pt-1">
           <input
-            id="agreePrivacy"
+            id="agreeConsent"
             type="checkbox"
             required
-            checked={agreePrivacy}
-            onChange={(e) => setAgreePrivacy(e.target.checked)}
+            checked={agreeConsent}
+            onChange={(e) => setAgreeConsent(e.target.checked)}
             className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
           />
-          <label htmlFor="agreePrivacy" className="text-xs text-slate-600 leading-snug cursor-pointer">
-            I agree to the{" "}
-            <Link href="/privacy" target="_blank" className="text-indigo-600 underline font-medium hover:text-indigo-700">
-              Privacy Policy
-            </Link>{" "}
-            and consent to using my profile to build my plan.
+          <label htmlFor="agreeConsent" className="text-xs text-slate-700 leading-snug cursor-pointer font-medium">
+            I understand that my college admin and the platform admin can see my domain, test scores and progress.
           </label>
         </div>
 
         <button
           type="submit"
-          disabled={loading || !agreePrivacy}
+          disabled={loading || !agreeConsent}
           className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-sm transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {loading ? "Creating account..." : "Sign Up"}

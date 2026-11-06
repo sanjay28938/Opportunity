@@ -8,6 +8,8 @@ def get_auth_headers(client, email: str = "mock_test@example.com") -> dict[str, 
         "email": email,
         "password": "SecurePassword123!",
         "full_name": "Mock Mode Tester",
+        "college_code": "CAMPUS-2026",
+        "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
     login_res = client.post(
@@ -21,7 +23,7 @@ def get_auth_headers(client, email: str = "mock_test@example.com") -> dict[str, 
 def setup_profile(
     client,
     headers: dict[str, str],
-    target_role: str = "Web Developer",
+    target_role: str = "Full Stack Web Developer",
     skills: list[str] = None,
     hours_per_week: int = 15,
 ) -> dict:
@@ -56,7 +58,7 @@ def test_mock_mode_generates_full_tailored_plan_for_web_developer(monkeypatch, c
     setup_profile(
         client,
         headers,
-        target_role="Web Developer",
+        target_role="Full Stack Web Developer",
         skills=["JavaScript", "React", "HTML"],
         hours_per_week=20,
     )
@@ -66,7 +68,7 @@ def test_mock_mode_generates_full_tailored_plan_for_web_developer(monkeypatch, c
     assert res.status_code == 201
     plan = res.json()
 
-    assert plan["target_role"] == "Web Developer"
+    assert plan["target_role"] == "Full Stack Web Developer"
     assert "result_json" in plan
 
     result = plan["result_json"]
@@ -76,9 +78,9 @@ def test_mock_mode_generates_full_tailored_plan_for_web_developer(monkeypatch, c
     roles = result["roles_analysis"]["roles"]
     assert len(roles) == 2
     role_names = [r["role_name"] for r in roles]
-    assert "Web Developer" in role_names
-    assert "Data/AI Beginner" in role_names
-    web_role = next(r for r in roles if r["role_name"] == "Web Developer")
+    assert "Full Stack Web Developer" in role_names
+    assert "Data Analyst" in role_names
+    web_role = next(r for r in roles if r["role_name"] == "Full Stack Web Developer")
     assert web_role["fit_level"] in ["high", "medium"]
     assert len(web_role["reasons"]) >= 2
     assert len(web_role["strengths"]) >= 1
@@ -134,7 +136,7 @@ def test_mock_mode_generates_full_tailored_plan_for_web_developer(monkeypatch, c
 
 
 def test_mock_mode_generates_full_plan_for_data_ai_beginner(monkeypatch, client):
-    """When AI_MOCK_MODE=True, generates a plan tailored for Data/AI Beginner."""
+    """When AI_MOCK_MODE=True, generates a plan tailored for Data Analyst."""
     monkeypatch.setattr(settings, "AI_MOCK_MODE", True)
     monkeypatch.setattr("app.services.plan_service.is_mock_mode_active", lambda: True)
 
@@ -142,7 +144,7 @@ def test_mock_mode_generates_full_plan_for_data_ai_beginner(monkeypatch, client)
     setup_profile(
         client,
         headers,
-        target_role="Data/AI Beginner",
+        target_role="Data Analyst",
         skills=["Python", "SQL", "Statistics"],
         hours_per_week=12,
     )
@@ -151,11 +153,11 @@ def test_mock_mode_generates_full_plan_for_data_ai_beginner(monkeypatch, client)
     assert res.status_code == 201
     plan = res.json()
 
-    assert plan["target_role"] == "Data/AI Beginner"
+    assert plan["target_role"] == "Data Analyst"
     result = plan["result_json"]
 
     # Roles
-    data_role = next(r for r in result["roles_analysis"]["roles"] if r["role_name"] == "Data/AI Beginner")
+    data_role = next(r for r in result["roles_analysis"]["roles"] if r["role_name"] == "Data Analyst")
     assert data_role["fit_level"] == "high"
 
     # Skill gaps reflect data track
@@ -184,7 +186,7 @@ def test_mock_mode_never_runs_when_disabled(monkeypatch, client):
     from app.services.plan_service import generate_plan
     from app.ai.base import AIServiceError
     with pytest.raises(AIServiceError):
-        generate_plan({"target_role": "Web Developer"})
+        generate_plan({"target_role": "Full Stack Web Developer"})
 
     # POST /plans/generate falls back cleanly to the curated template plan (source="template")
     res = client.post("/plans/generate", headers=headers)

@@ -18,7 +18,7 @@ export default function Home() {
       {/* Hero Section */}
       <div className="text-center max-w-3xl mx-auto mb-16">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold uppercase tracking-wider mb-6">
-          Tailored for Indian Tier 2 & 3 Engineering Students
+          Tailored for Indian College Degree Students (BSc, BCA, BCom, MCA &amp; More)
         </div>
 
         <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-slate-900 leading-tight">

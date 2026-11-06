@@ -3,10 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { planApi } from "@/lib/api";
+import { planApi, profileApi, checkpointApi } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
-import { PlanResponse, PlanStepResponse, PriorityLevel, FitLevel } from "@/types";
-import StepItem from "@/components/StepItem";
+import {
+  PlanResponse,
+  PlanStepResponse,
+  PriorityLevel,
+  FitLevel,
+  CheckpointSummaryResponse,
+} from "@/types";
 
 export default function PlanDetailPage() {
   const router = useRouter();
@@ -15,6 +20,7 @@ export default function PlanDetailPage() {
 
   const [plan, setPlan] = useState<PlanResponse | null>(null);
   const [steps, setSteps] = useState<PlanStepResponse[]>([]);
+  const [checkpointSummary, setCheckpointSummary] = useState<CheckpointSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toastError, setToastError] = useState<string | null>(null);
@@ -35,9 +41,18 @@ export default function PlanDetailPage() {
       try {
         setLoading(true);
         setError(null);
-        const data = await planApi.getPlan(planId);
+        const [profile, data, cpSummary] = await Promise.all([
+          profileApi.getProfile(),
+          planApi.getPlan(planId),
+          checkpointApi.getSummary(planId).catch(() => null),
+        ]);
+        if (!profile || !profile.onboarding_completed) {
+          router.push("/onboarding");
+          return;
+        }
         setPlan(data);
         setSteps(data.steps || []);
+        setCheckpointSummary(cpSummary);
       } catch (err: any) {
         if (err.status === 401) {
           router.push("/login");
@@ -158,6 +173,41 @@ export default function PlanDetailPage() {
     }
   };
 
+  const durationMonths = plan.duration_months || plan.result_json?.duration_months || 5;
+  const startingLevel = plan.starting_level || plan.result_json?.starting_level;
+  const checkpointSchedule = plan.checkpoint_schedule || plan.result_json?.checkpoint_schedule || [];
+  const roadmapPattern = plan.roadmap_pattern || plan.result_json?.roadmap_pattern || "pattern_2";
+  const isPattern1 = roadmapPattern === "pattern_1";
+
+  const getStartingLevelBadge = (level?: string) => {
+    switch (level?.toLowerCase()) {
+      case "advanced":
+        return "bg-purple-50 text-purple-700 border-purple-200";
+      case "intermediate":
+        return "bg-indigo-50 text-indigo-700 border-indigo-200";
+      case "beginner_plus":
+        return "bg-teal-50 text-teal-700 border-teal-200";
+      case "beginner":
+      default:
+        return "bg-sky-50 text-sky-700 border-sky-200";
+    }
+  };
+
+  const formatStartingLevel = (level?: string) => {
+    switch (level?.toLowerCase()) {
+      case "advanced":
+        return "Advanced Track";
+      case "intermediate":
+        return "Intermediate Track";
+      case "beginner_plus":
+        return "Beginner+ Track";
+      case "beginner":
+        return "Beginner Track";
+      default:
+        return "Assessed Track";
+    }
+  };
+
   return (
     <div className="max-w-5xl mx-auto pb-20">
       {/* Toast Error Alert */}
@@ -194,51 +244,84 @@ export default function PlanDetailPage() {
 
       {/* Source Notice Banner */}
       {plan.source === "template" ? (
-        <div className="mb-8 p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-2.5 text-xs text-amber-900 shadow-sm">
-          <span className="text-base">📌</span>
-          <p className="font-medium">
-            <strong>Standard Roadmap:</strong> Generated from our standard roadmap because our AI was busy. You can regenerate later.
-          </p>
+        <div className="mb-8 p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl flex items-center justify-between gap-3 text-xs text-amber-900 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="text-lg">🎯</span>
+            <div>
+              <p className="font-semibold text-amber-950">
+                Curated Curriculum &bull; {isPattern1 ? "Pattern 1 (Mastery & Acceleration Track)" : "Pattern 2 (Foundation Builder Track)"}
+              </p>
+              <p className="text-amber-800 text-[11px] mt-0.5">
+                Calibrated to your diagnostic benchmark score. Professionally structured by senior curriculum architects to advance your career.
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 px-2.5 py-1 bg-amber-100/90 text-amber-950 rounded-full font-bold text-[10px] uppercase tracking-wider border border-amber-300">
+            Standard Track
+          </span>
         </div>
       ) : (
-        <div className="mb-8 p-3.5 bg-indigo-50/80 border border-indigo-200/80 rounded-xl flex items-center gap-2.5 text-xs text-indigo-900 shadow-sm">
-          <span className="text-base">✨</span>
-          <p className="font-medium">
-            <strong>AI Career Plan:</strong> Generated specifically for your profile using Google Gemini.
-          </p>
+        <div className="mb-8 p-4 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200/80 rounded-2xl flex items-center justify-between gap-3 text-xs text-indigo-900 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="text-lg">✨</span>
+            <div>
+              <p className="font-semibold text-indigo-950">
+                AI Personalized Roadmap &bull; {isPattern1 ? "Pattern 1 (Mastery & Acceleration Track)" : "Pattern 2 (Foundation Builder Track)"}
+              </p>
+              <p className="text-indigo-800 text-[11px] mt-0.5">
+                Personalized with Google Gemini based on your diagnostic results and skill strengths.
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 px-2.5 py-1 bg-indigo-100 text-indigo-900 rounded-full font-bold text-[10px] uppercase tracking-wider border border-indigo-300">
+            AI Generated
+          </span>
         </div>
       )}
 
-
       {/* Plan Header Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm mb-10">
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
                 {plan.target_role === "Web Developer" ? "🌐" : "🤖"} {plan.target_role}
               </span>
-              <span className="text-xs text-slate-500 font-medium bg-slate-100 px-2.5 py-1 rounded-md">
-                Prompt {plan.prompt_version}
+              <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border flex items-center gap-1.5 ${
+                isPattern1
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                  : "bg-blue-50 text-blue-800 border-blue-300"
+              }`}>
+                {isPattern1 ? "🚀 Pattern 1 · Mastery Track (≥50%)" : "🌱 Pattern 2 · Foundation Builder (<50%)"}
               </span>
+              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200">
+                📅 {durationMonths} Months Track
+              </span>
+              {startingLevel && (
+                <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border ${getStartingLevelBadge(startingLevel)}`}>
+                  🎯 {formatStartingLevel(startingLevel)}
+                </span>
+              )}
             </div>
             <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
               Personalized Career Roadmap
             </h1>
           </div>
 
-          <div className="text-right">
-            <span className="text-3xl font-black text-indigo-600">
-              {overallPercent}%
-            </span>
-            <span className="block text-xs text-slate-500 font-medium">
-              Overall Completed
-            </span>
+          <div className="flex flex-col sm:items-end gap-3">
+            <div className="text-right">
+              <span className="text-3xl font-black text-indigo-600">
+                {overallPercent}%
+              </span>
+              <span className="block text-xs text-slate-500 font-medium">
+                Overall Completed
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Overall Progress Bar */}
-        <div className="mb-4">
+        <div className="mb-2">
           <div className="flex justify-between items-center text-xs text-slate-600 font-medium mb-1.5">
             <span>Progress checklist</span>
             <span>
@@ -252,6 +335,83 @@ export default function PlanDetailPage() {
               }`}
               style={{ width: `${overallPercent}%` }}
             />
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Navigation Hub */}
+      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 mb-8 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+        <div className="flex items-center gap-2">
+          <span className="text-base">🧭</span>
+          <span className="text-xs font-bold text-slate-800">Direct Launchpad:</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/plan/${plan.id}/syllabus`}
+            className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-purple-300 hover:bg-purple-50 text-slate-700 hover:text-purple-700 text-xs font-bold transition-colors shadow-2xs flex items-center gap-1.5"
+          >
+            <span>📖</span>
+            <span>Full Domain Syllabus</span>
+          </Link>
+          <Link
+            href="/community"
+            className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold transition-colors shadow-2xs flex items-center gap-1.5"
+          >
+            <span>🤝</span>
+            <span>Campus Problem Hub</span>
+          </Link>
+          <a
+            href="#checkpoints"
+            className="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-amber-300 hover:bg-amber-50 text-slate-700 hover:text-amber-700 text-xs font-bold transition-colors shadow-2xs flex items-center gap-1.5"
+          >
+            <span>⏱️</span>
+            <span>20-Day Checkpoints</span>
+          </a>
+          <Link
+            href={`/plan/${plan.id}/portfolio`}
+            className="px-3.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors shadow-2xs flex items-center gap-1.5"
+          >
+            <span>💼</span>
+            <span>Portfolio &amp; Resume Builder</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Pattern & Career Trajectory Banner */}
+      <div className={`mb-10 p-6 rounded-2xl border ${
+        isPattern1 
+          ? "bg-gradient-to-br from-emerald-50/70 via-teal-50/40 to-white border-emerald-200" 
+          : "bg-gradient-to-br from-blue-50/70 via-indigo-50/40 to-white border-blue-200"
+      } shadow-sm`}>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 ${
+              isPattern1 ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"
+            }`}>
+              {isPattern1 ? "🚀" : "🌱"}
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-lg font-bold text-slate-900">
+                  {isPattern1 ? "Pattern 1: Mastery & Acceleration Track" : "Pattern 2: Foundation Builder Track"}
+                </h3>
+                <span className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
+                  isPattern1 ? "bg-emerald-100 text-emerald-800 border border-emerald-200" : "bg-blue-100 text-blue-800 border border-blue-200"
+                }`}>
+                  {isPattern1 ? "Score ≥ 50% Verified" : "Score < 50% / Scaffolded"}
+                </span>
+              </div>
+              <p className="text-sm text-slate-600 mt-1 max-w-2xl leading-relaxed">
+                {isPattern1
+                  ? "Based on your diagnostic score (≥ 50%), basic syntax was fast-tracked. Your curriculum focuses directly on production architecture, microservices, concurrency, high-performance database design, and recruiter-differentiating capstones."
+                  : "Based on your diagnostic score (< 50%), this track provides systematic guided scaffolding. Phase 1 & 2 build rock-solid syntax and debugging confidence, progressively stepping up to full-stack integration and a complete capstone to launch your career."
+                }
+              </p>
+            </div>
+          </div>
+          <div className="shrink-0 flex md:flex-col items-center md:items-end justify-between border-t md:border-t-0 pt-3 md:pt-0 border-slate-200/60">
+            <span className="text-xs text-slate-500 font-medium">Domain Trajectory</span>
+            <span className="text-sm font-bold text-slate-800">{plan.target_role}</span>
           </div>
         </div>
       </div>
@@ -448,6 +608,111 @@ export default function PlanDetailPage() {
       </section>
 
       {/* ========================================================
+          20-DAY ASSESSMENT CHECKPOINTS SCHEDULE
+          ======================================================== */}
+      {checkpointSchedule.length > 0 && (
+        <section id="checkpoints" className="mb-12">
+          <div className="mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <span>⏱️</span> 20-Day Assessment Checkpoints
+              </h2>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                {checkpointSchedule.length} Evaluation Milestones (Every 20 Days)
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Evaluations every 20 calendar days measure your mastery of specific curriculum concepts before proceeding to subsequent phases.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {checkpointSchedule.map((cp) => {
+              const targetDate = new Date(cp.scheduled_date);
+              const formattedDate = !isNaN(targetDate.getTime())
+                ? targetDate.toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })
+                : cp.scheduled_date;
+
+              const isNext = plan.next_checkpoint?.checkpoint_index === cp.checkpoint_index;
+
+              return (
+                <div
+                  key={cp.checkpoint_index}
+                  className={`bg-white rounded-xl border p-5 shadow-sm transition-all ${
+                    isNext
+                      ? "border-indigo-400 ring-2 ring-indigo-500/20 shadow-md"
+                      : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-xs flex items-center justify-center">
+                        CP{cp.checkpoint_index}
+                      </span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Day {cp.day_number}
+                      </span>
+                    </div>
+                    {isNext ? (
+                      <span className="text-[10px] font-bold uppercase tracking-wider bg-indigo-600 text-white px-2 py-0.5 rounded-full">
+                        Next Up
+                      </span>
+                    ) : (
+                      <span className="text-xs text-slate-500 font-medium">
+                        {formattedDate}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="font-semibold text-slate-900 text-sm mb-1.5 line-clamp-1">
+                    {cp.phase_name}
+                  </h3>
+
+                  <div className="mt-3">
+                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
+                      Target Concepts
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {cp.target_concepts && cp.target_concepts.length > 0 ? (
+                        cp.target_concepts.map((concept, idx) => (
+                          <span
+                            key={idx}
+                            className="text-[10px] font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded"
+                          >
+                            {concept}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[10px] text-slate-400 italic">Curriculum concepts</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-slate-500">10 Questions • 15 min</span>
+                    <Link
+                      href={`/plan/${plan.id}/checkpoint/${cp.checkpoint_index}`}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
+                        isNext
+                          ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
+                          : "bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200"
+                      }`}
+                    >
+                      <span>{isNext ? "Take Exam ✍️" : "View Exam 📝"}</span>
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ========================================================
           SECTION 3: ROADMAP & PROGRESS CHECKLIST
           ======================================================== */}
       <section className="mb-12">
@@ -456,12 +721,21 @@ export default function PlanDetailPage() {
             <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
               <span>🗺️</span> 3. Week-by-Week Learning Roadmap
             </h2>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
-              {result.roadmap.total_weeks} Weeks Duration
-            </span>
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/plan/${plan.id}/syllabus`}
+                className="text-xs font-bold px-3 py-1.5 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 transition-colors flex items-center gap-1.5"
+              >
+                <span>📖</span>
+                <span>Full Domain Syllabus</span>
+              </Link>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                {result.roadmap.total_weeks} Weeks Duration
+              </span>
+            </div>
           </div>
           <p className="text-xs text-slate-500">
-            Tick steps as you complete them to track your weekly progress.
+            Tick steps as you complete them to track your weekly progress. Click &ldquo;Open Lesson &amp; Drill&rdquo; to access syllabus guides and practical drills for each day.
           </p>
         </div>
 
@@ -473,80 +747,233 @@ export default function PlanDetailPage() {
 
         {/* Sequential Phases */}
         <div className="space-y-6">
-          {result.roadmap.phases.map((phase, pIdx) => {
-            const phaseSteps = steps.filter((s) => s.phase_name === phase.name);
-            const phaseDone = phaseSteps.filter((s) => s.is_done).length;
-            const phaseTotal = phaseSteps.length;
-            const phasePct = phaseTotal > 0 ? Math.round((phaseDone / phaseTotal) * 100) : 0;
+          {(() => {
+            const passedCheckpointSet = new Set<number>();
+            if (checkpointSummary?.checkpoints) {
+              checkpointSummary.checkpoints.forEach((cp) => {
+                if (cp.status === "passed") {
+                  passedCheckpointSet.add(cp.checkpoint_index);
+                }
+              });
+            }
 
-            const weeksStr = phase.weeks.length === 1
-              ? `Week ${phase.weeks[0]}`
-              : `Weeks ${phase.weeks.join(", ")}`;
+            return result.roadmap.phases.map((phase, pIdx) => {
+              const phaseSteps = steps.filter((s) => s.phase_name === phase.name);
+              const phaseDone = phaseSteps.filter((s) => s.is_done).length;
+              const phaseTotal = phaseSteps.length;
+              const phasePct = phaseTotal > 0 ? Math.round((phaseDone / phaseTotal) * 100) : 0;
+              const cpIndex = phase.checkpoint_index || pIdx + 1;
 
-            return (
-              <div
-                key={phase.name}
-                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm"
-              >
-                {/* Phase Header */}
-                <div className="p-5 bg-slate-50/70 border-b border-slate-200">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
-                        {pIdx + 1}
-                      </span>
-                      <h3 className="font-bold text-slate-900 text-base">
-                        {phase.name}
-                      </h3>
+              const isPhaseLocked = pIdx > 0 && !passedCheckpointSet.has(pIdx);
+              const requiredCheckpointIndex = pIdx;
+
+              const weeksStr = phase.weeks.length === 1
+                ? `Week ${phase.weeks[0]}`
+                : `Weeks ${phase.weeks.join(", ")}`;
+
+              return (
+                <div
+                  key={phase.name}
+                  className={`bg-white rounded-2xl border overflow-hidden shadow-sm transition-all ${
+                    isPhaseLocked ? "border-slate-200/80 bg-slate-50/20" : "border-slate-200"
+                  }`}
+                >
+                  {/* Phase Header */}
+                  <div className={`p-5 border-b ${isPhaseLocked ? "bg-slate-100/70 border-slate-200" : "bg-slate-50/70 border-slate-200"}`}>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className={`w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center ${
+                          isPhaseLocked ? "bg-slate-400" : "bg-indigo-600"
+                        }`}>
+                          {isPhaseLocked ? "🔒" : pIdx + 1}
+                        </span>
+                        <h3 className={`font-bold text-base ${isPhaseLocked ? "text-slate-700" : "text-slate-900"}`}>
+                          {phase.name}
+                        </h3>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
+                          {weeksStr}
+                        </span>
+                        {isPhaseLocked ? (
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300 flex items-center gap-1">
+                            <span>🔒</span> Locked Phase
+                          </span>
+                        ) : (
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1">
+                            <span>🎯</span> Checkpoint {cpIndex} (Day {cpIndex * 20})
+                          </span>
+                        )}
+                        <span className="text-xs font-bold text-slate-800">
+                          {phaseDone} / {phaseTotal} ({phasePct}%)
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">
-                        {weeksStr}
-                      </span>
-                      <span className="text-xs font-bold text-slate-800">
-                        {phaseDone} / {phaseTotal} ({phasePct}%)
-                      </span>
-                    </div>
+                    <p className="text-xs text-slate-600">
+                      <strong className="text-slate-800">Milestone:</strong> {phase.goal}
+                    </p>
+
+                    {/* Locked Guidance Banner */}
+                    {isPhaseLocked && (
+                      <div className="mt-3 p-3.5 bg-amber-50/90 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-950">
+                        <div className="flex items-start gap-2.5">
+                          <span className="text-lg shrink-0">🔒</span>
+                          <p className="leading-relaxed">
+                            <strong>Phase Locked:</strong> Complete all earlier drills and achieve ≥ 60% on <strong>Checkpoint {requiredCheckpointIndex} Exam</strong> (Day {requiredCheckpointIndex * 20}) to unlock this phase.
+                          </p>
+                        </div>
+                        <Link
+                          href={`/plan/${plan.id}/checkpoint/${requiredCheckpointIndex}`}
+                          className="shrink-0 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold text-xs transition shadow-2xs flex items-center justify-center gap-1.5 w-full sm:w-auto"
+                        >
+                          <span>Take Checkpoint {requiredCheckpointIndex} Exam ✍️</span>
+                        </Link>
+                      </div>
+                    )}
+
+                    {/* Phase Mini Progress Bar */}
+                    {!isPhaseLocked && (
+                      <div className="w-full bg-slate-200 rounded-full h-1.5 mt-3 overflow-hidden">
+                        <div
+                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                            phasePct === 100 ? "bg-emerald-500" : "bg-indigo-600"
+                          }`}
+                          style={{ width: `${phasePct}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
 
-                  <p className="text-xs text-slate-600">
-                    <strong className="text-slate-800">Milestone:</strong> {phase.goal}
-                  </p>
+                  {/* Steps List */}
+                  <div className="p-3 divide-y divide-slate-100">
+                    {phaseSteps.map((step) => {
+                      if (isPhaseLocked) {
+                        return (
+                          <div
+                            key={step.id}
+                            className="py-3.5 px-3 rounded-xl transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 opacity-60 bg-slate-50/30"
+                          >
+                            <div className="flex items-start gap-3.5 min-w-0">
+                              <button
+                                type="button"
+                                disabled
+                                className="mt-0.5 w-5 h-5 rounded flex items-center justify-center shrink-0 border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed"
+                                title="Phase is locked"
+                              >
+                                <span className="text-[10px]">🔒</span>
+                              </button>
 
-                  {/* Phase Mini Progress Bar */}
-                  <div className="w-full bg-slate-200 rounded-full h-1.5 mt-3 overflow-hidden">
-                    <div
-                      className={`h-1.5 rounded-full transition-all duration-300 ${
-                        phasePct === 100 ? "bg-emerald-500" : "bg-indigo-600"
-                      }`}
-                      style={{ width: `${phasePct}%` }}
-                    />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap mb-1">
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-600">
+                                    Day {step.order_index + 1}
+                                  </span>
+                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500 uppercase tracking-wider">
+                                    {step.step_type}
+                                  </span>
+                                  <span className="text-[11px] text-slate-400">
+                                    ⏱️ {step.estimated_hours}h
+                                  </span>
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">
+                                    Locked
+                                  </span>
+                                </div>
+                                <h4 className="text-sm font-bold tracking-tight text-slate-600">
+                                  {step.title}
+                                </h4>
+                                <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
+                                  {step.description}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="shrink-0 flex items-center gap-2 self-end sm:self-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setToastError(
+                                    `Phase ${pIdx + 1} is locked. You must pass Checkpoint ${requiredCheckpointIndex} Exam (Day ${requiredCheckpointIndex * 20}) to access these lessons.`
+                                  )
+                                }
+                                className="px-3.5 py-2 rounded-lg bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed flex items-center gap-1.5"
+                              >
+                                <span>🔒 Locked</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div
+                          key={step.id}
+                          className={`py-3.5 px-3 rounded-xl transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                            step.is_done ? "bg-slate-50/70" : "hover:bg-slate-50/50"
+                          }`}
+                        >
+                          <div className="flex items-start gap-3.5 min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStep(step.id)}
+                              className={`mt-0.5 w-5 h-5 rounded flex items-center justify-center shrink-0 transition-colors border ${
+                                step.is_done
+                                  ? "bg-emerald-600 border-emerald-600 text-white"
+                                  : "border-slate-300 hover:border-indigo-500 bg-white"
+                              }`}
+                              title={step.is_done ? "Mark as uncompleted" : "Mark as completed"}
+                            >
+                              {step.is_done && <span className="text-xs font-bold leading-none">✓</span>}
+                            </button>
+
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap mb-1">
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                  Day {step.order_index + 1}
+                                </span>
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 uppercase tracking-wider">
+                                  {step.step_type}
+                                </span>
+                                <span className="text-[11px] text-slate-400">
+                                  ⏱️ {step.estimated_hours}h
+                                </span>
+                                {step.is_done && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                                    Completed ✓
+                                  </span>
+                                )}
+                              </div>
+                              <h4
+                                className={`text-sm font-bold tracking-tight ${
+                                  step.is_done ? "line-through text-slate-400" : "text-slate-900"
+                                }`}
+                              >
+                                {step.title}
+                              </h4>
+                              <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                                {step.description}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="shrink-0 flex items-center gap-2 self-end sm:self-center">
+                            <Link
+                              href={`/plan/${plan.id}/day/${step.id}`}
+                              className="px-3.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5"
+                            >
+                              <span>Open Lesson &amp; Drill</span>
+                              <span>&rarr;</span>
+                            </Link>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-
-                {/* Steps List */}
-                <div className="p-4 space-y-3">
-                  {phaseSteps.map((step, sIdx) => {
-                    const roadmapStep =
-                      phase.steps.find(
-                        (rs) =>
-                          rs.title.trim().toLowerCase() ===
-                          step.title.trim().toLowerCase()
-                      ) || phase.steps[sIdx];
-                    return (
-                      <StepItem
-                        key={step.id}
-                        step={step}
-                        roadmapStep={roadmapStep}
-                        onToggle={handleToggleStep}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+              );
+            });
+          })()}
         </div>
       </section>
 

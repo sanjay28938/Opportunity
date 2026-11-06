@@ -10,9 +10,9 @@ PriorityLevel = Literal["high", "medium", "low"]
 
 # --- 1. Roles Analysis Schemas ---
 class RoleFit(BaseModel):
-    role_name: Literal["Web Developer", "Data/AI Beginner"] = Field(
+    role_name: str = Field(
         ...,
-        description="Target role name (strictly 'Web Developer' or 'Data/AI Beginner')",
+        description="Target role name or domain",
     )
     fit_level: FitLevel = Field(
         ...,
@@ -32,9 +32,8 @@ class RoleFit(BaseModel):
 class RolesAnalysis(BaseModel):
     roles: list[RoleFit] = Field(
         ...,
-        min_length=2,
-        max_length=2,
-        description="Analysis of both supported target roles",
+        min_length=1,
+        description="Analysis of target domains",
     )
 
 
@@ -81,12 +80,33 @@ class RoadmapStep(BaseModel):
         default=None,
         description="Concrete self-check question or verification criterion",
     )
+    theory_question: str | None = Field(
+        default=None,
+        description="Conceptual scenario or question testing comprehension of that day's theory",
+    )
+    theory_answer: str | None = Field(
+        default=None,
+        description="Self-check verification answer for the theory question",
+    )
+    coding_problem: str | None = Field(
+        default=None,
+        description="Concrete programming problem solving task using that day's concept",
+    )
+
+
+class CheckpointScheduleItem(BaseModel):
+    checkpoint_index: int = Field(..., description="Checkpoint ordinal number (1, 2, ...)")
+    day_number: int = Field(..., description="Target program day (20, 40, 60, ...)")
+    scheduled_date: str = Field(..., description="Estimated or scheduled calendar date (YYYY-MM-DD)")
+    phase_name: str = Field(..., description="Phase title evaluated at this checkpoint")
+    target_concepts: list[str] = Field(default_factory=list, description="Core concepts assessed")
 
 
 class RoadmapPhase(BaseModel):
     name: str = Field(..., description="Phase title (e.g., Foundations, API Design, Capstone)")
     goal: str = Field(..., description="Concrete, verifiable milestone achieved at phase completion")
     weeks: list[int] = Field(..., min_length=1, description="Week numbers covered by this phase")
+    checkpoint_index: int | None = Field(default=None, description="Upcoming 20-day checkpoint index")
     steps: list[RoadmapStep] = Field(..., min_length=1, description="Steps within this phase")
 
 
@@ -123,6 +143,13 @@ class PlanResult(BaseModel):
     skill_gaps: SkillGapsAnalysis
     roadmap: Roadmap
     projects: ProjectSuggestions
+    duration_months: int = Field(default=3, description="Program track duration in months (3 or 6)")
+    roadmap_pattern: str = Field(default="pattern_2", description="Roadmap track pattern (pattern_1 for score >= 50, pattern_2 for score < 50)")
+    starting_level: str = Field(default="beginner", description="Diagnostic starting benchmark level")
+    checkpoint_schedule: list[CheckpointScheduleItem] = Field(
+        default_factory=list,
+        description="20-day scheduled checkpoint milestones",
+    )
 
 
 # --- 6. Database / API Response Schemas ---
@@ -130,6 +157,7 @@ class PlanStepResponse(BaseModel):
     id: int
     plan_id: int
     phase_name: str
+    checkpoint_index: int | None = None
     title: str
     description: str
     estimated_hours: int
@@ -140,6 +168,9 @@ class PlanStepResponse(BaseModel):
     key_topics: list[str] = Field(default_factory=list)
     practice_tasks: list[str] = Field(default_factory=list)
     verification_check: str | None = None
+    theory_question: str | None = None
+    theory_answer: str | None = None
+    coding_problem: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -148,6 +179,11 @@ class PlanResponse(BaseModel):
     id: int
     user_id: int
     target_role: str
+    duration_months: int = 5
+    roadmap_pattern: str = "pattern_2"
+    starting_level: str = "beginner"
+    checkpoint_schedule: list[CheckpointScheduleItem] = Field(default_factory=list)
+    next_checkpoint: CheckpointScheduleItem | None = None
     result_json: PlanResult
     prompt_version: str
     source: str = "ai"
@@ -161,6 +197,10 @@ class PlanSummaryResponse(BaseModel):
     id: int
     user_id: int
     target_role: str
+    duration_months: int = 5
+    roadmap_pattern: str = "pattern_2"
+    starting_level: str = "beginner"
+    next_checkpoint: CheckpointScheduleItem | None = None
     prompt_version: str
     source: str = "ai"
     created_at: datetime

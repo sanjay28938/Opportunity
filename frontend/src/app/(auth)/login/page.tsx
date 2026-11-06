@@ -31,7 +31,23 @@ export default function LoginPage() {
       const currentUser = await authApi.getMe();
       setUser(currentUser);
 
-      // 3. Route student based on profile status
+      // 3. If must change password, route directly to change-password
+      if (tokenResponse.must_change_password || currentUser.must_change_password) {
+        router.push("/change-password");
+        return;
+      }
+
+      // 4. Role-based landing pages
+      if (currentUser.role === "head_admin") {
+        router.push("/admin");
+        return;
+      }
+      if (currentUser.role === "college_admin") {
+        router.push("/college/dashboard");
+        return;
+      }
+
+      // 5. Route student based on profile status
       const existingProfile = await profileApi.getProfile();
       if (existingProfile) {
         router.push("/dashboard");

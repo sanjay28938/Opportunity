@@ -10,8 +10,10 @@ from app.schemas.auth import (
     LoginRequest,
     TokenResponse,
     UserResponse,
+    ChangePasswordRequest,
 )
 from app.services import auth_service
+from app.services.audit_service import log_event
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -88,8 +90,54 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
         )
 
     _check_and_record_login_failure(payload.email, success=True)
+
+    # Log admin logins in audit trail
+    if user.role in ("head_admin", "college_admin"):
+        log_event(
+            db=db,
+            action="admin_login",
+            actor_user=user,
+            target_college_id=user.college_id,
+            details={"email": user.email, "role": user.role},
+        )
+
     access_token = auth_service.create_access_token(subject=user.id)
-    return TokenResponse(access_token=access_token, token_type="bearer")
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer",
+        role=user.role,
+        must_change_password=user.must_change_password,
+        college_id=user.college_id,
+    )
+
+
+@router.post(
+    "/change-password",
+    status_code=status.HTTP_200_OK,
+    summary="Change account password (required for temporary admin passwords)",
+)
+def change_password(
+    payload: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    auth_service.change_user_password(
+        db=db,
+        user=current_user,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+    )
+
+    if current_user.role in ("head_admin", "college_admin"):
+        log_event(
+            db=db,
+            action="password_change",
+            actor_user=current_user,
+            target_college_id=current_user.college_id,
+            details={"email": current_user.email, "role": current_user.role},
+        )
+
+    return {"status": "ok", "message": "Password updated successfully."}
 
 
 @router.get(

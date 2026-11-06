@@ -36,6 +36,23 @@ export default function PlanCard({ plan }: PlanCardProps) {
               {plan.target_role === "Web Developer" ? "🌐" : "🤖"}{" "}
               {plan.target_role}
             </span>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-purple-50 text-purple-700 border border-purple-200">
+              {plan.duration_months || 5}M Track
+            </span>
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                plan.roadmap_pattern === "pattern_1"
+                  ? "bg-emerald-50 text-emerald-800 border border-emerald-300"
+                  : "bg-blue-50 text-blue-800 border border-blue-300"
+              }`}
+            >
+              {plan.roadmap_pattern === "pattern_1" ? "Pattern 1 (≥50%)" : "Pattern 2 (<50%)"}
+            </span>
+            {plan.starting_level && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
+                {plan.starting_level.replace("_", " ")}
+              </span>
+            )}
             <span
               className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
                 plan.source === "template"

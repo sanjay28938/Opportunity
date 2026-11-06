@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
-from sqlalchemy import DateTime, ForeignKey, Integer, String, JSON, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, JSON, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -25,6 +25,15 @@ class Profile(Base):
     skills: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     interests: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     target_role: Mapped[str] = mapped_column(String(50), nullable=False)
+    domain_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("domains.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    duration_months: Mapped[int] = mapped_column(Integer, server_default="3", default=3, nullable=False)
+    onboarding_completed: Mapped[bool] = mapped_column(Boolean, server_default="0", default=False, nullable=False)
+    self_rated_skills: Mapped[list[dict[str, Any]]] = mapped_column(JSON, server_default="[]", default=list, nullable=False)
     hours_per_week: Mapped[int] = mapped_column(Integer, nullable=False)
     short_goal: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -42,3 +51,4 @@ class Profile(Base):
     )
 
     user: Mapped["User"] = relationship("User", back_populates="profile")
+    domain: Mapped["Domain | None"] = relationship("Domain")

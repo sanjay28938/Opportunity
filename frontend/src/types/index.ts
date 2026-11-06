@@ -1,12 +1,24 @@
-export type TargetRole = "Web Developer" | "Data/AI Beginner";
+export type UserRole = "student" | "college_admin" | "head_admin";
+export type TargetRole = string;
 export type StepType = "learn" | "practice" | "project";
 export type FitLevel = "low" | "medium" | "high";
 export type PriorityLevel = "high" | "medium" | "low";
+export type SkillLevel = "Basic" | "Intermediate" | "Advanced";
+
+export interface SelfRatedSkill {
+  skill: string;
+  level: SkillLevel;
+}
 
 export interface User {
   id: number;
   email: string;
   full_name: string;
+  role: UserRole;
+  college_id: number | null;
+  college_name?: string | null;
+  consent_given: boolean;
+  must_change_password: boolean;
   created_at: string;
 }
 
@@ -17,8 +29,12 @@ export interface Profile {
   course: string;
   year_of_study: number;
   skills: string[];
+  self_rated_skills?: SelfRatedSkill[];
+  duration_months?: number;
+  onboarding_completed?: boolean;
   interests: string[];
   target_role: TargetRole;
+  domain_id?: number | null;
   hours_per_week: number;
   short_goal: string | null;
   created_at: string;
@@ -29,6 +45,8 @@ export interface SignupPayload {
   email: string;
   password: string;
   full_name: string;
+  college_code: string;
+  consent_given: boolean;
 }
 
 export interface LoginPayload {
@@ -39,17 +57,119 @@ export interface LoginPayload {
 export interface TokenResponse {
   access_token: string;
   token_type: string;
+  role: UserRole;
+  must_change_password: boolean;
+  college_id: number | null;
+}
+
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
 }
 
 export interface ProfilePayload {
   college_name: string;
   course: string;
   year_of_study: number;
-  skills: string[];
-  interests: string[];
+  skills?: string[];
+  self_rated_skills?: SelfRatedSkill[];
+  duration_months?: number;
+  onboarding_completed?: boolean;
+  interests?: string[];
   target_role: TargetRole;
-  hours_per_week: number;
+  domain_id?: number | null;
+  hours_per_week?: number;
   short_goal?: string | null;
+}
+
+export interface Skill {
+  id: number;
+  name: string;
+  domain_id: number;
+  is_core: boolean;
+}
+
+export interface Domain {
+  id: number;
+  name: string;
+  description: string;
+  skills?: Skill[];
+}
+
+export interface College {
+  id: number;
+  name: string;
+  city: string;
+  college_code: string;
+  status: string;
+  student_count?: number;
+  admin_count?: number;
+  created_at: string;
+}
+
+export interface CollegeAdmin {
+  id: number;
+  email: string;
+  full_name: string;
+  college_id: number;
+  role: UserRole;
+  temporary_password?: string | null;
+  must_change_password: boolean;
+  created_at: string;
+}
+
+export interface CollegeCreatePayload {
+  name: string;
+  city: string;
+  college_code: string;
+}
+
+export interface CollegeAdminCreatePayload {
+  email: string;
+  full_name: string;
+  temp_password?: string;
+}
+
+export interface CollegeDashboardResponse {
+  college: College;
+  student_count: number;
+  students: Array<{
+    id: number;
+    email: string;
+    full_name: string;
+    created_at: string;
+  }>;
+}
+
+export interface AuditLogItem {
+  id: number;
+  actor_user_id?: number | null;
+  actor_email?: string | null;
+  actor_role: string;
+  action: string;
+  target_user_id?: number | null;
+  target_college_id?: number | null;
+  details_json: Record<string, any>;
+  created_at: string;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface CollegeAdminDetail {
+  id: number;
+  email: string;
+  full_name: string;
+  college_id?: number | null;
+  college_name?: string | null;
+  role: string;
+  is_active: boolean;
+  must_change_password: boolean;
+  created_at: string;
 }
 
 // --- Plan & AI Generation Types ---
@@ -85,12 +205,24 @@ export interface RoadmapStep {
   key_topics?: string[];
   practice_tasks?: string[];
   verification_check?: string | null;
+  theory_question?: string | null;
+  theory_answer?: string | null;
+  coding_problem?: string | null;
+}
+
+export interface CheckpointScheduleItem {
+  checkpoint_index: number;
+  day_number: number;
+  scheduled_date: string;
+  phase_name: string;
+  target_concepts: string[];
 }
 
 export interface RoadmapPhase {
   name: string;
   goal: string;
   weeks: number[];
+  checkpoint_index?: number | null;
   steps: RoadmapStep[];
 }
 
@@ -120,12 +252,17 @@ export interface PlanResult {
   skill_gaps: SkillGapsAnalysis;
   roadmap: Roadmap;
   projects: ProjectSuggestions;
+  duration_months?: number;
+  roadmap_pattern?: "pattern_1" | "pattern_2" | string;
+  starting_level?: string;
+  checkpoint_schedule?: CheckpointScheduleItem[];
 }
 
 export interface PlanStepResponse {
   id: number;
   plan_id: number;
   phase_name: string;
+  checkpoint_index?: number | null;
   title: string;
   description: string;
   estimated_hours: number;
@@ -136,12 +273,20 @@ export interface PlanStepResponse {
   key_topics?: string[];
   practice_tasks?: string[];
   verification_check?: string | null;
+  theory_question?: string | null;
+  theory_answer?: string | null;
+  coding_problem?: string | null;
 }
 
 export interface PlanResponse {
   id: number;
   user_id: number;
   target_role: TargetRole;
+  duration_months?: number;
+  roadmap_pattern?: "pattern_1" | "pattern_2" | string;
+  starting_level?: string;
+  checkpoint_schedule?: CheckpointScheduleItem[];
+  next_checkpoint?: CheckpointScheduleItem | null;
   result_json: PlanResult;
   prompt_version: string;
   source: "ai" | "template";
@@ -153,6 +298,10 @@ export interface PlanSummaryResponse {
   id: number;
   user_id: number;
   target_role: TargetRole;
+  duration_months?: number;
+  roadmap_pattern?: "pattern_1" | "pattern_2" | string;
+  starting_level?: string;
+  next_checkpoint?: CheckpointScheduleItem | null;
   prompt_version: string;
   source: "ai" | "template";
   created_at: string;
@@ -165,4 +314,582 @@ export interface PlanQuotaResponse {
   max_per_day: number;
   remaining: number;
 }
+
+export interface HintRequestPayload {
+  problem_index: number;
+  attempt_text: string;
+  level: number;
+  problem_text?: string;
+}
+
+export interface HintResponse {
+  id: number;
+  plan_step_id: number;
+  problem_index: number;
+  hint_level_used: number;
+  hint_text: string;
+  hints_used_today: number;
+  remaining_today: number;
+  created_at: string;
+}
+
+export interface PracticeAttemptItem {
+  id: number;
+  plan_step_id: number;
+  problem_index: number;
+  attempt_text: string;
+  hint_level_used: number;
+  hint_text: string | null;
+  created_at: string;
+}
+
+// -------------------------------------------------------------
+// Phase 3: Diagnostic Assessment & Question Bank Types
+// -------------------------------------------------------------
+export type QuestionPattern =
+  | "concept_mcq"
+  | "output_prediction"
+  | "spot_the_error"
+  | "complete_the_code";
+
+export type DifficultyLevel = "basic" | "intermediate" | "advanced";
+
+export type StartingLevel =
+  | "beginner"
+  | "beginner_plus"
+  | "intermediate"
+  | "advanced";
+
+export interface QuestionPublic {
+  id: number;
+  question_text: string;
+  pattern: QuestionPattern;
+  difficulty: DifficultyLevel;
+  options: string[];
+  position: number;
+  total_questions: number;
+}
+
+export interface DiagnosticStartResponse {
+  test_id: number;
+  domain_id: number;
+  domain_name: string;
+  current_question_index: number;
+  total_questions: number;
+  time_limit_minutes: number;
+  time_remaining_seconds: number;
+  question: QuestionPublic;
+}
+
+export interface CurrentTestSessionResponse {
+  active: boolean;
+  completed?: boolean;
+  reason?: string;
+  test_id?: number;
+  domain_id?: number;
+  domain_name?: string;
+  current_question_index?: number;
+  total_questions?: number;
+  time_limit_minutes?: number;
+  time_remaining_seconds?: number;
+  question?: QuestionPublic;
+}
+
+export interface AnswerSubmitRequest {
+  question_id: number;
+  selected_answer: string | null;
+  time_spent_seconds: number;
+}
+
+export interface AnswerSubmitResponse {
+  completed: boolean;
+  test_id: number;
+  next_question_index: number | null;
+  question: QuestionPublic | null;
+  time_remaining_seconds: number;
+}
+
+export interface SkillScoreItem {
+  skill_name: string;
+  total_questions: number;
+  correct_count: number;
+  percentage: number;
+  label: "strong" | "mixed" | "weak" | null;
+}
+
+export interface DiagnosticResult {
+  test_id: number;
+  domain_id: number;
+  domain_name: string;
+  score: number;
+  total_questions: number;
+  percentage: number;
+  score_basic: number;
+  score_intermediate: number;
+  score_advanced: number;
+  starting_level: StartingLevel;
+  self_rated_level: string | null;
+  conflict_note: string | null;
+  tab_switch_count: number;
+  skill_scores: SkillScoreItem[];
+  strengths: string[];
+  weak_areas: string[];
+  advisory_note: string;
+  completed_at: string | null;
+}
+
+export interface TestSetAdmin {
+  id: number;
+  domain_id: number;
+  domain_name: string;
+  name: string;
+  version: number;
+  status: "draft" | "active" | "archived";
+  total_questions: number;
+  is_valid_composition: boolean;
+  all_approved: boolean;
+  can_activate: boolean;
+  created_at: string;
+}
+
+export interface TestSetQuestionAdmin {
+  id: number;
+  position: number;
+  question_id: number;
+  pattern: QuestionPattern;
+  difficulty: DifficultyLevel;
+  question_text: string;
+  options: string[];
+  correct_answer: string;
+  explanation: string | null;
+  status: "draft" | "approved";
+  reviewer_note: string | null;
+}
+
+export interface TestSetDetailAdmin extends TestSetAdmin {
+  questions: TestSetQuestionAdmin[];
+  composition_grid: Record<string, Record<string, number>>;
+}
+
+// ==========================================
+// Checkpoint Milestone Assessment Types
+// ==========================================
+
+export interface CheckpointQuestion {
+  id: string;
+  question_text: string;
+  options: string[];
+  concept: string;
+}
+
+export interface CheckpointExamResponse {
+  checkpoint_index: number;
+  phase_name: string;
+  day_number: number;
+  target_concepts: string[];
+  total_questions: number;
+  time_limit_minutes: number;
+  questions: CheckpointQuestion[];
+}
+
+export interface CheckpointResultResponse {
+  checkpoint_index: number;
+  phase_name: string;
+  score: number;
+  total_questions: number;
+  percentage: number;
+  passed: boolean;
+  weak_concepts: string[];
+  badge_unlocked: string | null;
+  remediation_advice: string[];
+  completed_at: string;
+}
+
+export interface CheckpointStatusItem {
+  checkpoint_index: number;
+  phase_name: string;
+  day_number: number;
+  scheduled_date: string;
+  target_concepts: string[];
+  status: "passed" | "failed" | "ready" | "locked";
+  last_score: number | null;
+  passed_at: string | null;
+  badge: string | null;
+}
+
+export interface CheckpointSummaryResponse {
+  plan_id: number;
+  total_checkpoints: number;
+  total_passed: number;
+  overall_milestone_badge: string | null;
+  checkpoints: CheckpointStatusItem[];
+}
+
+// ==========================================
+// Day Task Runner & Streak Heatmap Types
+// ==========================================
+
+export interface TaskSubmissionPayload {
+  submission_content: string;
+  activity_type: "theory_drill" | "coding_problem";
+}
+
+export interface TaskSubmissionResponse {
+  id: number;
+  plan_step_id: number;
+  activity_type: string;
+  submission_content: string;
+  activity_date: string;
+  created_at: string;
+  step_is_done: boolean;
+  current_streak: number;
+}
+
+export interface ActivityDayItem {
+  date: string;
+  count: number;
+}
+
+export interface StreakResponse {
+  current_streak: number;
+  longest_streak: number;
+  total_activities: number;
+  last_active_date: string | null;
+  activity_calendar: ActivityDayItem[];
+}
+
+// ==========================================
+// Project Portfolio & Resume Builder Types
+// ==========================================
+
+export interface ProjectPortfolioItem {
+  title: string;
+  problem_statement: string;
+  real_world_use_case: string;
+  required_skills: string[];
+  suggested_stack: string[];
+  key_features: string[];
+  milestones: string[];
+  why_resume_worthy: string;
+  readme_markdown: string;
+  resume_bullet_points: string[];
+}
+
+export interface SkillCategoryGroup {
+  category: string;
+  skills: string[];
+}
+
+export interface PortfolioResponse {
+  plan_id: number;
+  target_role: string;
+  summary_pitch: string;
+  projects: ProjectPortfolioItem[];
+  skill_matrix: SkillCategoryGroup[];
+}
+
+// ==========================================
+// College TPO Batch Analytics Types
+// ==========================================
+
+export interface StudentPlacementItem {
+  id: number;
+  full_name: string;
+  email: string;
+  course: string | null;
+  year_of_study: number | null;
+  target_role: string | null;
+  duration_months?: number;
+  starting_level?: string;
+  latest_checkpoint_score?: number | null;
+  status?: "on_track" | "behind" | "needs_support" | string;
+  roadmap_progress: number;
+  completed_steps: number;
+  total_steps: number;
+  diagnostic_score: number | null;
+  checkpoints_passed: number;
+  total_checkpoints: number;
+  placement_readiness_index: number;
+  readiness_tier: "Campus Ready" | "In Progress" | "Needs Guidance" | string;
+  last_active: string | null;
+}
+
+export interface DomainBreakdownItem {
+  domain_name: string;
+  count: number;
+  percentage: number;
+}
+
+export interface StartingLevelBreakdownItem {
+  level: string;
+  count: number;
+  percentage: number;
+}
+
+export interface CheckpointFunnelItem {
+  checkpoint_index: number;
+  label: string;
+  passed_count: number;
+  pass_rate_percentage: number;
+}
+
+export interface CollegeAnalyticsResponse {
+  college_id: number;
+  college_name: string;
+  college_code: string;
+  total_students: number;
+  profiles_completed_count?: number;
+  starting_tests_taken_count?: number;
+  active_cohorts_count?: number;
+  campus_ready_count: number;
+  in_progress_count: number;
+  needs_guidance_count: number;
+  average_pri: number;
+  average_progress: number;
+  domain_breakdown: DomainBreakdownItem[];
+  level_breakdown?: StartingLevelBreakdownItem[];
+  checkpoint_funnel: CheckpointFunnelItem[];
+  students: StudentPlacementItem[];
+}
+
+export interface WeakConceptItem {
+  domain_name: string;
+  concept: string;
+  struggling_students_count: number;
+  failure_rate: number;
+}
+
+export interface CollegeWeakConceptsResponse {
+  college_id: number;
+  college_name: string;
+  weak_concepts: WeakConceptItem[];
+}
+
+export interface StudentScoreHistoryItem {
+  assessment_type: "diagnostic" | "checkpoint" | string;
+  title: string;
+  score: number;
+  total_questions: number;
+  percentage: number;
+  passed?: boolean | null;
+  completed_at?: string | null;
+}
+
+export interface StudentRoadmapProgress {
+  plan_id: number | null;
+  target_role: string | null;
+  completed_steps: number;
+  total_steps: number;
+  progress_percentage: number;
+}
+
+export interface StudentNotificationHistoryItem {
+  id: number;
+  title: string;
+  message: string;
+  type: string;
+  created_at: string;
+}
+
+export interface StudentEnrichedDetailResponse {
+  student: {
+    id: number;
+    email: string;
+    full_name: string;
+    college_id: number | null;
+    college_name?: string | null;
+    created_at: string;
+  };
+  profile?: {
+    target_role: string | null;
+    duration_months: number;
+    starting_level: string;
+    course: string | null;
+    year_of_study: number | null;
+    hours_per_week: number | null;
+  } | null;
+  status: "on_track" | "behind" | "needs_support" | string;
+  latest_checkpoint_score?: number | null;
+  score_history: StudentScoreHistoryItem[];
+  roadmap_progress?: StudentRoadmapProgress | null;
+  notification_history: StudentNotificationHistoryItem[];
+}
+
+export interface HeadAdminOverviewCollegeItem {
+  id: number;
+  name: string;
+  city: string;
+  college_code: string;
+  status: string;
+  student_count: number;
+  active_cohorts_count: number;
+  average_score: number;
+  pending_requests_count: number;
+}
+
+export interface HeadAdminOverviewResponse {
+  total_colleges: number;
+  total_students: number;
+  total_active_cohorts: number;
+  total_pending_requests: number;
+  colleges: HeadAdminOverviewCollegeItem[];
+}
+
+export interface QuestionBankHealthItem {
+  domain_id: number;
+  domain_name: string;
+  beginner_count: number;
+  intermediate_count: number;
+  advanced_count: number;
+  total_approved: number;
+  active_test_sets_count: number;
+}
+
+export interface AITelemetryHealth {
+  total_plans_generated: number;
+  gemini_generated_count: number;
+  template_fallback_count: number;
+  fallback_percentage: number;
+}
+
+export interface HeadAdminHealthResponse {
+  pending_requests_count: number;
+  question_bank_health: QuestionBankHealthItem[];
+  ai_telemetry: AITelemetryHealth;
+  recent_audit_logs: AuditLogItem[];
+}
+
+// ==========================================
+// Campus Community Problem Solving Types
+// ==========================================
+
+export interface CommunityAuthor {
+  id: number;
+  full_name: string;
+  email: string;
+  role: string;
+}
+
+export interface ProblemSolutionItem {
+  id: number;
+  problem_id: number;
+  user_id: number;
+  author: CommunityAuthor;
+  solution_text: string;
+  code_snippet: string | null;
+  is_accepted: boolean;
+  created_at: string;
+}
+
+export interface ProblemSolutionPayload {
+  solution_text: string;
+  code_snippet?: string;
+}
+
+export interface CommunityProblemItem {
+  id: number;
+  college_id: number;
+  user_id: number;
+  author: CommunityAuthor;
+  title: string;
+  description: string;
+  code_snippet: string | null;
+  domain: string;
+  status: "open" | "resolved" | string;
+  solution_count: number;
+  has_accepted_solution: boolean;
+  created_at: string;
+}
+
+export interface CommunityProblemDetailItem extends CommunityProblemItem {
+  solutions: ProblemSolutionItem[];
+}
+
+export interface CommunityProblemPayload {
+  title: string;
+  description: string;
+  code_snippet?: string;
+  domain?: string;
+}
+
+// ==========================================
+// Part B: Cohorts, Test Calendar & Notifications
+// ==========================================
+
+export interface CohortGroupingItem {
+  domain_id: number;
+  domain_name: string;
+  duration_months: number;
+  student_count: number;
+  is_eligible: boolean;
+  min_cohort_size: number;
+  level_distribution: {
+    beginner: number;
+    intermediate: number;
+    advanced: number;
+  };
+  active_request_id: number | null;
+  active_request_status: string | null;
+}
+
+export interface CohortGroupingsResponse {
+  items: CohortGroupingItem[];
+  min_cohort_size: number;
+  total_students: number;
+}
+
+export interface CohortCheckpointItem {
+  id: number;
+  cohort_request_id: number;
+  checkpoint_index: number;
+  day_number: number;
+  scheduled_date: string;
+  status: "scheduled" | "open" | "closed" | string;
+  mode: "open_window" | "supervised" | string;
+  supervised_session_code?: string | null;
+  reschedule_reason?: string | null;
+  opened_at?: string | null;
+  closed_at?: string | null;
+  created_at: string;
+}
+
+export interface CohortRequestItem {
+  id: number;
+  college_id: number;
+  college_name?: string | null;
+  domain_id: number;
+  domain_name?: string | null;
+  duration_months: number;
+  student_count: number;
+  starting_level_distribution: {
+    beginner: number;
+    intermediate: number;
+    advanced: number;
+  };
+  proposed_start_date: string;
+  approved_start_date?: string | null;
+  note?: string | null;
+  status: "requested" | "approved" | "active" | "completed" | "rejected" | string;
+  head_admin_note?: string | null;
+  checkpoints: CohortCheckpointItem[];
+  created_at: string;
+}
+
+export interface NotificationItem {
+  id: number;
+  user_id: number;
+  college_id?: number | null;
+  title: string;
+  message: string;
+  type: string;
+  link?: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface NotificationListResponse {
+  items: NotificationItem[];
+  unread_count: number;
+}
+
 

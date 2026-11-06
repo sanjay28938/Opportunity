@@ -6,9 +6,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.auth import router as auth_router
 from app.api.profiles import router as profiles_router
 from app.api.plans import router as plans_router
+from app.api.admin_colleges import router as admin_colleges_router
+from app.api.domains import router as domains_router
+from app.api.diagnostic import router as diagnostic_router
+from app.api.admin_test_sets import router as admin_test_sets_router
+from app.api.checkpoints import router as checkpoints_router
+from app.api.activities import router as activities_router
+from app.api.portfolio import router as portfolio_router
+from app.api.community import router as community_router
+from app.api.notifications import router as notifications_router
+from app.api.cohorts import router as cohorts_router
 from app.config import settings
-from app.database import Base, engine
+from app.database import Base, engine, SessionLocal
 from app.services.plan_service import is_mock_mode_active
+from app.services.scheduler_service import run_checkpoint_scheduler
 import app.models  # ensure models are registered with Base metadata
 
 logger = logging.getLogger("opportunity.api")
@@ -24,6 +35,12 @@ async def lifespan(app: FastAPI):
             "    Calls to Google Gemini API are bypassed.\n"
             + "=" * 70
         )
+    # Recover missed checkpoint openings at startup (idempotent)
+    try:
+        with SessionLocal() as db:
+            run_checkpoint_scheduler(db)
+    except Exception as e:
+        logger.warning("Scheduler startup recovery encountered: %s", e)
     yield
 
 
@@ -57,6 +74,16 @@ async def add_security_headers(request, call_next):
 app.include_router(auth_router)
 app.include_router(profiles_router)
 app.include_router(plans_router)
+app.include_router(checkpoints_router)
+app.include_router(activities_router)
+app.include_router(portfolio_router)
+app.include_router(community_router)
+app.include_router(admin_colleges_router)
+app.include_router(domains_router)
+app.include_router(diagnostic_router)
+app.include_router(admin_test_sets_router)
+app.include_router(notifications_router)
+app.include_router(cohorts_router)
 
 
 @app.get("/health", tags=["system"], summary="Health check endpoint")

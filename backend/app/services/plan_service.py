@@ -1,7 +1,9 @@
 import logging
 import os
+import re
+import time
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from datetime import datetime, timezone
 from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -9,14 +11,13 @@ from sqlalchemy.orm import Session, selectinload
 from app.ai.base import BaseAIClient, AIServiceError, AIValidationError
 from app.ai.gemini_client import GeminiClient
 from app.ai.mock_generator import generate_mock_plan
-from app.ai.template_generator import generate_template_plan
+from app.ai.template_generator import generate_template_plan, _build_checkpoint_schedule
 from app.config import settings
 from app.models.plan import Plan, PlanStep
 from app.models.profile import Profile
 from app.models.user import User
-
-import re
-import time
+from app.models.diagnostic_test import DiagnosticTest
+from app.models.domain import Skill
 
 logger = logging.getLogger("opportunity.ai.plan_service")
 from app.prompts.plan_prompt import (
@@ -26,6 +27,7 @@ from app.prompts.plan_prompt import (
     build_plan_user_prompt,
 )
 from app.schemas.plan import (
+    CheckpointScheduleItem,
     PlanResult,
     ProjectSuggestions,
     Roadmap,
@@ -56,71 +58,80 @@ def _normalize_dict(obj: Any) -> dict:
 
 # --- Plain-Code Validation ---
 
-def validate_plan_result(plan: PlanResult, profile_data: dict) -> tuple[bool, str]:
-    """Plain-code validation of generated PlanResult:
+def validate_plan_result(
+    plan: PlanResult,
+    profile_data: dict,
+    domain_core_skills: list[str] | None = None,
+) -> tuple[bool, str]:
+    """Plain-code validation of generated PlanResult for Phase 4:
     1. Schema validity:
-       - Roles: exactly 2 roles ('Web Developer' and 'Data/AI Beginner') with valid qualitative fit_level.
+       - Roles: contains at least 1 valid role evaluation.
        - Skill gaps: missing_skills is non-empty.
-       - Roadmap: total_weeks >= 1, at least 1 phase, and steps in each phase.
        - Projects: exactly 3 distinctive projects.
-    2. Step hours fit available time:
-       - total step hours should be about 70 to 90 percent of (hours_per_week * total_weeks).
-       - We validate that total_step_hours > 0 and within reasonable bounds (40% to 115% of available hours).
-    3. No URLs, domain links, or platform course names in text.
+    2. Duration and Phase Architecture:
+       - 3-Month track: exactly 4 sequential phases.
+       - 6-Month track: exactly 9 sequential phases.
+       - Each phase must have at least 2 steps.
+    3. Domain Core Concept Coverage:
+       - If domain_core_skills provided, the plan must mention core concepts.
+    4. Guardrails:
+       - No external URLs, website links, or course platform names (Coursera, Udemy, etc.).
+       - No job guarantees or salary claims (LPA, 100% placement, guaranteed job).
     """
     if not isinstance(plan, PlanResult):
         return False, "Plan result is not a valid PlanResult instance"
 
     # 1. Schema checks
-    if len(plan.roles_analysis.roles) != 2:
-        return False, f"Expected 2 role evaluations, got {len(plan.roles_analysis.roles)}"
-
-    role_names = {r.role_name for r in plan.roles_analysis.roles}
-    if not {"Web Developer", "Data/AI Beginner"}.issubset(role_names):
-        return False, f"Roles must cover 'Web Developer' and 'Data/AI Beginner', got {role_names}"
+    if len(plan.roles_analysis.roles) < 1:
+        return False, "Roles analysis must contain at least one domain evaluation"
 
     for r in plan.roles_analysis.roles:
         if r.fit_level not in ("low", "medium", "high"):
             return False, f"Invalid fit level: '{r.fit_level}'"
+        if not r.role_name or len(r.role_name.strip()) < 2:
+            return False, f"Invalid domain role name: '{r.role_name}'"
 
     if len(plan.skill_gaps.missing_skills) < 1:
         return False, "Missing skills list cannot be empty"
 
-    if len(plan.roadmap.phases) < 1 or plan.roadmap.total_weeks < 1:
-        return False, "Roadmap must contain at least 1 phase and positive total_weeks"
-
-    for phase in plan.roadmap.phases:
-        if len(phase.steps) < 1:
-            return False, f"Phase '{phase.name}' has no steps"
-
     if len(plan.projects.projects) != 3:
         return False, f"Expected exactly 3 projects, got {len(plan.projects.projects)}"
 
-    # 2. Step hours vs available time pacing check
-    hours_per_week = profile_data.get("hours_per_week") or 15
-    total_weeks = plan.roadmap.total_weeks
-    total_available_hours = hours_per_week * total_weeks
+    if plan.roadmap_pattern not in ("pattern_1", "pattern_2"):
+        return False, f"Invalid roadmap pattern: '{plan.roadmap_pattern}', must be 'pattern_1' or 'pattern_2'"
 
-    total_step_hours = sum(
-        step.estimated_hours
-        for phase in plan.roadmap.phases
-        for step in phase.steps
-    )
+    # 2. Duration & Phase Check (Calibrated to 20-day checkpoints: 3m=4, 4m=6, 5m=7, 6m=9, 7m=10, 8m=12)
+    duration_months = profile_data.get("duration_months") or 5
+    phase_mapping = {3: 4, 4: 6, 5: 7, 6: 9, 7: 10, 8: 12}
+    expected_phases = phase_mapping.get(duration_months, max(4, round((duration_months * 30) / 20)))
 
-    if total_step_hours <= 0:
-        return False, "Total step hours must be greater than zero"
-
-    min_hours = total_available_hours * 0.40
-    max_hours = total_available_hours * 1.15
-    if not (min_hours <= total_step_hours <= max_hours):
+    if len(plan.roadmap.phases) != expected_phases:
         return False, (
-            f"Total step hours ({total_step_hours}h) does not fit available time budget "
-            f"({total_available_hours}h for {total_weeks} weeks at {hours_per_week}h/week). "
-            f"Expected between {min_hours:.0f}h and {max_hours:.0f}h."
+            f"Expected exactly {expected_phases} phases for a {duration_months}-month roadmap, "
+            f"got {len(plan.roadmap.phases)}"
         )
 
-    # 3. Disallowed URLs / course links check
-    plan_text = plan.model_dump_json()
+    for idx, phase in enumerate(plan.roadmap.phases, start=1):
+        if len(phase.steps) < 2:
+            return False, f"Phase {idx} ('{phase.name}') must contain at least 2 steps, got {len(phase.steps)}"
+        for step in phase.steps:
+            if not step.title or len(step.title.strip()) < 3:
+                return False, f"Invalid step title in phase '{phase.name}'"
+            if step.estimated_hours < 1:
+                return False, f"Step '{step.title}' estimated_hours must be at least 1"
+
+    # 3. Domain Core Concepts Coverage (from domain data)
+    plan_text = plan.model_dump_json().lower()
+    if domain_core_skills and len(domain_core_skills) > 0:
+        matched_skills = [s for s in domain_core_skills if s.lower() in plan_text]
+        min_required_match = min(2, len(domain_core_skills))
+        if len(matched_skills) < min_required_match:
+            return False, (
+                f"Plan fails core concept coverage: expected concepts from {domain_core_skills}, "
+                f"only matched: {matched_skills}"
+            )
+
+    # 4. Disallowed URLs / course links check
     url_pattern = re.compile(
         r"https?://|www\.[a-zA-Z0-9-]+\.[a-zA-Z]{2,}|[a-zA-Z0-9-]+\.(?:com|org|io|net|edu|dev)/|"
         r"\b(?:coursera|udemy|edx|youtube\.com|youtu\.be)\b",
@@ -129,6 +140,15 @@ def validate_plan_result(plan: PlanResult, profile_data: dict) -> tuple[bool, st
     url_match = url_pattern.search(plan_text)
     if url_match:
         return False, f"Plan contains disallowed external link or course mention: '{url_match.group(0)}'"
+
+    # 5. Disallowed salary / job guarantee claims
+    claims_pattern = re.compile(
+        r"\b(?:\d+\s*lpa|100%\s*placement|guaranteed\s*job|placement\s*guarantee|salary\s*guarantee|package\s*of\s*\d+)\b",
+        re.IGNORECASE,
+    )
+    claim_match = claims_pattern.search(plan_text)
+    if claim_match:
+        return False, f"Plan contains disallowed salary or job guarantee claim: '{claim_match.group(0)}'"
 
     return True, ""
 
@@ -140,13 +160,10 @@ def is_mock_mode_active() -> bool:
     if getattr(settings, "AI_MOCK_MODE", False):
         return True
 
-    # 1. Check OS environment variable
     env_val = os.getenv("AI_MOCK_MODE", "").strip().lower()
     if env_val in ("true", "1", "yes", "on"):
         return True
 
-    # 2. Check backend/.env dynamically (in case uvicorn process was running before .env was saved)
-    # Skip during automated pytest test execution so tests remain completely isolated
     if "PYTEST_CURRENT_TEST" not in os.environ:
         backend_env = Path(__file__).resolve().parent.parent.parent / ".env"
         if backend_env.is_file():
@@ -169,17 +186,18 @@ def is_mock_mode_active() -> bool:
 def generate_plan(
     profile: Any,
     ai_client: BaseAIClient | None = None,
+    domain_core_skills: list[str] | None = None,
 ) -> PlanResult:
     """Generates a complete career plan with a SINGLE AI call to respect free-tier rate limits.
 
     1. Checks AI_MOCK_MODE (returns mock PlanResult if enabled).
-    2. Builds unified user prompt and invokes Gemini once with response_schema=PlanResult.
-    3. Validates response in plain code: schema validity, step hours vs time budget, and no URLs.
+    2. Builds duration-based user prompt and invokes Gemini once with response_schema=PlanResult.
+    3. Validates response in plain code: schema validity, duration phases, core concepts, no URLs.
     4. Retries once if validation fails.
-    5. Logs token usage and latency (privacy-safe: no keys, no personal data).
+    5. Fallback cleanly to duration-based template generator if permanent failure.
     """
     profile_data = _extract_profile_dict(profile)
-    target_role = profile_data.get("target_role", "Web Developer")
+    target_role = profile_data.get("target_role", "Python Developer")
 
     if is_mock_mode_active() and ai_client is None:
         logger.warning(
@@ -192,7 +210,7 @@ def generate_plan(
     user_prompt = build_plan_user_prompt(profile_data)
 
     start_time = time.perf_counter()
-    max_validation_attempts = 2  # Initial attempt + 1 retry on validation failure
+    max_validation_attempts = 2
 
     for attempt in range(max_validation_attempts):
         plan = client.generate_structured(
@@ -201,7 +219,7 @@ def generate_plan(
             response_schema=PlanResult,
         )
 
-        is_valid, reason = validate_plan_result(plan, profile_data)
+        is_valid, reason = validate_plan_result(plan, profile_data, domain_core_skills)
         if is_valid:
             latency = round(time.perf_counter() - start_time, 3)
             token_usage = getattr(client, "last_token_usage", {}) or {}
@@ -248,7 +266,7 @@ def analyze_roles(
 
 def find_skill_gaps(
     profile: Any,
-    target_role: str = "Web Developer",
+    target_role: str = "Python Developer",
     ai_client: BaseAIClient | None = None,
 ) -> SkillGapsAnalysis:
     """Analyzes strengths, missing skills, and partial skills via plan generation."""
@@ -260,13 +278,13 @@ def generate_roadmap(
     skill_gaps: Any = None,
     ai_client: BaseAIClient | None = None,
 ) -> Roadmap:
-    """Generates the week-by-week learning roadmap via plan generation."""
+    """Generates the learning roadmap via plan generation."""
     return generate_plan(profile, ai_client=ai_client).roadmap
 
 
 def suggest_projects(
     profile: Any,
-    target_role: str = "Web Developer",
+    target_role: str = "Python Developer",
     gaps: Any = None,
     ai_client: BaseAIClient | None = None,
 ) -> ProjectSuggestions:
@@ -276,18 +294,56 @@ def suggest_projects(
 
 # --- Database Persistence & Step Tracking ---
 
+def get_next_checkpoint(plan: Plan) -> CheckpointScheduleItem | None:
+    """Calculates the upcoming 20-day checkpoint based on elapsed days since plan creation."""
+    schedule = getattr(plan, "checkpoint_schedule", None) or []
+    if not schedule:
+        return None
+
+    now = datetime.now(timezone.utc)
+    created_at = plan.created_at
+    if created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+    elapsed_days = max(0, (now - created_at).days)
+
+    for item in schedule:
+        item_dict = item if isinstance(item, dict) else item.model_dump()
+        day_num = item_dict.get("day_number", 20)
+        if day_num >= elapsed_days:
+            return CheckpointScheduleItem(**item_dict)
+
+    # If all scheduled days have passed, return the final checkpoint
+    last = schedule[-1]
+    last_dict = last if isinstance(last, dict) else last.model_dump()
+    return CheckpointScheduleItem(**last_dict)
+
+
 def save_plan(
     db: Session,
     user_id: int,
     target_role: str,
     plan_result: PlanResult,
+    duration_months: int = 5,
+    roadmap_pattern: str = "pattern_2",
+    starting_level: str = "beginner",
     prompt_version: str = PLAN_PROMPT_VERSION,
     source: str = "ai",
 ) -> Plan:
     """Persists a generated Plan and unpacks its Roadmap phases into individual PlanStep rows."""
+    plan_result.roadmap_pattern = roadmap_pattern
+    raw_schedule = getattr(plan_result, "checkpoint_schedule", []) or []
+    checkpoint_dicts = [
+        item.model_dump() if hasattr(item, "model_dump") else item
+        for item in raw_schedule
+    ]
+
     plan = Plan(
         user_id=user_id,
         target_role=target_role,
+        duration_months=duration_months,
+        roadmap_pattern=roadmap_pattern,
+        starting_level=starting_level,
+        checkpoint_schedule=checkpoint_dicts,
         result_json=plan_result.model_dump(),
         prompt_version=prompt_version,
         source=source,
@@ -296,11 +352,13 @@ def save_plan(
     db.flush()  # Populates plan.id
 
     order_index = 1
-    for phase in plan_result.roadmap.phases:
+    for p_idx, phase in enumerate(plan_result.roadmap.phases, start=1):
+        ckpt_index = phase.checkpoint_index or p_idx
         for step in phase.steps:
             plan_step = PlanStep(
                 plan_id=plan.id,
                 phase_name=phase.name,
+                checkpoint_index=ckpt_index,
                 title=step.title,
                 description=step.description,
                 estimated_hours=step.estimated_hours,
@@ -314,6 +372,7 @@ def save_plan(
 
     db.commit()
     db.refresh(plan)
+    hydrate_plan_steps(plan)
     return plan
 
 
@@ -323,28 +382,107 @@ def generate_and_save_plan(
     profile: Profile,
     ai_client: BaseAIClient | None = None,
 ) -> Plan:
-    """Executes full plan generation and stores the plan and steps in the database.
+    """Executes duration-based plan generation calibrated with diagnostic test scores."""
+    # 1. Fetch latest completed DiagnosticTest for this user and domain
+    diag_stmt = (
+        select(DiagnosticTest)
+        .where(
+            DiagnosticTest.user_id == user.id,
+            DiagnosticTest.domain_id == profile.domain_id,
+            DiagnosticTest.is_completed == True,
+        )
+        .order_by(DiagnosticTest.completed_at.desc())
+    )
+    diag = db.execute(diag_stmt).scalars().first()
 
-    If AI service fails (429, 503, 504, timeout or validation error), falls back cleanly
-    to a curated, deterministically personalized template plan, saving with source='template'.
-    """
+    starting_level = diag.starting_level if diag else "beginner"
+    diagnostic_score = diag.percentage if diag else None
+    skill_scores = diag.skill_scores if diag else {}
+
+    strengths = []
+    weak_areas = []
+    if isinstance(skill_scores, dict):
+        for s, d in skill_scores.items():
+            if isinstance(d, dict):
+                total = d.get("total", 0)
+                correct = d.get("correct", 0)
+                pct = (correct / total) if total > 0 else 0
+                if total >= 3 and pct >= 0.75:
+                    strengths.append(s)
+                elif total > 0 and pct < 0.50:
+                    weak_areas.append(s)
+            elif isinstance(d, (int, float)):
+                pct = d / 100.0 if d > 1.0 else d
+                if pct >= 0.75:
+                    strengths.append(s)
+                elif pct < 0.50:
+                    weak_areas.append(s)
+
+    roadmap_pattern = "pattern_1" if (diagnostic_score is not None and diagnostic_score >= 50.0) else "pattern_2"
+
+    from app.ai.template_generator import get_domain_track_spec
+    track_spec = get_domain_track_spec(profile.target_role or "Web Developer", roadmap_pattern)
+
+    if diagnostic_score is not None:
+        duration_months = track_spec["duration_months"]
+        profile.duration_months = duration_months
+    else:
+        duration_months = profile.duration_months or track_spec["duration_months"]
+
+    # 2. Fetch domain core skills for validation
+    core_skills: list[str] = []
+    if profile.domain_id:
+        skills_db = (
+            db.execute(
+                select(Skill).where(Skill.domain_id == profile.domain_id, Skill.is_core == True)
+            )
+            .scalars()
+            .all()
+        )
+        core_skills = [s.name for s in skills_db]
+
+    profile_dict = _extract_profile_dict(profile)
+    profile_dict.update({
+        "duration_months": duration_months,
+        "roadmap_pattern": roadmap_pattern,
+        "starting_level": starting_level,
+        "diagnostic_score": diagnostic_score,
+        "skill_scores": skill_scores,
+        "strengths": strengths,
+        "weak_areas": weak_areas,
+    })
+
     source = "ai"
     try:
-        plan_result = generate_plan(profile, ai_client=ai_client)
+        plan_result = generate_plan(
+            profile=profile_dict,
+            ai_client=ai_client,
+            domain_core_skills=core_skills,
+        )
     except (AIServiceError, AIValidationError, Exception) as exc:
         logger.warning(
             "AI generation failed for user %s (%s). Falling back cleanly to curated template plan.",
             user.id,
             exc,
         )
-        plan_result = generate_template_plan(profile)
+        plan_result = generate_template_plan(profile_dict)
         source = "template"
+
+    # Ensure roadmap_pattern and checkpoint schedule are populated
+    plan_result.roadmap_pattern = roadmap_pattern
+    if not plan_result.checkpoint_schedule:
+        now = datetime.now(timezone.utc)
+        schedule = _build_checkpoint_schedule(plan_result.roadmap.phases, duration_months, now)
+        plan_result.checkpoint_schedule = schedule
 
     plan = save_plan(
         db=db,
         user_id=user.id,
         target_role=profile.target_role,
         plan_result=plan_result,
+        duration_months=duration_months,
+        roadmap_pattern=roadmap_pattern,
+        starting_level=starting_level,
         prompt_version=PLAN_PROMPT_VERSION,
         source=source,
     )
@@ -362,6 +500,55 @@ def get_user_plans(db: Session, user_id: int) -> list[Plan]:
     return list(db.execute(stmt).scalars().all())
 
 
+def hydrate_plan_steps(plan: Plan | None) -> None:
+    """Enriches PlanStep instances with key_topics, practice_tasks, theory_question,
+    theory_answer, coding_problem, and verification_check from plan.result_json."""
+    if not plan or not plan.result_json:
+        return
+
+    rj_steps_map: dict[tuple[str, str], dict] = {}
+    rj_steps_list: list[dict] = []
+
+    for ph in plan.result_json.get("roadmap", {}).get("phases", []):
+        phase_name = ph.get("name", "")
+        for st in ph.get("steps", []):
+            rj_steps_list.append(st)
+            title = st.get("title", "")
+            rj_steps_map[(phase_name, title)] = st
+            rj_steps_map[("", title)] = st
+
+    for idx, step in enumerate(plan.steps):
+        rj_step = rj_steps_map.get((step.phase_name, step.title))
+        if not rj_step and idx < len(rj_steps_list):
+            rj_step = rj_steps_list[idx]
+
+        if rj_step:
+            step.key_topics = rj_step.get("key_topics") or []
+            step.practice_tasks = rj_step.get("practice_tasks") or []
+            step.verification_check = rj_step.get("verification_check")
+            step.theory_question = rj_step.get("theory_question")
+            step.theory_answer = rj_step.get("theory_answer")
+            step.coding_problem = rj_step.get("coding_problem")
+
+
+def hydrate_single_step(step: PlanStep | None, plan: Plan | None) -> None:
+    """Enriches a single PlanStep instance from its parent Plan's result_json."""
+    if not step or not plan or not plan.result_json:
+        return
+    for ph in plan.result_json.get("roadmap", {}).get("phases", []):
+        for st in ph.get("steps", []):
+            if st.get("title") == step.title or (
+                ph.get("name") == step.phase_name and st.get("title") == step.title
+            ):
+                step.key_topics = st.get("key_topics") or []
+                step.practice_tasks = st.get("practice_tasks") or []
+                step.verification_check = st.get("verification_check")
+                step.theory_question = st.get("theory_question")
+                step.theory_answer = st.get("theory_answer")
+                step.coding_problem = st.get("coding_problem")
+                return
+
+
 def get_plan_by_id(db: Session, plan_id: int, user_id: int) -> Plan | None:
     """Retrieves a specific plan by ID, strictly enforcing that it belongs to user_id."""
     stmt = (
@@ -369,7 +556,10 @@ def get_plan_by_id(db: Session, plan_id: int, user_id: int) -> Plan | None:
         .options(selectinload(Plan.steps))
         .where(Plan.id == plan_id, Plan.user_id == user_id)
     )
-    return db.execute(stmt).scalar_one_or_none()
+    plan = db.execute(stmt).scalar_one_or_none()
+    if plan:
+        hydrate_plan_steps(plan)
+    return plan
 
 
 def toggle_plan_step(db: Session, step_id: int, user_id: int) -> PlanStep | None:
@@ -388,6 +578,12 @@ def toggle_plan_step(db: Session, step_id: int, user_id: int) -> PlanStep | None
 
     db.commit()
     db.refresh(step)
+
+    # Hydrate step from parent plan
+    parent_plan = db.execute(select(Plan).where(Plan.id == step.plan_id)).scalar_one_or_none()
+    if parent_plan:
+        hydrate_single_step(step, parent_plan)
+
     return step
 
 

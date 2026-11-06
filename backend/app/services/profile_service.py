@@ -2,8 +2,15 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
+from fastapi import HTTPException, status
+from app.models.domain import Domain
 from app.models.profile import Profile
 from app.schemas.profile import ProfileUpsertRequest
+
+ROLE_MAP = {
+    "Web Developer": "Full Stack Web Developer",
+    "Data/AI Beginner": "Data Analyst",
+}
 
 
 def get_profile_by_user_id(db: Session, user_id: int) -> Profile | None:
@@ -16,6 +23,36 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
     """Creates a new profile or updates the existing profile for a user."""
     profile = get_profile_by_user_id(db, user_id)
 
+    target_role = ROLE_MAP.get(data.target_role, data.target_role)
+    domain_id = data.domain_id
+
+    if domain_id is not None:
+        matched_domain = db.execute(
+            select(Domain).where(Domain.id == domain_id)
+        ).scalar_one_or_none()
+        if not matched_domain:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Domain ID {domain_id} not found.",
+            )
+        target_role = matched_domain.name
+    else:
+        matched_domain = db.execute(
+            select(Domain).where(Domain.name.ilike(target_role))
+        ).scalar_one_or_none()
+        if not matched_domain:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid target role or domain '{data.target_role}'. Please choose an active domain.",
+            )
+        domain_id = matched_domain.id
+        target_role = matched_domain.name
+
+    serialized_self_rated = [
+        s.model_dump() if hasattr(s, "model_dump") else s
+        for s in data.self_rated_skills
+    ]
+
     if profile is None:
         profile = Profile(
             user_id=user_id,
@@ -23,8 +60,12 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
             course=data.course,
             year_of_study=data.year_of_study,
             skills=data.skills,
+            self_rated_skills=serialized_self_rated,
+            duration_months=data.duration_months,
+            onboarding_completed=data.onboarding_completed,
             interests=data.interests,
-            target_role=data.target_role,
+            target_role=target_role,
+            domain_id=domain_id,
             hours_per_week=data.hours_per_week,
             short_goal=data.short_goal,
         )
@@ -34,8 +75,12 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
         profile.course = data.course
         profile.year_of_study = data.year_of_study
         profile.skills = data.skills
+        profile.self_rated_skills = serialized_self_rated
+        profile.duration_months = data.duration_months
+        profile.onboarding_completed = data.onboarding_completed
         profile.interests = data.interests
-        profile.target_role = data.target_role
+        profile.target_role = target_role
+        profile.domain_id = domain_id
         profile.hours_per_week = data.hours_per_week
         profile.short_goal = data.short_goal
         profile.updated_at = datetime.now(timezone.utc)
@@ -43,3 +88,53 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
     db.commit()
     db.refresh(profile)
     return profile
+
+
+def change_student_domain(db: Session, user_id: int, new_domain_id: int) -> Profile:
+    """Switches the student's domain track, resets onboarding status to allow skill rating,
+
+    while keeping historical plans intact.
+    """
+    profile = get_profile_by_user_id(db, user_id)
+    if not profile:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student profile not found. Please complete profile onboarding first.",
+        )
+
+    matched_domain = db.execute(
+        select(Domain).where(Domain.id == new_domain_id)
+    ).scalar_one_or_none()
+    if not matched_domain:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Domain with ID {new_domain_id} does not exist.",
+        )
+
+    profile.domain_id = matched_domain.id
+    profile.target_role = matched_domain.name
+    profile.onboarding_completed = False
+    profile.self_rated_skills = []
+    profile.updated_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(profile)
+    return profile
+
+
+def get_onboarding_status(db: Session, user_id: int) -> dict:
+    """Returns whether onboarding is completed for the user and current domain."""
+    profile = get_profile_by_user_id(db, user_id)
+    if not profile:
+        return {
+            "onboarding_completed": False,
+            "domain_id": None,
+            "target_role": None,
+            "duration_months": None,
+        }
+    return {
+        "onboarding_completed": bool(profile.onboarding_completed),
+        "domain_id": profile.domain_id,
+        "target_role": profile.target_role,
+        "duration_months": profile.duration_months,
+    }
