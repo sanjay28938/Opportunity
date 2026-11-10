@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { planApi, profileApi, authApi, domainApi, activityApi, diagnosticApi, checkpointApi, cohortApi } from "@/lib/api";
+import { planApi, profileApi, authApi, domainApi, activityApi, diagnosticApi, checkpointApi, cohortApi, curriculumApi } from "@/lib/api";
 import { isAuthenticated, getUser } from "@/lib/auth";
 import {
   PlanSummaryResponse,
@@ -17,6 +17,7 @@ import {
   DiagnosticResult,
   CheckpointSummaryResponse,
 } from "@/types";
+import { TodaysDrillResponse } from "@/types/curriculum";
 import PlanCard from "@/components/PlanCard";
 import DomainDiscoveryModal from "@/components/DomainDiscoveryModal";
 
@@ -24,6 +25,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [todayDrill, setTodayDrill] = useState<TodaysDrillResponse | null>(null);
   const [domains, setDomains] = useState<Domain[]>([]);
   const [plans, setPlans] = useState<PlanSummaryResponse[]>([]);
   const [fullLatestPlan, setFullLatestPlan] = useState<PlanResponse | null>(null);
@@ -109,6 +111,14 @@ export default function DashboardPage() {
       } catch (e) {
         // Not associated with a college cohort or no active checkpoints
         setActiveOpenCheckpoint(null);
+      }
+
+      // 7. Fetch today's curriculum drill
+      try {
+        const drill = await curriculumApi.getTodayDrill();
+        setTodayDrill(drill);
+      } catch (e) {
+        setTodayDrill(null);
       }
     } catch (err: any) {
       if (err.status === 401) {
@@ -455,6 +465,82 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-8">
+          {/* Today's Curriculum Drill Card */}
+          {todayDrill && todayDrill.has_active_plan && (
+            <div className="bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 rounded-2xl p-6 sm:p-7 text-white shadow-xl relative overflow-hidden border border-indigo-700/50">
+              <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+              <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="space-y-3 max-w-xl">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/15 text-indigo-100 border border-white/10 backdrop-blur-xs">
+                      ⚡ Day-by-Day Drill
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/30 text-indigo-200">
+                      Week {todayDrill.week_number} · Day {todayDrill.day_number}
+                    </span>
+                    {todayDrill.status === "on_track" ? (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                        <span>●</span> On Track
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+                        <span>⚠️</span> {todayDrill.days_behind} {todayDrill.days_behind === 1 ? "day" : "days"} behind
+                      </span>
+                    )}
+                    {todayDrill.estimated_minutes && (
+                      <span className="text-xs text-indigo-300 flex items-center gap-1">
+                        <span>⏱️</span> ~{todayDrill.estimated_minutes} mins
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <h2 className="text-2xl font-black text-white tracking-tight">
+                      {todayDrill.day_title || `Day ${todayDrill.day_number} Drill`}
+                    </h2>
+                    {todayDrill.day_goal && (
+                      <p className="text-sm text-indigo-200/90 mt-1 line-clamp-2">
+                        {todayDrill.day_goal}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-4 text-xs text-indigo-200 pt-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-indigo-400" />
+                      <span>Concepts: <strong className="text-white">{todayDrill.completed_concepts_count}/{todayDrill.concepts_count}</strong></span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                      <span>Tasks: <strong className="text-white">{todayDrill.completed_tasks_count}/{todayDrill.tasks_count}</strong></span>
+                    </div>
+                    {todayDrill.day_status === "completed" && (
+                      <span className="text-emerald-400 font-bold flex items-center gap-1">
+                        ✓ Completed
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
+                  <Link
+                    href="/today"
+                    className="px-6 py-3.5 bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm rounded-xl transition-all shadow-lg hover:shadow-indigo-500/25 text-center flex items-center justify-center gap-2 group"
+                  >
+                    <span>{todayDrill.day_status === "completed" ? "Review Today's Drill" : "Start Today's Drill"}</span>
+                    <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
+                  </Link>
+                  <Link
+                    href="/curriculum"
+                    className="px-4 py-2 bg-white/10 hover:bg-white/15 text-indigo-100 font-semibold text-xs rounded-lg transition text-center border border-white/10"
+                  >
+                    View Full Curriculum Roadmap &rarr;
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Subtle Banner if Latest Plan was Generated from Template */}
           {latestPlan.source === "template" && (
             <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-xl flex items-center justify-between gap-3 text-xs text-amber-900 shadow-sm">

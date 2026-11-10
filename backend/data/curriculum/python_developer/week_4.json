@@ -1,0 +1,1655 @@
+{
+  "domain": "Python Developer",
+  "week_number": 4,
+  "title": "File I/O, Error Handling, Comprehensions, and Production Pythonics",
+  "goal": "Master persistent file operations, structured JSON/CSV data processing, robust exception architectures, memory-efficient generators, decorators, and deliver the Month 1 Capstone CLI project.",
+  "status": "draft",
+  "version": 1,
+  "reviewer_note": "NEEDS HUMAN REVIEW",
+  "days": [
+    {
+      "day_number": 1,
+      "title": "File I/O and Context Management with 'with'",
+      "goal": "Open, read, and write persistent files, handle file paths and encodings, and ensure guaranteed cleanup using the context manager protocol.",
+      "estimated_minutes": 165,
+      "prepare_items": [
+        "Open terminal in project directory",
+        "Create working directory named week4_production",
+        "Review operating system file streams and string methods"
+      ],
+      "recap_questions": [
+        "What happens if an unhandled error crashes a program before file.close() executes?",
+        "Why is UTF-8 the standard encoding for modern text files?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w4d1_file_io_basics",
+          "order_index": 1,
+          "title": "File Streams, Read/Write Modes, and Buffer Flushing",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w1d5_functions_scope"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "The built-in open(filename, mode, encoding) function returns a file stream object connected to the operating system filesystem.",
+                  "subpoints": [
+                    "'r': Read mode (default; raises FileNotFoundError if file missing)",
+                    "'w': Write mode (truncates/overwrites existing file or creates new file)",
+                    "'a': Append mode (appends new text to end of existing file)",
+                    "Always explicitly specify encoding='utf-8' for cross-platform portability"
+                  ]
+                },
+                {
+                  "text": "File reading methods provide different granularities:",
+                  "subpoints": [
+                    "f.read(): Reads entire file content into a single string (memory-heavy for large files)",
+                    "f.readline(): Reads a single line ending at newline '\\n'",
+                    "for line in f: Iterates line-by-line lazily without loading the whole file into RAM"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Writing and Reading Files",
+              "explanation": "Writes text lines and iterates back through the file stream.",
+              "code": "# needs execution check\nwith open('notes.txt', 'w', encoding='utf-8') as f:\n    f.write('Python Production\\nReady')\n\nwith open('notes.txt', 'r', encoding='utf-8') as f:\n    content = f.read().splitlines()\nprint('Lines:', content)",
+              "output": "Lines: ['Python Production', 'Ready']"
+            },
+            {
+              "type": "program",
+              "title": "Application Event Logger",
+              "goal": "Simulate appending structured log entries to a persistent text buffer.",
+              "code": "# Program: Log Stream Writer\n# needs execution check\nimport io\n\nlog_stream = io.StringIO()\nlog_stream.write('2026-11-06 [START] Service online\\n')\nlog_stream.write('2026-11-06 [AUTH] Token verified\\n')\nlog_stream.seek(0)\n\nfor line in log_stream.readlines():\n    print(line.strip())",
+              "expected_output": "2026-11-06 [START] Service online\n2026-11-06 [AUTH] Token verified",
+              "steps": [
+                { "line": 3, "explanation": "Imports io module for simulated text buffer stream." },
+                { "line": 5, "explanation": "Instantiates in-memory text stream buffer." },
+                { "line": 6, "explanation": "Writes startup log line ending in newline." },
+                { "line": 7, "explanation": "Writes second authentication log line." },
+                { "line": 8, "explanation": "Rewinds stream pointer to beginning using seek(0)." },
+                { "line": 10, "explanation": "Reads and strips whitespace from lines, printing each to stdout." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "log_stream buffer allocated with internal byte pointer at offset 0.", "op": "trace_line", "value": 5 },
+                { "caption": "write() calls append characters advancing stream pointer.", "op": "trace_line", "value": 6 },
+                { "caption": "seek(0) resets read pointer back to beginning of stream.", "op": "trace_line", "value": 8 },
+                { "caption": "Outputs stream contents line-by-line to stdout.", "op": "trace_output", "value": "2026-11-06 [START] Service online\n2026-11-06 [AUTH] Token verified" }
+              ],
+              "alt_text": "Code trace showing file stream writes, seek pointer repositioning, and line-by-line reading."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Opening a file with 'w' mode intending to append text, accidentally wiping out existing contents",
+                  "why": "'w' mode immediately truncates the file to 0 bytes on open.",
+                  "correction": "Use 'a' (append) mode to preserve existing data and write to the end of the file."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Stream", "definition": "Abstraction representing a continuous sequence of bytes or characters accessed via sequential pointer." },
+                { "term": "Truncate", "definition": "Clearing all existing content from a file, resetting length to 0." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Use 'r' for reading, 'w' for overwriting, 'a' for appending.",
+                "Always specify encoding='utf-8' when working with text files.",
+                "Iterating with 'for line in f' is memory-efficient for large files."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which open mode creates a file if missing and appends new content to the end without truncating?",
+              "options": ["'w'", "'r'", "'a'", "'x'"],
+              "correct_option_index": 2,
+              "explanation": "'a' opens the file for writing, appending data to the end without deleting existing content."
+            },
+            {
+              "question": "What is the most memory-efficient way to process a 5GB log file line-by-line in Python?",
+              "options": [
+                "data = f.read(); data.split('\\n')",
+                "lines = f.readlines()",
+                "for line in f:",
+                "data = eval(f.read())"
+              ],
+              "correct_option_index": 2,
+              "explanation": "`for line in f:` streams lines lazily from disk one at a time, requiring negligible memory."
+            },
+            {
+              "question": "Why should `encoding='utf-8'` always be explicitly provided when opening text files?",
+              "options": [
+                "It makes files run faster",
+                "Operating system default encodings vary (e.g. Windows cp1252 vs Linux utf-8), causing decoding crashes on special characters",
+                "Python forbids opening files without it",
+                "It automatically encrypts passwords"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Specifying UTF-8 guarantees cross-platform consistency and prevents localized charmap decoding errors."
+            }
+          ]
+        },
+        {
+          "id": "py_w4d1_context_managers_with",
+          "order_index": 2,
+          "title": "Context Managers and Guaranteed Cleanup with 'with'",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w4d1_file_io_basics"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "The 'with' statement guarantees that resources are closed or released automatically when execution exits the block.",
+                  "subpoints": [
+                    "Guarantees file closure even if an unhandled exception or return statement occurs inside the block",
+                    "Prevents operating system file descriptor leaks"
+                  ]
+                },
+                {
+                  "text": "The Context Management protocol relies on two special dunder methods:",
+                  "subpoints": [
+                    "__enter__(self): Called on entering the block, returning the resource bound to 'as target'",
+                    "__exit__(self, exc_type, exc_val, exc_tb): Called on leaving the block, handling cleanup and error suppression"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Custom Timer Context Manager",
+              "explanation": "Measures block execution duration using __enter__ and __exit__.",
+              "code": "# needs execution check\nclass MockTimer:\n    def __enter__(self):\n        print('Timer Started')\n        return self\n    def __exit__(self, *args):\n        print('Timer Ended')\n\nwith MockTimer():\n    print('Doing critical calculation')",
+              "output": "Timer Started\nDoing critical calculation\nTimer Ended"
+            },
+            {
+              "type": "program",
+              "title": "Managed Resource Cleanup Guard",
+              "goal": "Demonstrate guaranteed resource closure even when errors occur.",
+              "code": "# Program: Context Resource Guard\n# needs execution check\nclass SafeResource:\n    def __enter__(self):\n        self.status = 'OPEN'\n        print('Resource:', self.status)\n        return self\n    def __exit__(self, exc_type, exc_val, exc_tb):\n        self.status = 'CLOSED'\n        print('Resource:', self.status)\n        return True # suppress error\n\nwith SafeResource():\n    print('Executing operation...')\n    x = 10 / 0 # Intentional error suppressed by __exit__",
+              "expected_output": "Resource: OPEN\nExecuting operation...\nResource: CLOSED",
+              "steps": [
+                { "line": 3, "explanation": "Defines SafeResource implementing context manager protocol." },
+                { "line": 4, "explanation": "__enter__ initializes status to OPEN and returns self." },
+                { "line": 8, "explanation": "__exit__ ensures status is set to CLOSED and returns True to suppress exceptions." },
+                { "line": 13, "explanation": "Enters with SafeResource block." },
+                { "line": 14, "explanation": "Prints active operation message." },
+                { "line": 15, "explanation": "Division by zero occurs; __exit__ is invoked immediately to close resource." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Entering 'with SafeResource()': executes __enter__ setting status='OPEN'.", "op": "trace_line", "value": 13 },
+                { "caption": "Executes block statement: 'Executing operation...'.", "op": "trace_line", "value": 14 },
+                { "caption": "Exception triggers early exit -> __exit__ invoked guaranteed -> sets status='CLOSED'.", "op": "trace_line", "value": 8 },
+                { "caption": "Prints resource open and closed confirmation to stdout.", "op": "trace_output", "value": "Resource: OPEN\nExecuting operation...\nResource: CLOSED" }
+              ],
+              "alt_text": "Code trace showing __enter__ and guaranteed __exit__ cleanup during context manager lifecycle."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Relying on manual f.close() calls without a try/finally or with block",
+                  "why": "If any exception occurs between open() and close(), the close() call is skipped and file descriptors leak.",
+                  "correction": "Always use 'with open(...) as f:' for deterministic resource management."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Context Manager", "definition": "An object that defines the runtime context to be established when executing a 'with' statement." },
+                { "term": "__exit__", "definition": "Special method called upon leaving the context block, receiving exception information if an error occurred." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "The 'with' statement guarantees resource cleanup upon block exit.",
+                "Context managers implement __enter__() and __exit__().",
+                "Always wrap file, database, and socket connections in 'with' blocks."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the primary guarantee provided by `with open(...) as f:`?",
+              "options": [
+                "The file is automatically closed when exiting the block, even if an exception is raised",
+                "The file is compressed automatically",
+                "The file cannot be read by other users",
+                "Code executes 2x faster"
+              ],
+              "correct_option_index": 0,
+              "explanation": "The 'with' statement guarantees that `f.close()` is invoked deterministically upon leaving the block."
+            },
+            {
+              "question": "Which two dunder methods must a class implement to become a valid Context Manager?",
+              "options": [
+                "__start__ and __stop__",
+                "__enter__ and __exit__",
+                "__open__ and __close__",
+                "__init__ and __del__"
+              ],
+              "correct_option_index": 1,
+              "explanation": "The context management protocol requires implementing `__enter__` and `__exit__`."
+            },
+            {
+              "question": "If `__exit__` returns `True`, what does Python do with an exception raised inside the `with` block?",
+              "options": [
+                "Rethrows the exception to crash the program",
+                "Suppresses the exception so normal execution continues after the `with` block",
+                "Converts the exception to a string",
+                "Restarts the function from the beginning"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Returning True from __exit__ tells Python to swallow/suppress the exception."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w4d1_task_stream_word_count",
+          "task_type": "write_code",
+          "title": "Write Code: In-Memory Stream Word Counter",
+          "statement": "Using `io.StringIO`, create an in-memory text stream containing 'Python is fast\\nPython is clean'. Use a `with` block or stream reading to count total occurrences of the word 'Python' and total words. Print 'Python count: 2, Total words: 6'.",
+          "requires_concepts": ["py_w4d1_file_io_basics", "py_w4d1_context_managers_with"],
+          "verification_criteria": "The script must process text lines from a stream and output 'Python count: 2, Total words: 6'.",
+          "reference_solution": "import io\n\nstream = io.StringIO('Python is fast\\nPython is clean')\ncontent = stream.read()\nwords = content.split()\npy_count = words.count('Python')\ntotal_words = len(words)\nprint(f'Python count: {py_count}, Total words: {total_words}')",
+          "starter_code": "import io\n# Count words from in-memory stream\n# Print 'Python count: 2, Total words: 6'",
+          "expected_output": "Python count: 2, Total words: 6",
+          "hints": [
+            { "hint_level": 1, "content": "Read all content using content = stream.read()." },
+            { "hint_level": 2, "content": "Split content into tokens: words = content.split()." },
+            { "hint_level": 3, "content": "Use words.count('Python') and len(words) in formatted print." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 2,
+      "title": "Structured Data Persistence: CSV and JSON Serialization",
+      "goal": "Read and write tabular CSV files with header mapping, serialize nested data structures to JSON, and parse external payloads into native Python dictionaries.",
+      "estimated_minutes": 160,
+      "prepare_items": [
+        "Open week4_production directory",
+        "Review dictionary structures and list of records"
+      ],
+      "recap_questions": [
+        "How do dictionaries map string keys to arbitrary values?",
+        "What is the difference between serialization and deserialization?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w4d2_csv_parsing",
+          "order_index": 1,
+          "title": "Tabular Data Processing with the csv Module and DictReader",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w4d1_file_io_basics", "py_w2d1_dict_basics"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "The built-in 'csv' module provides robust parsing for comma-separated value tables.",
+                  "subpoints": [
+                    "Handles embedded commas, quotation marks, and varying newline conventions automatically",
+                    "Never parse CSV files with naive line.split(',') because quoted fields containing commas break"
+                  ]
+                },
+                {
+                  "text": "csv.DictReader and csv.DictWriter map rows directly to Python dictionaries.",
+                  "subpoints": [
+                    "DictReader reads row 1 as column headers and yields each data row as a {header: value} dictionary",
+                    "DictWriter writes lists of dictionaries into formatted CSV rows with writeheader()"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Parsing CSV with DictReader",
+              "explanation": "Reads in-memory CSV text into structured dictionary records.",
+              "code": "# needs execution check\nimport csv, io\n\nraw_csv = 'id,name,role\\n1,Alice,Dev\\n2,Bob,Admin'\nreader = csv.DictReader(io.StringIO(raw_csv))\nfor row in reader:\n    print(f\"{row['id']}: {row['name']} ({row['role']})\")",
+              "output": "1: Alice (Dev)\n2: Bob (Admin)"
+            },
+            {
+              "type": "program",
+              "title": "Student Exam Roster CSV Processor",
+              "goal": "Filter student records from CSV and compute cohort average.",
+              "code": "# Program: CSV Roster Analysis\n# needs execution check\nimport csv, io\n\ncsv_data = '''student,score,status\nVikram,85,pass\nMeera,95,pass\nArjun,60,fail'''\n\nreader = csv.DictReader(io.StringIO(csv_data.strip()))\npassed_students = []\nfor row in reader:\n    if row['status'] == 'pass':\n        passed_students.append(f\"{row['student']}: {row['score']}\")\n\nprint('Passed Roster:')\nfor p in passed_students:\n    print(p)",
+              "expected_output": "Passed Roster:\nVikram: 85\nMeera: 95",
+              "steps": [
+                { "line": 4, "explanation": "Defines multi-line CSV string." },
+                { "line": 9, "explanation": "Initializes csv.DictReader on in-memory stream." },
+                { "line": 11, "explanation": "Iterates through rows; filters where status is 'pass'." },
+                { "line": 13, "explanation": "Appends formatted student string to list." },
+                { "line": 15, "explanation": "Prints passed student roster header." },
+                { "line": 16, "explanation": "Prints each passed student record." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "DictReader reads first row as field names: ['student', 'score', 'status'].", "op": "trace_line", "value": 9 },
+                { "caption": "Row 1 parsed into dict: {'student': 'Vikram', 'score': '85', 'status': 'pass'} -> matched.", "op": "trace_line", "value": 11 },
+                { "caption": "Row 2 parsed into dict: {'student': 'Meera', 'score': '95', 'status': 'pass'} -> matched.", "op": "trace_line", "value": 11 },
+                { "caption": "Row 3 parsed into dict: {'student': 'Arjun', 'score': '60', 'status': 'fail'} -> filtered out.", "op": "trace_line", "value": 11 },
+                { "caption": "Outputs passed students to terminal stdout.", "op": "trace_output", "value": "Passed Roster:\nVikram: 85\nMeera: 95" }
+              ],
+              "alt_text": "Code trace stepping through csv.DictReader row-by-row dictionary mapping and filtering."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Splitting CSV lines manually with line.split(','): '101,\"Smith, John\",Dev'.split(',')",
+                  "why": "Embedded commas inside quoted text fields produce 4 split parts instead of 3, corrupting the dataset.",
+                  "correction": "Always use the standard csv.reader or csv.DictReader parser."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "csv.DictReader", "definition": "Class that reads tabular CSV data and creates an iterator yielding dictionary rows." },
+                { "term": "Delimiter", "definition": "Character (commonly comma or tab) separating individual data fields in a record." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Use the standard csv module rather than manual string splitting.",
+                "csv.DictReader converts rows to dictionaries using header keys.",
+                "Values read from CSV are always strings; cast numbers explicitly."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Why should you avoid using `line.split(',')` to parse CSV files?",
+              "options": [
+                "It is too slow",
+                "It breaks when fields contain quoted commas (e.g., `\"Smith, John\"`)",
+                "Python forbids the split() method on strings",
+                "It automatically deletes lines"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Manual splitting fails on quoted strings containing commas. The `csv` module handles escape sequences and quotes correctly."
+            },
+            {
+              "question": "What type does `csv.DictReader` yield for each row in a CSV file?",
+              "options": ["list of strings", "dictionary mapping column headers to row values", "tuple of integers", "raw byte string"],
+              "correct_option_index": 1,
+              "explanation": "csv.DictReader yields a dictionary where keys are the header names and values are the corresponding row entries."
+            },
+            {
+              "question": "What are the data types of values returned by `csv.DictReader`?",
+              "options": ["Always strings (str)", "Automatically cast to ints and floats", "Booleans", "JSON objects"],
+              "correct_option_index": 0,
+              "explanation": "CSV is a text format; DictReader returns all values as strings. Explicit casting (e.g. `int(row['age'])`) is required for numeric math."
+            }
+          ]
+        },
+        {
+          "id": "py_w4d2_json_serialization",
+          "order_index": 2,
+          "title": "JSON Serialization and Parsing with the json Module",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w4d2_csv_parsing"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "JSON (JavaScript Object Notation) is the ubiquitous standard format for web APIs, configuration, and data exchange.",
+                  "subpoints": [
+                    "Maps seamlessly to Python: objects -> dicts, arrays -> lists, strings -> str, numbers -> int/float, booleans -> bool, null -> None"
+                  ]
+                },
+                {
+                  "text": "The standard 'json' module provides four primary functions:",
+                  "subpoints": [
+                    "json.dumps(obj): Serializes Python object into a JSON formatted string",
+                    "json.loads(string): Deserializes JSON formatted string into native Python objects",
+                    "json.dump(obj, file_obj): Serializes directly into a file stream",
+                    "json.load(file_obj): Deserializes directly from a file stream"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Serialization and Deserialization",
+              "explanation": "Converts Python dictionary to JSON string and back.",
+              "code": "# needs execution check\nimport json\n\npayload = {'service': 'OpportunityAI', 'active': True, 'version': 2}\njson_str = json.dumps(payload, indent=2)\nparsed = json.loads(json_str)\nprint('Service:', parsed['service'])\nprint('Active:', parsed['active'])",
+              "output": "Service: OpportunityAI\nActive: True"
+            },
+            {
+              "type": "program",
+              "title": "API Telemetry Payload Serializer",
+              "goal": "Build an API response payload, serialize with sorted keys, and parse back safely.",
+              "code": "# Program: JSON API Serializer\n# needs execution check\nimport json\n\napi_data = {\n    'status': 'success',\n    'code': 200,\n    'data': {'user_id': 501, 'roles': ['student', 'contributor']}\n}\n\nencoded = json.dumps(api_data, sort_keys=True)\ndecoded = json.loads(encoded)\n\nprint('Response Status:', decoded['status'])\nprint('User ID:', decoded['data']['user_id'])\nprint('Roles Count:', len(decoded['data']['roles']))",
+              "expected_output": "Response Status: success\nUser ID: 501\nRoles Count: 2",
+              "steps": [
+                { "line": 3, "explanation": "Imports json library." },
+                { "line": 5, "explanation": "Constructs nested Python dictionary data." },
+                { "line": 11, "explanation": "Serializes dictionary to compact string with sorted keys." },
+                { "line": 12, "explanation": "Deserializes JSON string back to Python dictionary." },
+                { "line": 14, "explanation": "Prints status from decoded object." },
+                { "line": 15, "explanation": "Extracts nested user_id." },
+                { "line": 16, "explanation": "Computes length of nested roles list." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "api_data allocated as Python dict with nested list and inner dict.", "op": "trace_line", "value": 5 },
+                { "caption": "json.dumps() converts Python True to json 'true', None to 'null', dict to JSON string.", "op": "trace_line", "value": 11 },
+                { "caption": "json.loads() parses JSON string back into fresh Python heap structures.", "op": "trace_line", "value": 12 },
+                { "caption": "Outputs decoded verification fields to stdout.", "op": "trace_output", "value": "Response Status: success\nUser ID: 501\nRoles Count: 2" }
+              ],
+              "alt_text": "Code trace showing bidirectional JSON string serialization and dictionary reconstruction."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Attempting to serialize non-serializable objects like datetime or custom class instances with json.dumps(my_obj)",
+                  "why": "Standard JSON only supports primitives, lists, and dicts; custom objects trigger TypeError: Object of type ... is not JSON serializable.",
+                  "correction": "Convert custom objects to dictionaries first (e.g. obj.__dict__) or provide a default serialization handler: json.dumps(obj, default=str)."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "json.dumps()", "definition": "Function serializing a Python object into a JSON formatted string (s = string)." },
+                { "term": "json.loads()", "definition": "Function parsing a JSON formatted string into Python objects (s = string)." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "json.dumps/loads operates on in-memory strings.",
+                "json.dump/load operates directly on file streams.",
+                "Python booleans/None map to JSON true/false/null automatically."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the difference between `json.dump()` and `json.dumps()`?",
+              "options": [
+                "`json.dump()` writes to a file stream; `json.dumps()` returns a string",
+                "`json.dump()` is for lists; `json.dumps()` is for dicts",
+                "`json.dumps()` deletes the object after saving",
+                "There is no difference"
+              ],
+              "correct_option_index": 0,
+              "explanation": "The 's' in `dumps` and `loads` stands for 'string'; without 's' they operate on file streams."
+            },
+            {
+              "question": "What does JSON `null` deserialize to in Python?",
+              "options": ["0", "False", "None", "''"],
+              "correct_option_index": 2,
+              "explanation": "JSON `null` maps directly to Python's singleton `None`."
+            },
+            {
+              "question": "What error occurs if you call `json.dumps(datetime.now())` without a custom serializer?",
+              "options": ["ValueError", "TypeError", "AttributeError", "KeyError"],
+              "correct_option_index": 1,
+              "explanation": "Python raises `TypeError: Object of type datetime is not JSON serializable` because standard JSON encoders only handle basic data types."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w4d2_task_json_config_merger",
+          "task_type": "write_code",
+          "title": "Write Code: JSON Configuration Ingestion and Patching",
+          "statement": "Given a JSON string raw_json = '{\"timeout\": 30, \"retries\": 3}', parse it using json.loads(), update 'timeout' to 60 and add 'debug': True. Serialize back to a sorted JSON string and print: 'Result: {\"debug\": true, \"retries\": 3, \"timeout\": 60}'.",
+          "requires_concepts": ["py_w4d2_json_serialization"],
+          "verification_criteria": "The script must parse JSON, mutate keys, and serialize with sort_keys=True.",
+          "reference_solution": "import json\n\nraw_json = '{\"timeout\": 30, \"retries\": 3}'\nconfig = json.loads(raw_json)\nconfig['timeout'] = 60\nconfig['debug'] = True\noutput_str = json.dumps(config, sort_keys=True)\nprint(f'Result: {output_str}')",
+          "starter_code": "import json\nraw_json = '{\"timeout\": 30, \"retries\": 3}'\n# Parse, update timeout to 60, add debug: True\n# Serialize with sort_keys=True and print",
+          "expected_output": "Result: {\"debug\": true, \"retries\": 3, \"timeout\": 60}",
+          "hints": [
+            { "hint_level": 1, "content": "Parse string to dictionary with config = json.loads(raw_json)." },
+            { "hint_level": 2, "content": "Update config['timeout'] = 60 and config['debug'] = True." },
+            { "hint_level": 3, "content": "Serialize with json.dumps(config, sort_keys=True) and print." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 3,
+      "title": "Robust Exception Handling and Custom Exception Hierarchies",
+      "goal": "Catch specific exceptions with try/except/else/finally, avoid bare except anti-patterns, raise errors with context, and define domain-specific custom exceptions.",
+      "estimated_minutes": 165,
+      "prepare_items": [
+        "Open week4_production directory",
+        "Review Week 2 exception routing concepts"
+      ],
+      "recap_questions": [
+        "What is the difference between a syntax error and a runtime exception?",
+        "Why is catching generic Exception bad practice?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w4d3_exception_handling",
+          "order_index": 1,
+          "title": "Defensive Architecture: try, except, else, and finally",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w1d3_conditionals_flow"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Exception handling intercepts runtime errors to prevent program crashes and restore operational state.",
+                  "subpoints": [
+                    "try: Executes risky operation",
+                    "except SpecificError as e: Intercepts named error type",
+                    "else: Executes ONLY if the try block succeeded without any exceptions",
+                    "finally: ALWAYS executes regardless of whether exceptions were raised or caught"
+                  ]
+                },
+                {
+                  "text": "Never use bare 'except:' without specifying an exception class.",
+                  "subpoints": [
+                    "Bare 'except:' intercepts SystemExit, KeyboardInterrupt (Ctrl+C), and MemoryError, making programs impossible to terminate normally",
+                    "Always catch the most specific exception possible (e.g. KeyError, ValueError, FileNotFoundError)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Complete try-except-else-finally Block",
+              "explanation": "Illustrates how each clause executes in the exception lifecycle.",
+              "code": "# needs execution check\ndef safe_divide(a, b):\n    try:\n        res = a / b\n    except ZeroDivisionError:\n        return 'Error: Division by zero'\n    else:\n        return f'Success: {res}'\n    finally:\n        pass\n\nprint(safe_divide(10, 2))\nprint(safe_divide(10, 0))",
+              "output": "Success: 5.0\nError: Division by zero"
+            },
+            {
+              "type": "program",
+              "title": "Numeric Port Parser and Network Validator",
+              "goal": "Parse configuration input and handle multiple distinct exception types.",
+              "code": "# Program: Port Validator\n# needs execution check\ndef parse_port(val_str):\n    try:\n        port = int(val_str)\n        if not (1 <= port <= 65535):\n            raise ValueError('Port must be between 1 and 65535')\n    except (ValueError, TypeError) as ex:\n        return f'Invalid Port: {ex}'\n    else:\n        return f'Valid Port: {port}'\n\nprint(parse_port('8080'))\nprint(parse_port('99999'))\nprint(parse_port('abc'))",
+              "expected_output": "Valid Port: 8080\nInvalid Port: Port must be between 1 and 65535\nInvalid Port: invalid literal for int() with base 10: 'abc'",
+              "steps": [
+                { "line": 3, "explanation": "Defines parse_port function with try-except block." },
+                { "line": 5, "explanation": "Attempts int conversion; raises ValueError if string is non-numeric." },
+                { "line": 6, "explanation": "Validates valid port range 1..65535." },
+                { "line": 8, "explanation": "Catches ValueError and TypeError uniformly." },
+                { "line": 10, "explanation": "else block executes only on successful integer parsing." },
+                { "line": 13, "explanation": "Tests valid port 8080." },
+                { "line": 14, "explanation": "Tests out-of-range port 99999." },
+                { "line": 15, "explanation": "Tests non-numeric string 'abc'." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "exception_flow",
+              "params": { "exception_type": "ArithmeticException", "handled": true },
+              "steps": [
+                { "caption": "Execution enters try block.", "op": "try_enter", "value": "try" },
+                { "caption": "Division by zero raises exception; try aborts immediately.", "op": "throw", "value": "ZeroDivisionError" },
+                { "caption": "Matches except handler -> executes fallback recovery.", "op": "catch_match", "value": "handled" },
+                { "caption": "Finally block executes guaranteed before method return.", "op": "finally_guarantee", "value": "finally" }
+              ],
+              "alt_text": "Interactive visualizer showing execution path routing through try, catch, and finally blocks."
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "parse_port('8080') runs try successfully -> executes else clause -> 'Valid Port: 8080'.", "op": "trace_line", "value": 13 },
+                { "caption": "parse_port('99999') raises custom ValueError -> caught by except clause.", "op": "trace_line", "value": 14 },
+                { "caption": "Outputs port status strings to stdout.", "op": "trace_output", "value": "Valid Port: 8080\nInvalid Port: Port must be between 1 and 65535\nInvalid Port: invalid literal for int() with base 10: 'abc'" }
+              ],
+              "alt_text": "Code trace tracing exception handling across multiple test cases."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Using a bare 'except:' clause that catches and hides KeyboardInterrupt and SystemExit",
+                  "why": "The user cannot stop the program with Ctrl+C because the bare except swallows the signal.",
+                  "correction": "Catch 'except Exception:' if catching broad errors, or specific exceptions like ValueError."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "else clause", "definition": "Clause in try block that executes only if no exceptions were raised." },
+                { "term": "finally clause", "definition": "Clause that is guaranteed to execute regardless of how the try block exits." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Catch specific exceptions rather than broad blanket catches.",
+                "The 'else' clause separates success logic from error handlers.",
+                "The 'finally' clause guarantees cleanup execution."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "When does the `else` clause of a `try...except...else...finally` statement execute?",
+              "options": [
+                "Only when an exception is caught",
+                "Only when NO exceptions are raised in the `try` block",
+                "Always, before finally",
+                "Only if the program runs out of memory"
+              ],
+              "correct_option_index": 1,
+              "explanation": "The `else` block runs only if the `try` block finishes successfully without raising any exceptions."
+            },
+            {
+              "question": "Why is writing `except:` (bare except) considered an anti-pattern?",
+              "options": [
+                "It causes syntax errors in Python 3",
+                "It catches KeyboardInterrupt and SystemExit, preventing the user from stopping the program with Ctrl+C",
+                "It makes the program run 10x slower",
+                "It deletes variables"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Bare except catches BaseException, which includes user termination signals like KeyboardInterrupt."
+            },
+            {
+              "question": "Does code inside a `finally:` block execute if a `return` statement is called inside `try:`?",
+              "options": [
+                "Yes, `finally` always executes before the function exits",
+                "No, `return` skips `finally`",
+                "Only if an error was raised",
+                "Only in debug mode"
+              ],
+              "correct_option_index": 0,
+              "explanation": "The `finally` block is guaranteed to execute before the function actually returns to the caller."
+            }
+          ]
+        },
+        {
+          "id": "py_w4d3_custom_exceptions",
+          "order_index": 2,
+          "title": "Domain Exception Hierarchies and Exception Chaining (raise from)",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "advanced",
+          "prerequisites": ["py_w4d3_exception_handling", "py_w3d3_inheritance_super"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Custom exceptions provide clear domain semantics for business rule violations.",
+                  "subpoints": [
+                    "Always inherit from built-in Exception (not BaseException)",
+                    "Create a base domain exception: class AppError(Exception): pass",
+                    "Subclass specific errors: class InsufficientFundsError(AppError): pass"
+                  ]
+                },
+                {
+                  "text": "Exception chaining using 'raise NewError from original_error' preserves the underlying root cause in traceback logs.",
+                  "subpoints": [
+                    "Preserves full debugging stack trace without losing context",
+                    "Allows converting low-level OS/DB errors into high-level domain errors"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Defining and Raising Custom Exceptions",
+              "explanation": "Creates a business domain exception with user-friendly error messages.",
+              "code": "# needs execution check\nclass ValidationError(Exception): pass\n\ndef validate_age(age):\n    if age < 18:\n        raise ValidationError('Must be at least 18')\n    return 'Verified'\n\ntry:\n    validate_age(15)\nexcept ValidationError as err:\n    print('Caught:', err)",
+              "output": "Caught: Must be at least 18"
+            },
+            {
+              "type": "program",
+              "title": "Banking Transfer Exception Hierarchy",
+              "goal": "Handle domain banking violations with a structured exception tree.",
+              "code": "# Program: Bank Exceptions\n# needs execution check\nclass BankingError(Exception): pass\nclass InsufficientFundsError(BankingError): pass\n\ndef withdraw(balance, amount):\n    if amount > balance:\n        raise InsufficientFundsError(f'Requested ${amount}, balance is ${balance}')\n    return balance - amount\n\ntry:\n    withdraw(100, 250)\nexcept InsufficientFundsError as e:\n    print('Banking Alert:', e)",
+              "expected_output": "Banking Alert: Requested $250, balance is $100",
+              "steps": [
+                { "line": 3, "explanation": "Defines root domain exception BankingError." },
+                { "line": 4, "explanation": "Subclasses InsufficientFundsError inheriting from BankingError." },
+                { "line": 6, "explanation": "withdraw checks if amount exceeds balance." },
+                { "line": 8, "explanation": "Raises domain exception with context." },
+                { "line": 12, "explanation": "Invokes withdrawal with insufficient balance." },
+                { "line": 13, "explanation": "Catches InsufficientFundsError and prints alert." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "BankingError and InsufficientFundsError classes defined.", "op": "trace_line", "value": 3 },
+                { "caption": "withdraw(100, 250) called -> condition 250 > 100 is True.", "op": "trace_line", "value": 7 },
+                { "caption": "Raises InsufficientFundsError object with message.", "op": "trace_line", "value": 8 },
+                { "caption": "except handler catches exception and prints to console.", "op": "trace_output", "value": "Banking Alert: Requested $250, balance is $100" }
+              ],
+              "alt_text": "Code trace showing custom domain exception propagation and handling."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Inheriting custom exceptions directly from BaseException instead of Exception",
+                  "why": "BaseException bypasses standard 'except Exception:' catch blocks, disrupting normal error logging and recovery frameworks.",
+                  "correction": "Always inherit from Exception: class MyError(Exception): pass."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Custom Exception", "definition": "User-defined class inheriting from Exception to signal domain-specific application errors." },
+                { "term": "Exception Chaining", "definition": "Explicitly linking a new exception to a causal exception using 'raise ... from ...'." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Inherit custom exceptions from built-in Exception.",
+                "Structure exceptions hierarchically so callers can catch broad or narrow categories.",
+                "Use 'raise ... from ...' to preserve causal tracebacks."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which base class should all standard custom exceptions inherit from?",
+              "options": ["BaseException", "Exception", "Error", "object"],
+              "correct_option_index": 1,
+              "explanation": "Custom exceptions should always inherit from `Exception`, allowing them to be caught by `except Exception:`."
+            },
+            {
+              "question": "What is the purpose of `raise CustomError from original_error`?",
+              "options": [
+                "It chains the exceptions together, preserving the underlying traceback for debugging",
+                "It deletes the original error",
+                "It retries the function 3 times",
+                "It sends an email alert"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Exception chaining explicitly records the original causal error as `__cause__` on the new exception."
+            },
+            {
+              "question": "If `class InvalidEmailError(ValueError): pass`, can it be caught with `except ValueError:`?",
+              "options": [
+                "Yes, because subclasses are caught by their parent class except handlers",
+                "No, only exact class matches are caught",
+                "Only in Python 2",
+                "Only if rethrown"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Python's exception handling respects inheritance; an `except ParentError:` catches any subclass instances."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w4d3_task_custom_auth_exception",
+          "task_type": "write_code",
+          "title": "Write Code: Authentication Error Hierarchy",
+          "statement": "Define a custom exception `AuthError(Exception)`. Create a function `login(user, pwd)` that raises `AuthError('Invalid credentials')` if pwd != 'secret123'. Catch it and print: 'Auth Failed: Invalid credentials'.",
+          "requires_concepts": ["py_w4d3_exception_handling", "py_w4d3_custom_exceptions"],
+          "verification_criteria": "The script must define AuthError, raise it on incorrect password, and print 'Auth Failed: Invalid credentials'.",
+          "reference_solution": "class AuthError(Exception): pass\n\ndef login(user, pwd):\n    if pwd != 'secret123':\n        raise AuthError('Invalid credentials')\n    return 'OK'\n\ntry:\n    login('admin', 'wrongpass')\nexcept AuthError as e:\n    print(f'Auth Failed: {e}')",
+          "starter_code": "# Define AuthError(Exception)\n# Implement login(user, pwd) and test with incorrect password",
+          "expected_output": "Auth Failed: Invalid credentials",
+          "hints": [
+            { "hint_level": 1, "content": "Define class AuthError(Exception): pass." },
+            { "hint_level": 2, "content": "In login, if pwd != 'secret123': raise AuthError('Invalid credentials')." },
+            { "hint_level": 3, "content": "Wrap call in try-except AuthError as e: and print." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 4,
+      "title": "Comprehensions, Generators, and Memory-Efficient Iteration",
+      "goal": "Write expressive list, set, and dictionary comprehensions, construct lazy generator functions with yield, and process large datasets with O(1) memory overhead.",
+      "estimated_minutes": 160,
+      "prepare_items": [
+        "Open week4_production directory",
+        "Review iteration, range, and list mapping"
+      ],
+      "recap_questions": [
+        "How do loops append items to empty lists?",
+        "What happens to memory when creating a list of 100,000,000 numbers?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w4d4_comprehensions",
+          "order_index": 1,
+          "title": "List, Set, and Dictionary Comprehensions with Filtering",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d1_dict_basics", "py_w2d2_sets_uniqueness"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Comprehensions provide a concise, declarative syntax to construct collections from iterables.",
+                  "subpoints": [
+                    "List comprehension: [expr for item in iterable if condition]",
+                    "Set comprehension: {expr for item in iterable if condition}",
+                    "Dict comprehension: {key_expr: val_expr for item in iterable if condition}"
+                  ]
+                },
+                {
+                  "text": "Comprehensions run faster than equivalent for-append loops because the loop is executed at optimized C bytecode speed.",
+                  "subpoints": [
+                    "Avoid overly nested comprehensions (more than 2 loops) for readability"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Comprehension Syntax Variations",
+              "explanation": "Illustrates list, set, and dict comprehension transformations.",
+              "code": "# needs execution check\nnums = [1, 2, 3, 4, 5]\neven_squares = [n ** 2 for n in nums if n % 2 == 0]\nsquares_map = {n: n ** 2 for n in nums if n % 2 == 0}\nprint('List:', even_squares)\nprint('Dict:', squares_map)",
+              "output": "List: [4, 16]\nDict: {2: 4, 4: 16}"
+            },
+            {
+              "type": "program",
+              "title": "Normalized Data Cleaning Pipeline",
+              "goal": "Clean and normalize raw user email entries using comprehensions.",
+              "code": "# Program: Email Normalizer\n# needs execution check\nraw_emails = [' Alice@work.com ', 'BOB@Dev.org', '  ']\ncleaned = [e.strip().lower() for e in raw_emails if e.strip()]\nprint('Cleaned Emails:', cleaned)",
+              "expected_output": "Cleaned Emails: ['alice@work.com', 'bob@dev.org']",
+              "steps": [
+                { "line": 3, "explanation": "Defines list of messy raw email inputs." },
+                { "line": 4, "explanation": "Applies strip() and lower() while filtering out empty whitespace strings." },
+                { "line": 5, "explanation": "Prints normalized output list." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "raw_emails contains 3 elements.", "op": "trace_line", "value": 3 },
+                { "caption": "Comprehension loops: ' Alice@work.com ' -> 'alice@work.com'.", "op": "trace_line", "value": 4 },
+                { "caption": "'BOB@Dev.org' -> 'bob@dev.org'.", "op": "trace_line", "value": 4 },
+                { "caption": "'  ' filtered out by condition if e.strip().", "op": "trace_line", "value": 4 },
+                { "caption": "Outputs cleaned email list to stdout.", "op": "trace_output", "value": "Cleaned Emails: ['alice@work.com', 'bob@dev.org']" }
+              ],
+              "alt_text": "Code trace tracing comprehension element transformation and conditional filtering."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Using an if-else expression at the wrong position: [x for x in nums if x > 0 else 0]",
+                  "why": "Filtering conditions go at the end: [x for x in nums if x > 0]. Ternary transformation expressions go before 'for': [x if x > 0 else 0 for x in nums].",
+                  "correction": "Place filter conditions at the end and transformation if-else expressions before 'for'."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "List Comprehension", "definition": "Compact syntax for creating a new list by applying expressions to an iterable with optional filtering." },
+                { "term": "Dict Comprehension", "definition": "Compact syntax generating a dictionary of key: value pairs from an iterable." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Comprehensions provide concise, performant collection building.",
+                "Use [expr for x in iterable if cond] to filter elements.",
+                "Dictionary comprehensions generate key: value mappings declaratively."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the output of `[n * 2 for n in [1, 2, 3] if n > 1]`?",
+              "options": ["[2, 4, 6]", "[4, 6]", "[2, 4]", "[4]"],
+              "correct_option_index": 1,
+              "explanation": "Elements 2 and 3 satisfy n > 1; multiplying by 2 yields [4, 6]."
+            },
+            {
+              "question": "What is the syntax for a dictionary comprehension mapping words to their lengths?",
+              "options": [
+                "{w: len(w) for w in words}",
+                "dict(w, len(w) for w in words)",
+                "[w -> len(w) for w in words]",
+                "{w for w in words : len(w)}"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Dict comprehensions use curly braces with a `key: value` expression before the `for` clause."
+            },
+            {
+              "question": "How do comprehensions compare in performance to standard `for` loops appending to a list?",
+              "options": [
+                "Comprehensions are generally faster because the iteration runs at C speed",
+                "Comprehensions are 10x slower",
+                "They have identical bytecode execution",
+                "Comprehensions cannot use numbers"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Comprehensions bypass the overhead of repeated attribute lookups for `.append()` in Python bytecode."
+            }
+          ]
+        },
+        {
+          "id": "py_w4d4_generators_yield",
+          "order_index": 2,
+          "title": "Lazy Evaluation and Memory-Efficient Generators with yield",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "advanced",
+          "prerequisites": ["py_w4d4_comprehensions"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "A generator is a special function that yields values lazily on demand rather than computing everything upfront.",
+                  "subpoints": [
+                    "Defined using the 'yield' statement instead of 'return'",
+                    "Execution pauses at 'yield', preserving local state and execution pointer until next() is requested"
+                  ]
+                },
+                {
+                  "text": "Memory efficiency: A generator yielding 1,000,000 items requires only O(1) memory.",
+                  "subpoints": [
+                    "A list of 1,000,000 items allocates ~8MB of RAM upfront",
+                    "A generator expression (x ** 2 for x in seq) produces values one-by-one with negligible memory"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Countdown Generator Function",
+              "explanation": "Yields numbers sequentially on demand without allocating an array.",
+              "code": "# needs execution check\ndef countdown(n):\n    while n > 0:\n        yield n\n        n -= 1\n\nfor val in countdown(3):\n    print(val)",
+              "output": "3\n2\n1"
+            },
+            {
+              "type": "program",
+              "title": "Streaming Sensor Data Batcher",
+              "goal": "Generate infinite sensor readings lazily and consume a bounded slice.",
+              "code": "# Program: Sensor Stream\n# needs execution check\ndef sensor_stream(start_val=10):\n    val = start_val\n    while True:\n        yield val\n        val += 5\n\nstream = sensor_stream(10)\nreadings = [next(stream) for _ in range(3)]\nprint('Readings:', readings)",
+              "expected_output": "Readings: [10, 15, 20]",
+              "steps": [
+                { "line": 3, "explanation": "Defines generator function with infinite while loop." },
+                { "line": 6, "explanation": "Yields current val and freezes execution until requested." },
+                { "line": 9, "explanation": "Instantiates generator stream object." },
+                { "line": 10, "explanation": "Consumes exactly 3 values using next(stream) in list comprehension." },
+                { "line": 11, "explanation": "Prints captured readings." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "sensor_stream(10) returns generator iterator on heap without executing body yet.", "op": "trace_line", "value": 9 },
+                { "caption": "First next(stream): runs to yield 10 -> pauses execution frame.", "op": "trace_line", "value": 10 },
+                { "caption": "Second next(stream): resumes from line 7, increments to 15 -> yields 15 -> pauses.", "op": "trace_line", "value": 10 },
+                { "caption": "Third next(stream): yields 20 -> pauses.", "op": "trace_line", "value": 10 },
+                { "caption": "Outputs collected readings to stdout.", "op": "trace_output", "value": "Readings: [10, 15, 20]" }
+              ],
+              "alt_text": "Code trace demonstrating generator pause-and-resume execution lifecycle via yield."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Attempting to index or reuse a consumed generator: gen = (x for x in range(3)); print(gen[0])",
+                  "why": "Generators do not support indexing and can only be consumed once. A consumed generator is exhausted.",
+                  "correction": "Use list(gen) if indexing or multiple traversals are required."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "yield", "definition": "Keyword that pauses a generator function and returns a value to the caller, saving local execution state." },
+                { "term": "Lazy Evaluation", "definition": "Evaluation strategy where computation is deferred until the value is explicitly needed." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Generators use 'yield' to produce sequences lazily.",
+                "Local variables and execution pointers are preserved between yield calls.",
+                "Generators offer O(1) memory consumption regardless of dataset size."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What happens to the local variables of a generator function when a `yield` statement executes?",
+              "options": [
+                "They are destroyed",
+                "They are frozen and preserved until the generator is resumed with `next()`",
+                "They are converted to global variables",
+                "They are written to disk"
+              ],
+              "correct_option_index": 1,
+              "explanation": "When `yield` executes, the function's execution state and local variables are frozen in memory until resumed."
+            },
+            {
+              "question": "What is the memory complexity of a generator that yields 1,000,000 numbers one at a time?",
+              "options": ["O(N)", "O(1)", "O(N^2)", "O(log N)"],
+              "correct_option_index": 1,
+              "explanation": "Because a generator produces items on demand one at a time, its memory footprint remains O(1) constant."
+            },
+            {
+              "question": "How do you create a generator expression?",
+              "options": [
+                "[x * 2 for x in nums]",
+                "(x * 2 for x in nums)",
+                "{x * 2 for x in nums}",
+                "<x * 2 for x in nums>"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Enclosing a comprehension in parentheses `(expr for x in iterable)` creates a lazy generator expression."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w4d4_task_fibonacci_generator",
+          "task_type": "write_code",
+          "title": "Write Code: Fibonacci Sequence Generator",
+          "statement": "Write a generator function `fibonacci_gen(limit)` that yields Fibonacci numbers (starting 0, 1, 1, 2, 3, 5...) as long as the number is <= limit. Collect the generated numbers for limit=10 into a list and print: 'Fibonacci: [0, 1, 1, 2, 3, 5, 8]'.",
+          "requires_concepts": ["py_w4d4_comprehensions", "py_w4d4_generators_yield"],
+          "verification_criteria": "The generator must yield numbers up to limit and output 'Fibonacci: [0, 1, 1, 2, 3, 5, 8]'.",
+          "reference_solution": "def fibonacci_gen(limit):\n    a, b = 0, 1\n    while a <= limit:\n        yield a\n        a, b = b, a + b\n\nresult = list(fibonacci_gen(10))\nprint(f'Fibonacci: {result}')",
+          "starter_code": "def fibonacci_gen(limit):\n    # Implement generator yielding a <= limit\n    pass\n\n# Collect for limit=10 and print",
+          "expected_output": "Fibonacci: [0, 1, 1, 2, 3, 5, 8]",
+          "hints": [
+            { "hint_level": 1, "content": "Initialize a, b = 0, 1." },
+            { "hint_level": 2, "content": "Inside while a <= limit:, yield a, then update a, b = b, a + b." },
+            { "hint_level": 3, "content": "Convert generator to list: list(fibonacci_gen(10)) and print." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 5,
+      "title": "First-Class Functions, Closures, and Decorators",
+      "goal": "Treat functions as first-class objects, write higher-order wrapper functions, understand @decorator syntactic sugar, and build logging and timing decorators.",
+      "estimated_minutes": 165,
+      "prepare_items": [
+        "Open week4_production directory",
+        "Review *args, **kwargs, and function closures from Week 2"
+      ],
+      "recap_questions": [
+        "How do closures remember values in enclosing function scopes?",
+        "How does *args and **kwargs allow a function to forward any parameters?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w4d5_first_class_functions",
+          "order_index": 1,
+          "title": "First-Class Functions and Higher-Order Abstraction",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w1d5_functions_scope"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "In Python, functions are first-class citizens: they are objects that can be treated like any other value.",
+                  "subpoints": [
+                    "Assigned to variables: alias = print",
+                    "Passed as arguments to other functions (callback pattern)",
+                    "Returned as values from other functions (factory pattern)",
+                    "Stored inside data structures like lists and dictionaries"
+                  ]
+                },
+                {
+                  "text": "A Higher-Order Function is a function that accepts another function as an argument, returns a function, or both.",
+                  "subpoints": [
+                    "Built-in examples include sorted(key=...), map(), and filter()"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Function Dispatch Table",
+              "explanation": "Stores callable function references in a dictionary lookup table.",
+              "code": "# needs execution check\ndef add(a, b): return a + b\ndef sub(a, b): return a - b\n\noperations = {'+': add, '-': sub}\nop = operations['+']\nprint('Result:', op(10, 5))",
+              "output": "Result: 15"
+            },
+            {
+              "type": "program",
+              "title": "Data Pipeline Transformation Applicator",
+              "goal": "Pass transformation functions into a higher-order pipeline runner.",
+              "code": "# Program: Higher-Order Pipeline\n# needs execution check\ndef apply_pipeline(data, *transforms):\n    res = data\n    for fn in transforms:\n        res = fn(res)\n    return res\n\nclean_text = apply_pipeline('  HELLO WORLD  ', str.strip, str.lower)\nprint('Output:', clean_text)",
+              "expected_output": "Output: hello world",
+              "steps": [
+                { "line": 3, "explanation": "Defines higher-order function accepting data and variable functions." },
+                { "line": 5, "explanation": "Loops through each passed function reference applying it sequentially." },
+                { "line": 6, "explanation": "Returns fully transformed result." },
+                { "line": 8, "explanation": "Calls pipeline with str.strip and str.lower callables." },
+                { "line": 9, "explanation": "Prints processed string." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "apply_pipeline called with '  HELLO WORLD  ' and function references (str.strip, str.lower).", "op": "trace_line", "value": 8 },
+                { "caption": "First iteration: str.strip('  HELLO WORLD  ') -> 'HELLO WORLD'.", "op": "trace_line", "value": 5 },
+                { "caption": "Second iteration: str.lower('HELLO WORLD') -> 'hello world'.", "op": "trace_line", "value": 5 },
+                { "caption": "Outputs: Output: hello world.", "op": "trace_output", "value": "Output: hello world" }
+              ],
+              "alt_text": "Code trace showing function references passed as arguments and invoked dynamically."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Accidentally invoking the function when passing it: apply(my_func()) instead of apply(my_func)",
+                  "why": "Adding parentheses () calls the function immediately and passes its return value instead of passing the function object itself.",
+                  "correction": "Pass the function identifier without parentheses when treating it as a callback."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "First-Class Function", "definition": "Language feature allowing functions to be passed as arguments, returned, and assigned to variables." },
+                { "term": "Higher-Order Function", "definition": "A function that takes one or more functions as arguments or returns a function." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Functions are regular objects in Python.",
+                "Pass functions without parentheses to refer to the callable itself.",
+                "Higher-order functions enable composable, declarative architectures."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the difference between `f` and `f()` in Python?",
+              "options": [
+                "`f` is the function object itself; `f()` invokes the function",
+                "`f` is an integer; `f()` is a string",
+                "`f` deletes the function; `f()` creates it",
+                "There is no difference"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Referencing `f` refers to the callable object; adding parentheses `f()` executes it."
+            },
+            {
+              "question": "What is a 'Higher-Order Function'?",
+              "options": [
+                "A function written in C++",
+                "A function that accepts or returns other functions",
+                "A function with more than 10 arguments",
+                "A recursive function"
+              ],
+              "correct_option_index": 1,
+              "explanation": "A higher-order function is defined as any function that takes another function as an argument or returns a function."
+            },
+            {
+              "question": "Can functions be stored as values inside Python dictionaries?",
+              "options": ["Yes, functions are first-class objects", "No, dictionaries only hold strings and numbers", "Only if converted to strings", "Only in classes"],
+              "correct_option_index": 0,
+              "explanation": "Because functions are first-class objects, they can be stored in dictionaries, lists, sets, and tuples."
+            }
+          ]
+        },
+        {
+          "id": "py_w4d5_function_decorators",
+          "order_index": 2,
+          "title": "Function Decorators and the Wrapper Pattern (@decorator)",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "advanced",
+          "prerequisites": ["py_w4d5_first_class_functions", "py_w2d4_args_kwargs"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "A decorator is a callable that takes a function as input and returns a modified wrapper function.",
+                  "subpoints": [
+                    "The @syntax is syntactic sugar: @my_dec def f(): pass is identical to f = my_dec(f)",
+                    "Allows extending existing functions with logging, authentication, caching, or timing without altering their core logic"
+                  ]
+                },
+                {
+                  "text": "The standard decorator structure uses an inner wrapper accepting *args and **kwargs:",
+                  "subpoints": [
+                    "def my_dec(func): def wrapper(*args, **kwargs): ... return func(*args, **kwargs); return wrapper",
+                    "Use @functools.wraps(func) on the wrapper to preserve the original function's name and docstrings"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Call Logger Decorator",
+              "explanation": "Logs every time a decorated function is invoked.",
+              "code": "# needs execution check\nimport functools\n\ndef log_calls(fn):\n    @functools.wraps(fn)\n    def wrapper(*args, **kwargs):\n        print(f'Calling {fn.__name__}')\n        return fn(*args, **kwargs)\n    return wrapper\n\n@log_calls\ndef compute(): return 'Done'\n\nprint(compute())",
+              "output": "Calling compute\nDone"
+            },
+            {
+              "type": "program",
+              "title": "Execution Telemetry Audit Decorator",
+              "goal": "Wrap arithmetic calculation with entry/exit telemetry.",
+              "code": "# Program: Audit Decorator\n# needs execution check\nimport functools\n\ndef audit(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        print(f'-- START {func.__name__} --')\n        result = func(*args, **kwargs)\n        print(f'-- END {func.__name__} --')\n        return result\n    return wrapper\n\n@audit\ndef add(a, b):\n    return a + b\n\nans = add(10, 20)\nprint('Answer:', ans)",
+              "expected_output": "-- START add --\n-- END add --\nAnswer: 30",
+              "steps": [
+                { "line": 4, "explanation": "Defines audit decorator accepting target func." },
+                { "line": 6, "explanation": "Inner wrapper prints START banner." },
+                { "line": 7, "explanation": "Calls original func(*args, **kwargs) and captures result." },
+                { "line": 8, "explanation": "Prints END banner." },
+                { "line": 9, "explanation": "Returns captured result." },
+                { "line": 12, "explanation": "Decorates add with @audit." },
+                { "line": 16, "explanation": "Calls decorated add(10, 20)." },
+                { "line": 17, "explanation": "Prints return value." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "@audit decorates add: binds add identifier to audit.<locals>.wrapper.", "op": "trace_line", "value": 12 },
+                { "caption": "add(10, 20) calls wrapper(*args=(10, 20)).", "op": "trace_line", "value": 16 },
+                { "caption": "Prints '-- START add --', delegates to original add(10, 20) returning 30.", "op": "trace_line", "value": 7 },
+                { "caption": "Prints '-- END add --' and returns 30 to caller.", "op": "trace_line", "value": 9 },
+                { "caption": "Outputs telemetry banners and computed answer.", "op": "trace_output", "value": "-- START add --\n-- END add --\nAnswer: 30" }
+              ],
+              "alt_text": "Code trace tracing decorator wrapper interception before and after original function execution."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Forgetting to return the result of the wrapped function inside the wrapper: def wrapper(*args): func(*args)",
+                  "why": "If wrapper does not return func's result, the decorated function always returns None to the caller.",
+                  "correction": "Always write return func(*args, **kwargs) inside the wrapper."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Decorator", "definition": "A callable that wraps and extends another function or class using the @decorator syntax." },
+                { "term": "functools.wraps", "definition": "Helper decorator copying __name__, __doc__, and module metadata from the original function to the wrapper." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Decorators wrap functions to add cross-cutting behavior.",
+                "@decorator is syntactic sugar for func = decorator(func).",
+                "Use *args, **kwargs, and return func(*args, **kwargs) for universal compatibility."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is `@my_decorator` placed above a function definition equivalent to?",
+              "options": [
+                "`func = my_decorator(func)`",
+                "`my_decorator = func()`",
+                "`class func(my_decorator):`",
+                "`import my_decorator`"
+              ],
+              "correct_option_index": 0,
+              "explanation": "The @decorator syntax is syntactic sugar for passing the defined function into the decorator and rebinding the name: `func = my_decorator(func)`."
+            },
+            {
+              "question": "Why should you use `@functools.wraps(func)` inside a custom decorator?",
+              "options": [
+                "To preserve the original function's name (`__name__`) and docstring (`__doc__`)",
+                "To make the function run in parallel",
+                "It is required by Python's garbage collector",
+                "To convert arguments to integers"
+              ],
+              "correct_option_index": 0,
+              "explanation": "functools.wraps copies identity metadata from the original function to the wrapper so introspection and docstrings stay intact."
+            },
+            {
+              "question": "How should a decorator wrapper pass through arbitrary arguments to the underlying function?",
+              "options": [
+                "`func(*args, **kwargs)`",
+                "`func(args, kwargs)`",
+                "`func()`",
+                "`func[args]`"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Using `*args, **kwargs` unpacks any positional and keyword arguments passed by the caller."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w4d5_task_double_result_decorator",
+          "task_type": "write_code",
+          "title": "Write Code: Result Doubler Decorator",
+          "statement": "Write a decorator `@double_result` that multiplies the return value of any decorated function by 2. Apply it to `def get_value(): return 21`. Print: 'Doubled: 42'.",
+          "requires_concepts": ["py_w4d5_first_class_functions", "py_w4d5_function_decorators"],
+          "verification_criteria": "The decorator must intercept the return value, double it, and output 'Doubled: 42'.",
+          "reference_solution": "import functools\n\ndef double_result(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        return func(*args, **kwargs) * 2\n    return wrapper\n\n@double_result\ndef get_value():\n    return 21\n\nprint(f'Doubled: {get_value()}')",
+          "starter_code": "# Define double_result decorator\n# Apply to get_value and print Doubled: 42",
+          "expected_output": "Doubled: 42",
+          "hints": [
+            { "hint_level": 1, "content": "Define def double_result(func): def wrapper(*args, **kwargs): ...." },
+            { "hint_level": 2, "content": "In wrapper, return func(*args, **kwargs) * 2." },
+            { "hint_level": 3, "content": "Apply @double_result to get_value() and print." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 6,
+      "title": "Month 1 Capstone Project: CLI Personal Finance & Expense Tracker",
+      "goal": "Architect, build, test, and package a complete object-oriented CLI personal expense tracking application with CSV persistence, input validation, and budget reporting.",
+      "estimated_minutes": 190,
+      "prepare_items": [
+        "Open week4_production directory",
+        "Create project file: finance_tracker.py",
+        "Review Month 1 concepts: classes, dicts, file I/O, exceptions, and comprehensions"
+      ],
+      "recap_questions": [
+        "How do domain classes encapsulate entity state and validate data?",
+        "How does CSV persistence allow data to survive program restarts?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w4d6_capstone_architecture",
+          "order_index": 1,
+          "title": "Capstone CLI Architecture: Model, Storage, and Command Routing",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "advanced",
+          "prerequisites": ["py_w4d1_context_managers_with", "py_w4d2_csv_parsing", "py_w4d3_custom_exceptions", "py_w4d4_comprehensions"],
+          "visual_waived": true,
+          "visual_waived_reason": "End-of-month capstone integration day combining file persistence, domain modeling, and CLI controllers into a complete standalone project.",
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "The Month 1 Capstone delivers a standalone CLI application organized into three decoupled layers:",
+                  "subpoints": [
+                    "Entity Layer: Expense(amount, category, description) with validation properties",
+                    "Storage Layer: CSV ledger persistence handling file creation, appending, and reading",
+                    "Controller Layer: Command-line dispatch handling user commands (add, list, report)"
+                  ]
+                },
+                {
+                  "text": "Software engineering standards enforced in the deliverable:",
+                  "subpoints": [
+                    "Guaranteed file closure using context managers",
+                    "Custom FinanceError exceptions for negative amounts or corrupted CSV lines",
+                    "Clean list/dict comprehensions for category aggregation"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Expense Ledger Class Model",
+              "explanation": "Illustrates adding and totaling expense records.",
+              "code": "# needs execution check\nclass Expense:\n    def __init__(self, amount, category):\n        self.amount = float(amount)\n        self.category = category\n\nledger = [Expense(25, 'Food'), Expense(15, 'Transport'), Expense(30, 'Food')]\ntotal_food = sum(e.amount for e in ledger if e.category == 'Food')\nprint(f'Food Total: ${total_food:.1f}')",
+              "output": "Food Total: $55.0"
+            },
+            {
+              "type": "program",
+              "title": "CLI Ledger Category Aggregator",
+              "goal": "Process transaction stream and generate category spending breakdown.",
+              "code": "# Program: Capstone Spending Report\n# needs execution check\ntransactions = [\n    {'amount': 45.0, 'category': 'Groceries'},\n    {'amount': 15.0, 'category': 'Transit'},\n    {'amount': 55.0, 'category': 'Groceries'}\n]\n\ndef generate_report(records):\n    categories = {}\n    for t in records:\n        cat = t['category']\n        categories[cat] = categories.get(cat, 0.0) + t['amount']\n    return categories\n\nsummary = generate_report(transactions)\nfor cat, total in sorted(summary.items()):\n    print(f'{cat}: ${total:.2f}')",
+              "expected_output": "Groceries: $100.00\nTransit: $15.00",
+              "steps": [
+                { "line": 3, "explanation": "Defines list of transaction dictionaries." },
+                { "line": 9, "explanation": "generate_report function aggregates totals by category." },
+                { "line": 12, "explanation": "Accumulates amounts using dictionary get fallback." },
+                { "line": 15, "explanation": "Generates category summary." },
+                { "line": 16, "explanation": "Sorts categories alphabetically and prints formatted currency." }
+              ]
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Mixing user input/print statements directly inside core data calculation methods",
+                  "why": "Coupling UI logic to data structures prevents automated testing and makes code difficult to maintain.",
+                  "correction": "Keep data models and calculations pure; perform input and printing exclusively in the CLI controller layer."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Layered Architecture", "definition": "Software design dividing a system into distinct layers (presentation, business logic, persistence) each with single responsibilities." },
+                { "term": "Data Persistence", "definition": "Saving data to durable non-volatile storage (disk files) so it survives application termination." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Separate domain entities, persistence, and CLI presentation into distinct modules.",
+                "Use CSV persistence to retain application state between runs.",
+                "Validate inputs with custom exceptions and compute summaries with comprehensions."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the primary architectural purpose of separating storage logic from presentation logic?",
+              "options": [
+                "Allows changing the storage backend (e.g. from CSV to SQLite) without modifying the CLI UI",
+                "It makes the application smaller on disk",
+                "It eliminates the need for variables",
+                "It bypasses operating system permissions"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Separation of concerns allows modifying or upgrading storage without impacting user-facing presentation code."
+            },
+            {
+              "question": "Which Python module should be used to parse command-line arguments in production CLI apps?",
+              "options": ["argparse", "sys.argv only", "input", "os.system"],
+              "correct_option_index": 0,
+              "explanation": "The standard `argparse` module provides structured flags, subcommands, help generation, and type validation."
+            },
+            {
+              "question": "Why should amounts in finance applications be carefully parsed?",
+              "options": [
+                "To reject negative numbers, invalid strings, and maintain numerical precision",
+                "Because Python only supports strings in finance",
+                "To speed up terminal fonts",
+                "It is required by git"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Rigorous input validation prevents corrupted ledger states, negative fraudulent charges, and type errors."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w4d6_task_capstone_ledger",
+          "task_type": "write_code",
+          "title": "Capstone Deliverable: Expense Category Breakdown",
+          "statement": "Write a complete ledger reporting function `build_spending_report(items)` where items is a list of `(category, amount)` tuples. Aggregate the total per category into a dictionary, find the highest spending category, and print 'Top Category: Housing ($1200.0)'. Test with [('Food', 250), ('Housing', 1200), ('Food', 150)].",
+          "requires_concepts": ["py_w4d6_capstone_architecture"],
+          "verification_criteria": "The script must aggregate tuple expenses by category and identify the top spending category.",
+          "reference_solution": "def build_spending_report(items):\n    totals = {}\n    for cat, amt in items:\n        totals[cat] = totals.get(cat, 0.0) + amt\n    top = max(totals.items(), key=lambda x: x[1])\n    return f'Top Category: {top[0]} (${top[1]:.1f})'\n\nrecords = [('Food', 250), ('Housing', 1200), ('Food', 150)]\nprint(build_spending_report(records))",
+          "starter_code": "def build_spending_report(items):\n    # Aggregate amounts by category and return formatted top category string\n    pass\n\nrecords = [('Food', 250), ('Housing', 1200), ('Food', 150)]\n# Print report",
+          "expected_output": "Top Category: Housing ($1200.0)",
+          "hints": [
+            { "hint_level": 1, "content": "Loop through items unpacking cat, amt." },
+            { "hint_level": 2, "content": "Accumulate into dictionary using totals[cat] = totals.get(cat, 0.0) + amt." },
+            { "hint_level": 3, "content": "Use max(totals.items(), key=lambda x: x[1]) to find the top category." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 7,
+      "title": "Month 1 Comprehensive Checkpoint & Technical Interview Review",
+      "goal": "Review Month 1 core competencies: data structures, OOP architecture, file persistence, error handling, and test-driven verification.",
+      "estimated_minutes": 85,
+      "prepare_items": [
+        "Open terminal in week4_production",
+        "Review Month 1 roadmap competencies: Weeks 1 through 4"
+      ],
+      "recap_questions": [
+        "What are the core differences between list, dict, set, and tuple in Python?",
+        "How do classes, inheritance, and polymorphism enable scalable systems?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w4d7_month1_checkpoint",
+          "order_index": 1,
+          "title": "Month 1 Foundations Synthesis and Technical Interview Mastery",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "advanced",
+          "prerequisites": ["py_w4d1_context_managers_with", "py_w4d2_csv_parsing", "py_w4d3_exception_handling", "py_w4d4_comprehensions", "py_w4d5_function_decorators"],
+          "visual_waived": true,
+          "visual_waived_reason": "Month 1 comprehensive review and checkpoint synthesis module consolidating 4 weeks of foundational engineering concepts.",
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Month 1 Competency Framework for Entry-Level Technical Interviews:",
+                  "subpoints": [
+                    "Data Structures: Choosing between lists (ordered), dicts (O(1) key lookups), sets (uniqueness & math), and tuples (immutable records)",
+                    "OOP Architecture: Clean encapsulation, @property getters/setters, super() inheritance, and composition",
+                    "I/O & Persistence: Safe file context managers, robust CSV and JSON serialization",
+                    "Error Handling: Specific exception catching, custom domain exception trees, and finally guarantees",
+                    "Pythonic Idioms: Comprehensions, generator memory efficiency, and higher-order decorators"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Month 1 equips students with complete foundational Python engineering literacy.",
+                "Code with confidence: clean structure, automated tests, and predictable error recovery.",
+                "Deliver projects with clear READMEs, modular packages, and persistent data storage."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which data structure provides O(1) average lookup by key and maintains insertion order in modern Python?",
+              "options": ["list", "dict", "tuple", "set"],
+              "correct_option_index": 1,
+              "explanation": "In Python 3.7+, dictionaries are guaranteed to maintain insertion order while offering O(1) average hash lookup time."
+            },
+            {
+              "question": "Why is `with open('data.json') as f:` preferred over `f = open('data.json')`?",
+              "options": [
+                "It automatically closes the file even if exceptions occur inside the block",
+                "It makes the file read-only",
+                "It deletes the file upon exit",
+                "It encrypts the JSON content"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Context managers guarantee deterministic resource release upon block exit."
+            },
+            {
+              "question": "What is the primary difference between a list comprehension and a generator expression?",
+              "options": [
+                "A list comprehension allocates all elements in memory immediately; a generator expression yields values lazily on demand",
+                "List comprehensions only work on numbers",
+                "Generators cannot be iterated in a for loop",
+                "There is no difference"
+              ],
+              "correct_option_index": 0,
+              "explanation": "List comprehensions construct the entire list in RAM upfront; generator expressions calculate items one-by-one with O(1) memory."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w4d7_task_month1_capstone_audit",
+          "task_type": "write_code",
+          "title": "Month 1 Synthesis: Data Extraction and Analysis Pipeline",
+          "statement": "Write a complete pipeline function `analyze_transactions(raw_csv)` that takes a CSV string 'item,price,category\\nApple,2.5,Food\\nBook,15.0,Education\\nCoffee,3.5,Food', parses with csv.DictReader, and computes total Food spending. Print: 'Total Food: $6.0'.",
+          "requires_concepts": ["py_w4d7_month1_checkpoint"],
+          "verification_criteria": "The script must parse CSV, filter category=='Food', sum prices as floats, and output 'Total Food: $6.0'.",
+          "reference_solution": "import csv, io\n\ndef analyze_transactions(raw_csv):\n    reader = csv.DictReader(io.StringIO(raw_csv.strip()))\n    food_total = sum(float(row['price']) for row in reader if row['category'] == 'Food')\n    return f'Total Food: ${food_total}'\n\ndata = '''item,price,category\\nApple,2.5,Food\\nBook,15.0,Education\\nCoffee,3.5,Food'''\nprint(analyze_transactions(data))",
+          "starter_code": "import csv, io\n# Parse CSV and sum Food prices\n# Print Total Food: $6.0",
+          "expected_output": "Total Food: $6.0",
+          "hints": [
+            { "hint_level": 1, "content": "Use reader = csv.DictReader(io.StringIO(raw_csv.strip()))." },
+            { "hint_level": 2, "content": "Sum prices: sum(float(row['price']) for row in reader if row['category'] == 'Food')." },
+            { "hint_level": 3, "content": "Format output as f'Total Food: ${food_total}' and print." }
+          ]
+        }
+      ]
+    }
+  ]
+}

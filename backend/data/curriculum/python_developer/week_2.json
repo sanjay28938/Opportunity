@@ -1,0 +1,1544 @@
+{
+  "domain": "Python Developer",
+  "week_number": 2,
+  "title": "Collections, Hash Tables, and Modular Functions",
+  "goal": "Master key-value dictionaries, unique hash sets, immutable tuples, variable argument forwarding (*args/**kwargs), and closure scopes.",
+  "status": "draft",
+  "version": 1,
+  "reviewer_note": "NEEDS HUMAN REVIEW",
+  "days": [
+    {
+      "day_number": 1,
+      "title": "Dictionaries and Fast Hash Map Lookups",
+      "goal": "Map keys to values, handle missing keys with get(), iterate keys/values/items, and build frequency distribution maps.",
+      "estimated_minutes": 165,
+      "prepare_items": [
+        "Open terminal in the project directory",
+        "Create working directory named week2_collections",
+        "Review Week 1 list indexing and iteration patterns"
+      ],
+      "recap_questions": [
+        "How do lists differ from key-value mappings?",
+        "What happens when you access an index that does not exist in a list?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w2d1_dict_basics",
+          "order_index": 1,
+          "title": "Dictionary Structure, Hashable Keys, and Safe Access",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w1d5_functions_scope"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "A dictionary (dict) is an associative array of key-value pairs backed by an internal hash table.",
+                  "subpoints": [
+                    "Keys must be immutable and hashable types such as str, int, or tuple",
+                    "Average time complexity for lookup, insertion, and deletion is O(1)"
+                  ]
+                },
+                {
+                  "text": "Accessing a non-existent key via square brackets raises KeyError, whereas .get(key, default) returns a fallback value safely.",
+                  "subpoints": [
+                    "user['missing'] raises KeyError",
+                    "user.get('missing', 'Guest') returns 'Guest' without crashing"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Safe Dictionary Key Retrieval",
+              "explanation": "Demonstrates contrasting square bracket access with safe .get() fallback.",
+              "code": "# needs execution check\nprofile = {'username': 'alice_dev', 'role': 'engineer'}\nprint('Role:', profile.get('role'))\nprint('Level:', profile.get('level', 'Junior'))",
+              "output": "Role: engineer\nLevel: Junior"
+            },
+            {
+              "type": "program",
+              "title": "Student Configuration Manager",
+              "goal": "Store and safely extract configuration options with fallback values.",
+              "code": "# Program: Safe Config Query\n# needs execution check\nconfig = {'theme': 'dark', 'font_size': 14}\nui_theme = config.get('theme', 'light')\nauto_save = config.get('auto_save', False)\nprint('Theme:', ui_theme)\nprint('AutoSave:', auto_save)",
+              "expected_output": "Theme: dark\nAutoSave: False",
+              "steps": [
+                { "line": 3, "explanation": "Initializes dictionary with theme and font_size keys." },
+                { "line": 4, "explanation": "Retrieves existing 'theme' key returning 'dark'." },
+                { "line": 5, "explanation": "Safely retrieves missing 'auto_save' key returning fallback False." },
+                { "line": 6, "explanation": "Outputs retrieved theme to console." },
+                { "line": 7, "explanation": "Outputs default auto_save flag to console." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "config dictionary allocated in Heap with hash buckets for 'theme' and 'font_size'.", "op": "trace_line", "value": 3 },
+                { "caption": "config.get('theme') hashes 'theme' and finds existing value 'dark'.", "op": "trace_line", "value": 4 },
+                { "caption": "config.get('auto_save') finds empty bucket; returns default False.", "op": "trace_line", "value": 5 },
+                { "caption": "Prints formatted configuration values to stdout.", "op": "trace_output", "value": "Theme: dark\nAutoSave: False" }
+              ],
+              "alt_text": "Code trace showing hash lookup and safe fallback default retrieval in Python dictionary."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Using a mutable list as a dictionary key: {['id']: 100}",
+                  "why": "Lists are mutable and therefore do not have a constant hash value, raising TypeError: unhashable type.",
+                  "correction": "Use immutable tuples or strings as dictionary keys: {('id',): 100} or {'id': 100}."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Hash Table", "definition": "Data structure mapping keys to values using a mathematical hash function for O(1) average lookup." },
+                { "term": "KeyError", "definition": "Exception raised when attempting to look up a key that is not present in a dictionary." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Dictionaries provide O(1) associative key-value mapping.",
+                "Dictionary keys must be immutable and hashable.",
+                ".get(key, default) avoids KeyErrors by returning custom fallbacks."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What happens when accessing d['port'] if 'port' does not exist in d?",
+              "options": ["Returns None", "Raises KeyError", "Raises IndexError", "Inserts 'port': None"],
+              "correct_option_index": 1,
+              "explanation": "Direct bracket access d[key] raises KeyError when the key does not exist."
+            },
+            {
+              "question": "Which of the following types CANNOT be used as a dictionary key?",
+              "options": ["str", "int", "tuple", "list"],
+              "correct_option_index": 3,
+              "explanation": "Lists are mutable and do not implement __hash__, raising TypeError: unhashable type."
+            },
+            {
+              "question": "What does {'a': 10}.get('b', 99) evaluate to?",
+              "options": ["None", "KeyError", "99", "10"],
+              "correct_option_index": 2,
+              "explanation": "Because 'b' is not present in the dictionary, .get() returns the specified fallback 99."
+            }
+          ]
+        },
+        {
+          "id": "py_w2d1_dict_iteration",
+          "order_index": 2,
+          "title": "Dictionary Iteration Patterns and Frequency Counting",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d1_dict_basics"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Dictionaries can be traversed using .keys(), .values(), and .items() views.",
+                  "subpoints": [
+                    "for key in d iterates over keys",
+                    "for k, v in d.items() unpacks both key and value simultaneously"
+                  ]
+                },
+                {
+                  "text": "The frequency counting idiom accumulates occurrences by updating counts with counts[item] = counts.get(item, 0) + 1.",
+                  "subpoints": [
+                    "Guarantees that novel items start with count 0 + 1 = 1",
+                    "Existing items increment their stored accumulator"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Item Unpacking Iteration",
+              "explanation": "Iterates through entries displaying key and value pairs.",
+              "code": "# needs execution check\nscores = {'Math': 95, 'Physics': 88}\nfor subject, score in scores.items():\n    print(f'{subject}: {score}')",
+              "output": "Math: 95\nPhysics: 88"
+            },
+            {
+              "type": "program",
+              "title": "Word Frequency Analyzer",
+              "goal": "Build an occurrence frequency table from a list of tokens.",
+              "code": "# Program: Frequency Table\n# needs execution check\ntokens = ['python', 'code', 'python', 'engine']\ncounts = {}\nfor word in tokens:\n    counts[word] = counts.get(word, 0) + 1\nfor word, freq in counts.items():\n    print(f'{word}: {freq}')",
+              "expected_output": "python: 2\ncode: 1\nengine: 1",
+              "steps": [
+                { "line": 3, "explanation": "Initializes list of token strings." },
+                { "line": 4, "explanation": "Initializes empty dictionary counts." },
+                { "line": 5, "explanation": "Iterates through each word in tokens." },
+                { "line": 6, "explanation": "Increments existing count or initializes missing word at 0 + 1." },
+                { "line": 7, "explanation": "Iterates through computed items view." },
+                { "line": 8, "explanation": "Prints each token and its final occurrence count." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "tokens list created with 4 string elements.", "op": "trace_line", "value": 3 },
+                { "caption": "counts initialized as empty hash map {}.", "op": "trace_line", "value": 4 },
+                { "caption": "First 'python' seen: counts.get('python', 0) returns 0 -> counts['python'] = 1.", "op": "trace_line", "value": 6 },
+                { "caption": "Second 'python' seen: counts.get('python', 0) returns 1 -> counts['python'] = 2.", "op": "trace_line", "value": 6 },
+                { "caption": "Outputs final frequency summary to terminal console.", "op": "trace_output", "value": "python: 2\ncode: 1\nengine: 1" }
+              ],
+              "alt_text": "Code trace stepping through frequency map accumulator using counts.get(word, 0) + 1."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Modifying dictionary keys during direct iteration: for k in d: del d[k]",
+                  "why": "Mutating hash table size during iteration raises RuntimeError: dictionary changed size during iteration.",
+                  "correction": "Iterate over a copy of the keys: for k in list(d.keys()): del d[k]."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": ".items()", "definition": "Dictionary method returning a dynamic view of (key, value) 2-tuples." },
+                { "term": "Frequency Counting", "definition": "Algorithmic pattern counting occurrences of elements using a hash map accumulator." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                ".items() enables simultaneous key and value unpacking during loops.",
+                "d.get(k, 0) + 1 is the standard Pythonic occurrence accumulator idiom.",
+                "Do not mutate dictionary keys while iterating directly over the dictionary."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which method returns an iterable of both keys and values as pairs?",
+              "options": ["d.pairs()", "d.entries()", "d.items()", "d.all()"],
+              "correct_option_index": 2,
+              "explanation": ".items() yields (key, value) tuple pairs during iteration."
+            },
+            {
+              "question": "What error occurs if you delete keys while iterating directly over `d`?",
+              "options": ["IndexError", "RuntimeError", "KeyError", "ValueError"],
+              "correct_option_index": 1,
+              "explanation": "Python raises RuntimeError: dictionary changed size during iteration."
+            },
+            {
+              "question": "In counts[w] = counts.get(w, 0) + 1, why is the second argument 0?",
+              "options": ["To reset the count to zero", "To provide a default count of 0 if key w does not exist yet", "To delete the key", "To convert to float"],
+              "correct_option_index": 1,
+              "explanation": "If the key has not been seen yet, .get() returns 0 so that adding 1 sets the initial count to 1."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w2d1_task_char_frequency",
+          "task_type": "write_code",
+          "title": "Write Code: Character Frequency Counter",
+          "statement": "Write a Python script that takes text = 'opportunity' and counts how many times each character appears using a dictionary. Print the count for 'o' as 'Count of o: 2' and 'p' as 'Count of p: 2'.",
+          "requires_concepts": ["py_w2d1_dict_basics", "py_w2d1_dict_iteration"],
+          "verification_criteria": "The script must tally characters into a dictionary and print the counts for 'o' and 'p'.",
+          "reference_solution": "text = 'opportunity'\ncounts = {}\nfor ch in text:\n    counts[ch] = counts.get(ch, 0) + 1\nprint(f'Count of o: {counts[\"o\"]}')\nprint(f'Count of p: {counts[\"p\"]}')",
+          "starter_code": "text = 'opportunity'\n# Tally character counts in counts dictionary\ncounts = {}\n# Compute and print counts for 'o' and 'p'",
+          "expected_output": "Count of o: 2\nCount of p: 2",
+          "hints": [
+            { "hint_level": 1, "content": "Loop over each character using for ch in text:." },
+            { "hint_level": 2, "content": "Update counts[ch] using counts.get(ch, 0) + 1." },
+            { "hint_level": 3, "content": "Print the formatted strings using f'Count of o: {counts[\"o\"]}'." }
+          ]
+        },
+        {
+          "task_key": "py_w2d1_task_safe_config_lookup",
+          "task_type": "predict_output",
+          "title": "Predict Output: Nested Dictionary Settings",
+          "statement": "Analyze the following snippet and determine the output:\n\nsettings = {'env': 'prod', 'ports': {'http': 80}}\nport = settings.get('ports', {}).get('https', 443)\nprint('Port:', port)",
+          "requires_concepts": ["py_w2d1_dict_basics"],
+          "verification_criteria": "Output must match the exact fallback port value.",
+          "reference_solution": "Port: 443",
+          "starter_code": "settings = {'env': 'prod', 'ports': {'http': 80}}\nport = settings.get('ports', {}).get('https', 443)\nprint('Port:', port)",
+          "expected_output": "Port: 443",
+          "hints": [
+            { "hint_level": 1, "content": "Notice settings.get('ports', {}) returns the inner dictionary {'http': 80}." },
+            { "hint_level": 2, "content": "The inner dictionary does not have a key named 'https'." },
+            { "hint_level": 3, "content": "The fallback value 443 is returned, printing 'Port: 443'." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 2,
+      "title": "Sets, Fast Membership Testing, and Venn Mathematics",
+      "goal": "Deduplicate items with O(1) set hashing, perform unions, intersections, and differences, and evaluate subset relationships.",
+      "estimated_minutes": 160,
+      "prepare_items": [
+        "Open week2_collections directory",
+        "Review hashable types from Day 1"
+      ],
+      "recap_questions": [
+        "Why can't lists be stored as dictionary keys?",
+        "What makes a hash lookup fast?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w2d2_sets_uniqueness",
+          "order_index": 1,
+          "title": "Set Data Structure, Hashing, and O(1) Membership",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d1_dict_basics"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "A set is an unordered collection of unique, hashable elements with no duplicate values.",
+                  "subpoints": [
+                    "Constructed using curly braces {1, 2, 3} or set(iterable)",
+                    "Empty set must be initialized using set(), since {} creates an empty dict"
+                  ]
+                },
+                {
+                  "text": "Membership testing with 'val in s' takes O(1) average time compared to O(N) for lists.",
+                  "subpoints": [
+                    "In a list of 1,000,000 items, searching takes up to 1,000,000 checks",
+                    "In a set, hash computation locates the item in 1 immediate operation"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "List Deduplication with set()",
+              "explanation": "Casting a list with duplicates into a set strips redundant elements.",
+              "code": "# needs execution check\nraw_tags = ['python', 'dev', 'python', 'ai']\nunique_tags = sorted(list(set(raw_tags)))\nprint('Unique:', unique_tags)",
+              "output": "Unique: ['ai', 'dev', 'python']"
+            },
+            {
+              "type": "program",
+              "title": "Allowed Roles Guard Filter",
+              "goal": "Verify user authorization against a fast set membership lookup.",
+              "code": "# Program: Role Membership Guard\n# needs execution check\nadmin_roles = {'admin', 'superuser', 'owner'}\ncurrent_user_role = 'superuser'\nis_authorized = current_user_role in admin_roles\nprint('Authorized:', is_authorized)",
+              "expected_output": "Authorized: True",
+              "steps": [
+                { "line": 3, "explanation": "Initializes set of authorized role strings." },
+                { "line": 4, "explanation": "Defines test role string 'superuser'." },
+                { "line": 5, "explanation": "Executes O(1) membership check using 'in' operator." },
+                { "line": 6, "explanation": "Prints boolean authorization result." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "admin_roles set allocated in memory with hashed slots for 'admin', 'superuser', 'owner'.", "op": "trace_line", "value": 3 },
+                { "caption": "Evaluates current_user_role 'superuser'.", "op": "trace_line", "value": 4 },
+                { "caption": "Hashes 'superuser' and directly inspects bucket -> finds match -> True.", "op": "trace_line", "value": 5 },
+                { "caption": "Prints 'Authorized: True' to stdout.", "op": "trace_output", "value": "Authorized: True" }
+              ],
+              "alt_text": "Code trace showing O(1) hash membership verification in Python set."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Creating an empty set with empty braces: empty_set = {}",
+                  "why": "Empty braces {} define an empty dictionary (dict), not an empty set.",
+                  "correction": "Always use empty_set = set() to instantiate an empty set."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Set", "definition": "Unordered collection of unique hashable elements." },
+                { "term": "O(1) Membership", "definition": "Instantaneous lookup time that does not scale with collection size." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Sets discard duplicate entries automatically.",
+                "Testing membership with 'in' is O(1) average time in sets.",
+                "Instantiate an empty set with set(), not {}."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the type of s = {} in Python?",
+              "options": ["set", "dict", "tuple", "frozenset"],
+              "correct_option_index": 1,
+              "explanation": "In Python, {} creates an empty dict. To create an empty set, use set()."
+            },
+            {
+              "question": "What is the average time complexity of checking `item in my_set`?",
+              "options": ["O(N)", "O(log N)", "O(1)", "O(N^2)"],
+              "correct_option_index": 2,
+              "explanation": "Because sets are implemented with hash tables, membership testing runs in O(1) average time."
+            },
+            {
+              "question": "What does len(set([1, 2, 2, 3, 3, 3])) evaluate to?",
+              "options": ["6", "3", "1", "TypeError"],
+              "correct_option_index": 1,
+              "explanation": "The set removes duplicate values 2 and 3, leaving {1, 2, 3} with length 3."
+            }
+          ]
+        },
+        {
+          "id": "py_w2d2_set_operations",
+          "order_index": 2,
+          "title": "Set Mathematics: Union, Intersection, and Difference",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d2_sets_uniqueness"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Sets support standard mathematical Venn operations.",
+                  "subpoints": [
+                    "Union (A | B or A.union(B)): all elements present in either set",
+                    "Intersection (A & B or A.intersection(B)): elements present in both sets",
+                    "Difference (A - B or A.difference(B)): elements in A that are not in B",
+                    "Symmetric Difference (A ^ B): elements in either A or B, but not both"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Common and Unique Elements",
+              "explanation": "Computes intersection and difference across two cohorts.",
+              "code": "# needs execution check\ncohort_a = {'python', 'sql', 'git'}\ncohort_b = {'python', 'docker', 'aws'}\ncommon = cohort_a & cohort_b\nonly_a = cohort_a - cohort_b\nprint('Common:', sorted(list(common)))\nprint('Only A:', sorted(list(only_a)))",
+              "output": "Common: ['python']\nOnly A: ['git', 'sql']"
+            },
+            {
+              "type": "program",
+              "title": "Missing Permission Audit",
+              "goal": "Compute missing security privileges using set difference.",
+              "code": "# Program: Permission Audit\n# needs execution check\nrequired_perms = {'read', 'write', 'execute'}\nuser_perms = {'read'}\nmissing_perms = required_perms - user_perms\nprint('Missing Count:', len(missing_perms))\nprint('Missing:', sorted(list(missing_perms)))",
+              "expected_output": "Missing Count: 2\nMissing: ['execute', 'write']",
+              "steps": [
+                { "line": 3, "explanation": "Defines required permissions set." },
+                { "line": 4, "explanation": "Defines current granted user permissions set." },
+                { "line": 5, "explanation": "Computes set difference required_perms - user_perms." },
+                { "line": 6, "explanation": "Prints total count of missing permissions." },
+                { "line": 7, "explanation": "Prints sorted list of missing permission strings." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "required_perms contains {'read', 'write', 'execute'}.", "op": "trace_line", "value": 3 },
+                { "caption": "user_perms contains {'read'}.", "op": "trace_line", "value": 4 },
+                { "caption": "Set difference computes items in required not in user -> {'execute', 'write'}.", "op": "trace_line", "value": 5 },
+                { "caption": "Outputs missing count 2 and missing list to stdout.", "op": "trace_output", "value": "Missing Count: 2\nMissing: ['execute', 'write']" }
+              ],
+              "alt_text": "Code trace showing set difference operation computing missing security permissions."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Using bitwise AND & on lists: [1, 2] & [2, 3]",
+                  "why": "The & operator is only defined for sets and integers, raising TypeError on lists.",
+                  "correction": "Convert lists to sets first: set([1, 2]) & set([2, 3])."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Intersection (&)", "definition": "Elements appearing simultaneously in both operand sets." },
+                { "term": "Difference (-)", "definition": "Elements appearing in the left set but absent from the right set." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "& computes intersection (shared elements).",
+                "- computes difference (elements unique to the left set).",
+                "| computes union (all combined unique elements)."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which operator calculates the intersection of sets A and B?",
+              "options": ["A + B", "A | B", "A & B", "A ^ B"],
+              "correct_option_index": 2,
+              "explanation": "The & operator computes the intersection of two sets."
+            },
+            {
+              "question": "What is the result of {1, 2, 3} - {2, 3, 4}?",
+              "options": ["{1}", "{4}", "{1, 4}", "set()"],
+              "correct_option_index": 0,
+              "explanation": "Set difference keeps only elements from the left set that are not in the right set, yielding {1}."
+            },
+            {
+              "question": "What is {1, 2} | {2, 3}?",
+              "options": ["{2}", "{1, 2, 3}", "{1, 3}", "{1, 2, 2, 3}"],
+              "correct_option_index": 1,
+              "explanation": "The | operator performs union, returning all unique items across both sets: {1, 2, 3}."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w2d2_task_common_skills",
+          "task_type": "write_code",
+          "title": "Write Code: Common Skills Matcher",
+          "statement": "Given candidate_skills = ['python', 'docker', 'sql', 'aws'] and job_skills = ['python', 'react', 'sql'], find the common skills using set intersection. Print the sorted list as 'Matched Skills: [\"python\", \"sql\"]'.",
+          "requires_concepts": ["py_w2d2_sets_uniqueness", "py_w2d2_set_operations"],
+          "verification_criteria": "The script must convert lists to sets, compute intersection, sort the result, and print 'Matched Skills: [\"python\", \"sql\"]'.",
+          "reference_solution": "candidate = set(['python', 'docker', 'sql', 'aws'])\njob = set(['python', 'react', 'sql'])\nmatched = sorted(list(candidate & job))\nprint(f'Matched Skills: [\"{matched[0]}\", \"{matched[1]}\"]')",
+          "starter_code": "candidate_skills = ['python', 'docker', 'sql', 'aws']\njob_skills = ['python', 'react', 'sql']\n# Compute set intersection and print matched skills",
+          "expected_output": "Matched Skills: [\"python\", \"sql\"]",
+          "hints": [
+            { "hint_level": 1, "content": "Convert both lists to sets using set(candidate_skills) and set(job_skills)." },
+            { "hint_level": 2, "content": "Use the & operator to find the intersection of both sets." },
+            { "hint_level": 3, "content": "Sort the matched list and print formatted string 'Matched Skills: [\"python\", \"sql\"]'." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 3,
+      "title": "Tuples, Immutability, and Extended Sequence Unpacking",
+      "goal": "Differentiate tuples from lists, use tuples as dictionary keys, leverage extended star unpacking, and pack variable returns.",
+      "estimated_minutes": 155,
+      "prepare_items": [
+        "Open week2_collections directory",
+        "Review list mutation vs variable rebinding"
+      ],
+      "recap_questions": [
+        "What happens when you append to a list?",
+        "Can a list be used as a dictionary key?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w2d3_tuples_immutability",
+          "order_index": 1,
+          "title": "Tuple Immutability, Memory Efficiency, and Hashability",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d1_dict_basics"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "A tuple is an ordered, immutable sequence of elements defined with parentheses or comma-separated values.",
+                  "subpoints": [
+                    "Once created, elements cannot be modified, added, or removed",
+                    "Single-element tuples require a trailing comma: (42,)"
+                  ]
+                },
+                {
+                  "text": "Because tuples are immutable, they are hashable (provided all elements inside them are hashable).",
+                  "subpoints": [
+                    "Tuples can be used as keys in dictionaries (e.g., coordinates (x, y))",
+                    "Tuples consume less memory than lists of the same size"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Tuple as Dictionary Key",
+              "explanation": "Uses coordinate tuples as grid keys in a matrix map.",
+              "code": "# needs execution check\ngrid = {(0, 0): 'Origin', (0, 1): 'North'}\nprint('At (0, 1):', grid[(0, 1)])",
+              "output": "At (0, 1): North"
+            },
+            {
+              "type": "program",
+              "title": "Server Host-Port Endpoint Configuration",
+              "goal": "Store network endpoints as immutable (host, port) tuples.",
+              "code": "# Program: Network Tuple Endpoints\n# needs execution check\nendpoint = ('127.0.0.1', 8080)\nhost, port = endpoint\nprint('Host:', host)\nprint('Port:', port)",
+              "expected_output": "Host: 127.0.0.1\nPort: 8080",
+              "steps": [
+                { "line": 3, "explanation": "Allocates 2-element tuple ('127.0.0.1', 8080)." },
+                { "line": 4, "explanation": "Unpacks tuple elements into host and port variables." },
+                { "line": 5, "explanation": "Prints extracted host string." },
+                { "line": 6, "explanation": "Prints extracted integer port." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Allocates immutable tuple object on heap with 2 references.", "op": "trace_line", "value": 3 },
+                { "caption": "Unpacks index 0 to host and index 1 to port simultaneously.", "op": "trace_line", "value": 4 },
+                { "caption": "Outputs unpacked values to standard output.", "op": "trace_output", "value": "Host: 127.0.0.1\nPort: 8080" }
+              ],
+              "alt_text": "Code trace showing allocation and unpacking of immutable tuple."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Attempting to create a single-element tuple without a comma: single = (42)",
+                  "why": "Parentheses around a single expression without a comma are treated as grouping parentheses, resulting in an int.",
+                  "correction": "Always add a trailing comma: single = (42,)."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Tuple", "definition": "Immutable, ordered sequence of elements." },
+                { "term": "Immutability", "definition": "Property preventing modification of an object after creation." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Tuples cannot be mutated after instantiation.",
+                "Tuples of hashable items can be dictionary keys.",
+                "Single element tuples require a trailing comma: (val,)."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the type of x = (10)?",
+              "options": ["tuple", "int", "list", "set"],
+              "correct_option_index": 1,
+              "explanation": "Without a trailing comma, (10) is evaluated as the integer 10. To create a tuple, use (10,)."
+            },
+            {
+              "question": "Can a tuple containing a list be used as a dictionary key: {(1, [2]): 'value'}?",
+              "options": ["Yes, because it is a tuple", "No, because the contained list is unhashable", "Yes, if length <= 2", "No, tuples cannot be keys"],
+              "correct_option_index": 1,
+              "explanation": "A tuple is only hashable if all of its elements are hashable. Containing a mutable list raises TypeError."
+            },
+            {
+              "question": "What happens if you execute t = (1, 2); t[0] = 99?",
+              "options": ["t becomes (99, 2)", "Raises TypeError", "Raises IndexError", "Creates a new tuple"],
+              "correct_option_index": 1,
+              "explanation": "Tuples do not support item assignment; Python raises TypeError: 'tuple' object does not support item assignment."
+            }
+          ]
+        },
+        {
+          "id": "py_w2d3_extended_unpacking",
+          "order_index": 2,
+          "title": "Extended Sequence Unpacking with Star (*)",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d3_tuples_immutability"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Extended iterable unpacking uses the star (*) operator to capture variable numbers of elements into a list.",
+                  "subpoints": [
+                    "first, *rest = [1, 2, 3, 4] binds first=1 and rest=[2, 3, 4]",
+                    "first, *middle, last = items captures edges while collecting the center",
+                    "The starred identifier always collects zero or more elements into a list"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Header and Tail Separation",
+              "explanation": "Separates first element from remainder of sequence.",
+              "code": "# needs execution check\nhead, *tail = [10, 20, 30, 40]\nprint('Head:', head)\nprint('Tail:', tail)",
+              "output": "Head: 10\nTail: [20, 30, 40]"
+            },
+            {
+              "type": "program",
+              "title": "Log Record Stream Partitioning",
+              "goal": "Unpack timestamp, arbitrary payload tokens, and status code from log records.",
+              "code": "# Program: Log Partitioning\n# needs execution check\nrecord = ['2026-11-06', 'USER_LOGIN', 'IP_OK', 'AUTH_SUCCESS', '200']\ntimestamp, *events, status = record\nprint('Timestamp:', timestamp)\nprint('Events Count:', len(events))\nprint('Status:', status)",
+              "expected_output": "Timestamp: 2026-11-06\nEvents Count: 3\nStatus: 200",
+              "steps": [
+                { "line": 3, "explanation": "Defines raw record list with 5 tokens." },
+                { "line": 4, "explanation": "Unpacks index 0 to timestamp, middle 3 elements to events list, and last element to status." },
+                { "line": 5, "explanation": "Prints extracted timestamp." },
+                { "line": 6, "explanation": "Prints length of captured events sublist." },
+                { "line": 7, "explanation": "Prints final status code." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "record list allocated with 5 strings.", "op": "trace_line", "value": 3 },
+                { "caption": "Extended unpacking binds timestamp='2026-11-06', events=['USER_LOGIN', 'IP_OK', 'AUTH_SUCCESS'], status='200'.", "op": "trace_line", "value": 4 },
+                { "caption": "Prints extracted variables to console.", "op": "trace_output", "value": "Timestamp: 2026-11-06\nEvents Count: 3\nStatus: 200" }
+              ],
+              "alt_text": "Code trace showing extended star unpacking capturing head, middle sublist, and tail."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Using multiple starred expressions in one unpacking assignment: *a, *b = [1, 2, 3]",
+                  "why": "Python cannot determine where one variable-length slice ends and the next begins, raising SyntaxError: multiple starred expressions in assignment.",
+                  "correction": "Only use at most one starred target per unpacking statement."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Star Unpacking (*)", "definition": "Syntax capturing variable numbers of unpacked elements into a list." },
+                { "term": "Sequence Unpacking", "definition": "Assigning elements of an iterable directly to multiple targets in one line." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "The star operator (*) collects middle or tail elements into a list.",
+                "Only one starred target is permitted in an unpacking assignment.",
+                "Extended unpacking works on any Python iterable (lists, tuples, strings)."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the value of `b` after `a, *b, c = [1, 2, 3, 4, 5]`?",
+              "options": ["[2, 3, 4]", "(2, 3, 4)", "[2, 3]", "4"],
+              "correct_option_index": 0,
+              "explanation": "`a` takes 1, `c` takes 5, and `*b` collects the middle elements into list [2, 3, 4]."
+            },
+            {
+              "question": "What type does the starred variable in unpacking always receive?",
+              "options": ["tuple", "list", "generator", "set"],
+              "correct_option_index": 1,
+              "explanation": "Starred targets in extended unpacking always receive elements collected into a list."
+            },
+            {
+              "question": "What happens when evaluating `*x, *y = (1, 2, 3)`?",
+              "options": ["x=[1], y=[2, 3]", "SyntaxError", "x=[1, 2], y=[3]", "RuntimeError"],
+              "correct_option_index": 1,
+              "explanation": "Having multiple starred targets raises SyntaxError: multiple starred expressions in assignment."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w2d3_task_partition_scores",
+          "task_type": "write_code",
+          "title": "Write Code: Trim Highest and Lowest Scores",
+          "statement": "Given scores = [98, 72, 85, 91, 64], sort the scores, then use extended unpacking to extract lowest, middle scores, and highest. Print 'Trimmed Average: 85.0' (where 85.0 is the mean of the middle 3 scores).",
+          "requires_concepts": ["py_w2d3_tuples_immutability", "py_w2d3_extended_unpacking"],
+          "verification_criteria": "The script must sort scores, unpack lowest, *middle, highest, and compute sum(middle)/len(middle).",
+          "reference_solution": "scores = [98, 72, 85, 91, 64]\nsorted_scores = sorted(scores)\nlowest, *middle, highest = sorted_scores\navg = sum(middle) / len(middle)\nprint(f'Trimmed Average: {avg}')",
+          "starter_code": "scores = [98, 72, 85, 91, 64]\n# Sort scores and unpack lowest, *middle, highest\n# Compute and print average of middle scores",
+          "expected_output": "Trimmed Average: 86.0",
+          "hints": [
+            { "hint_level": 1, "content": "Sort the scores list using sorted_scores = sorted(scores)." },
+            { "hint_level": 2, "content": "Unpack using lowest, *middle, highest = sorted_scores." },
+            { "hint_level": 3, "content": "Compute sum(middle) / len(middle) and print formatted string." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 4,
+      "title": "Functions, Default Parameter Traps, and *args/**kwargs",
+      "goal": "Avoid the mutable default argument trap, accept variable positional arguments with *args, forward keyword arguments with **kwargs, and enforce keyword-only arguments.",
+      "estimated_minutes": 165,
+      "prepare_items": [
+        "Open week2_collections directory",
+        "Review Week 1 function return values and scope"
+      ],
+      "recap_questions": [
+        "How do return values pass data back to the caller?",
+        "What happens when a function does not have a return statement?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w2d4_function_arguments",
+          "order_index": 1,
+          "title": "Default Arguments and the Mutable Default Trap",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w1d5_functions_scope"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Function parameters can have default values evaluated once when the function is defined, NOT each time it is called.",
+                  "subpoints": [
+                    "def greet(name='Guest'): print(name)",
+                    "Default arguments must follow positional arguments in the parameter list"
+                  ]
+                },
+                {
+                  "text": "THE MUTABLE DEFAULT TRAP: If a default argument is mutable (like [] or {}), that single object is shared across ALL invocations.",
+                  "subpoints": [
+                    "def append_item(x, items=[]): items.append(x) mutates the persistent list across calls",
+                    "Solution: Use None as the sentinel default and initialize a new list inside the function body"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "The Mutable Default Bug and Fix",
+              "explanation": "Contrasts the shared mutable default bug with the idiomatic None sentinel pattern.",
+              "code": "# needs execution check\ndef safe_append(item, target=None):\n    if target is None:\n        target = []\n    target.append(item)\n    return target\n\nprint(safe_append('a'))\nprint(safe_append('b'))",
+              "output": "['a']\n['b']"
+            },
+            {
+              "type": "program",
+              "title": "User Registration with Safe Tags List",
+              "goal": "Demonstrate the None sentinel pattern for optional collection arguments.",
+              "code": "# Program: Safe User Registration\n# needs execution check\ndef register_user(username, tags=None):\n    if tags is None:\n        tags = []\n    tags.append('member')\n    return {'user': username, 'tags': tags}\n\nu1 = register_user('alex')\nu2 = register_user('blake')\nprint('User 1 Tags:', u1['tags'])\nprint('User 2 Tags:', u2['tags'])",
+              "expected_output": "User 1 Tags: ['member']\nUser 2 Tags: ['member']",
+              "steps": [
+                { "line": 3, "explanation": "Defines register_user with safe default tags=None." },
+                { "line": 4, "explanation": "Checks if caller omitted tags; if so, allocates a fresh local list." },
+                { "line": 6, "explanation": "Appends 'member' to the isolated list." },
+                { "line": 7, "explanation": "Returns user profile dictionary." },
+                { "line": 9, "explanation": "Registers user 1." },
+                { "line": 10, "explanation": "Registers user 2 with completely separate tags list." },
+                { "line": 11, "explanation": "Prints user 1 tags." },
+                { "line": 12, "explanation": "Prints user 2 tags demonstrating isolated state." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "register_user defined with default parameter tags=None.", "op": "trace_line", "value": 3 },
+                { "caption": "First call: tags is None -> allocates fresh list [] -> returns ['member'].", "op": "trace_line", "value": 9 },
+                { "caption": "Second call: tags is None -> allocates a NEW independent list [] -> returns ['member'].", "op": "trace_line", "value": 10 },
+                { "caption": "Outputs isolated user tag lists.", "op": "trace_output", "value": "User 1 Tags: ['member']\nUser 2 Tags: ['member']" }
+              ],
+              "alt_text": "Code trace showing safe None sentinel pattern avoiding persistent shared state across function invocations."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Defining def add_log(msg, logs=[]): logs.append(msg)",
+                  "why": "The list logs=[] is created once at function definition time; successive calls keep appending to the same list.",
+                  "correction": "Use def add_log(msg, logs=None): if logs is None: logs = []"
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Mutable Default Trap", "definition": "Subtle bug where mutable default parameter values are shared across all function calls." },
+                { "term": "Sentinel Value", "definition": "Special value (commonly None) used to indicate the absence of an argument." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Default argument expressions are evaluated once when the function is defined.",
+                "Never use mutable objects ([], {}) as default parameter values.",
+                "Use param=None and instantiate fresh objects inside the function body."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "When are default argument values in Python functions evaluated?",
+              "options": ["Each time the function is called", "Once, when the function definition is executed", "Only when an error occurs", "At program exit"],
+              "correct_option_index": 1,
+              "explanation": "Default parameter expressions are evaluated once at function definition time."
+            },
+            {
+              "question": "What is the recommended fix for avoiding the mutable default argument trap?",
+              "options": ["Use global variables", "Use default=None and initialize the object inside the function", "Freeze the list", "Pass an empty tuple"],
+              "correct_option_index": 1,
+              "explanation": "The idiomatic pattern is using param=None and writing `if param is None: param = []`."
+            },
+            {
+              "question": "If `def f(x, acc=[]): acc.append(x); return acc`, what does `f(1); f(2)` return on the second call?",
+              "options": ["[2]", "[1, 2]", "None", "TypeError"],
+              "correct_option_index": 1,
+              "explanation": "Because `acc` points to the same shared list created at definition time, f(2) returns [1, 2]."
+            }
+          ]
+        },
+        {
+          "id": "py_w2d4_args_kwargs",
+          "order_index": 2,
+          "title": "Variable Arguments: *args and **kwargs Forwarding",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d4_function_arguments"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "*args captures arbitrary extra positional arguments into a tuple.",
+                  "subpoints": [
+                    "def calculate_sum(*args): sum(args) handles any number of numbers",
+                    "Inside the function, args is a tuple of values"
+                  ]
+                },
+                {
+                  "text": "**kwargs captures arbitrary extra keyword arguments into a dictionary.",
+                  "subpoints": [
+                    "def build_profile(**kwargs): returns dict of options",
+                    "Inside the function, kwargs is a dict mapping string keys to values"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Flexible Parameter Aggregation",
+              "explanation": "Demonstrates combining positional args with keyword kwargs.",
+              "code": "# needs execution check\ndef log_event(level, *tags, **metadata):\n    print(f'[{level}] Tags: {tags}, Meta: {metadata}')\n\nlog_event('INFO', 'auth', 'ui', user='alice', code=200)",
+              "output": "[INFO] Tags: ('auth', 'ui'), Meta: {'user': 'alice', 'code': 200}"
+            },
+            {
+              "type": "program",
+              "title": "Dynamic Query Filter Builder",
+              "goal": "Accept arbitrary query parameters and construct a formatted URL query string.",
+              "code": "# Program: Query String Generator\n# needs execution check\ndef build_query(base_path, **filters):\n    parts = [f'{k}={v}' for k, v in sorted(filters.items())]\n    query_string = '&'.join(parts)\n    return f'{base_path}?{query_string}'\n\nurl = build_query('/api/users', limit=10, active='true')\nprint('URL:', url)",
+              "expected_output": "URL: /api/users?active=true&limit=10",
+              "steps": [
+                { "line": 3, "explanation": "Defines function taking base path and arbitrary keyword arguments." },
+                { "line": 4, "explanation": "Formats key-value pairs sorted alphabetically into 'k=v' strings." },
+                { "line": 5, "explanation": "Joins formatted pairs with '&' delimiter." },
+                { "line": 6, "explanation": "Returns combined path and query string." },
+                { "line": 8, "explanation": "Calls build_query with keyword arguments limit=10 and active='true'." },
+                { "line": 9, "explanation": "Prints resulting URL." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "build_query invoked with base_path='/api/users' and kwargs={'limit': 10, 'active': 'true'}.", "op": "trace_line", "value": 8 },
+                { "caption": "kwargs unpacked into sorted items view.", "op": "trace_line", "value": 4 },
+                { "caption": "Joins query parameters with '&'.", "op": "trace_line", "value": 5 },
+                { "caption": "Prints formatted URL to console.", "op": "trace_output", "value": "URL: /api/users?active=true&limit=10" }
+              ],
+              "alt_text": "Code trace showing dynamic keyword argument packing into kwargs dictionary."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Placing *args after **kwargs in the function signature: def f(**kwargs, *args): pass",
+                  "why": "**kwargs must always be the final parameter in a function signature.",
+                  "correction": "Follow the strict parameter order: positional, *args, keyword defaults, **kwargs."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "*args", "definition": "Parameter syntax collecting extra positional arguments into a tuple." },
+                { "term": "**kwargs", "definition": "Parameter syntax collecting extra keyword arguments into a dictionary." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "*args packs positional arguments into a tuple.",
+                "**kwargs packs keyword arguments into a dictionary.",
+                "Order of parameters: positional, *args, keyword defaults, **kwargs."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Inside a function with `def f(*args):`, what type is `args`?",
+              "options": ["list", "tuple", "dict", "generator"],
+              "correct_option_index": 1,
+              "explanation": "Positional arguments captured by *args are bundled into a tuple."
+            },
+            {
+              "question": "Inside a function with `def f(**kwargs):`, what type is `kwargs`?",
+              "options": ["tuple", "list", "dict", "set"],
+              "correct_option_index": 2,
+              "explanation": "Keyword arguments captured by **kwargs are bundled into a dictionary."
+            },
+            {
+              "question": "Which parameter order is syntactically valid in Python?",
+              "options": [
+                "def f(**kwargs, *args):",
+                "def f(a, *args, **kwargs):",
+                "def f(*args, a=1, b):",
+                "def f(**kwargs, a):"
+              ],
+              "correct_option_index": 1,
+              "explanation": "The required order is standard positional arguments, then *args, then keyword arguments, and finally **kwargs."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w2d4_task_flexible_math_sum",
+          "task_type": "write_code",
+          "title": "Write Code: Flexible Product Multiplier",
+          "statement": "Write a function `multiply_all(*numbers, factor=1)` that multiplies all passed positional numbers together and then multiplies the result by `factor`. If no numbers are passed, return 0. Test with `print(multiply_all(2, 3, 4, factor=2))` which outputs 48.",
+          "requires_concepts": ["py_w2d4_function_arguments", "py_w2d4_args_kwargs"],
+          "verification_criteria": "The function must accept variable positional numbers via *numbers and a keyword-only factor default of 1.",
+          "reference_solution": "def multiply_all(*numbers, factor=1):\n    if not numbers:\n        return 0\n    total = 1\n    for n in numbers:\n        total *= n\n    return total * factor\n\nprint(multiply_all(2, 3, 4, factor=2))",
+          "starter_code": "# Define multiply_all(*numbers, factor=1)\n# Print multiply_all(2, 3, 4, factor=2)",
+          "expected_output": "48",
+          "hints": [
+            { "hint_level": 1, "content": "Define def multiply_all(*numbers, factor=1):." },
+            { "hint_level": 2, "content": "Check if not numbers: return 0." },
+            { "hint_level": 3, "content": "Loop through numbers accumulating product, then return total * factor." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 5,
+      "title": "Scope Resolution (LEGB), Closures, and Lambda Functions",
+      "goal": "Trace variable lookup through the LEGB scope hierarchy, build function closures, and write concise inline lambda functions for sorting and mapping.",
+      "estimated_minutes": 160,
+      "prepare_items": [
+        "Open week2_collections directory",
+        "Review function call frame lifecycles"
+      ],
+      "recap_questions": [
+        "Can a function modify a variable defined outside its body by default?",
+        "What is the difference between local and global variables?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w2d5_scope_legb",
+          "order_index": 1,
+          "title": "LEGB Scope Resolution and Nonlocal Rebinding",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w1d5_functions_scope"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Python resolves variable names using the strict LEGB order: Local -> Enclosing -> Global -> Built-in.",
+                  "subpoints": [
+                    "L (Local): Names assigned within the current function",
+                    "E (Enclosing): Names in outer enclosing functions (closures)",
+                    "G (Global): Names assigned at the top-level of the module file",
+                    "B (Built-in): Built-in module names (print, len, range, int)"
+                  ]
+                },
+                {
+                  "text": "By default, reassigning a variable inside a function creates a new local variable unless declared with 'global' or 'nonlocal'.",
+                  "subpoints": [
+                    "'global x' allows writing to module-level x",
+                    "'nonlocal x' allows writing to the immediately enclosing function scope"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "LEGB Resolution Hierarchy",
+              "explanation": "Illustrates how an inner function searches enclosing and global scopes.",
+              "code": "# needs execution check\nx = 'global'\ndef outer():\n    x = 'enclosing'\n    def inner():\n        return x\n    return inner()\nprint('Resolved:', outer())",
+              "output": "Resolved: enclosing"
+            },
+            {
+              "type": "program",
+              "title": "Closure Counter with Nonlocal Rebinding",
+              "goal": "Build an isolated counter generator holding persistent enclosing state.",
+              "code": "# Program: State Closure\n# needs execution check\ndef make_counter():\n    count = 0\n    def step():\n        nonlocal count\n        count += 1\n        return count\n    return step\n\nc = make_counter()\nprint('Tick 1:', c())\nprint('Tick 2:', c())",
+              "expected_output": "Tick 1: 1\nTick 2: 2",
+              "steps": [
+                { "line": 3, "explanation": "make_counter factory function defines enclosing count = 0." },
+                { "line": 4, "explanation": "Defines inner function step() closing over count." },
+                { "line": 5, "explanation": "Declares nonlocal count so assignment mutates the enclosing scope." },
+                { "line": 6, "explanation": "Increments enclosed variable count." },
+                { "line": 8, "explanation": "Returns inner function step reference." },
+                { "line": 10, "explanation": "Instantiates closure instance c." },
+                { "line": 11, "explanation": "First step execution: count increments to 1." },
+                { "line": 12, "explanation": "Second step execution: count increments to 2." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "make_counter allocates enclosing activation frame holding count=0.", "op": "trace_line", "value": 3 },
+                { "caption": "Returns step closure encapsulating cell reference to count.", "op": "trace_line", "value": 8 },
+                { "caption": "First call c(): nonlocal count incremented from 0 to 1.", "op": "trace_line", "value": 11 },
+                { "caption": "Second call c(): nonlocal count incremented from 1 to 2.", "op": "trace_line", "value": 12 },
+                { "caption": "Outputs tick values to stdout.", "op": "trace_output", "value": "Tick 1: 1\nTick 2: 2" }
+              ],
+              "alt_text": "Code trace demonstrating closure scope binding and nonlocal variable mutation."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "UnboundLocalError: local variable referenced before assignment when assigning to an outer variable without nonlocal",
+                  "why": "If a function assigns to a variable anywhere in its body, Python treats that variable as local throughout the entire function.",
+                  "correction": "Use nonlocal var_name if you intend to rebind the enclosing scope's variable."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "LEGB Rule", "definition": "Lookup order: Local -> Enclosing -> Global -> Built-in." },
+                { "term": "Closure", "definition": "Function object that remembers and accesses values in enclosing scopes even when invoked outside that scope." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Python resolves names in LEGB order.",
+                "Assignments inside functions create local variables by default.",
+                "'nonlocal' allows rebinding variables in enclosing non-global scopes."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What does the 'E' stand for in Python's LEGB scope acronym?",
+              "options": ["External", "Enclosing", "Evaluation", "Exported"],
+              "correct_option_index": 1,
+              "explanation": "E stands for Enclosing (the scopes of outer containing functions)."
+            },
+            {
+              "question": "Which keyword allows modifying a variable in an outer enclosing function scope?",
+              "options": ["global", "nonlocal", "outer", "super"],
+              "correct_option_index": 1,
+              "explanation": "The 'nonlocal' statement causes listed identifiers to refer to previously bound variables in the nearest enclosing scope."
+            },
+            {
+              "question": "What happens if a function reads a global variable `x = 10` without assigning to it?",
+              "options": ["Raises NameError", "Successfully reads 10 via the Global scope fallback", "Raises UnboundLocalError", "Creates a local variable"],
+              "correct_option_index": 1,
+              "explanation": "Reading a variable falls through Local and Enclosing to Global, reading 10 without needing a global declaration."
+            }
+          ]
+        },
+        {
+          "id": "py_w2d5_lambda_closures",
+          "order_index": 2,
+          "title": "Anonymous Lambda Functions and Custom Sorting Keys",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d5_scope_legb"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "A lambda function is an anonymous inline function defined with the syntax: lambda arguments: expression.",
+                  "subpoints": [
+                    "Can take any number of arguments, but can only contain a single expression",
+                    "The expression result is automatically returned without an explicit 'return' statement"
+                  ]
+                },
+                {
+                  "text": "Lambdas are most useful as key functions for sorting or filtering collections.",
+                  "subpoints": [
+                    "sorted(items, key=lambda x: x['score']) sorts dictionaries by specific attributes",
+                    "Avoid assigning lambdas to identifiers with f = lambda x: ...; use def f(x): instead for better debugging"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Sorting Records by Key",
+              "explanation": "Uses lambda as a sort key extractor for student records.",
+              "code": "# needs execution check\nstudents = [{'name': 'Bob', 'age': 22}, {'name': 'Alice', 'age': 20}]\nsorted_by_age = sorted(students, key=lambda s: s['age'])\nprint('First:', sorted_by_age[0]['name'])",
+              "output": "First: Alice"
+            },
+            {
+              "type": "program",
+              "title": "Multi-Criteria Record Sorter",
+              "goal": "Sort employee records primarily by department, secondarily by salary descending.",
+              "code": "# Program: Multi-Key Sorting\n# needs execution check\nstaff = [\n    {'name': 'Carol', 'dept': 'IT', 'salary': 75000},\n    {'name': 'Dan', 'dept': 'HR', 'salary': 60000},\n    {'name': 'Eve', 'dept': 'IT', 'salary': 90000}\n]\nsorted_staff = sorted(staff, key=lambda e: (e['dept'], -e['salary']))\nfor emp in sorted_staff:\n    print(f\"{emp['dept']} - {emp['name']}: {emp['salary']}\")",
+              "expected_output": "HR - Dan: 60000\nIT - Eve: 90000\nIT - Carol: 75000",
+              "steps": [
+                { "line": 3, "explanation": "Defines list of staff dictionaries." },
+                { "line": 8, "explanation": "Sorts using key tuple (dept ascending, -salary for descending order)." },
+                { "line": 9, "explanation": "Iterates through sorted results." },
+                { "line": 10, "explanation": "Prints department, name, and salary." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "staff list initialized with 3 records.", "op": "trace_line", "value": 3 },
+                { "caption": "sorted() applies lambda e: (e['dept'], -e['salary']) to each record.", "op": "trace_line", "value": 8 },
+                { "caption": "HR sorts before IT; within IT, -90000 sorts before -75000.", "op": "trace_line", "value": 9 },
+                { "caption": "Prints correctly ordered staff roster to stdout.", "op": "trace_output", "value": "HR - Dan: 60000\nIT - Eve: 90000\nIT - Carol: 75000" }
+              ],
+              "alt_text": "Code trace showing lambda tuple extraction for multi-criteria list sorting."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Writing multiple statements or assignments inside a lambda: lambda x: print(x); x + 1",
+                  "why": "Python lambdas are restricted by syntax to a single expression only.",
+                  "correction": "Use a standard def function when multi-statement logic or variable assignments are needed."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Lambda Function", "definition": "Small anonymous inline function containing a single return expression." },
+                { "term": "Sort Key", "definition": "Callable argument passed to sorted() or .sort() determining sort criteria." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "lambda args: expr creates concise anonymous inline functions.",
+                "Lambdas are ideal as one-off key functions for sorted(), min(), max().",
+                "Lambdas are restricted to a single expression and automatically return its result."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which statement correctly defines a lambda that returns the square of x?",
+              "options": [
+                "lambda x: x ** 2",
+                "lambda x { return x ** 2 }",
+                "def lambda(x): x ** 2",
+                "lambda(x) -> x ** 2"
+              ],
+              "correct_option_index": 0,
+              "explanation": "The syntax for a single-argument lambda is `lambda arg: expression`."
+            },
+            {
+              "question": "Can a Python lambda contain an explicit `return` keyword?",
+              "options": ["Yes, always", "No, lambdas implicitly return their single expression", "Yes, if wrapped in parentheses", "Only if it returns None"],
+              "correct_option_index": 1,
+              "explanation": "Writing `return` inside a lambda causes a SyntaxError; the expression result is returned implicitly."
+            },
+            {
+              "question": "How do you sort strings by their length ascending?",
+              "options": [
+                "sorted(words, key=lambda w: len(w))",
+                "words.sort(length=True)",
+                "sorted(words, key='len')",
+                "sort_by_len(words)"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Passing `key=lambda w: len(w)` (or simply `key=len`) evaluates sorting by word length."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w2d5_task_student_ranker",
+          "task_type": "write_code",
+          "title": "Write Code: High Score Ranking Pipeline",
+          "statement": "Given a list of player score dictionaries players = [{'user': 'alex', 'pts': 45}, {'user': 'ben', 'pts': 90}, {'user': 'cora', 'pts': 75}], use sorted() with a lambda key to sort players by pts descending. Print the top player formatted as 'Top: ben with 90 pts'.",
+          "requires_concepts": ["py_w2d5_scope_legb", "py_w2d5_lambda_closures"],
+          "verification_criteria": "The script must use sorted() with key=lambda p: p['pts'], reverse=True, and print 'Top: ben with 90 pts'.",
+          "reference_solution": "players = [{'user': 'alex', 'pts': 45}, {'user': 'ben', 'pts': 90}, {'user': 'cora', 'pts': 75}]\nranked = sorted(players, key=lambda p: p['pts'], reverse=True)\ntop = ranked[0]\nprint(f\"Top: {top['user']} with {top['pts']} pts\")",
+          "starter_code": "players = [{'user': 'alex', 'pts': 45}, {'user': 'ben', 'pts': 90}, {'user': 'cora', 'pts': 75}]\n# Sort players by pts descending using lambda sort key\n# Print formatted string for top player",
+          "expected_output": "Top: ben with 90 pts",
+          "hints": [
+            { "hint_level": 1, "content": "Use ranked = sorted(players, key=lambda p: p['pts'], reverse=True)." },
+            { "hint_level": 2, "content": "The top player is at index 0: top = ranked[0]." },
+            { "hint_level": 3, "content": "Print using f\"Top: {top['user']} with {top['pts']} pts\"." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 6,
+      "title": "Mini-Project: Student Gradebook and Attendance Analytics Pipeline",
+      "goal": "Integrate dictionaries, sets, tuples, and functions to build a modular student performance analysis command-line engine.",
+      "estimated_minutes": 180,
+      "prepare_items": [
+        "Open week2_collections directory",
+        "Create gradebook_engine.py file",
+        "Review frequency tables, set math, and lambda sorting"
+      ],
+      "recap_questions": [
+        "How do you combine multiple dictionaries and lists into a unified data pipeline?",
+        "When is it advantageous to return a tuple from a function?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w2d6_data_pipeline",
+          "order_index": 1,
+          "title": "Modular Data Processing Architecture with Collections",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d1_dict_basics", "py_w2d2_sets_uniqueness", "py_w2d3_tuples_immutability", "py_w2d4_args_kwargs", "py_w2d5_lambda_closures"],
+          "visual_waived": true,
+          "visual_waived_reason": "End-of-week architecture integration day consolidating prior interactive data structure models into a unified CLI pipeline.",
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Production data processing separates raw data parsing, aggregation math, and formatted presentation.",
+                  "subpoints": [
+                    "Data ingestion: Convert raw lists of tuples or dicts into structured models",
+                    "Aggregation: Use dictionary accumulators and set intersections",
+                    "Presentation: Sort with custom lambdas and format console telemetry"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Pipeline Transformation",
+              "explanation": "Illustrates converting raw score tuples into an aggregate statistical summary.",
+              "code": "# needs execution check\ndef compute_stats(scores):\n    total = sum(scores)\n    avg = total / len(scores)\n    return total, round(avg, 1)\n\ntot, mean = compute_stats([85, 90, 78])\nprint(f'Total: {tot}, Mean: {mean}')",
+              "output": "Total: 253, Mean: 84.3"
+            },
+            {
+              "type": "program",
+              "title": "Classroom Roster Analytics Engine",
+              "goal": "Aggregate subject grades and output highest achieving student.",
+              "code": "# Program: Roster Analytics\n# needs execution check\nrecords = [\n    {'id': 101, 'name': 'Aarav', 'scores': [88, 92, 95]},\n    {'id': 102, 'name': 'Diya', 'scores': [94, 98, 91]},\n    {'id': 103, 'name': 'Kabir', 'scores': [76, 82, 80]}\n]\n\ndef summarize_student(student):\n    avg = sum(student['scores']) / len(student['scores'])\n    return (student['name'], round(avg, 2))\n\nsummaries = [summarize_student(s) for s in records]\nranked = sorted(summaries, key=lambda x: x[1], reverse=True)\ntop_student, top_avg = ranked[0]\nprint(f'Top Performer: {top_student} ({top_avg}%)')",
+              "expected_output": "Top Performer: Diya (94.33%)",
+              "steps": [
+                { "line": 3, "explanation": "Defines list of student record dictionaries." },
+                { "line": 8, "explanation": "summarize_student computes average and returns (name, avg) tuple." },
+                { "line": 12, "explanation": "Transforms all records into list of summary tuples." },
+                { "line": 13, "explanation": "Sorts summary tuples descending by average score." },
+                { "line": 14, "explanation": "Unpacks top student name and score." },
+                { "line": 15, "explanation": "Prints top performer banner to console." }
+              ]
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Hardcoding dictionary index positions assuming fixed sequence ordering across all operations",
+                  "why": "Dictionaries should be queried by semantic keys (e.g. s['name']) rather than index assumptions.",
+                  "correction": "Always access dictionary attributes by key."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Data Pipeline", "definition": "Sequential chain of processing steps where output of one stage feeds the next." },
+                { "term": "Aggregation", "definition": "Computing summary metrics (sum, average, count) across multiple records." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Organize data pipelines into ingestion, transformation, and presentation functions.",
+                "Tuples serve as lightweight immutable record transfers between stages.",
+                "Dictionary lookups and set operations deliver efficient aggregation."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Why return a tuple (name, average) from an aggregation function instead of a list?",
+              "options": [
+                "Tuples are immutable and prevent accidental modification by callers",
+                "Lists cannot contain numbers",
+                "Tuples run 100x faster in all cases",
+                "Lists cannot be printed"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Tuples provide fixed-size, immutable data transfers between function boundaries."
+            },
+            {
+              "question": "What is the primary architectural benefit of separating calculation from printing?",
+              "options": [
+                "Allows testing and reusing calculation logic without side effects",
+                "Reduces memory to zero",
+                "Eliminates the need for variables",
+                "Bypasses Python bytecode compiler"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Pure calculation functions can be unit-tested and re-used across CLI, web, and file exporters."
+            },
+            {
+              "question": "How do you sort a list of `(name, average)` tuples in descending order of average?",
+              "options": [
+                "sorted(items, key=lambda t: t[1], reverse=True)",
+                "items.sort(reverse=False)",
+                "sorted(items, by='average')",
+                "items.reverse()"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Using `key=lambda t: t[1]` targets the second element (average) and `reverse=True` orders high-to-low."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w2d6_task_gradebook_cli",
+          "task_type": "write_code",
+          "title": "Write Code: Complete Gradebook Aggregator",
+          "statement": "Write a complete gradebook analysis script. Given grades = {'Math': [80, 90], 'Science': [85, 95]}, calculate the average for each subject, find the highest average subject, and print 'Best Subject: Science (90.0)'.",
+          "requires_concepts": ["py_w2d6_data_pipeline"],
+          "verification_criteria": "The script must loop through subjects, compute averages, identify highest average, and print 'Best Subject: Science (90.0)'.",
+          "reference_solution": "grades = {'Math': [80, 90], 'Science': [85, 95]}\naveraged = {sub: sum(scores)/len(scores) for sub, scores in grades.items()}\nbest_sub = max(averaged.items(), key=lambda x: x[1])\nprint(f'Best Subject: {best_sub[0]} ({best_sub[1]})')",
+          "starter_code": "grades = {'Math': [80, 90], 'Science': [85, 95]}\n# Calculate subject averages and print best subject",
+          "expected_output": "Best Subject: Science (90.0)",
+          "hints": [
+            { "hint_level": 1, "content": "Compute average for each subject: for sub, scores in grades.items(): sum(scores)/len(scores)." },
+            { "hint_level": 2, "content": "Store averages in a dictionary or list of tuples." },
+            { "hint_level": 3, "content": "Find the max by average and print 'Best Subject: Science (90.0)'." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 7,
+      "title": "Weekly Recap, Synthesis, and Checkpoint Test Prep",
+      "goal": "Review Week 2 collections, practice interview coding challenges on dictionaries, sets, and functions, and solidify mental models.",
+      "estimated_minutes": 85,
+      "prepare_items": [
+        "Open terminal in week2_collections",
+        "Review notes on dicts, sets, tuples, args/kwargs, and closures"
+      ],
+      "recap_questions": [
+        "What are the key performance differences between list and set operations?",
+        "How do *args and **kwargs make functions flexible?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w2d7_weekly_recap",
+          "order_index": 1,
+          "title": "Week 2 Collections and Functional Abstraction Synthesis",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d1_dict_basics", "py_w2d2_sets_uniqueness", "py_w2d3_tuples_immutability", "py_w2d4_function_arguments", "py_w2d5_scope_legb"],
+          "visual_waived": true,
+          "visual_waived_reason": "Weekly revision and synthesis module consolidating prior days' visualizers and mental models.",
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Mastery of Python collections centers on choosing the optimal structure for the access pattern:",
+                  "subpoints": [
+                    "List: Ordered, mutable, indexed by integer sequence, O(N) search",
+                    "Dictionary: Key-value mapping, O(1) hash lookup, keys must be hashable",
+                    "Set: Unordered unique elements, O(1) membership and Venn mathematics",
+                    "Tuple: Immutable fixed sequence, hashable record transfer"
+                  ]
+                },
+                {
+                  "text": "Function abstraction best practices:",
+                  "subpoints": [
+                    "Avoid mutable defaults by employing param=None sentinels",
+                    "Use *args for variable positional operands and **kwargs for configuration maps",
+                    "Leverage closures when a function requires persistent private state"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Select data structures based on access complexity: dict/set for O(1) lookups, list for ordered sequences.",
+                "Protect functions against the shared mutable default argument bug using sentinel None.",
+                "Extended unpacking and *args/**kwargs make APIs robust and extensible."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which data structure is optimal for testing if a user ID exists among 500,000 active sessions?",
+              "options": ["list", "set", "tuple", "linked list"],
+              "correct_option_index": 1,
+              "explanation": "A set evaluates `user_id in active_sessions` in O(1) average time regardless of collection size."
+            },
+            {
+              "question": "Why is `def create_user(name, permissions=None):` safer than `def create_user(name, permissions=[]):`?",
+              "options": [
+                "It avoids sharing the same mutable list object across all invocations",
+                "None consumes less disk space",
+                "Permissions cannot be lists",
+                "It automatically encrypts strings"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Default list arguments are evaluated once at definition time, sharing the same mutable list across calls."
+            },
+            {
+              "question": "What is the result of `type((1,))`?",
+              "options": ["int", "tuple", "list", "error"],
+              "correct_option_index": 1,
+              "explanation": "The trailing comma signifies a 1-element tuple."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w2d7_task_week2_synthesis",
+          "task_type": "write_code",
+          "title": "Synthesis Challenge: Inventory Stock Alert Engine",
+          "statement": "Write a function `audit_inventory(stock, threshold=10)` where stock is a dictionary of items and counts (e.g. {'apples': 15, 'oranges': 4, 'bananas': 8}). Return a sorted list of item names that fall strictly below threshold. For {'apples': 15, 'oranges': 4, 'bananas': 8}, print 'Restock: [\"bananas\", \"oranges\"]'.",
+          "requires_concepts": ["py_w2d7_weekly_recap"],
+          "verification_criteria": "The function must filter keys where count < threshold and return a sorted list of names.",
+          "reference_solution": "def audit_inventory(stock, threshold=10):\n    needed = [item for item, qty in stock.items() if qty < threshold]\n    return sorted(needed)\n\nstock_data = {'apples': 15, 'oranges': 4, 'bananas': 8}\nprint(f'Restock: [\"{audit_inventory(stock_data)[0]}\", \"{audit_inventory(stock_data)[1]}\"]')",
+          "starter_code": "def audit_inventory(stock, threshold=10):\n    # Return sorted list of items with qty < threshold\n    pass\n\nstock_data = {'apples': 15, 'oranges': 4, 'bananas': 8}\n# Call and print Restock list",
+          "expected_output": "Restock: [\"bananas\", \"oranges\"]",
+          "hints": [
+            { "hint_level": 1, "content": "Iterate over stock using for item, qty in stock.items():." },
+            { "hint_level": 2, "content": "Check if qty < threshold, append item to a list." },
+            { "hint_level": 3, "content": "Sort the list with sorted() and format the output string." }
+          ]
+        }
+      ]
+    }
+  ]
+}

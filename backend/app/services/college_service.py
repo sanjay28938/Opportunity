@@ -1,4 +1,5 @@
 import secrets
+from datetime import datetime, timezone
 from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
@@ -456,6 +457,24 @@ def get_college_tpo_analytics(db: Session, college_id: int):
             tier = "Needs Guidance"
             needs_guidance += 1
 
+        from app.models.curriculum import StudentDayProgress
+        days_comp = db.execute(
+            select(func.count(StudentDayProgress.id)).where(
+                StudentDayProgress.user_id == s.id,
+                StudentDayProgress.status == "completed",
+            )
+        ).scalar() or 0
+        curr_wk = (days_comp // 7) + 1
+        curr_d = (days_comp % 7) + 1
+
+        plan_created = plan.created_at if plan else None
+        if plan_created:
+            p_dt = plan_created.replace(tzinfo=timezone.utc) if plan_created.tzinfo is None else plan_created
+            elapsed_days = max(1, (datetime.now(timezone.utc) - p_dt).days + 1)
+            on_track_stat = "behind" if (elapsed_days - days_comp >= 2) else "on_track"
+        else:
+            on_track_stat = "on_track"
+
         student_items.append(
             StudentPlacementItem(
                 id=s.id,
@@ -477,6 +496,10 @@ def get_college_tpo_analytics(db: Session, college_id: int):
                 placement_readiness_index=pri,
                 readiness_tier=tier,
                 last_active=last_active,
+                current_week=curr_wk,
+                current_day=curr_d,
+                days_completed=days_comp,
+                on_track_status=on_track_stat,
             )
         )
 
@@ -1108,4 +1131,171 @@ def get_head_admin_system_health(db: Session):
         ai_telemetry=ai_health,
         recent_audit_logs=audit_responses,
     )
+
+
+def get_college_program_settings(db: Session, college_id: int) -> list[dict]:
+    """Retrieves multi-semester curriculum settings for all programs (BCA, MCA) for a college.
+    If custom settings do not exist, returns program defaults.
+    """
+    college = get_college_by_id(db, college_id)
+    if not college:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="College not found.",
+        )
+
+    from app.models.curriculum_engine import CollegeProgramSetting, Program
+
+    programs = db.execute(select(Program).order_by(Program.code)).scalars().all()
+    results = []
+
+    for prog in programs:
+        setting = db.execute(
+            select(CollegeProgramSetting).where(
+                CollegeProgramSetting.college_id == college_id,
+                CollegeProgramSetting.program_id == prog.id,
+            )
+        ).scalar_one_or_none()
+
+        if setting:
+            results.append({
+                "id": setting.id,
+                "college_id": setting.college_id,
+                "program_id": prog.id,
+                "program_code": prog.code,
+                "program_name": prog.name,
+                "total_years": prog.total_years,
+                "years_to_sets": setting.years_to_sets,
+                "tiers_by_year": setting.tiers_by_year,
+                "created_at": setting.created_at,
+                "updated_at": setting.updated_at,
+            })
+        else:
+            if prog.code == "BCA":
+                def_years = {"1": 4, "2": 3, "3": 2}
+                def_tiers = {
+                    "1": ["essential", "standard", "deep"],
+                    "2": ["essential", "standard"],
+                    "3": ["essential"],
+                }
+            else:
+                def_years = {"1": 3, "2": 2}
+                def_tiers = {
+                    "1": ["essential", "standard"],
+                    "2": ["essential"],
+                }
+
+            results.append({
+                "id": None,
+                "college_id": college_id,
+                "program_id": prog.id,
+                "program_code": prog.code,
+                "program_name": prog.name,
+                "total_years": prog.total_years,
+                "years_to_sets": def_years,
+                "tiers_by_year": def_tiers,
+                "created_at": None,
+                "updated_at": None,
+            })
+
+    return results
+
+
+def update_college_program_settings(
+    db: Session,
+    college_id: int,
+    program_code: str,
+    years_to_sets: dict[str, int],
+    tiers_by_year: dict[str, list[str]],
+) -> dict:
+    """Upserts multi-semester settings for a specific college and program (BCA or MCA).
+    Validates total years, non-empty sets (1..6), and allowed tiers.
+    """
+    college = get_college_by_id(db, college_id)
+    if not college:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="College not found.",
+        )
+
+    p_code = program_code.strip().upper()
+    from app.models.curriculum_engine import CollegeProgramSetting, Program
+
+    program = db.execute(
+        select(Program).where(Program.code == p_code)
+    ).scalar_one_or_none()
+
+    if not program:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Program '{program_code}' is not supported. Supported programs: BCA, MCA.",
+        )
+
+    expected_years = [str(y) for y in range(1, program.total_years + 1)]
+    for y in expected_years:
+        if y not in years_to_sets:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Missing set count for Year {y}. Program {p_code} requires configurations for years {expected_years}.",
+            )
+        set_cnt = years_to_sets[y]
+        if not isinstance(set_cnt, int) or set_cnt < 1 or set_cnt > 6:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid set count for Year {y}: must be between 1 and 6 sets.",
+            )
+
+        if y not in tiers_by_year or not isinstance(tiers_by_year[y], list) or len(tiers_by_year[y]) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Missing tier allocation for Year {y}. Must include at least one tier.",
+            )
+
+        valid_tiers = {"essential", "standard", "deep", "core", "extended", "advanced"}
+        for t in tiers_by_year[y]:
+            if str(t).lower() not in valid_tiers:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Invalid tier '{t}' for Year {y}. Allowed: essential, standard, deep.",
+                )
+
+    setting = db.execute(
+        select(CollegeProgramSetting).where(
+            CollegeProgramSetting.college_id == college_id,
+            CollegeProgramSetting.program_id == program.id,
+        )
+    ).scalar_one_or_none()
+
+    now = datetime.now(timezone.utc)
+    if not setting:
+        setting = CollegeProgramSetting(
+            college_id=college_id,
+            program_id=program.id,
+            years_to_sets=years_to_sets,
+            tiers_by_year=tiers_by_year,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(setting)
+    else:
+        setting.years_to_sets = years_to_sets
+        setting.tiers_by_year = tiers_by_year
+        setting.updated_at = now
+
+    db.commit()
+    db.refresh(setting)
+
+    return {
+        "id": setting.id,
+        "college_id": setting.college_id,
+        "program_id": program.id,
+        "program_code": program.code,
+        "program_name": program.name,
+        "total_years": program.total_years,
+        "years_to_sets": setting.years_to_sets,
+        "tiers_by_year": setting.tiers_by_year,
+        "created_at": setting.created_at,
+        "updated_at": setting.updated_at,
+    }
+
 

@@ -277,9 +277,36 @@ def generate_roadmap(
     profile: Any,
     skill_gaps: Any = None,
     ai_client: BaseAIClient | None = None,
+    db: Session | None = None,
 ) -> Roadmap:
-    """Generates the learning roadmap via plan generation."""
-    return generate_plan(profile, ai_client=ai_client).roadmap
+    """Generates the learning roadmap via plain-code assembly from curriculum by level and duration."""
+    from app.services.curriculum_assembly_service import assemble_curriculum_roadmap
+    profile_dict = _extract_profile_dict(profile)
+    target_role = profile_dict.get("target_role", "Python Developer")
+    starting_level = profile_dict.get("starting_level", "beginner")
+    duration_months = profile_dict.get("duration_months", 6)
+    domain_id = profile_dict.get("domain_id")
+
+    if db is not None:
+        return assemble_curriculum_roadmap(
+            db=db,
+            domain_id=domain_id,
+            domain_name=target_role,
+            starting_level=starting_level,
+            duration_months=duration_months,
+            allow_draft=settings.ALLOW_DRAFT_CONTENT,
+        )
+    else:
+        from app.database import SessionLocal
+        with SessionLocal() as session:
+            return assemble_curriculum_roadmap(
+                db=session,
+                domain_id=domain_id,
+                domain_name=target_role,
+                starting_level=starting_level,
+                duration_months=duration_months,
+                allow_draft=settings.ALLOW_DRAFT_CONTENT,
+            )
 
 
 def suggest_projects(
@@ -558,6 +585,8 @@ def get_plan_by_id(db: Session, plan_id: int, user_id: int) -> Plan | None:
     )
     plan = db.execute(stmt).scalar_one_or_none()
     if plan:
+        from app.services.curriculum_assembly_service import migrate_legacy_plan
+        migrate_legacy_plan(plan, db=db)
         hydrate_plan_steps(plan)
     return plan
 

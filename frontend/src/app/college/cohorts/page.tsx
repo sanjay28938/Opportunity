@@ -12,6 +12,11 @@ import {
 } from "@/types";
 import CollegeNav from "@/components/CollegeNav";
 
+interface CheckpointWithTrack extends CohortCheckpointItem {
+  domain_name?: string | null;
+  duration_months?: number;
+}
+
 export default function CollegeCohortsPage() {
   const router = useRouter();
   const [groupings, setGroupings] = useState<CohortGroupingsResponse | null>(null);
@@ -26,6 +31,20 @@ export default function CollegeCohortsPage() {
   const [proposedDate, setProposedDate] = useState<string>("");
   const [requestNote, setRequestNote] = useState<string>("");
   const [submittingRequest, setSubmittingRequest] = useState<boolean>(false);
+
+  // Request Checkpoint Approval Modal state (NEW)
+  const [requestCpModalOpen, setRequestCpModalOpen] = useState<boolean>(false);
+  const [selectedCpForApproval, setSelectedCpForApproval] = useState<CheckpointWithTrack | null>(null);
+  const [cpRequestNote, setCpRequestNote] = useState<string>("");
+  const [submittingCpRequest, setSubmittingCpRequest] = useState<boolean>(false);
+
+  // Schedule Checkpoint Exam Modal state (NEW - Unlocked upon Head Admin Approval)
+  const [scheduleCpModalOpen, setScheduleCpModalOpen] = useState<boolean>(false);
+  const [selectedCpForSchedule, setSelectedCpForSchedule] = useState<CheckpointWithTrack | null>(null);
+  const [schedDate, setSchedDate] = useState<string>("");
+  const [schedMode, setSchedMode] = useState<"open_window" | "supervised">("open_window");
+  const [schedWindowHours, setSchedWindowHours] = useState<number>(4);
+  const [submittingCpSchedule, setSubmittingCpSchedule] = useState<boolean>(false);
 
   // Reschedule Modal state
   const [rescheduleModalOpen, setRescheduleModalOpen] = useState<boolean>(false);
@@ -79,7 +98,6 @@ export default function CollegeCohortsPage() {
 
   const handleOpenRequestModal = (cohort: CohortGroupingItem) => {
     setSelectedCohort(cohort);
-    // default proposed date to 7 days in future
     const d = new Date();
     d.setDate(d.getDate() + 7);
     setProposedDate(d.toISOString().slice(0, 16));
@@ -105,6 +123,69 @@ export default function CollegeCohortsPage() {
       alert(err.message || "Failed to submit request.");
     } finally {
       setSubmittingRequest(false);
+    }
+  };
+
+  // Milestone Approval Request Handlers
+  const handleOpenRequestCpModal = (cp: CheckpointWithTrack) => {
+    setSelectedCpForApproval(cp);
+    setCpRequestNote("");
+    setRequestCpModalOpen(true);
+  };
+
+  const handleSubmitCpRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCpForApproval) return;
+    try {
+      setSubmittingCpRequest(true);
+      await cohortApi.requestCheckpointApproval(selectedCpForApproval.id, cpRequestNote || undefined);
+      setRequestCpModalOpen(false);
+      showToast(`Milestone approval request sent to Head Admin for Checkpoint ${selectedCpForApproval.checkpoint_index}!`);
+      await loadData();
+    } catch (err: any) {
+      alert(err.message || "Failed to submit checkpoint approval request.");
+    } finally {
+      setSubmittingCpRequest(false);
+    }
+  };
+
+  // Milestone Scheduling Handlers (Available once approved)
+  const handleOpenScheduleCpModal = (cp: CheckpointWithTrack) => {
+    setSelectedCpForSchedule(cp);
+    if (cp.scheduled_date) {
+      setSchedDate(new Date(cp.scheduled_date).toISOString().slice(0, 16));
+    } else {
+      const now = new Date();
+      now.setHours(now.getHours() + 24);
+      setSchedDate(now.toISOString().slice(0, 16));
+    }
+    setSchedMode((cp.mode as "open_window" | "supervised") || "open_window");
+    setSchedWindowHours(cp.window_duration_hours || 4);
+    setScheduleCpModalOpen(true);
+  };
+
+  const handleSubmitCpSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCpForSchedule || !schedDate) {
+      alert("Please select a valid scheduled date and start time.");
+      return;
+    }
+    try {
+      setSubmittingCpSchedule(true);
+      await cohortApi.scheduleCheckpoint(selectedCpForSchedule.id, {
+        scheduled_date: new Date(schedDate).toISOString(),
+        mode: schedMode,
+        window_duration_hours: Number(schedWindowHours) || 4,
+      });
+      setScheduleCpModalOpen(false);
+      showToast(
+        `Checkpoint #${selectedCpForSchedule.checkpoint_index} scheduled! Questions remain locked for students until start time.`
+      );
+      await loadData();
+    } catch (err: any) {
+      alert(err.message || "Failed to schedule checkpoint.");
+    } finally {
+      setSubmittingCpSchedule(false);
     }
   };
 
@@ -169,7 +250,7 @@ export default function CollegeCohortsPage() {
   };
 
   // Collect all checkpoints from approved requests
-  const allCheckpoints = requests
+  const allCheckpoints: CheckpointWithTrack[] = requests
     .filter((r) => r.status === "approved" || r.status === "active")
     .flatMap((r) =>
       r.checkpoints.map((cp) => ({
@@ -212,14 +293,14 @@ export default function CollegeCohortsPage() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 uppercase tracking-wider border border-indigo-200">
-                👥 Cohorts &amp; 20-Day Test Calendar
+                👥 Cohorts &amp; Milestone Exam Governance
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Cohort Management &amp; Test Schedules
+              Cohort Management &amp; Milestone Schedules
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Group campus students by track, monitor cohort sizes (min. 5 students), request program starts, and manage invigilated lab session codes.
+              Group campus students by track, monitor cohort sizes, request milestone approvals from the Head Admin, and schedule invigilated lab exam dates. Student questions remain securely sealed until scheduled exam sessions begin.
             </p>
           </div>
         </div>
@@ -258,63 +339,52 @@ export default function CollegeCohortsPage() {
                   </div>
 
                   {cohort.active_request_status ? (
-                    <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
-                      cohort.active_request_status === "approved"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : "bg-amber-50 text-amber-700 border-amber-200"
-                    }`}>
+                    <span
+                      className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
+                        cohort.active_request_status === "approved"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : cohort.active_request_status === "requested"
+                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                          : "bg-slate-100 text-slate-600 border-slate-200"
+                      }`}
+                    >
                       {cohort.active_request_status}
                     </span>
-                  ) : cohort.is_eligible ? (
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      ✓ Eligible (≥5)
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
-                      Waiting for Students
-                    </span>
-                  )}
+                  ) : null}
                 </div>
 
-                <div className="flex items-baseline gap-2 mt-3">
-                  <span className="text-3xl font-black text-slate-900">{cohort.student_count}</span>
-                  <span className="text-xs text-slate-400 font-medium">students enrolled</span>
-                </div>
-
-                {/* Starting Level Distribution */}
-                <div className="mt-3 pt-3 border-t border-slate-100">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Starting-Level Breakdown:
+                <div className="mt-3 flex items-baseline gap-2">
+                  <span className="text-2xl font-black text-indigo-700">
+                    {cohort.student_count}
                   </span>
-                  <div className="flex items-center gap-2 mt-1.5 text-xs">
-                    <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[11px] font-bold">
-                      🐣 Beginner: {cohort.level_distribution.beginner}
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 text-[11px] font-bold">
-                      ⚡ Inter: {cohort.level_distribution.intermediate}
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-purple-50 text-purple-800 text-[11px] font-bold">
-                      🚀 Adv: {cohort.level_distribution.advanced}
-                    </span>
-                  </div>
+                  <span className="text-xs text-slate-500 font-medium">
+                    enrolled student{cohort.student_count !== 1 ? "s" : ""}
+                  </span>
+                </div>
+
+                {/* Level Distribution breakdown */}
+                <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600">
+                  <span title="Beginner Level">🐣 Beg: {cohort.level_distribution.beginner}</span>
+                  <span title="Intermediate Level">⚡ Int: {cohort.level_distribution.intermediate}</span>
+                  <span title="Advanced Level">🚀 Adv: {cohort.level_distribution.advanced}</span>
                 </div>
               </div>
 
-              {/* Action Button */}
-              <div className="pt-2">
-                {cohort.active_request_status ? (
-                  <button
-                    disabled
-                    className="w-full py-2 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs cursor-not-allowed"
-                  >
-                    Program {cohort.active_request_status === "approved" ? "Active" : "Under Review"}
-                  </button>
+              <div>
+                {cohort.active_request_status === "approved" ? (
+                  <div className="w-full py-2 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs text-center border border-emerald-200">
+                    ✓ Track Approved &amp; Active
+                  </div>
+                ) : cohort.active_request_status === "requested" ? (
+                  <div className="w-full py-2 rounded-xl bg-amber-50 text-amber-700 font-bold text-xs text-center border border-amber-200">
+                    ⏳ Approval Pending Review
+                  </div>
                 ) : cohort.is_eligible ? (
                   <button
                     onClick={() => handleOpenRequestModal(cohort)}
                     className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition shadow-2xs"
                   >
-                    Request Program Start &rarr;
+                    🚀 Request Program Launch
                   </button>
                 ) : (
                   <button
@@ -331,15 +401,15 @@ export default function CollegeCohortsPage() {
       </div>
 
       {/* ========================================================
-          SECTION 2: 20-DAY CHECKPOINT TEST CALENDAR
+          SECTION 2: 20-DAY CHECKPOINT TEST CALENDAR & MILESTONE EXAMS
           ======================================================== */}
       <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="p-6 border-b border-slate-200">
-          <h2 className="text-lg font-bold text-slate-900">
-            20-Day Milestone Checkpoint Calendar ({allCheckpoints.length})
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span>🎯</span> Milestone Checkpoint Governance &amp; Test Calendar ({allCheckpoints.length})
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Milestones generated automatically every 20 days upon program approval. Reschedule with reason, switch between open window and supervised lab mode, or open early.
+            Milestones require Head Admin authorization. Once approved, the College Admin unlocks full scheduling control. Student exam questions are strictly sealed until the scheduled start time.
           </p>
         </div>
 
@@ -349,10 +419,10 @@ export default function CollegeCohortsPage() {
               <tr className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
                 <th className="py-3.5 px-6">Milestone</th>
                 <th className="py-3.5 px-6">Cohort Track</th>
-                <th className="py-3.5 px-6">Scheduled Date</th>
-                <th className="py-3.5 px-6 text-center">Status</th>
+                <th className="py-3.5 px-6">Head Admin Approval</th>
+                <th className="py-3.5 px-6">Scheduled Exam Window</th>
                 <th className="py-3.5 px-6 text-center">Evaluation Mode</th>
-                <th className="py-3.5 px-6">Supervised Session Code</th>
+                <th className="py-3.5 px-6">Supervised Lab Code</th>
                 <th className="py-3.5 px-6 text-right">Actions</th>
               </tr>
             </thead>
@@ -364,110 +434,362 @@ export default function CollegeCohortsPage() {
                   </td>
                 </tr>
               ) : (
-                allCheckpoints.map((cp) => (
-                  <tr key={cp.id} className="hover:bg-slate-50/70 transition-colors">
-                    {/* Milestone */}
-                    <td className="py-4 px-6">
-                      <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                        <span className="w-6 h-6 rounded-md bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-[10px]">
-                          CP{cp.checkpoint_index}
-                        </span>
-                        <span>Checkpoint #{cp.checkpoint_index}</span>
-                      </div>
-                      <span className="text-[10px] text-slate-400">Day {cp.day_number} Milestone</span>
-                    </td>
+                allCheckpoints.map((cp) => {
+                  const isApproved = cp.approval_status === "approved";
+                  const isRequested = cp.approval_status === "requested";
+                  const isRejected = cp.approval_status === "rejected";
 
-                    {/* Track */}
-                    <td className="py-4 px-6">
-                      <div className="font-semibold text-slate-800">{cp.domain_name}</div>
-                      <span className="text-[10px] text-slate-400">{cp.duration_months} Months Track</span>
-                    </td>
-
-                    {/* Scheduled Date */}
-                    <td className="py-4 px-6">
-                      <div className="font-mono font-bold text-slate-800">
-                        {new Date(cp.scheduled_date).toLocaleDateString()}
-                      </div>
-                      {cp.reschedule_reason && (
-                        <div className="text-[10px] text-amber-600 mt-0.5 truncate max-w-xs" title={cp.reschedule_reason}>
-                          Rescheduled: {cp.reschedule_reason}
-                        </div>
-                      )}
-                    </td>
-
-                    {/* Status */}
-                    <td className="py-4 px-6 text-center">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold border ${
-                        cp.status === "open"
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-300 animate-pulse"
-                          : cp.status === "closed"
-                          ? "bg-slate-100 text-slate-600 border-slate-200"
-                          : "bg-blue-50 text-blue-700 border-blue-200"
-                      }`}>
-                        {cp.status}
-                      </span>
-                    </td>
-
-                    {/* Mode Toggle */}
-                    <td className="py-4 px-6 text-center">
-                      <button
-                        onClick={() => handleToggleMode(cp)}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition border ${
-                          cp.mode === "supervised"
-                            ? "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100"
-                            : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
-                        }`}
-                        title="Click to toggle between Open Window and Supervised Lab Mode"
-                      >
-                        {cp.mode === "supervised" ? "🔒 Supervised Lab" : "🌐 Open Window"}
-                      </button>
-                    </td>
-
-                    {/* Session Code */}
-                    <td className="py-4 px-6">
-                      {cp.mode === "supervised" && cp.supervised_session_code ? (
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 text-xs">
-                            {cp.supervised_session_code}
+                  return (
+                    <tr key={cp.id} className="hover:bg-slate-50/70 transition-colors">
+                      {/* Milestone */}
+                      <td className="py-4 px-6">
+                        <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                          <span className="w-6 h-6 rounded-md bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-[10px]">
+                            CP{cp.checkpoint_index}
                           </span>
-                          <button
-                            onClick={() => copySessionCode(cp.supervised_session_code!)}
-                            className="text-slate-400 hover:text-slate-600 text-xs"
-                            title="Copy Code"
-                          >
-                            📋
-                          </button>
+                          <span>Checkpoint #{cp.checkpoint_index}</span>
                         </div>
-                      ) : (
-                        <span className="text-slate-400 italic text-[11px]">N/A (Open Window)</span>
-                      )}
-                    </td>
+                        <span className="text-[10px] text-slate-400">Day {cp.day_number} Milestone</span>
+                      </td>
 
-                    {/* Actions */}
-                    <td className="py-4 px-6 text-right space-x-2">
-                      <button
-                        onClick={() => handleOpenRescheduleModal(cp)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition"
-                      >
-                        Reschedule
-                      </button>
+                      {/* Track */}
+                      <td className="py-4 px-6">
+                        <div className="font-semibold text-slate-800">{cp.domain_name}</div>
+                        <span className="text-[10px] text-slate-400">{cp.duration_months} Months Track</span>
+                      </td>
 
-                      {cp.status === "scheduled" && (
+                      {/* Head Admin Approval Status */}
+                      <td className="py-4 px-6">
+                        {isApproved ? (
+                          <div>
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              ✓ Approved by Head Admin
+                            </span>
+                            {cp.head_admin_approval_note && (
+                              <p className="text-[10px] text-slate-500 mt-0.5 italic max-w-xs truncate" title={cp.head_admin_approval_note}>
+                                &ldquo;{cp.head_admin_approval_note}&rdquo;
+                              </p>
+                            )}
+                          </div>
+                        ) : isRequested ? (
+                          <div>
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
+                              ⏳ Awaiting Head Admin Approval
+                            </span>
+                            <div className="text-[10px] text-slate-400 mt-0.5">
+                              Requested {cp.requested_at ? new Date(cp.requested_at).toLocaleDateString() : ""}
+                            </div>
+                          </div>
+                        ) : isRejected ? (
+                          <div>
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                              ✕ Rejected
+                            </span>
+                            {cp.head_admin_approval_note && (
+                              <p className="text-[10px] text-rose-600 mt-0.5 italic max-w-xs truncate" title={cp.head_admin_approval_note}>
+                                Reason: {cp.head_admin_approval_note}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <div>
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                              ⚠️ Not Requested Yet
+                            </span>
+                            <div className="text-[10px] text-slate-400 mt-0.5">Approval required before scheduling</div>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Scheduled Date */}
+                      <td className="py-4 px-6">
+                        <div className="font-mono font-bold text-slate-800">
+                          {new Date(cp.scheduled_date).toLocaleDateString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </div>
+                        {cp.reschedule_reason && (
+                          <div className="text-[10px] text-amber-600 mt-0.5 truncate max-w-xs" title={cp.reschedule_reason}>
+                            Rescheduled: {cp.reschedule_reason}
+                          </div>
+                        )}
+                        <span className={`inline-block mt-1 px-2 py-0.2 rounded text-[10px] font-bold ${
+                          cp.status === "open"
+                            ? "bg-emerald-100 text-emerald-800 animate-pulse"
+                            : cp.status === "closed"
+                            ? "bg-slate-100 text-slate-600"
+                            : "bg-blue-50 text-blue-700"
+                        }`}>
+                          {cp.status.toUpperCase()}
+                        </span>
+                      </td>
+
+                      {/* Mode Toggle */}
+                      <td className="py-4 px-6 text-center">
                         <button
-                          onClick={() => handleOpenEarly(cp)}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] border border-emerald-200 transition"
+                          disabled={!isApproved}
+                          onClick={() => handleToggleMode(cp)}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition border ${
+                            !isApproved
+                              ? "bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed opacity-60"
+                              : cp.mode === "supervised"
+                              ? "bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 cursor-pointer"
+                              : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200 cursor-pointer"
+                          }`}
+                          title={!isApproved ? "Unlock by getting Head Admin approval" : "Click to toggle between Open Window and Supervised Lab Mode"}
                         >
-                          Open Early
+                          {cp.mode === "supervised" ? "🔒 Supervised Lab" : "🌐 Open Window"}
                         </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                      </td>
+
+                      {/* Session Code */}
+                      <td className="py-4 px-6">
+                        {cp.mode === "supervised" && cp.supervised_session_code ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 text-xs">
+                              {cp.supervised_session_code}
+                            </span>
+                            <button
+                              onClick={() => copySessionCode(cp.supervised_session_code!)}
+                              className="text-slate-400 hover:text-slate-600 text-xs"
+                              title="Copy Code"
+                            >
+                              📋
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 italic text-[11px]">N/A (Open Window)</span>
+                        )}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="py-4 px-6 text-right">
+                        {isApproved ? (
+                          /* Approved: College Admin has control to schedule */
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => handleOpenScheduleCpModal(cp)}
+                              className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] transition shadow-2xs flex items-center gap-1"
+                              title="Set exact exam date and time window"
+                            >
+                              <span>📅</span> Schedule Exam
+                            </button>
+
+                            <button
+                              onClick={() => handleOpenRescheduleModal(cp)}
+                              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition"
+                            >
+                              Reschedule
+                            </button>
+
+                            {cp.status === "scheduled" && (
+                              <button
+                                onClick={() => handleOpenEarly(cp)}
+                                className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] border border-emerald-200 transition"
+                              >
+                                Open Early
+                              </button>
+                            )}
+                          </div>
+                        ) : isRequested ? (
+                          /* Requested: Awaiting Head Admin */
+                          <span className="text-[11px] text-amber-600 font-semibold italic">
+                            ⏳ Under Head Admin Review
+                          </span>
+                        ) : (
+                          /* Not requested or Rejected: Request button */
+                          <button
+                            onClick={() => handleOpenRequestCpModal(cp)}
+                            className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition flex items-center gap-1.5 ml-auto"
+                          >
+                            <span>📤</span> {isRejected ? "Re-request Approval" : "Request Milestone Exam"}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* ========================================================
+          MODAL: REQUEST CHECKPOINT APPROVAL FROM HEAD ADMIN (NEW)
+          ======================================================== */}
+      {requestCpModalOpen && selectedCpForApproval && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100">
+              <div>
+                <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">
+                  Milestone Exam Governance
+                </span>
+                <h3 className="text-xl font-black text-slate-900 mt-1">
+                  Request Milestone Exam Approval
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Checkpoint #{selectedCpForApproval.checkpoint_index} • {selectedCpForApproval.domain_name} (Day {selectedCpForApproval.day_number})
+                </p>
+              </div>
+              <button
+                onClick={() => setRequestCpModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-xs text-indigo-900 space-y-1">
+              <p className="font-bold">Governance Policy:</p>
+              <p className="text-indigo-800">
+                • Head Admin must review and approve this milestone assessment request.
+              </p>
+              <p className="text-indigo-800">
+                • Once approved, your College Admin console unlocks scheduling control.
+              </p>
+              <p className="text-indigo-800">
+                • Student questions remain strictly sealed and confidential until your scheduled date and time session.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmitCpRequest} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Request Note to Head Admin (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={cpRequestNote}
+                  onChange={(e) => setCpRequestNote(e.target.value)}
+                  placeholder="e.g. Students have completed syllabus week 4; ready for Checkpoint 1 exam in our campus lab."
+                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRequestCpModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingCpRequest}
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-2xs"
+                >
+                  {submittingCpRequest ? "Submitting..." : "Send Request to Head Admin"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          MODAL: SCHEDULE CHECKPOINT EXAM (NEW - UNLOCKED AFTER APPROVAL)
+          ======================================================== */}
+      {scheduleCpModalOpen && selectedCpForSchedule && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100">
+              <div>
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
+                  ✓ Head Admin Approved • Schedule Exam
+                </span>
+                <h3 className="text-xl font-black text-slate-900 mt-1">
+                  Schedule Checkpoint #{selectedCpForSchedule.checkpoint_index} Exam
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {selectedCpForSchedule.domain_name} • Day {selectedCpForSchedule.day_number}
+                </p>
+              </div>
+              <button
+                onClick={() => setScheduleCpModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1">
+              <span className="font-bold text-slate-800">🔒 Student Lockout Guarantee:</span>
+              <p>
+                Students can only view questions and begin the exam when the scheduled date and start time arrives. Before that, an encrypted countdown lock is displayed with zero leaked questions.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmitCpSchedule} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Scheduled Exam Date &amp; Start Time *
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={schedDate}
+                  onChange={(e) => setSchedDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Evaluation Mode
+                  </label>
+                  <select
+                    value={schedMode}
+                    onChange={(e) => setSchedMode(e.target.value as "open_window" | "supervised")}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                  >
+                    <option value="open_window">🌐 Open Window (Remote/Self-paced)</option>
+                    <option value="supervised">🔒 Supervised Lab (6-Digit Code)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Exam Window (Hours)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="72"
+                    value={schedWindowHours}
+                    onChange={(e) => setSchedWindowHours(Number(e.target.value))}
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setScheduleCpModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingCpSchedule}
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-2xs"
+                >
+                  {submittingCpSchedule ? "Scheduling..." : "Confirm & Lock Exam Window"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================
           MODAL: REQUEST PROGRAM START
@@ -489,7 +811,7 @@ export default function CollegeCohortsPage() {
               </div>
               <button
                 onClick={() => setRequestModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
               >
                 ✕
               </button>
@@ -566,7 +888,7 @@ export default function CollegeCohortsPage() {
               </div>
               <button
                 onClick={() => setRescheduleModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
               >
                 ✕
               </button>

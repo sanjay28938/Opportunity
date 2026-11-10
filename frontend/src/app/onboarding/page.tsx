@@ -7,160 +7,246 @@ import { isAuthenticated, getUser } from "@/lib/auth";
 import { Domain, SkillLevel, SelfRatedSkill, User, Profile } from "@/types";
 import DomainDiscoveryModal from "@/components/DomainDiscoveryModal";
 
-interface DomainTrackOption {
-  months: number;
-  label: string;
-  tag: string;
-  tagColor: string;
-  tagBg: string;
-  description: string;
-  highlights: string[];
+interface SemesterSetItem {
+  setNumber: number;
+  title: string;
+  tier: string;
+  tierBg: string;
+  tierColor: string;
+  weeks: number;
+  focus: string;
+  capstone: string;
 }
 
-function getDomainTrackOptions(domainName?: string): DomainTrackOption[] {
-  const lower = (domainName || "").toLowerCase();
-  const isWeb = lower.includes("web") || lower.includes("full stack");
-  const isJava = lower.includes("java");
-  const isData = lower.includes("data") || lower.includes("analyst") || lower.includes("analytics");
+interface ProgramSetsInfo {
+  setCount: number;
+  tiers: string[];
+  tierLabel: string;
+  description: string;
+  weeklyHours: number;
+  sets: SemesterSetItem[];
+}
 
-  if (isWeb) {
-    return [
-      {
-        months: 6,
-        label: "6 Months",
-        tag: "Accelerated Mastery",
-        tagBg: "bg-indigo-100",
-        tagColor: "text-indigo-800",
-        description: "Zero-to-Hero Full-Stack Developer Track",
-        highlights: [
-          "Basics: Semantic HTML/CSS, Modern ES6+ JavaScript, DOM manipulation",
-          "Intermediate: React component architecture, TypeScript, Tailwind CSS",
-          "Advanced: Next.js App Router, Node/FastAPI REST APIs, PostgreSQL & Docker",
+function getProgramSetsInfo(course: string, year: number, domainName?: string): ProgramSetsInfo {
+  const isMCA = (course || "").toUpperCase().includes("MCA");
+  const track = domainName || "Technical Domain";
+
+  if (isMCA) {
+    if (year === 1) {
+      return {
+        setCount: 3,
+        tiers: ["essential", "standard"],
+        tierLabel: "Essential + Standard",
+        description: "Comprehensive 3-Set Masters Pathway covering Essential core syntax through Standard enterprise backend engineering.",
+        weeklyHours: 10,
+        sets: [
+          {
+            setNumber: 1,
+            title: `Set 1: Advanced Core Foundations in ${track}`,
+            tier: "Essential",
+            tierBg: "bg-emerald-100",
+            tierColor: "text-emerald-800",
+            weeks: 26,
+            focus: "Language runtime, memory models, core data structures & algorithms.",
+            capstone: "Foundational Client/CLI Capstone",
+          },
+          {
+            setNumber: 2,
+            title: `Set 2: Enterprise Backend & Persistence`,
+            tier: "Standard",
+            tierBg: "bg-indigo-100",
+            tierColor: "text-indigo-800",
+            weeks: 26,
+            focus: "Relational database schema design, ORMs, REST APIs & service architecture.",
+            capstone: "Authenticated REST API Project",
+          },
+          {
+            setNumber: 3,
+            title: `Set 3: Full Integration & Deployment`,
+            tier: "Standard",
+            tierBg: "bg-indigo-100",
+            tierColor: "text-indigo-800",
+            weeks: 26,
+            focus: "Automated QA testing, authentication security, Docker & cloud deployment.",
+            capstone: "Full-Stack Enterprise Integration Capstone",
+          },
         ],
-      },
-      {
-        months: 8,
-        label: "8 Months",
-        tag: "Comprehensive Foundation",
-        tagBg: "bg-blue-100",
-        tagColor: "text-blue-800",
-        description: "Deep Architectural, Distributed & Production Systems",
-        highlights: [
-          "Complete foundational progression with guided theory drills & coding challenges",
-          "Distributed systems: Redis caching, WebSockets, Kafka message queues",
-          "2+ production capstones, multi-stage Docker containerization & CI/CD deployment",
+      };
+    } else {
+      return {
+        setCount: 2,
+        tiers: ["essential"],
+        tierLabel: "Essential Only",
+        description: "Fast-Track 2-Set Placement Sprint for final year MCA students focusing on high-yield essential competencies.",
+        weeklyHours: 8,
+        sets: [
+          {
+            setNumber: 1,
+            title: `Set 1: High-Yield Core Essentials in ${track}`,
+            tier: "Essential",
+            tierBg: "bg-emerald-100",
+            tierColor: "text-emerald-800",
+            weeks: 26,
+            focus: "Core syntax, dynamic memory, control structures & problem-solving drills.",
+            capstone: "Core Systems Project",
+          },
+          {
+            setNumber: 2,
+            title: `Set 2: Placement & System Design Sprint`,
+            tier: "Essential",
+            tierBg: "bg-emerald-100",
+            tierColor: "text-emerald-800",
+            weeks: 26,
+            focus: "Web fundamentals, relational database querying & final defense portfolio.",
+            capstone: "Placement Capstone Portfolio",
+          },
         ],
-      },
-    ];
+      };
+    }
+  } else {
+    // BCA Program
+    if (year === 1) {
+      return {
+        setCount: 4,
+        tiers: ["essential", "standard", "deep"],
+        tierLabel: "Essential + Standard + Deep",
+        description: "Full 4-Set Complete Mastery covering all tiers from foundational syntax to deep distributed systems and cloud architecture.",
+        weeklyHours: 12,
+        sets: [
+          {
+            setNumber: 1,
+            title: `Set 1: Foundations & Core Logic in ${track}`,
+            tier: "Essential",
+            tierBg: "bg-emerald-100",
+            tierColor: "text-emerald-800",
+            weeks: 26,
+            focus: "Syntax, memory models, data structures & algorithmic problem solving.",
+            capstone: "Foundational Client Capstone",
+          },
+          {
+            setNumber: 2,
+            title: `Set 2: Modern Frameworks & Component Architecture`,
+            tier: "Standard",
+            tierBg: "bg-indigo-100",
+            tierColor: "text-indigo-800",
+            weeks: 26,
+            focus: "Component design, client state management, routing & responsive UI.",
+            capstone: "Interactive Full-Stack Project",
+          },
+          {
+            setNumber: 3,
+            title: `Set 3: Backend APIs & Relational Data`,
+            tier: "Standard",
+            tierBg: "bg-indigo-100",
+            tierColor: "text-indigo-800",
+            weeks: 26,
+            focus: "RESTful API engineering, relational SQL, ORMs, JWT auth & security.",
+            capstone: "Enterprise REST Microservice",
+          },
+          {
+            setNumber: 4,
+            title: `Set 4: Distributed Systems & Cloud Infrastructure`,
+            tier: "Deep",
+            tierBg: "bg-purple-100",
+            tierColor: "text-purple-800",
+            weeks: 26,
+            focus: "Distributed caching with Redis, message queues, Docker & CI/CD pipelines.",
+            capstone: "Distributed Enterprise Architecture Capstone",
+          },
+        ],
+      };
+    } else if (year === 2) {
+      return {
+        setCount: 3,
+        tiers: ["essential", "standard"],
+        tierLabel: "Essential + Standard",
+        description: "Balanced 3-Set Pathway for second year BCA students covering essential foundations and intermediate full-stack engineering.",
+        weeklyHours: 10,
+        sets: [
+          {
+            setNumber: 1,
+            title: `Set 1: Core Fundamentals & Primitives in ${track}`,
+            tier: "Essential",
+            tierBg: "bg-emerald-100",
+            tierColor: "text-emerald-800",
+            weeks: 26,
+            focus: "Language foundations, responsive layouts & core memory mechanics.",
+            capstone: "Interactive Client Capstone",
+          },
+          {
+            setNumber: 2,
+            title: `Set 2: Frameworks & Application Architecture`,
+            tier: "Standard",
+            tierBg: "bg-indigo-100",
+            tierColor: "text-indigo-800",
+            weeks: 26,
+            focus: "Component architecture, REST APIs & relational persistence.",
+            capstone: "Full Stack Integration Project",
+          },
+          {
+            setNumber: 3,
+            title: `Set 3: Enterprise Integration & Testing`,
+            tier: "Standard",
+            tierBg: "bg-indigo-100",
+            tierColor: "text-indigo-800",
+            weeks: 26,
+            focus: "Automated QA testing, authentication security & production deployment.",
+            capstone: "Enterprise Integration Capstone",
+          },
+        ],
+      };
+    } else {
+      return {
+        setCount: 2,
+        tiers: ["essential"],
+        tierLabel: "Essential Only",
+        description: "Focused 2-Set Placement Sprint for final year BCA students emphasizing core competencies and interview readiness.",
+        weeklyHours: 8,
+        sets: [
+          {
+            setNumber: 1,
+            title: `Set 1: Core Technical Foundations in ${track}`,
+            tier: "Essential",
+            tierBg: "bg-emerald-100",
+            tierColor: "text-emerald-800",
+            weeks: 26,
+            focus: "Core syntax, control flow, memory allocations & practical logic drills.",
+            capstone: "Core Portfolio Project",
+          },
+          {
+            setNumber: 2,
+            title: `Set 2: Placement Sprint & Final Capstone`,
+            tier: "Essential",
+            tierBg: "bg-emerald-100",
+            tierColor: "text-emerald-800",
+            weeks: 26,
+            focus: "Web primitives, Git collaboration, SQL queries & final capstone defense.",
+            capstone: "Placement Capstone Portfolio",
+          },
+        ],
+      };
+    }
   }
-
-  if (isJava) {
-    return [
-      {
-        months: 5,
-        label: "5 Months",
-        tag: "Accelerated Mastery",
-        tagBg: "bg-indigo-100",
-        tagColor: "text-indigo-800",
-        description: "Enterprise Java & Spring Boot Specialist Track",
-        highlights: [
-          "Basics: Java syntax, OOP inheritance, interfaces, exception handling",
-          "Intermediate: Java Collections Framework, Streams API, multi-threading basics",
-          "Advanced: Spring Boot 3 REST APIs, Hibernate/JPA relational persistence",
-        ],
-      },
-      {
-        months: 7,
-        label: "7 Months",
-        tag: "Comprehensive Foundation",
-        tagBg: "bg-blue-100",
-        tagColor: "text-blue-800",
-        description: "High-Concurrency, Microservices & Cloud Enterprise Architecture",
-        highlights: [
-          "Deep dive: Java Virtual Threads (Project Loom), memory profiling & GC tuning",
-          "Enterprise Microservices with Spring Cloud, Eureka, Resilience4j & Kafka",
-          "Docker containerization, TestContainers integration suites, and cloud deployment",
-        ],
-      },
-    ];
-  }
-
-  if (isData) {
-    return [
-      {
-        months: 5,
-        label: "5 Months",
-        tag: "Accelerated Mastery",
-        tagBg: "bg-indigo-100",
-        tagColor: "text-indigo-800",
-        description: "Modern Data Analytics & Business Intelligence Track",
-        highlights: [
-          "Basics: Relational database principles, SQL querying, multi-table joins",
-          "Intermediate: Advanced SQL window functions, CTEs, Python Pandas & DuckDB",
-          "Advanced: Interactive analytics dashboards with Streamlit and KPI metrics",
-        ],
-      },
-      {
-        months: 6,
-        label: "6 Months",
-        tag: "Comprehensive Foundation",
-        tagBg: "bg-blue-100",
-        tagColor: "text-blue-800",
-        description: "Data Analysis, Warehousing & Applied AI Specialist Track",
-        highlights: [
-          "Dimensional modeling (Star Schema) and automated ETL data ingestion",
-          "Applied Machine Learning: Scikit-learn regression, classification & RAG search",
-          "End-to-end production data warehouse capstone with automated BI telemetry",
-        ],
-      },
-    ];
-  }
-
-  // Python Systems / Cloud
-  return [
-    {
-      months: 5,
-      label: "5 Months",
-      tag: "Accelerated Mastery",
-      tagBg: "bg-indigo-100",
-      tagColor: "text-indigo-800",
-      description: "Python Backend & REST API Developer Track",
-      highlights: [
-        "Basics: Python syntax, control flow, functions, OOP & file operations",
-        "Intermediate: FastAPI REST architecture, Pydantic v2 schemas & SQLAlchemy ORM",
-        "Advanced: Asynchronous worker tasks with Celery/Redis & Pytest suites",
-      ],
-    },
-    {
-      months: 6,
-      label: "6 Months",
-      tag: "Comprehensive Foundation",
-      tagBg: "bg-blue-100",
-      tagColor: "text-blue-800",
-      description: "High-Concurrency & Cloud Systems Architecture",
-      highlights: [
-        "Python AsyncIO event loop internals, concurrency patterns & non-blocking I/O",
-        "Distributed task queues, rate limiting, and structured observability",
-        "Multi-stage Docker builds, GitHub Actions CI/CD pipelines & production capstone",
-      ],
-    },
-  ];
 }
 
 const COURSE_OPTIONS = [
-  "B.Tech CSE/IT",
   "BCA",
   "MCA",
-  "Other",
 ];
 
-const YEAR_OPTIONS = [
-  { value: 1, label: "1st Year (1st / 2nd Sem)" },
-  { value: 2, label: "2nd Year (3rd / 4th Sem)" },
-  { value: 3, label: "3rd Year (5th / 6th Sem)" },
-  { value: 4, label: "4th Year / Final Year (7th / 8th Sem)" },
-  { value: 5, label: "5th Year (Dual Degree)" },
-];
+function getYearOptions(course: string) {
+  if ((course || "").toUpperCase().includes("MCA")) {
+    return [
+      { value: 1, label: "1st Year (1st / 2nd Sem)" },
+      { value: 2, label: "2nd Year / Final Year (3rd / 4th Sem)" },
+    ];
+  }
+  return [
+    { value: 1, label: "1st Year (1st / 2nd Sem)" },
+    { value: 2, label: "2nd Year (3rd / 4th Sem)" },
+    { value: 3, label: "3rd Year / Final Year (5th / 6th Sem)" },
+  ];
+}
 
 function OnboardingContent() {
   const router = useRouter();
@@ -179,8 +265,8 @@ function OnboardingContent() {
   // Step 1: Academic Profile
   const [fullName, setFullName] = useState("");
   const [collegeName, setCollegeName] = useState("");
-  const [course, setCourse] = useState("B.Tech CSE/IT");
-  const [yearOfStudy, setYearOfStudy] = useState<number>(4);
+  const [course, setCourse] = useState("BCA");
+  const [yearOfStudy, setYearOfStudy] = useState<number>(1);
   const [shortGoal, setShortGoal] = useState("");
 
   // Step 2: Domain
@@ -311,10 +397,8 @@ function OnboardingContent() {
     }
     const domainObj = domains.find((d) => d.id === selectedDomainId);
     if (domainObj) {
-      const options = getDomainTrackOptions(domainObj.name);
-      if (!options.some((o) => o.months === durationMonths)) {
-        setDurationMonths(options[0].months);
-      }
+      const pSets = getProgramSetsInfo(course, yearOfStudy, domainObj.name);
+      setDurationMonths(Math.max(5, pSets.setCount * 2));
     }
     setStep(3);
   };
@@ -394,14 +478,14 @@ function OnboardingContent() {
           {step === 1 && "Academic Profile & Education"}
           {step === 2 && "Choose Your Career Domain"}
           {step === 3 && "Core Domain Skills Checklist"}
-          {step === 4 && "Select Program Duration"}
+          {step === 4 && "Calibrated Semester Sets"}
           {step === 5 && "Review & Benchmark Readiness"}
         </h1>
         <p className="text-slate-500 text-sm mt-1 max-w-lg mx-auto">
           {step === 1 && "Verify your university credentials and branch background."}
           {step === 2 && "Select the core specialization you want to master."}
           {step === 3 && "Tell us what you already know so we can customize your gaps."}
-          {step === 4 && "Choose the timeline that fits your academic calendar."}
+          {step === 4 && "Multi-semester curriculum roadmap calibrated to your degree and year of study."}
           {step === 5 && "Confirm your track details and proceed to diagnostic benchmark."}
         </p>
 
@@ -447,7 +531,13 @@ function OnboardingContent() {
               </label>
               <select
                 value={course}
-                onChange={(e) => setCourse(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCourse(val);
+                  if (val === "MCA" && yearOfStudy > 2) {
+                    setYearOfStudy(2);
+                  }
+                }}
                 className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               >
                 {COURSE_OPTIONS.map((c) => (
@@ -456,15 +546,9 @@ function OnboardingContent() {
                   </option>
                 ))}
               </select>
-              {course === "Other" ? (
-                <div className="mt-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
-                  ⚠️ <strong>Notice:</strong> OpportunityAI is currently tailor-made for CSE/IT, BCA & MCA syllabi. Other branches are coming soon in future cohorts, but you can still follow any computer science domain track!
-                </div>
-              ) : (
-                <div className="mt-1.5 text-[11px] text-slate-500">
-                  Targeted directly for your technical university curriculum.
-                </div>
-              )}
+              <div className="mt-1.5 text-[11px] text-slate-500">
+                OpportunityAI is built specifically for BCA and MCA students with multi-semester curriculum sets.
+              </div>
             </div>
 
             <div>
@@ -476,7 +560,7 @@ function OnboardingContent() {
                 onChange={(e) => setYearOfStudy(Number(e.target.value))}
                 className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               >
-                {YEAR_OPTIONS.map((y) => (
+                {getYearOptions(course).map((y) => (
                   <option key={y.value} value={y.value}>
                     {y.label}
                   </option>
@@ -716,80 +800,68 @@ function OnboardingContent() {
           </div>
         )}
 
-        {/* ================= STEP 4: PROGRAM DURATION ================= */}
+        {/* ================= STEP 4: CALIBRATED SEMESTER SETS ================= */}
         {step === 4 && (() => {
-          const trackOptions = getDomainTrackOptions(currentDomain?.name);
+          const programSets = getProgramSetsInfo(course, yearOfStudy, currentDomain?.name);
           return (
             <div className="space-y-6">
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  Calibrated Curriculum For:{" "}
-                  <span className="text-indigo-600 font-bold">{currentDomain?.name}</span>
-                </p>
-                <h3 className="text-sm text-slate-600 mt-1">
-                  Every curriculum is engineered to progress step-by-step from <strong>Basic syntax &amp; foundations</strong> to <strong>Production architecture &amp; capstones</strong>. Minimum duration is 5 months.
-                </h3>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    Program Calibration: <span className="text-indigo-600 font-bold">{course} (Year {yearOfStudy})</span>
+                  </p>
+                  <h3 className="text-sm font-semibold text-slate-800 mt-1">
+                    {programSets.setCount} Semester Sets &bull; {programSets.tierLabel} Tiers &bull; ~{programSets.weeklyHours} hrs/week
+                  </h3>
+                </div>
+                <span className="text-xs px-3 py-1 rounded-full font-bold bg-indigo-50 border border-indigo-200 text-indigo-700">
+                  Domain: {currentDomain?.name}
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {trackOptions.map((opt) => {
-                  const isSelected = durationMonths === opt.months;
-                  return (
-                    <div
-                      key={opt.months}
-                      onClick={() => setDurationMonths(opt.months)}
-                      className={`p-6 rounded-2xl border-2 cursor-pointer transition-all relative ${
-                        isSelected
-                          ? "border-indigo-600 bg-indigo-50/40 shadow-sm"
-                          : "border-slate-200 hover:border-indigo-300 bg-white"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${opt.tagBg} ${opt.tagColor}`}>
-                          {opt.tag}
-                        </span>
-                        <div
-                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                            isSelected
-                              ? "border-indigo-600 bg-indigo-600 text-white text-xs"
-                              : "border-slate-300 bg-white"
-                          }`}
-                        >
-                          {isSelected && "✓"}
-                        </div>
-                      </div>
-                      <h3 className="text-2xl font-black text-slate-900 mb-1">
-                        {opt.label}
-                      </h3>
-                      <p className="text-xs font-semibold text-indigo-700 mb-3">
-                        {opt.description}
-                      </p>
-                      <ul className="text-xs text-slate-600 space-y-2 leading-relaxed">
-                        {opt.highlights.map((h, idx) => (
-                          <li key={idx} className="flex items-start gap-2">
-                            <span className="text-emerald-500 font-bold">✓</span>
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Adaptive Calibration Explanatory Banner */}
               <div className="p-4 bg-indigo-50/70 border border-indigo-200/80 rounded-2xl text-xs text-indigo-950 space-y-2">
                 <div className="flex items-center gap-2 font-bold text-indigo-900">
-                  <span className="text-base">🧠</span>
-                  <span>Adaptive Calibration via Diagnostic Test</span>
+                  <span className="text-base">🎓</span>
+                  <span>OpportunityAI Multi-Semester Model</span>
                 </div>
                 <p className="leading-relaxed text-indigo-900/90">
-                  Your baseline diagnostic exam score automatically selects your personalized roadmap pattern: scoring <strong>&ge; 50%</strong> qualifies you for <strong>Pattern 1 ({trackOptions[0]?.label} Accelerated Mastery)</strong>, while scoring <strong>&lt; 50%</strong> qualifies you for <strong>Pattern 2 ({trackOptions[1]?.label} Comprehensive Foundation)</strong> with additional hands-on guidance.
+                  {programSets.description} Inside each set, units become weeks and days using our structured <strong>7-day daily drills rhythm</strong>.
                 </p>
-                <div className="text-[11px] text-indigo-700 font-medium pt-1 border-t border-indigo-200/60 flex items-center gap-1.5">
-                  <span>📅</span>
-                  <span>Daily schedule features structured conceptual Q&amp;A drills, hands-on coding challenges, and milestone exams every 20 days.</span>
-                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4">
+                {programSets.sets.map((s) => (
+                  <div
+                    key={s.setNumber}
+                    className="p-5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300 transition-all shadow-xs"
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-xs flex items-center justify-center">
+                          {s.setNumber}
+                        </span>
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-sm">{s.title}</h4>
+                          <span className="text-[11px] text-slate-500">
+                            ~{s.weeks} Weeks &bull; 7-Day Rhythm
+                          </span>
+                        </div>
+                      </div>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${s.tierBg} ${s.tierColor}`}>
+                        {s.tier} Tier
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-slate-600 mt-2 mb-3 leading-relaxed">
+                      {s.focus}
+                    </p>
+
+                    <div className="text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 flex items-center gap-2 text-slate-700">
+                      <span className="text-emerald-500 font-bold">🏁 Capstone:</span>
+                      <span className="font-semibold text-slate-900">{s.capstone}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
@@ -846,11 +918,16 @@ function OnboardingContent() {
 
               <div>
                 <span className="text-slate-400 block font-medium mb-1">
-                  Duration &amp; Program Path
+                  Multi-Semester Sets &amp; Curriculum Path
                 </span>
-                <span className="inline-block px-3 py-1 rounded-full font-bold bg-indigo-100 text-indigo-900">
-                  {durationMonths} Months Track ({durationMonths * 4} Weeks &bull; ~20-day milestone checkpoints)
-                </span>
+                {(() => {
+                  const pSets = getProgramSetsInfo(course, yearOfStudy, currentDomain?.name);
+                  return (
+                    <span className="inline-block px-3 py-1 rounded-full font-bold bg-indigo-100 text-indigo-900">
+                      {pSets.setCount} Semester Sets ({pSets.tierLabel}) &bull; ~{pSets.weeklyHours} hrs/week
+                    </span>
+                  );
+                })()}
               </div>
 
               <div>

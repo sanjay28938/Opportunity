@@ -9,6 +9,7 @@ import {
   CheckpointExamResponse,
   CheckpointResultResponse,
   CheckpointQuestion,
+  CheckpointLockStatusResponse,
 } from "@/types";
 
 export default function CheckpointExamPage() {
@@ -21,6 +22,16 @@ export default function CheckpointExamPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Lock status state (zero-leakage gating)
+  const [lockStatus, setLockStatus] = useState<CheckpointLockStatusResponse | null>(null);
+  const [countdown, setCountdown] = useState<{
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+    isPast: boolean;
+  } | null>(null);
+
   // Exam state
   const [exam, setExam] = useState<CheckpointExamResponse | null>(null);
   const [currentQIndex, setCurrentQIndex] = useState(0);
@@ -30,6 +41,7 @@ export default function CheckpointExamPage() {
   // Timer state
   const [timeRemaining, setTimeRemaining] = useState<number>(15 * 60);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const countdownIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Supervised mode state
   const [sessionCode, setSessionCode] = useState<string>("");
@@ -38,8 +50,26 @@ export default function CheckpointExamPage() {
   const [supervisedError, setSupervisedError] = useState<string | null>(null);
   const [validatingCode, setValidatingCode] = useState<boolean>(false);
 
-  // Load Exam
-  const loadExam = useCallback(async (codeToUse?: string) => {
+  // Compute countdown from scheduled_date
+  const updateCountdown = useCallback((targetIso?: string | null) => {
+    if (!targetIso) {
+      setCountdown(null);
+      return;
+    }
+    const diff = new Date(targetIso).getTime() - Date.now();
+    if (diff <= 0) {
+      setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true });
+      return;
+    }
+    const seconds = Math.floor((diff / 1000) % 60);
+    const minutes = Math.floor((diff / (1000 * 60)) % 60);
+    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    setCountdown({ days, hours, minutes, seconds, isPast: false });
+  }, []);
+
+  // Check Lock Status & Load Exam
+  const checkStatusAndLoad = useCallback(async (codeToUse?: string) => {
     if (!isAuthenticated()) {
       router.push("/login");
       return;
@@ -55,15 +85,35 @@ export default function CheckpointExamPage() {
       setLoading(true);
       setError(null);
       setResult(null);
-      setAnswers({});
-      setCurrentQIndex(0);
 
+      // 1. First check lock status from server
+      const status = await checkpointApi.getStatus(planId, checkpointIndex);
+      setLockStatus(status);
+
+      if (!status.can_start) {
+        // Zero-leakage: questions are NOT requested while locked
+        setExam(null);
+        updateCountdown(status.scheduled_date);
+        setLoading(false);
+        return;
+      }
+
+      // 2. Can start: check if supervised session code is needed
       const activeCode = codeToUse !== undefined ? codeToUse : sessionCode;
+      if (status.mode === "supervised" && !activeCode) {
+        setSupervisedRequired(true);
+        setLoading(false);
+        return;
+      }
+
+      // 3. Load actual exam questions & duration configured by Head Admin
       const examData = await checkpointApi.getExam(planId, checkpointIndex, activeCode || undefined);
       setExam(examData);
       setTimeRemaining(examData.time_limit_minutes * 60);
       setSupervisedRequired(false);
       setSupervisedError(null);
+      setAnswers({});
+      setCurrentQIndex(0);
       if (activeCode) {
         setSessionCode(activeCode);
       }
@@ -72,8 +122,15 @@ export default function CheckpointExamPage() {
         router.push("/login");
         return;
       }
+
       const msg = err.message || "";
-      if (
+      if (err.status === 403) {
+        // Locked on server side
+        if (lockStatus) {
+          setLockStatus({ ...lockStatus, can_start: false, reason_locked: msg });
+        }
+        setError(msg);
+      } else if (
         msg.toLowerCase().includes("supervised") ||
         msg.toLowerCase().includes("session code") ||
         err.status === 400
@@ -88,13 +145,27 @@ export default function CheckpointExamPage() {
     } finally {
       setLoading(false);
     }
-  }, [planId, checkpointIndex, router, sessionCode]);
+  }, [planId, checkpointIndex, router, sessionCode, updateCountdown, lockStatus]);
 
   useEffect(() => {
-    loadExam();
-  }, [loadExam]);
+    checkStatusAndLoad();
+  }, [planId, checkpointIndex]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Timer countdown
+  // Countdown clock interval when locked
+  useEffect(() => {
+    if (lockStatus && !lockStatus.can_start && lockStatus.scheduled_date) {
+      updateCountdown(lockStatus.scheduled_date);
+      countdownIntervalRef.current = setInterval(() => {
+        updateCountdown(lockStatus.scheduled_date);
+      }, 1000);
+
+      return () => {
+        if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+      };
+    }
+  }, [lockStatus, updateCountdown]);
+
+  // Exam timer countdown during active test
   useEffect(() => {
     if (!exam || result || loading) return;
 
@@ -153,7 +224,7 @@ export default function CheckpointExamPage() {
     setValidatingCode(true);
     setSupervisedError(null);
     try {
-      await loadExam(code);
+      await checkStatusAndLoad(code);
     } finally {
       setValidatingCode(false);
     }
@@ -165,27 +236,196 @@ export default function CheckpointExamPage() {
     return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
+  // 1. Loading state
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto py-24 text-center">
         <div className="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4" />
-        <h2 className="text-lg font-bold text-slate-800">Preparing Checkpoint Assessment...</h2>
+        <h2 className="text-lg font-bold text-slate-800">Verifying Milestone Exam Access...</h2>
         <p className="text-sm text-slate-500 mt-1">
-          Generating 10 targeted evaluation questions for Milestone #{checkpointIndex}...
+          Validating college schedule window and Head Admin governance for Milestone #{checkpointIndex}...
         </p>
       </div>
     );
   }
 
+  // 2. LOCKED SCREEN: Strict question secrecy before scheduled date & time
+  if (lockStatus && !lockStatus.can_start) {
+    return (
+      <div className="max-w-2xl mx-auto my-12 px-4 space-y-6">
+        {/* Top Back link */}
+        <div>
+          <Link
+            href={`/plan/${planId}`}
+            className="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition inline-flex items-center gap-1.5"
+          >
+            &larr; Return to Learning Plan
+          </Link>
+        </div>
+
+        {/* Lock Card */}
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
+          {/* Header Banner */}
+          <div className="bg-slate-900 text-white p-8 text-center relative overflow-hidden">
+            <div className="w-16 h-16 rounded-2xl bg-slate-800/80 border border-slate-700 text-3xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+              🔒
+            </div>
+
+            <span className="inline-block px-3 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 mb-2">
+              Sealed Milestone Exam • Zero Question Leakage
+            </span>
+
+            <h1 className="text-2xl font-black tracking-tight">
+              Milestone Checkpoint #{checkpointIndex} Locked
+            </h1>
+            <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+              {lockStatus.phase_name}
+            </p>
+          </div>
+
+          <div className="p-6 sm:p-8 space-y-6">
+            {/* Governance Reason Status */}
+            {!lockStatus.is_approved ? (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
+                <span className="font-bold flex items-center gap-1.5">
+                  <span>⏳</span> Awaiting Head Admin Approval
+                </span>
+                <p className="text-amber-800">
+                  Your college administrator has requested approval for this milestone. Scheduling and student access will unlock once the Head Admin approves this assessment.
+                </p>
+              </div>
+            ) : !lockStatus.is_scheduled ? (
+              <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs space-y-1">
+                <span className="font-bold flex items-center gap-1.5">
+                  <span>📅</span> Exam Date Not Yet Scheduled
+                </span>
+                <p className="text-blue-800">
+                  Head Admin has approved this milestone. Your college administrator is currently scheduling the exact lab examination date and time window.
+                </p>
+              </div>
+            ) : (
+              /* Scheduled Countdown */
+              <div className="text-center space-y-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Scheduled Start Countdown
+                </span>
+
+                {countdown && !countdown.isPast ? (
+                  <div className="grid grid-cols-4 gap-2 sm:gap-3 max-w-sm mx-auto">
+                    {[
+                      { label: "Days", val: countdown.days },
+                      { label: "Hours", val: countdown.hours },
+                      { label: "Minutes", val: countdown.minutes },
+                      { label: "Seconds", val: countdown.seconds },
+                    ].map((box) => (
+                      <div
+                        key={box.label}
+                        className="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-center"
+                      >
+                        <span className="block text-2xl font-black font-mono text-slate-900">
+                          {box.val.toString().padStart(2, "0")}
+                        </span>
+                        <span className="text-[10px] font-bold uppercase text-slate-400">
+                          {box.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-2xl">
+                    Scheduled start time has arrived! Click &quot;Check Access Now&quot; below to launch.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Exam Specifications Configured by Head Admin */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  ⏱️ Exam Duration
+                </span>
+                <span className="text-sm font-bold text-slate-800 font-mono">
+                  {lockStatus.time_limit_minutes} Minutes
+                </span>
+              </div>
+
+              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  📝 Total Questions
+                </span>
+                <span className="text-sm font-bold text-slate-800 font-mono">
+                  {lockStatus.total_questions} Questions
+                </span>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  🔒 Evaluation Mode
+                </span>
+                <span className="text-xs font-bold text-slate-800 truncate block">
+                  {lockStatus.mode === "supervised" ? "Supervised Lab" : "Open Window"}
+                </span>
+              </div>
+            </div>
+
+            {lockStatus.scheduled_date && (
+              <div className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-100 flex items-center justify-between">
+                <span>Scheduled Session Time:</span>
+                <span className="font-mono font-bold text-slate-800">
+                  {new Date(lockStatus.scheduled_date).toLocaleString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </div>
+            )}
+
+            {/* Secrecy Note */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+              <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                <span>🛡️</span> Academic Integrity &amp; Question Secrecy Guarantee
+              </span>
+              <p>
+                Milestone questions are sealed and encrypted in accordance with university examination guidelines. Questions and multiple-choice options cannot be viewed until the scheduled date and time session opens.
+              </p>
+            </div>
+
+            {/* Buttons */}
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <Link
+                href={`/plan/${planId}`}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
+              >
+                &larr; Back to Plan
+              </Link>
+
+              <button
+                onClick={() => checkStatusAndLoad()}
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5"
+              >
+                <span>🔄</span> Check Access Now
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. Supervised Mode Lab Code Entry
   if (supervisedRequired && !exam) {
     return (
-      <div className="max-w-md mx-auto my-16 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm text-center">
+      <div className="max-w-md mx-auto my-16 bg-white p-8 rounded-3xl border border-slate-200 shadow-xl text-center">
         <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl border border-amber-200 shadow-sm">
           🔒
         </div>
         <h2 className="text-xl font-bold text-slate-900 mb-2">Supervised Lab Session Active</h2>
-        <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-          This milestone checkpoint is scheduled in <span className="font-semibold text-slate-900">Supervised Mode</span>. Please ask your College Lab Administrator or Proctor for today&apos;s session passcode to begin.
+        <p className="text-xs text-slate-600 mb-6 leading-relaxed">
+          This milestone checkpoint is scheduled in <span className="font-semibold text-slate-900">Supervised Mode</span>. Please ask your College Lab Administrator or Proctor for today&apos;s 6-digit session passcode to begin.
         </p>
 
         {supervisedError && (
@@ -220,14 +460,14 @@ export default function CheckpointExamPage() {
           <div className="flex gap-3 pt-2">
             <Link
               href={`/plan/${planId}`}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition text-center"
+              className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition text-center"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={validatingCode || !enteredCode.trim()}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition disabled:opacity-50"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition disabled:opacity-50"
             >
               {validatingCode ? "Verifying..." : "Unlock Assessment"}
             </button>
@@ -237,19 +477,20 @@ export default function CheckpointExamPage() {
     );
   }
 
+  // 4. Error state
   if (error && !exam) {
     return (
-      <div className="max-w-xl mx-auto my-12 bg-white p-8 rounded-2xl border border-slate-200 text-center shadow-sm">
+      <div className="max-w-xl mx-auto my-12 bg-white p-8 rounded-3xl border border-slate-200 text-center shadow-sm">
         <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
           ⚠️
         </div>
         <h2 className="text-xl font-bold text-slate-900 mb-2">Assessment Unavailable</h2>
-        <p className="text-sm text-slate-600 mb-6">{error}</p>
+        <p className="text-xs text-slate-600 mb-6">{error}</p>
         <Link
           href={`/plan/${planId}`}
-          className="px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors inline-block text-sm"
+          className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors inline-block text-xs"
         >
-          &larr; Back to Roadmap
+          &larr; Back to Learning Plan
         </Link>
       </div>
     );
@@ -258,7 +499,7 @@ export default function CheckpointExamPage() {
   if (!exam) return null;
 
   const currentQuestion: CheckpointQuestion | undefined = exam.questions[currentQIndex];
-  const isSelected = (optText: string) => currentQuestion ? answers[currentQuestion.id] === optText : false;
+  const isSelected = (optText: string) => (currentQuestion ? answers[currentQuestion.id] === optText : false);
   const answeredCount = Object.keys(answers).length;
 
   return (
@@ -267,7 +508,7 @@ export default function CheckpointExamPage() {
       <div className="mb-6 flex items-center justify-between">
         <Link
           href={`/plan/${planId}`}
-          className="text-sm font-medium text-slate-500 hover:text-indigo-600 transition-colors inline-flex items-center gap-1.5"
+          className="text-xs font-medium text-slate-500 hover:text-indigo-600 transition inline-flex items-center gap-1.5"
         >
           &larr; Back to Plan
         </Link>
@@ -281,7 +522,7 @@ export default function CheckpointExamPage() {
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Result Score Banner */}
           <div
-            className={`p-6 sm:p-8 rounded-2xl border ${
+            className={`p-6 sm:p-8 rounded-3xl border ${
               result.passed
                 ? "bg-gradient-to-br from-emerald-50 via-teal-50 to-white border-emerald-300"
                 : "bg-gradient-to-br from-amber-50 via-orange-50 to-white border-amber-300"
@@ -296,15 +537,15 @@ export default function CheckpointExamPage() {
                       : "bg-amber-100 text-amber-800 border-amber-300"
                   }`}
                 >
-                  {result.passed ? "✓ Milestone Benchmark Passed" : "⚠️ Benchmark Not Reached (< 60%)"}
+                  {result.passed ? "✓ Milestone Benchmark Passed" : "⚠️ Benchmark Not Reached"}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   {result.phase_name}
                 </h1>
-                <p className="text-sm text-slate-600 mt-1 max-w-xl">
+                <p className="text-xs text-slate-600 mt-1 max-w-xl">
                   {result.passed
                     ? "Congratulations! You verified solid mastery of this phase's core curriculum concepts."
-                    : "You scored below the 60% mastery threshold. Review the weak concepts below and retake the checkpoint when ready."}
+                    : "You scored below the passing mastery threshold. Review the weak concepts below and retake the checkpoint when ready."}
                 </p>
               </div>
 
@@ -343,7 +584,7 @@ export default function CheckpointExamPage() {
 
           {/* Weak Concepts & Remediation Advice */}
           {result.weak_concepts && result.weak_concepts.length > 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-2">
                 <span>🎯</span> Targeted Concept Review List
               </h2>
@@ -386,8 +627,8 @@ export default function CheckpointExamPage() {
           {/* Actions Button Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
             <button
-              onClick={() => loadExam()}
-              className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm transition shadow-sm"
+              onClick={() => checkStatusAndLoad()}
+              className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs transition shadow-sm"
             >
               🔄 Retake Checkpoint Exam
             </button>
@@ -395,13 +636,13 @@ export default function CheckpointExamPage() {
             <div className="flex items-center gap-3">
               <Link
                 href={`/plan/${planId}/portfolio`}
-                className="px-5 py-2.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-sm transition"
+                className="px-5 py-2.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition"
               >
                 🚀 View Portfolio &amp; Resume
               </Link>
               <Link
                 href={`/plan/${planId}`}
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm"
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition shadow-sm"
               >
                 &larr; Return to Roadmap
               </Link>
@@ -412,7 +653,7 @@ export default function CheckpointExamPage() {
         /* ACTIVE EXAM RUNNER */
         <div className="space-y-6">
           {/* Header Card with Timer */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
@@ -441,7 +682,7 @@ export default function CheckpointExamPage() {
             </div>
 
             {/* Clock Widget */}
-            <div className="shrink-0 flex items-center gap-3 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
+            <div className="shrink-0 flex items-center gap-3 bg-slate-50 px-4 py-2.5 rounded-2xl border border-slate-200">
               <span className="text-xl">⏱️</span>
               <div>
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -459,7 +700,7 @@ export default function CheckpointExamPage() {
           </div>
 
           {/* Question Navigator Dots */}
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-2 overflow-x-auto">
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-2 overflow-x-auto">
             <span className="text-xs font-semibold text-slate-500 shrink-0 mr-2">
               Questions:
             </span>
@@ -495,7 +736,7 @@ export default function CheckpointExamPage() {
 
           {/* Question Card */}
           {currentQuestion && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
               {/* Question Meta */}
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -527,7 +768,7 @@ export default function CheckpointExamPage() {
                       key={optIdx}
                       type="button"
                       onClick={() => handleSelectOption(currentQuestion.id, option)}
-                      className={`w-full text-left p-4 rounded-xl border transition-all flex items-center gap-3.5 ${
+                      className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center gap-3.5 ${
                         selected
                           ? "bg-indigo-50/80 border-indigo-400 ring-2 ring-indigo-500/20 text-indigo-950 font-medium"
                           : "bg-white hover:bg-slate-50/80 border-slate-200 text-slate-800"
@@ -542,7 +783,7 @@ export default function CheckpointExamPage() {
                       >
                         {optionLetters[optIdx] || optIdx + 1}
                       </span>
-                      <span className="text-sm leading-relaxed flex-1">{option}</span>
+                      <span className="text-xs sm:text-sm leading-relaxed flex-1">{option}</span>
                       {selected && (
                         <span className="text-indigo-600 font-bold text-sm shrink-0">
                           ✓
@@ -600,9 +841,9 @@ export default function CheckpointExamPage() {
           )}
 
           {/* Quick Submit bar on bottom if user wants to submit early */}
-          <div className="flex items-center justify-between p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-500">
+          <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-500">
             <span>
-              Passing criterion: <strong>60%</strong> (6/10 questions correct) to earn milestone badge.
+              Configured duration: <strong>{exam.time_limit_minutes} mins</strong> • All questions evaluate against verified milestone keys.
             </span>
             <button
               type="button"

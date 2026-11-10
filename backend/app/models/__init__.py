@@ -13,6 +13,27 @@ from app.models.community_solution import ProblemSolution
 from app.models.audit_log import AuditLog
 from app.models.cohort import CohortRequest, CohortCheckpoint
 from app.models.notification import Notification
+from app.models.milestone_exam import DomainMilestoneExam
+from app.models.curriculum import (
+    CurriculumWeek,
+    CurriculumDay,
+    Concept,
+    QuickCheckQuestion,
+    DayTask,
+    TaskHint,
+    StudentDayProgress,
+    StudentConceptProgress,
+    StudentTaskAttempt,
+    StudentReflection,
+)
+from app.models.curriculum_engine import (
+    Program,
+    CollegeProgramSetting,
+    CurriculumUnit,
+    StudentPath,
+    StudentPathSet,
+    StudentUnitProgress,
+)
 
 __all__ = [
     "User",
@@ -35,5 +56,23 @@ __all__ = [
     "AuditLog",
     "CohortRequest",
     "CohortCheckpoint",
+    "DomainMilestoneExam",
     "Notification",
+    "CurriculumWeek",
+    "CurriculumDay",
+    "Concept",
+    "QuickCheckQuestion",
+    "DayTask",
+    "TaskHint",
+    "StudentDayProgress",
+    "StudentConceptProgress",
+    "StudentTaskAttempt",
+    "StudentReflection",
+    "Program",
+    "CollegeProgramSetting",
+    "CurriculumUnit",
+    "StudentPath",
+    "StudentPathSet",
+    "StudentUnitProgress",
 ]
+

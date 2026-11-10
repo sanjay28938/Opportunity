@@ -136,6 +136,10 @@ class StudentPlacementItem(BaseModel):
     placement_readiness_index: float = 0.0
     readiness_tier: str = "Needs Guidance"  # 'Campus Ready', 'In Progress', 'Needs Guidance'
     last_active: datetime | None = None
+    current_week: int | None = 1
+    current_day: int | None = 1
+    days_completed: int = 0
+    on_track_status: str = "on_track"  # 'on_track', 'behind'
 
 
 class DomainBreakdownItem(BaseModel):
@@ -270,4 +274,29 @@ class HeadAdminHealthResponse(BaseModel):
     question_bank_health: list[QuestionBankHealthItem]
     ai_telemetry: AITelemetryHealth
     recent_audit_logs: list[AuditLogResponse]
+
+
+# =====================================================================
+# COLLEGE MULTI-SEMESTER PROGRAM SETTINGS (BCA / MCA)
+# =====================================================================
+
+class CollegeProgramSettingResponse(BaseModel):
+    id: int | None = None
+    college_id: int
+    program_id: int
+    program_code: str
+    program_name: str
+    total_years: int
+    years_to_sets: dict[str, int]
+    tiers_by_year: dict[str, list[str]]
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CollegeProgramSettingUpdate(BaseModel):
+    years_to_sets: dict[str, int]
+    tiers_by_year: dict[str, list[str]]
+
 

@@ -9,9 +9,11 @@ export default function AdminNav() {
 
   const links = [
     { href: "/admin", label: "📊 Overview" },
+    { href: "/admin/syllabus", label: "🗺️ Roadmap & Domains" },
     { href: "/admin/colleges", label: "🏛️ Colleges" },
     { href: "/admin/admins", label: "👤 Administrators" },
     { href: "/admin/approvals", label: "📋 Approvals" },
+    { href: "/admin/milestones", label: "🎯 Milestone Exams" },
     { href: "/admin/audit", label: "🛡️ Audit Trail" },
     { href: "/admin/test-sets", label: "📝 Question Bank" },
   ];

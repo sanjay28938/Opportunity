@@ -21,6 +21,9 @@ test_engine = create_engine(
 )
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
+from app.services.batch_synthesis_service import batch_manager
+batch_manager.session_factory = TestingSessionLocal
+
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_db():

@@ -397,6 +397,262 @@ def reject_cohort_request(
     return cohort_req
 
 
+def request_checkpoint_approval(
+    db: Session,
+    checkpoint_id: int,
+    request_note: str | None,
+    current_user: User,
+) -> CohortCheckpoint:
+    cp = db.execute(select(CohortCheckpoint).where(CohortCheckpoint.id == checkpoint_id)).scalar_one_or_none()
+    if not cp:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Checkpoint not found.")
+
+    if current_user.role == "college_admin" and cp.college_id != current_user.college_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot request approval for another college's checkpoint.")
+
+    if cp.approval_status == "approved":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Milestone checkpoint is already approved by Head Admin.")
+
+    cp.approval_status = "requested"
+    cp.requested_at = datetime.now(timezone.utc)
+    cp.request_note = request_note
+    db.commit()
+    db.refresh(cp)
+
+    # Notify Head Admins
+    head_admins = list(db.execute(select(User).where(User.role == "head_admin")).scalars().all())
+    head_admin_ids = [ha.id for ha in head_admins]
+    college_name = cp.college.name if cp.college else "College"
+    domain_name = cp.cohort_request.domain.name if cp.cohort_request and cp.cohort_request.domain else "Domain"
+    notify_users(
+        db=db,
+        user_ids=head_admin_ids,
+        title="New Milestone Exam Request",
+        message=f"{college_name} requested approval to conduct Milestone Exam #{cp.checkpoint_index} for {domain_name}.",
+        type="milestone_request",
+        link="/admin/approvals",
+    )
+
+    log_event(
+        db=db,
+        action="checkpoint_approval_request",
+        actor_user=current_user,
+        target_college_id=cp.college_id,
+        details={
+            "checkpoint_id": cp.id,
+            "checkpoint_index": cp.checkpoint_index,
+            "request_note": request_note,
+        },
+    )
+
+    return cp
+
+
+def approve_checkpoint(
+    db: Session,
+    checkpoint_id: int,
+    approval_note: str | None,
+    current_user: User,
+) -> CohortCheckpoint:
+    cp = db.execute(select(CohortCheckpoint).where(CohortCheckpoint.id == checkpoint_id)).scalar_one_or_none()
+    if not cp:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Checkpoint not found.")
+
+    cp.approval_status = "approved"
+    cp.approved_at = datetime.now(timezone.utc)
+    cp.head_admin_approval_note = approval_note
+    db.commit()
+    db.refresh(cp)
+
+    # Notify College Admins
+    college_admins = list(
+        db.execute(
+            select(User).where(User.college_id == cp.college_id, User.role == "college_admin")
+        ).scalars().all()
+    )
+    admin_ids = [a.id for a in college_admins]
+    notify_users(
+        db=db,
+        user_ids=admin_ids,
+        college_id=cp.college_id,
+        title=f"Milestone Checkpoint #{cp.checkpoint_index} Approved!",
+        message=f"Head Admin approved Milestone Checkpoint #{cp.checkpoint_index}. You now have full control to schedule the exact date, time, and session mode.",
+        type="milestone_approved",
+        link="/college/cohorts",
+    )
+
+    log_event(
+        db=db,
+        action="checkpoint_approval_approve",
+        actor_user=current_user,
+        target_college_id=cp.college_id,
+        details={
+            "checkpoint_id": cp.id,
+            "checkpoint_index": cp.checkpoint_index,
+            "approval_note": approval_note,
+        },
+    )
+
+    return cp
+
+
+def reject_checkpoint(
+    db: Session,
+    checkpoint_id: int,
+    rejection_note: str,
+    current_user: User,
+) -> CohortCheckpoint:
+    cp = db.execute(select(CohortCheckpoint).where(CohortCheckpoint.id == checkpoint_id)).scalar_one_or_none()
+    if not cp:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Checkpoint not found.")
+
+    if not rejection_note or len(rejection_note.strip()) < 3:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A mandatory reason of at least 3 characters is required to reject a checkpoint request.",
+        )
+
+    cp.approval_status = "rejected"
+    cp.head_admin_approval_note = rejection_note
+    db.commit()
+    db.refresh(cp)
+
+    # Notify College Admins
+    college_admins = list(
+        db.execute(
+            select(User).where(User.college_id == cp.college_id, User.role == "college_admin")
+        ).scalars().all()
+    )
+    admin_ids = [a.id for a in college_admins]
+    notify_users(
+        db=db,
+        user_ids=admin_ids,
+        college_id=cp.college_id,
+        title=f"Milestone Checkpoint #{cp.checkpoint_index} Request Rejected",
+        message=f"Head Admin rejected the request for Milestone Checkpoint #{cp.checkpoint_index}. Reason: {rejection_note}",
+        type="milestone_rejected",
+        link="/college/cohorts",
+    )
+
+    log_event(
+        db=db,
+        action="checkpoint_approval_reject",
+        actor_user=current_user,
+        target_college_id=cp.college_id,
+        details={
+            "checkpoint_id": cp.id,
+            "checkpoint_index": cp.checkpoint_index,
+            "rejection_note": rejection_note,
+        },
+    )
+
+    return cp
+
+
+def schedule_checkpoint(
+    db: Session,
+    checkpoint_id: int,
+    scheduled_date: datetime,
+    mode: str,
+    window_duration_hours: int,
+    current_user: User,
+) -> CohortCheckpoint:
+    cp = db.execute(select(CohortCheckpoint).where(CohortCheckpoint.id == checkpoint_id)).scalar_one_or_none()
+    if not cp:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Checkpoint not found.")
+
+    if current_user.role == "college_admin" and cp.college_id != current_user.college_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot schedule checkpoint for another college.")
+
+    if cp.approval_status != "approved":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot schedule milestone exam: Head Admin approval is required first. Please submit an approval request.",
+        )
+
+    cp.scheduled_date = scheduled_date
+    cp.mode = mode
+    cp.window_duration_hours = window_duration_hours
+    cp.status = "scheduled"
+
+    if mode == "supervised":
+        code = f"LAB-{uuid.uuid4().hex[:6].upper()}"
+        cp.supervised_session_code = code
+        cp.supervised_code_generated_at = datetime.now(timezone.utc)
+    else:
+        cp.supervised_session_code = None
+
+    db.commit()
+    db.refresh(cp)
+
+    # Notify enrolled students
+    students = list(
+        db.execute(
+            select(User).where(User.college_id == cp.college_id, User.role == "student")
+        ).scalars().all()
+    )
+    student_ids = [s.id for s in students]
+    notify_users(
+        db=db,
+        user_ids=student_ids,
+        college_id=cp.college_id,
+        title=f"Milestone Exam #{cp.checkpoint_index} Scheduled",
+        message=f"Official Milestone Exam #{cp.checkpoint_index} has been scheduled for {scheduled_date.strftime('%Y-%m-%d %H:%M UTC')}. Questions remain confidential and locked until the exam begins.",
+        type="checkpoint_scheduled",
+        link="/dashboard",
+    )
+
+    log_event(
+        db=db,
+        action="checkpoint_scheduled",
+        actor_user=current_user,
+        target_college_id=cp.college_id,
+        details={
+            "checkpoint_id": cp.id,
+            "checkpoint_index": cp.checkpoint_index,
+            "scheduled_date": str(scheduled_date),
+            "mode": mode,
+            "window_duration_hours": window_duration_hours,
+        },
+    )
+
+    return cp
+
+
+def list_pending_checkpoint_approvals(db: Session) -> list[dict[str, Any]]:
+    """Lists all checkpoint requests pending Head Admin approval."""
+    stmt = (
+        select(CohortCheckpoint)
+        .where(CohortCheckpoint.approval_status == "requested")
+        .order_by(CohortCheckpoint.requested_at.desc())
+    )
+    checkpoints = list(db.execute(stmt).scalars().all())
+
+    results = []
+    for cp in checkpoints:
+        req = cp.cohort_request
+        results.append(
+            {
+                "id": cp.id,
+                "cohort_request_id": cp.cohort_request_id,
+                "college_id": cp.college_id,
+                "college_name": cp.college.name if cp.college else None,
+                "domain_id": req.domain_id if req else None,
+                "domain_name": req.domain.name if req and req.domain else None,
+                "duration_months": req.duration_months if req else None,
+                "student_count": req.student_count if req else 0,
+                "checkpoint_index": cp.checkpoint_index,
+                "day_number": cp.day_number,
+                "scheduled_date": cp.scheduled_date,
+                "approval_status": cp.approval_status,
+                "requested_at": cp.requested_at,
+                "request_note": cp.request_note,
+                "mode": cp.mode,
+            }
+        )
+    return results
+
+
 def reschedule_checkpoint(
     db: Session,
     checkpoint_id: int,

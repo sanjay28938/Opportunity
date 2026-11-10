@@ -1,0 +1,1450 @@
+{
+  "domain": "Python Developer",
+  "week_number": 1,
+  "title": "Python Core Syntax, Control Flow, and Functions",
+  "goal": "Master terminal scripting, fundamental data types, conditional branching, iteration loops, and reusable function abstraction.",
+  "status": "draft",
+  "version": 1,
+  "reviewer_note": "NEEDS HUMAN REVIEW",
+  "days": [
+    {
+      "day_number": 1,
+      "title": "Python Runtime Environment, Variables, and Primitive Types",
+      "goal": "Execute scripts in terminal, write structured comments, declare variables, inspect types, and convert user inputs.",
+      "estimated_minutes": 160,
+      "prepare_items": [
+        "Verify Python 3.10+ installed via terminal with python --version",
+        "Open terminal or VS Code in an empty project folder",
+        "Create a working directory named week1_python"
+      ],
+      "recap_questions": [],
+      "concepts": [
+        {
+          "id": "py_w1d1_setup_runtime",
+          "order_index": 1,
+          "title": "Python Runtime, Scripts, and Print Output",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "basic",
+          "prerequisites": [],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "CPython executes scripts sequentially from top to bottom through a bytecode compilation and virtual machine pipeline.",
+                  "subpoints": [
+                    "Source code in .py files compiles into .pyc bytecode in __pycache__",
+                    "The interpreter executes instructions one statement at a time"
+                  ]
+                },
+                {
+                  "text": "The built-in print() function outputs strings and serialized values to standard output (sys.stdout).",
+                  "subpoints": [
+                    "Default separator between multiple arguments is a single space",
+                    "Default line terminator is a newline character"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Standard Output Formatting",
+              "explanation": "Demonstrates multiple arguments and custom separator configuration in print().",
+              "code": "# needs execution check\nprint('Status:', 'Active', sep=' -> ')\nprint('System Ready', end='!\\n')",
+              "output": "Status: -> Active\nSystem Ready!"
+            },
+            {
+              "type": "program",
+              "title": "Console Telemetry Output Script",
+              "goal": "Print multi-line telemetry headers to stdout.",
+              "code": "# Program: Telemetry Banner\n# needs execution check\nsystem_name = 'OpportunityEngine'\nversion = '2.0'\nprint('--- System Startup ---')\nprint('Platform:', system_name)\nprint('Version:', version)",
+              "expected_output": "--- System Startup ---\nPlatform: OpportunityEngine\nVersion: 2.0",
+              "steps": [
+                { "line": 3, "explanation": "Assigns string literal to system_name identifier." },
+                { "line": 4, "explanation": "Assigns version string to version identifier." },
+                { "line": 5, "explanation": "Outputs fixed header banner to standard output." },
+                { "line": 6, "explanation": "Prints Platform label followed by bound variable value." },
+                { "line": 7, "explanation": "Prints Version label and completes initial script execution." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Interpreter binds system_name to 'OpportunityEngine' in local namespace.", "op": "assign", "value": "system_name" },
+                { "caption": "Interpreter binds version to '2.0'.", "op": "assign", "value": "version" },
+                { "caption": "Evaluates print() calls and flushes text buffer to terminal console.", "op": "stdout", "value": "banner" }
+              ],
+              "alt_text": "Code trace highlighting line-by-line variable bindings and terminal console output."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Calling print with misspelled uppercase Print()",
+                  "why": "Python is strictly case-sensitive; Print is treated as an undefined identifier.",
+                  "correction": "Always use lowercase print()."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Interpreter", "definition": "Program that reads, compiles to bytecode, and executes Python statements sequentially." },
+                { "term": "sys.stdout", "definition": "Standard output stream where terminal text is directed by default." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Python executes statements sequentially in a top-to-bottom manner.",
+                "print() formats objects into text streams with configurable separators and endings."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the default end character appended by Python's built-in print() function?",
+              "options": ["A space (' ')", "A newline character ('\\n')", "A tab character ('\\t')", "Nothing ('')"],
+              "correct_option_index": 1,
+              "explanation": "By default, print() appends an end='\\n' newline character after outputting its arguments."
+            },
+            {
+              "question": "Which file extension is standard for compiled Python bytecode cached on disk?",
+              "options": [".py", ".pyc", ".pyd", ".pyt"],
+              "correct_option_index": 1,
+              "explanation": ".pyc files hold compiled bytecode generated by CPython inside the __pycache__ folder."
+            },
+            {
+              "question": "What happens if you execute Print('Hello') with a capital P?",
+              "options": ["Outputs 'Hello' normally", "Throws a NameError: name 'Print' is not defined", "Outputs a DeprecationWarning", "Prompts for standard input"],
+              "correct_option_index": 1,
+              "explanation": "Python is case-sensitive, so Print raises a NameError because only lowercase print exists."
+            }
+          ]
+        },
+        {
+          "id": "py_w1d1_variables_memory",
+          "order_index": 2,
+          "title": "Variables, Dynamic Typing, and Object References",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "basic",
+          "prerequisites": ["py_w1d1_setup_runtime"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Variables in Python are named labels bound to objects residing in heap memory.",
+                  "subpoints": [
+                    "Variable assignment (x = 10) creates an integer object on the heap and points label x to it",
+                    "Reassignment binds the label to a new object without mutating the prior integer"
+                  ]
+                },
+                {
+                  "text": "Python is dynamically typed: variable labels do not carry fixed types, but the objects they reference do.",
+                  "subpoints": [
+                    "Built-in type() returns the runtime class of any referenced object",
+                    "Primitive types include int, float, str, and bool"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "program",
+              "title": "Reference Binding and Type Inspection",
+              "goal": "Inspect memory references and dynamic types of primitive variables.",
+              "code": "# Program: Type Inspection\n# needs execution check\nscore = 95\nratio = 0.95\nactive = True\ntag = 'Verified'\nprint('Types:', type(score).__name__, type(ratio).__name__, type(active).__name__, type(tag).__name__)",
+              "expected_output": "Types: int float bool str",
+              "steps": [
+                { "line": 3, "explanation": "Allocates integer 95 in heap and binds name 'score'." },
+                { "line": 4, "explanation": "Allocates float 0.95 and binds name 'ratio'." },
+                { "line": 5, "explanation": "Binds boolean True singleton to 'active'." },
+                { "line": 6, "explanation": "Allocates string 'Verified' and binds name 'tag'." },
+                { "line": 7, "explanation": "Inspects and prints runtime class names for all four object references." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "memory_model",
+              "params": { "focus": "stack_references_to_heap" },
+              "steps": [
+                { "caption": "Stack pointer registers variable labels: score, ratio, active, tag.", "op": "stack_alloc", "value": "locals" },
+                { "caption": "Heap space allocates concrete objects: int(95), float(0.95), bool(True), str('Verified').", "op": "heap_alloc", "value": "objects" },
+                { "caption": "References bridge stack addresses to heap locations.", "op": "link", "value": "pointers" }
+              ],
+              "alt_text": "3D visualizer showing stack variable names pointing to allocated objects on the heap."
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "score = 95 -> score references int object 95", "op": "trace_line", "value": 3 },
+                { "caption": "ratio = 0.95 -> ratio references float object 0.95", "op": "trace_line", "value": 4 },
+                { "caption": "active = True -> active references bool True", "op": "trace_line", "value": 5 },
+                { "caption": "tag = 'Verified' -> tag references str 'Verified'", "op": "trace_line", "value": 6 },
+                { "caption": "print output formatted with class names: int float bool str", "op": "trace_output", "value": "Types: int float bool str" }
+              ],
+              "alt_text": "Code trace tracing memory allocation and string inspection."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Assuming variable names contain the actual data bytes directly",
+                  "why": "In Python, variables are object references (pointers) stored in namespaces.",
+                  "correction": "Treat variable names as name tags attached to values living in heap memory."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Dynamic Typing", "definition": "Type binding where variables can reference objects of any type at runtime without prior declaration." },
+                { "term": "Object Reference", "definition": "Memory pointer linking a namespace variable identifier to a heap-allocated data structure." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Variables are references bound to heap objects, not raw fixed-size storage cells.",
+                "Primitive data types in Python include int, float, str, and bool."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "In Python, where do actual data values like numbers and strings reside during runtime?",
+              "options": ["Inside the CPU register cache", "In heap memory as objects pointed to by references", "Directly inside source code text files", "In the browser DOM table"],
+              "correct_option_index": 1,
+              "explanation": "Python allocates values as objects in heap memory, and variable labels store references to them."
+            },
+            {
+              "question": "What is the return value of type('123') in Python?",
+              "options": ["<class 'int'>", "<class 'str'>", "<class 'number'>", "<class 'text'>"],
+              "correct_option_index": 1,
+              "explanation": "Values enclosed in single or double quotes are string (str) objects."
+            },
+            {
+              "question": "Which identifier violates Python's variable naming rules?",
+              "options": ["_student_score", "user_count_2", "2nd_rank", "totalRevenue"],
+              "correct_option_index": 2,
+              "explanation": "Variable names in Python cannot start with a numeric digit (2nd_rank raises a SyntaxError)."
+            }
+          ]
+        },
+        {
+          "id": "py_w1d1_input_type_casting",
+          "order_index": 3,
+          "title": "User Input Ingestion and Explicit Type Conversion",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "basic",
+          "prerequisites": ["py_w1d1_variables_memory"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "The built-in input() function always reads user input from standard input as a string (str).",
+                  "subpoints": [
+                    "Even if the user types numeric digits (e.g., 42), input() returns string '42'",
+                    "Attempting arithmetic operations directly on unconverted string inputs causes TypeError or unexpected string concatenation"
+                  ]
+                },
+                {
+                  "text": "Explicit type conversion functions parse and cast values between types.",
+                  "subpoints": [
+                    "int('42') parses integer characters into an int",
+                    "float('3.14') converts strings into floating-point numbers",
+                    "str(100) serializes numeric values into string representations"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "program",
+              "title": "Age Calculation with Explicit Casting",
+              "goal": "Demonstrate conversion of string inputs into integer types for arithmetic.",
+              "code": "# Program: Input Conversion\n# needs execution check\nraw_years = '4'\nyears_int = int(raw_years)\nmonths_total = years_int * 12\nprint('Total Months:', months_total)",
+              "expected_output": "Total Months: 48",
+              "steps": [
+                { "line": 3, "explanation": "Stores simulated string input '4'." },
+                { "line": 4, "explanation": "Explicitly casts string '4' into integer 4." },
+                { "line": 5, "explanation": "Multiplies integer by 12 to compute monthly sum." },
+                { "line": 6, "explanation": "Prints computed integer calculation to stdout." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "raw_years receives string literal '4' with type str.", "op": "trace_line", "value": 3 },
+                { "caption": "int('4') allocates integer object 4 on heap and binds years_int.", "op": "trace_line", "value": 4 },
+                { "caption": "Multiplies integer 4 * 12 yielding integer 48.", "op": "trace_line", "value": 5 },
+                { "caption": "Flushes 'Total Months: 48' to terminal console.", "op": "trace_output", "value": "Total Months: 48" }
+              ],
+              "alt_text": "Code trace showing explicit conversion of str '4' to int 4 before multiplication."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Adding two string inputs assuming they will perform numeric addition (e.g. '10' + '20' = '1020')",
+                  "why": "The + operator concatenates strings when both operands are strings.",
+                  "correction": "Cast both operands to int() or float() before using the + operator."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Type Casting", "definition": "Explicit conversion of a value from one data type into another using constructor functions." },
+                { "term": "Concatenation", "definition": "Joining two sequential strings together end-to-end using the + operator." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "input() always captures data as string objects.",
+                "Use int(), float(), and str() to explicitly cast data before executing mathematical operations."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the result of evaluating '5' + '5' in Python?",
+              "options": ["10", "'55'", "TypeError", "'10'"],
+              "correct_option_index": 1,
+              "explanation": "Because both operands are strings, Python concatenates them into the string '55'."
+            },
+            {
+              "question": "Which function converts the string '19.99' into a numerical floating-point value?",
+              "options": ["int('19.99')", "float('19.99')", "str('19.99')", "num('19.99')"],
+              "correct_option_index": 1,
+              "explanation": "float() parses decimal numeric strings into floating-point numbers."
+            },
+            {
+              "question": "What error occurs when evaluating int('opportunity')?",
+              "options": ["TypeError", "ValueError", "SyntaxError", "ZeroDivisionError"],
+              "correct_option_index": 1,
+              "explanation": "ValueError is raised because non-digit alphanumeric characters cannot be parsed as a base-10 integer."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w1d1_task_predict_output",
+          "task_type": "predict_output",
+          "title": "Predict Output: Variable Types and String Multiplication",
+          "statement": "Analyze the following Python snippet and determine the exact output printed to the terminal:\n\nbase = '5'\nmultiplier = 3\nresult = base * multiplier\nprint(result)",
+          "requires_concepts": ["py_w1d1_setup_runtime", "py_w1d1_variables_memory"],
+          "verification_criteria": "Output must match the exact string resulting from Python's string repetition operator.",
+          "reference_solution": "555",
+          "starter_code": "base = '5'\nmultiplier = 3\nresult = base * multiplier\nprint(result)",
+          "expected_output": "555",
+          "hints": [
+            { "hint_level": 1, "content": "Notice the type of base: is it an integer or a string enclosed in quotation marks?" },
+            { "hint_level": 2, "content": "In Python, multiplying a string by an integer N repeats the string N times rather than doing arithmetic." },
+            { "hint_level": 3, "content": "The string '5' repeated 3 times produces '555'." }
+          ]
+        },
+        {
+          "task_key": "py_w1d1_task_write_converter",
+          "task_type": "write_code",
+          "title": "Write Code: Hourly Wage to Annual Salary Calculator",
+          "statement": "Write a Python script that defines an hourly wage variable hourly_wage = 25, multiplies it by 40 hours per week and 52 weeks per year, and prints the result formatted as 'Annual Salary: $52000'.",
+          "requires_concepts": ["py_w1d1_variables_memory", "py_w1d1_input_type_casting"],
+          "verification_criteria": "The script must calculate annual compensation (hourly * 40 * 52) and print 'Annual Salary: $52000'.",
+          "reference_solution": "hourly_wage = 25\nannual_salary = hourly_wage * 40 * 52\nprint(f'Annual Salary: ${annual_salary}')",
+          "starter_code": "# Declare hourly_wage and compute annual earnings\nhourly_wage = 25\n# Compute and print formatted result",
+          "expected_output": "Annual Salary: $52000",
+          "hints": [
+            { "hint_level": 1, "content": "Calculate the annual salary by multiplying hourly_wage * 40 * 52." },
+            { "hint_level": 2, "content": "Assign the computed result to a variable named annual_salary." },
+            { "hint_level": 3, "content": "Use print(f'Annual Salary: ${annual_salary}') or print('Annual Salary: $' + str(annual_salary))." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 2,
+      "title": "Operators, Precedence, and String Slicing Mechanics",
+      "goal": "Utilize floor division, modulo, exponentiation, operator precedence, f-strings, and zero-indexed string slicing.",
+      "estimated_minutes": 165,
+      "prepare_items": [
+        "Open week1_python directory in terminal",
+        "Run quick terminal check: python -c \"print('Day 2 Ready')\""
+      ],
+      "recap_questions": [
+        {
+          "question": "What type does the built-in input() function return?",
+          "options": ["int", "str", "float", "bool"],
+          "correct_option_index": 1,
+          "explanation": "input() always returns text as a string (str)."
+        },
+        {
+          "question": "What operator repeats a string N times in Python?",
+          "options": ["+", "*", "^", "%"],
+          "correct_option_index": 1,
+          "explanation": "The * operator acts as the sequence repetition operator on strings."
+        },
+        {
+          "question": "Which statement correctly converts a string '42' into an integer?",
+          "options": ["int('42')", "float('42')", "parse('42')", "Number('42')"],
+          "correct_option_index": 0,
+          "explanation": "int() converts valid numeric strings to integer values."
+        }
+      ],
+      "concepts": [
+        {
+          "id": "py_w1d2_arithmetic_precedence",
+          "order_index": 1,
+          "title": "Arithmetic Operators, Floor Division, Modulo, and Precedence",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "basic",
+          "prerequisites": ["py_w1d1_variables_memory"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Python supports standard arithmetic along with floor division (//), remainder modulo (%), and exponentiation (**).",
+                  "subpoints": [
+                    "Standard division (/) always returns a float (e.g. 7 / 2 = 3.5)",
+                    "Floor division (//) truncates to the next lowest integer (e.g. 7 // 2 = 3)",
+                    "Modulo (%) computes the integer remainder (e.g. 7 % 2 = 1)"
+                  ]
+                },
+                {
+                  "text": "Precedence order evaluates PEMDAS: Parentheses (), Exponents **, Multiplication/Division (*, /, //, %), Addition/Subtraction (+, -).",
+                  "subpoints": [
+                    "Use parentheses to make calculation intent explicit and avoid precedence pitfalls"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "program",
+              "title": "Clock Time Arithmetic (Hours and Remainder Minutes)",
+              "goal": "Decompose total minutes into clock hours and remaining minutes using // and %.",
+              "code": "# Program: Time Decomposition\n# needs execution check\ntotal_minutes = 145\nhours = total_minutes // 60\nremaining_minutes = total_minutes % 60\nprint('Hours:', hours, 'Mins:', remaining_minutes)",
+              "expected_output": "Hours: 2 Mins: 25",
+              "steps": [
+                { "line": 3, "explanation": "Defines total minutes integer 145." },
+                { "line": 4, "explanation": "Computes whole hours using floor division 145 // 60 = 2." },
+                { "line": 5, "explanation": "Computes remaining minutes using modulo 145 % 60 = 25." },
+                { "line": 6, "explanation": "Prints decomposed time duration." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "total_minutes is initialized to 145.", "op": "trace_line", "value": 3 },
+                { "caption": "Floor division 145 // 60 discards fractional remainder yielding 2.", "op": "trace_line", "value": 4 },
+                { "caption": "Modulo division 145 % 60 extracts remaining remainder 25.", "op": "trace_line", "value": 5 },
+                { "caption": "Outputs: Hours: 2 Mins: 25", "op": "trace_output", "value": "Hours: 2 Mins: 25" }
+              ],
+              "alt_text": "Code trace verifying floor division and modulo arithmetic."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Using single slash / expecting an integer result",
+                  "why": "Single slash / in Python 3 always yields a float, even for clean division like 4 / 2 = 2.0.",
+                  "correction": "Use double slash // when you require an integer quotient."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Floor Division (//)", "definition": "Division operator that rounds the quotient down to the nearest integer." },
+                { "term": "Modulo (%)", "definition": "Arithmetic operator returning the remainder of integer division." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "// computes integer quotient, while % computes the remainder.",
+                "Always group compound expressions with parentheses to ensure predictable evaluation order."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the value of 17 // 5 in Python?",
+              "options": ["3.4", "3", "2", "3.0"],
+              "correct_option_index": 1,
+              "explanation": "Floor division truncates the decimal portion, so 17 // 5 returns integer 3."
+            },
+            {
+              "question": "What is the result of evaluating 17 % 5?",
+              "options": ["3", "2", "1", "2.0"],
+              "correct_option_index": 1,
+              "explanation": "17 divided by 5 equals 3 with a remainder of 2, so 17 % 5 is 2."
+            },
+            {
+              "question": "What is the result of 2 ** 3 in Python?",
+              "options": ["6", "8", "9", "5"],
+              "correct_option_index": 1,
+              "explanation": "The ** operator computes exponentiation: 2 cubed is 8."
+            }
+          ]
+        },
+        {
+          "id": "py_w1d2_string_slicing",
+          "order_index": 2,
+          "title": "String Indexing, Slicing, and Formatting with F-Strings",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "basic",
+          "prerequisites": ["py_w1d2_arithmetic_precedence"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Python strings are ordered, zero-indexed sequences of characters.",
+                  "subpoints": [
+                    "Forward indexing starts at 0 for the first character",
+                    "Negative indexing starts at -1 for the last character"
+                  ]
+                },
+                {
+                  "text": "Slicing extracts sub-sequences using the syntax string[start:stop:step].",
+                  "subpoints": [
+                    "start is inclusive, stop is exclusive",
+                    "A negative step (e.g. [::-1]) reverses the string"
+                  ]
+                },
+                {
+                  "text": "Formatted string literals (f-strings) interpolate expressions directly inside curly braces {expression}.",
+                  "subpoints": [
+                    "f'User {name} has score {score:.1f}' formats inline without string concatenation"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "program",
+              "title": "String Slicing and Reversal",
+              "goal": "Extract substrings and reverse character sequences with slicing syntax.",
+              "code": "# Program: String Slicing\n# needs execution check\ncode = 'OPPORTUNITY'\nprefix = code[0:3]\nsuffix = code[-3:]\nreversed_code = code[::-1]\nprint(f'{prefix} | {suffix} | {reversed_code}')",
+              "expected_output": "OPP | ITY | YTINUTROPPO",
+              "steps": [
+                { "line": 3, "explanation": "Initializes string 'OPPORTUNITY'." },
+                { "line": 4, "explanation": "Slices indices 0, 1, 2 (index 3 is excluded) returning 'OPP'." },
+                { "line": 5, "explanation": "Extracts the trailing 3 characters using negative index slice [-3:]." },
+                { "line": 6, "explanation": "Reverses the complete string using step -1." },
+                { "line": 7, "explanation": "Prints interpolated f-string result." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "string_slicing",
+              "params": { "text": "OPPORTUNITY", "slice": "[0:3]" },
+              "steps": [
+                { "caption": "Character array displayed with indices 0 to 10 and negative indices -11 to -1.", "op": "render_indices", "value": "OPPORTUNITY" },
+                { "caption": "Sliding window bounds index 0 inclusive through index 3 exclusive, highlighting 'OPP'.", "op": "highlight_window", "value": [0, 3] }
+              ],
+              "alt_text": "3D visualizer showing character blocks with positive and negative index rulers and sliding window selection."
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Binds code to 'OPPORTUNITY'.", "op": "trace_line", "value": 3 },
+                { "caption": "Extracts slice [0:3] -> 'OPP'.", "op": "trace_line", "value": 4 },
+                { "caption": "Extracts negative slice [-3:] -> 'ITY'.", "op": "trace_line", "value": 5 },
+                { "caption": "Reverses characters via [::-1] -> 'YTINUTROPPO'.", "op": "trace_line", "value": 6 },
+                { "caption": "Prints formatted string output.", "op": "trace_output", "value": "OPP | ITY | YTINUTROPPO" }
+              ],
+              "alt_text": "Code trace tracing string slice extraction."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Expecting text[0:3] to include the character at index 3",
+                  "why": "Python slice end indices are always exclusive (half-open range [start, stop)).",
+                  "correction": "To include index 3, set stop to index 4: text[0:4]."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Zero-Indexed", "definition": "Addressing convention where the first element of a sequence is located at index 0." },
+                { "term": "F-String", "definition": "Literal string prefixed with 'f' allowing inline expression interpolation inside curly braces." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "String slicing uses [start:stop:step] with exclusive stop boundaries.",
+                "F-strings provide clean, readable expression interpolation directly in string literals."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Given word = 'PYTHON', what is word[1:4]?",
+              "options": ["'PYT'", "'YTH'", "'YTHO'", "'THO'"],
+              "correct_option_index": 1,
+              "explanation": "Indices 1, 2, and 3 correspond to 'Y', 'T', 'H' (index 4 'O' is excluded)."
+            },
+            {
+              "question": "What is the result of 'HELLO'[-1]?",
+              "options": ["'H'", "'O'", "'E'", "IndexError"],
+              "correct_option_index": 1,
+              "explanation": "Negative index -1 accesses the final character in a sequence ('O')."
+            },
+            {
+              "question": "Which slice syntax reverses the string s in Python?",
+              "options": ["s.reverse()", "s[::-1]", "s[-1:0]", "s[0:-1:-1]"],
+              "correct_option_index": 1,
+              "explanation": "s[::-1] traverses the entire string from end to start with step -1, returning the reversed string."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w1d2_task_predict_slice",
+          "task_type": "predict_output",
+          "title": "Predict Output: String Step Slicing",
+          "statement": "What is printed by the following code?\n\ntext = 'abcdefgh'\nprint(text[1:6:2])",
+          "requires_concepts": ["py_w1d2_string_slicing"],
+          "verification_criteria": "Output must match the exact string resulting from slice [1:6:2].",
+          "reference_solution": "bdf",
+          "starter_code": "text = 'abcdefgh'\nprint(text[1:6:2])",
+          "expected_output": "bdf",
+          "hints": [
+            { "hint_level": 1, "content": "Start at index 1: character 'b'." },
+            { "hint_level": 2, "content": "Step by 2: index 1 ('b'), index 3 ('d'), index 5 ('f')." },
+            { "hint_level": 3, "content": "Stop at index 6 (exclusive), so the resulting string is 'bdf'." }
+          ]
+        },
+        {
+          "task_key": "py_w1d2_task_fstring_invoice",
+          "task_type": "write_code",
+          "title": "Write Code: Formatted Order Receipt",
+          "statement": "Write a script that defines item = 'Notebook', qty = 3, and price = 4.5. Compute the total cost and print: 'Receipt: 3x Notebook = $13.50' (format the total with exactly two decimal places).",
+          "requires_concepts": ["py_w1d2_arithmetic_precedence", "py_w1d2_string_slicing"],
+          "verification_criteria": "The script must calculate qty * price and print the formatted receipt line with two decimals.",
+          "reference_solution": "item = 'Notebook'\nqty = 3\nprice = 4.5\ntotal = qty * price\nprint(f'Receipt: {qty}x {item} = ${total:.2f}')",
+          "starter_code": "item = 'Notebook'\nqty = 3\nprice = 4.5\n# Compute total and print formatted line",
+          "expected_output": "Receipt: 3x Notebook = $13.50",
+          "hints": [
+            { "hint_level": 1, "content": "Multiply qty * price to compute total." },
+            { "hint_level": 2, "content": "Use an f-string with :.2f formatting specifier: {total:.2f}." },
+            { "hint_level": 3, "content": "print(f'Receipt: {qty}x {item} = ${total:.2f}')" }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 3,
+      "title": "Conditional Logic, Branching, and Truth Value Evaluation",
+      "goal": "Implement if, elif, and else control flow branches, nested conditions, and evaluate truthy/falsy values.",
+      "estimated_minutes": 150,
+      "prepare_items": [
+        "Open week1_python directory",
+        "Verify terminal ready"
+      ],
+      "recap_questions": [
+        {
+          "question": "What is the value of 14 // 4 in Python?",
+          "options": ["3.5", "3", "2", "3.0"],
+          "correct_option_index": 1,
+          "explanation": "Floor division returns integer 3."
+        },
+        {
+          "question": "Which slice syntax extracts characters from index 2 up to index 5 (exclusive)?",
+          "options": ["s[2:5]", "s[2:6]", "s[2..5]", "s(2, 5)"],
+          "correct_option_index": 0,
+          "explanation": "s[2:5] takes indices 2, 3, and 4."
+        },
+        {
+          "question": "How do you format a float x to 2 decimal places inside an f-string?",
+          "options": ["{x.2f}", "{x:2}", "{x:.2f}", "{format(x, 2)}"],
+          "correct_option_index": 2,
+          "explanation": "{x:.2f} formats floating-point values to two decimal digits."
+        }
+      ],
+      "concepts": [
+        {
+          "id": "py_w1d3_conditionals_flow",
+          "order_index": 1,
+          "title": "If-Elif-Else Decision Trees and Truthy/Falsy Evaluation",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "basic",
+          "prerequisites": ["py_w1d2_arithmetic_precedence"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Control flow branching directs execution paths based on boolean conditions.",
+                  "subpoints": [
+                    "if condition evaluates to True, its indented block executes and subsequent elif/else blocks are skipped",
+                    "elif provides mutually exclusive sequential conditions",
+                    "else acts as the default fallback branch when all prior tests evaluate to False"
+                  ]
+                },
+                {
+                  "text": "Every object in Python has an inherent boolean truth value (truthiness).",
+                  "subpoints": [
+                    "Falsy values: 0, 0.0, empty collections ('', [], {}, set()), and None",
+                    "Truthy values: non-zero numbers and non-empty sequences"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "program",
+              "title": "Tiered Score Evaluation",
+              "goal": "Classify student placement scores into tiered categories.",
+              "code": "# Program: Tier Classification\n# needs execution check\nscore = 82\nif score >= 90:\n    tier = 'Gold'\nelif score >= 75:\n    tier = 'Silver'\nelif score >= 60:\n    tier = 'Bronze'\nelse:\n    tier = 'Needs Guidance'\nprint('Assigned Tier:', tier)",
+              "expected_output": "Assigned Tier: Silver",
+              "steps": [
+                { "line": 3, "explanation": "Initializes score to 82." },
+                { "line": 4, "explanation": "Evaluates 82 >= 90 -> False, skips Gold block." },
+                { "line": 6, "explanation": "Evaluates 82 >= 75 -> True, executes branch." },
+                { "line": 7, "explanation": "Binds tier to 'Silver'." },
+                { "line": 12, "explanation": "Prints final assigned category: Silver." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "control_flow",
+              "params": { "condition": "score >= 75" },
+              "steps": [
+                { "caption": "Condition check: score >= 90 evaluates False; flow passes to next branch.", "op": "branch_false", "value": "if_1" },
+                { "caption": "Condition check: score >= 75 evaluates True; flow enters Silver node.", "op": "branch_true", "value": "elif_1" },
+                { "caption": "Remaining branches skipped; execution continues at end of block.", "op": "exit_branch", "value": "complete" }
+              ],
+              "alt_text": "3D visualizer showing execution ball rolling down conditional flowchart branches."
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "score initialized to 82.", "op": "trace_line", "value": 3 },
+                { "caption": "Evaluates if score >= 90 (False).", "op": "trace_line", "value": 4 },
+                { "caption": "Evaluates elif score >= 75 (True).", "op": "trace_line", "value": 6 },
+                { "caption": "tier = 'Silver'.", "op": "trace_line", "value": 7 },
+                { "caption": "Prints 'Assigned Tier: Silver'.", "op": "trace_output", "value": "Assigned Tier: Silver" }
+              ],
+              "alt_text": "Code trace tracing if/elif branch execution."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Using multiple independent if statements instead of if-elif",
+                  "why": "Independent if statements all get evaluated, potentially re-assigning variables unintentionally.",
+                  "correction": "Use elif when branches are mutually exclusive."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Branching", "definition": "Directing execution flow to different blocks of code based on logical predicates." },
+                { "term": "Truthy / Falsy", "definition": "Evaluation of non-boolean objects in a boolean context where empty objects evaluate to False." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "if/elif/else structures execute at most one matching branch.",
+                "Empty strings, 0, and None evaluate to False in boolean contexts."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which value evaluates to True in a Python boolean context?",
+              "options": ["0", "''", "None", "'False'"],
+              "correct_option_index": 3,
+              "explanation": "A non-empty string like 'False' has length 5, making it truthy."
+            },
+            {
+              "question": "What happens when multiple elif conditions evaluate to True in the same if block?",
+              "options": ["All matching elif blocks execute", "Only the first matching elif block executes", "Python raises a RuntimeError", "The else block executes"],
+              "correct_option_index": 1,
+              "explanation": "Once a condition evaluates to True, Python executes its body and bypasses all remaining elif/else blocks."
+            },
+            {
+              "question": "Which operator performs logical conjunction (both conditions must be True)?",
+              "options": ["&", "and", "&&", "AND"],
+              "correct_option_index": 1,
+              "explanation": "Python uses the keyword 'and' for boolean logical conjunction."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w1d3_task_debug_falsy",
+          "task_type": "debug",
+          "title": "Debug: Truthy Zero Bug",
+          "statement": "The following code is supposed to check if a student provided an answer string. Fix the condition so empty strings are correctly detected:\n\n# Buggy Code:\nanswer = ''\nif answer == False:\n    print('No answer')\nelse:\n    print('Answer received')",
+          "requires_concepts": ["py_w1d3_conditionals_flow"],
+          "verification_criteria": "Fix the condition to check if not answer (or len(answer) == 0) so 'No answer' is printed.",
+          "reference_solution": "answer = ''\nif not answer:\n    print('No answer')\nelse:\n    print('Answer received')",
+          "starter_code": "answer = ''\n# Fix condition:\nif answer == False:\n    print('No answer')\nelse:\n    print('Answer received')",
+          "expected_output": "No answer",
+          "hints": [
+            { "hint_level": 1, "content": "An empty string '' is falsy, but '' == False evaluates to False because of differing types." },
+            { "hint_level": 2, "content": "Use boolean truth evaluation directly: if not answer:." },
+            { "hint_level": 3, "content": "Replace 'if answer == False:' with 'if not answer:'." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 4,
+      "title": "Iteration, For/While Loops, Range, and Loop Controls",
+      "goal": "Construct counted and conditional loops, utilize break and continue statements, and implement nested iterations.",
+      "estimated_minutes": 160,
+      "prepare_items": [
+        "Open week1_python directory",
+        "Verify terminal ready"
+      ],
+      "recap_questions": [
+        {
+          "question": "Which value is considered falsy in Python?",
+          "options": ["1", "[0]", "''", "' '"],
+          "correct_option_index": 2,
+          "explanation": "The empty string '' is falsy."
+        },
+        {
+          "question": "Which keyword begins an alternate conditional branch?",
+          "options": ["elseif", "elif", "else if", "switch"],
+          "correct_option_index": 1,
+          "explanation": "Python uses the keyword elif."
+        },
+        {
+          "question": "What is the logical negation operator in Python?",
+          "options": ["!", "not", "~", "negate"],
+          "correct_option_index": 1,
+          "explanation": "Python uses the keyword not for boolean negation."
+        }
+      ],
+      "concepts": [
+        {
+          "id": "py_w1d4_loops_iteration",
+          "order_index": 1,
+          "title": "For Loops, While Loops, Range, and Break/Continue Control",
+          "estimated_minutes": 10,
+          "is_core": true,
+          "difficulty": "basic",
+          "prerequisites": ["py_w1d3_conditionals_flow"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "For loops iterate over elements of any sequence or iterable generator.",
+                  "subpoints": [
+                    "range(start, stop, step) generates arithmetic progressions of integers",
+                    "range(5) yields 0, 1, 2, 3, 4 (stop is exclusive)"
+                  ]
+                },
+                {
+                  "text": "While loops repeatedly execute a block as long as their condition remains truthy.",
+                  "subpoints": [
+                    "Ensure the loop invariant variable advances towards termination to prevent infinite loops"
+                  ]
+                },
+                {
+                  "text": "Loop control statements alter normal iteration flow.",
+                  "subpoints": [
+                    "break immediately terminates the innermost enclosing loop",
+                    "continue skips the remainder of the current iteration and jumps to the next cycle"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "program",
+              "title": "Even Number Accumulator with Loop Controls",
+              "goal": "Sum even numbers up to a limit while skipping odd values.",
+              "code": "# Program: Even Accumulator\n# needs execution check\ntotal = 0\nfor n in range(1, 10):\n    if n % 2 != 0:\n        continue\n    total += n\nprint('Even Sum:', total)",
+              "expected_output": "Even Sum: 20",
+              "steps": [
+                { "line": 3, "explanation": "Initializes accumulator variable total to 0." },
+                { "line": 4, "explanation": "Loops n through 1, 2, 3, 4, 5, 6, 7, 8, 9." },
+                { "line": 5, "explanation": "Checks if n is odd (n % 2 != 0)." },
+                { "line": 6, "explanation": "Skips odd values via continue statement." },
+                { "line": 7, "explanation": "Adds even numbers (2 + 4 + 6 + 8 = 20) to accumulator." },
+                { "line": 8, "explanation": "Prints accumulated sum of even integers." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "loop_iteration",
+              "params": { "range": [1, 10] },
+              "steps": [
+                { "caption": "Pointer steps through range values 1 to 9.", "op": "step_val", "value": 1 },
+                { "caption": "Odd numbers trigger continue, skipping total addition.", "op": "continue", "value": "skip" },
+                { "caption": "Even numbers 2, 4, 6, 8 add to accumulator reaching 20.", "op": "accumulate", "value": 20 }
+              ],
+              "alt_text": "3D visualizer showing iteration pointer stepping through sequence with updating accumulator."
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "total initialized to 0.", "op": "trace_line", "value": 3 },
+                { "caption": "range(1, 10) yields integers 1 through 9.", "op": "trace_line", "value": 4 },
+                { "caption": "continue skips odd values.", "op": "trace_line", "value": 6 },
+                { "caption": "total += n accumulates even numbers.", "op": "trace_line", "value": 7 },
+                { "caption": "Outputs: Even Sum: 20.", "op": "trace_output", "value": "Even Sum: 20" }
+              ],
+              "alt_text": "Code trace tracing iteration and continue statements."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Forgetting to update the loop condition variable inside a while loop",
+                  "why": "If the condition never becomes False, the program hangs in an infinite loop.",
+                  "correction": "Ensure an increment or termination guard executes on every while loop iteration."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Iterable", "definition": "Any object capable of returning its members one at a time in a loop." },
+                { "term": "Break", "definition": "Keyword that exits immediately from the innermost loop." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Use for loops with range() for known count iteration.",
+                "Use continue to skip to next cycle and break to terminate loops early."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "How many times does for i in range(3): execute its body?",
+              "options": ["2 times", "3 times", "4 times", "5 times"],
+              "correct_option_index": 1,
+              "explanation": "range(3) yields 0, 1, and 2, executing the body exactly 3 times."
+            },
+            {
+              "question": "What is the effect of the break statement inside a loop?",
+              "options": ["Skips to the next iteration", "Exits the innermost loop immediately", "Restarts the loop from 0", "Halts the entire operating system"],
+              "correct_option_index": 1,
+              "explanation": "break causes immediate exit from the current innermost loop."
+            },
+            {
+              "question": "What does range(2, 8, 2) generate?",
+              "options": ["[2, 4, 6, 8]", "[2, 4, 6]", "[2, 5, 8]", "[0, 2, 4, 6]"],
+              "correct_option_index": 1,
+              "explanation": "Starts at 2, increments by 2, and stops before 8 (yielding 2, 4, 6)."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w1d4_task_multiplication_table",
+          "task_type": "write_code",
+          "title": "Write Code: Powers of Two Generator",
+          "statement": "Write a script that uses a for loop over range(1, 6) to compute powers of two (2 ** n) and prints each power separated by spaces on a single line: '2 4 8 16 32'.",
+          "requires_concepts": ["py_w1d4_loops_iteration"],
+          "verification_criteria": "The program must compute 2 ** n for n in 1..5 and print '2 4 8 16 32'.",
+          "reference_solution": "powers = [str(2 ** n) for n in range(1, 6)]\nprint(' '.join(powers))",
+          "starter_code": "# Compute powers of two for n = 1 to 5\n# Print space-separated output",
+          "expected_output": "2 4 8 16 32",
+          "hints": [
+            { "hint_level": 1, "content": "Use range(1, 6) to iterate from 1 up to 5." },
+            { "hint_level": 2, "content": "Compute 2 ** n inside the loop." },
+            { "hint_level": 3, "content": "Collect values or use print(..., end=' ') to keep output on one line." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 5,
+      "title": "Functions, Parameters, Return Values, and Scope",
+      "goal": "Define functions with def, pass positional and default arguments, return computed values, and understand local vs global scope.",
+      "estimated_minutes": 160,
+      "prepare_items": [
+        "Open week1_python directory",
+        "Verify terminal ready"
+      ],
+      "recap_questions": [
+        {
+          "question": "What keyword terminates a loop immediately?",
+          "options": ["stop", "break", "continue", "exit"],
+          "correct_option_index": 1,
+          "explanation": "break terminates loop execution immediately."
+        },
+        {
+          "question": "What integers are produced by range(1, 5)?",
+          "options": ["[1, 2, 3, 4, 5]", "[1, 2, 3, 4]", "[0, 1, 2, 3, 4]", "[2, 3, 4, 5]"],
+          "correct_option_index": 1,
+          "explanation": "range(1, 5) stops before 5, producing 1, 2, 3, 4."
+        },
+        {
+          "question": "Which keyword skips to the next cycle of a loop?",
+          "options": ["pass", "continue", "next", "skip"],
+          "correct_option_index": 1,
+          "explanation": "continue bypasses remaining statements in current iteration and moves to the next."
+        }
+      ],
+      "concepts": [
+        {
+          "id": "py_w1d5_functions_scope",
+          "order_index": 1,
+          "title": "Function Definitions, Return Statements, Default Arguments, and Call Stack Scope",
+          "estimated_minutes": 10,
+          "is_core": true,
+          "difficulty": "basic",
+          "prerequisites": ["py_w1d4_loops_iteration"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Functions package reusable code blocks defined with the def keyword.",
+                  "subpoints": [
+                    "Parameters receive input values passed as arguments",
+                    "return statements send computed results back to the caller (default return is None)"
+                  ]
+                },
+                {
+                  "text": "Function execution allocates a local call stack frame.",
+                  "subpoints": [
+                    "Variables declared inside a function have local scope and expire when the function returns",
+                    "Global variables are accessible for reading but require explicit scoping for mutation"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "program",
+              "title": "Readiness Score Calculator Function",
+              "goal": "Define a reusable function computing weighted composite scores with default weights.",
+              "code": "# Program: Readiness Function\n# needs execution check\ndef calculate_pri(diagnostic: float, roadmap_pct: float, weight_diag: float = 0.4) -> float:\n    weight_roadmap = 1.0 - weight_diag\n    return round((diagnostic * weight_diag) + (roadmap_pct * weight_roadmap), 1)\n\nstudent_score = calculate_pri(85.0, 70.0)\nprint('Computed PRI:', student_score)",
+              "expected_output": "Computed PRI: 76.0",
+              "steps": [
+                { "line": 3, "explanation": "Defines function calculate_pri with default argument weight_diag=0.4." },
+                { "line": 4, "explanation": "Calculates complementary roadmap weight." },
+                { "line": 5, "explanation": "Computes weighted sum and returns rounded float." },
+                { "line": 7, "explanation": "Calls function with diagnostic=85.0 and roadmap=70.0." },
+                { "line": 8, "explanation": "Prints returned composite score." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "call_stack",
+              "params": { "function": "calculate_pri" },
+              "steps": [
+                { "caption": "Main scope invokes calculate_pri(85.0, 70.0).", "op": "push_frame", "value": "calculate_pri" },
+                { "caption": "Local frame allocates diagnostic=85.0, roadmap_pct=70.0, weight_diag=0.4.", "op": "frame_locals", "value": "vars" },
+                { "caption": "Returns 76.0 and pops call stack frame back to caller.", "op": "pop_frame", "value": 76.0 }
+              ],
+              "alt_text": "3D visualizer showing call stack frames pushing and popping with local arguments."
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Function definition calculate_pri registered in global namespace.", "op": "trace_line", "value": 3 },
+                { "caption": "Caller invokes calculate_pri -> execution jumps to function body.", "op": "trace_line", "value": 7 },
+                { "caption": "Computes weighted sum 34.0 + 42.0 = 76.0.", "op": "trace_line", "value": 5 },
+                { "caption": "Outputs: Computed PRI: 76.0.", "op": "trace_output", "value": "Computed PRI: 76.0" }
+              ],
+              "alt_text": "Code trace tracing function call and stack frame return."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Forgetting the return keyword in a function and getting None",
+                  "why": "A Python function without an explicit return statement implicitly returns None.",
+                  "correction": "Ensure your function explicitly returns the calculated result."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Parameter", "definition": "Named variable in a function definition signature." },
+                { "term": "Argument", "definition": "Actual value passed into a function when calling it." },
+                { "term": "Call Stack", "definition": "LIFO memory structure storing active function execution frames and local variables." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Functions provide modular reusable abstraction.",
+                "Parameters can specify default fallback values.",
+                "Local variables live inside their function stack frame and disappear upon return."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What does a Python function return if it contains no return statement?",
+              "options": ["0", "False", "None", "''"],
+              "correct_option_index": 2,
+              "explanation": "Functions without a return statement implicitly return None."
+            },
+            {
+              "question": "What is the difference between a parameter and an argument?",
+              "options": ["They are completely synonymous", "A parameter is in the function signature; an argument is the value passed when called", "Parameters are floats; arguments are integers", "Arguments are global; parameters are local"],
+              "correct_option_index": 1,
+              "explanation": "Parameters are placeholders defined in the signature; arguments are concrete values passed in calls."
+            },
+            {
+              "question": "Where do local variables declared inside a function reside?",
+              "options": ["In the permanent global table", "In the active function call stack frame", "In the CPU hard drive cache", "In sys.modules"],
+              "correct_option_index": 1,
+              "explanation": "Local variables exist in the function's call stack frame during its execution lifecycle."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w1d5_task_write_function",
+          "task_type": "write_code",
+          "title": "Write Code: Grade Classifier Function",
+          "statement": "Write a function get_letter_grade(pct: float) -> str that returns 'A' for pct >= 90, 'B' for pct >= 80, 'C' for pct >= 70, and 'F' otherwise. Then call it with 84.5 and print: 'Grade: B'.",
+          "requires_concepts": ["py_w1d3_conditionals_flow", "py_w1d5_functions_scope"],
+          "verification_criteria": "The function must implement tiered return values and output 'Grade: B' for 84.5.",
+          "reference_solution": "def get_letter_grade(pct: float) -> str:\n    if pct >= 90:\n        return 'A'\n    elif pct >= 80:\n        return 'B'\n    elif pct >= 70:\n        return 'C'\n    return 'F'\n\nprint(f'Grade: {get_letter_grade(84.5)}')",
+          "starter_code": "def get_letter_grade(pct: float) -> str:\n    # Implement grade logic\n    pass\n\n# Test with 84.5",
+          "expected_output": "Grade: B",
+          "hints": [
+            { "hint_level": 1, "content": "Use if-elif branches with return statements." },
+            { "hint_level": 2, "content": "Return 'A' for pct >= 90, 'B' for pct >= 80, 'C' for pct >= 70, and 'F' as fallback." },
+            { "hint_level": 3, "content": "Call get_letter_grade(84.5) and print with f-string." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 6,
+      "title": "Weekly Mini-Project: Interactive CLI Number Guessing Game & Calculator",
+      "goal": "Build an integrated interactive CLI tool combining variables, arithmetic, conditional branching, loops, and functions using only Days 1 to 5 concepts.",
+      "estimated_minutes": 180,
+      "prepare_items": [
+        "Open week1_python directory",
+        "Create project file: week1_project.py"
+      ],
+      "recap_questions": [
+        {
+          "question": "What is the return value of a function lacking an explicit return statement?",
+          "options": ["0", "None", "False", "Error"],
+          "correct_option_index": 1,
+          "explanation": "Python functions implicitly return None."
+        },
+        {
+          "question": "Which keyword defines a reusable function in Python?",
+          "options": ["func", "def", "fn", "function"],
+          "correct_option_index": 1,
+          "explanation": "Python uses the def keyword to define functions."
+        },
+        {
+          "question": "What loop control statement stops the loop completely?",
+          "options": ["continue", "break", "return", "pass"],
+          "correct_option_index": 1,
+          "explanation": "break terminates the active loop."
+        }
+      ],
+      "concepts": [
+        {
+          "id": "py_w1d6_cli_architecture",
+          "order_index": 1,
+          "title": "CLI Application Architecture and State Machine Pattern",
+          "estimated_minutes": 10,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w1d5_functions_scope"],
+          "visual_waived": true,
+          "visual_waived_reason": "Conceptual architecture pattern combining loops and functions covered in prior interactive 3D visualizers.",
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "CLI applications organize interactive loops around state flags and command dispatchers.",
+                  "subpoints": [
+                    "A main while True loop keeps the application active until the user specifies an exit command",
+                    "Functions encapsulate discrete tasks (e.g. calculation, validation) to keep main loop logic clean",
+                    "Input guards validate user inputs before invoking operations"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "program",
+              "title": "Deterministic Guessing Engine Simulation",
+              "goal": "Simulate multi-turn guessing game logic with feedback clues.",
+              "code": "# Program: Guessing Engine Simulation\n# needs execution check\ndef run_guess_turn(secret: int, guess: int) -> str:\n    if guess == secret:\n        return 'CORRECT'\n    elif guess < secret:\n        return 'TOO_LOW'\n    else:\n        return 'TOO_HIGH'\n\ntarget = 42\nguesses = [20, 50, 42]\nfor g in guesses:\n    res = run_guess_turn(target, g)\n    print(f'Guess {g}: {res}')\n    if res == 'CORRECT':\n        print('Victory!')\n        break",
+              "expected_output": "Guess 20: TOO_LOW\nGuess 50: TOO_HIGH\nGuess 42: CORRECT\nVictory!",
+              "steps": [
+                { "line": 3, "explanation": "Defines pure feedback function run_guess_turn." },
+                { "line": 10, "explanation": "Target secret set to 42." },
+                { "line": 11, "explanation": "Simulated guesses array." },
+                { "line": 12, "explanation": "Iterates through candidate guesses." },
+                { "line": 15, "explanation": "Breaks loop on victory." }
+              ]
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Hardcoding game logic directly inside input calls instead of separate pure functions",
+                  "why": "Tightly coupling input with business logic prevents automated testing.",
+                  "correction": "Separate logic into pure functions that take parameters and return results."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Pure Function", "definition": "Function that returns deterministic outputs based solely on its arguments without side effects." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Structure interactive CLI tools with clean function dispatchers and input guards."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the primary benefit of separating game logic into pure functions?",
+              "options": ["Makes code run 100x faster", "Enables predictable automated testing and modular reusability", "Eliminates need for Python interpreter", "Forces all variables to be global"],
+              "correct_option_index": 1,
+              "explanation": "Pure functions decouple business rules from I/O, enabling clean testing and reuse."
+            },
+            {
+              "question": "How do you break out of a while True loop when a victory condition is met?",
+              "options": ["pass", "break", "continue", "skip"],
+              "correct_option_index": 1,
+              "explanation": "break terminates the while loop immediately."
+            },
+            {
+              "question": "Which return value indicates two compared integers match?",
+              "options": ["guess < secret", "guess > secret", "guess == secret", "guess != secret"],
+              "correct_option_index": 2,
+              "explanation": "Equality operator == evaluates True when values are equal."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w1d6_task_mini_project",
+          "task_type": "mini_build",
+          "title": "Mini-Project: Number Guessing Game Engine",
+          "statement": "Build a complete mini-project function simulate_game(target: int, guesses: list[int]) -> dict that takes a target integer and a list of sequential student guesses. For each guess, record 'TOO_LOW', 'TOO_HIGH', or 'CORRECT'. Stop as soon as 'CORRECT' is reached. Return a dict with {'attempts': count, 'won': True/False, 'history': list_of_feedback}.",
+          "requires_concepts": ["py_w1d3_conditionals_flow", "py_w1d4_loops_iteration", "py_w1d5_functions_scope", "py_w1d6_cli_architecture"],
+          "verification_criteria": "The function must accurately track attempts, history, and victory boolean status.",
+          "reference_solution": "def simulate_game(target: int, guesses: list[int]) -> dict:\n    history = []\n    won = False\n    for g in guesses:\n        if g == target:\n            history.append('CORRECT')\n            won = True\n            break\n        elif g < target:\n            history.append('TOO_LOW')\n        else:\n            history.append('TOO_HIGH')\n    return {'attempts': len(history), 'won': won, 'history': history}\n\nres = simulate_game(42, [10, 50, 42])\nprint(f\"Attempts: {res['attempts']}, Won: {res['won']}\")",
+          "starter_code": "def simulate_game(target: int, guesses: list[int]) -> dict:\n    # Implement state tracking and feedback\n    pass\n\n# Test with target=42 and guesses=[10, 50, 42]",
+          "expected_output": "Attempts: 3, Won: True",
+          "hints": [
+            { "hint_level": 1, "content": "Initialize history = [] and won = False." },
+            { "hint_level": 2, "content": "Iterate through guesses, append feedback, and break on g == target." },
+            { "hint_level": 3, "content": "Return {'attempts': len(history), 'won': won, 'history': history}." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 7,
+      "title": "Revision, Weekly Recap Quiz, and Interview Preparation",
+      "goal": "Review common pitfalls from Days 1 to 5, test conceptual retention with a comprehensive 15-question recap quiz, and prepare for Week 2 data structures.",
+      "estimated_minutes": 90,
+      "prepare_items": [
+        "Review mistake logs and concept summaries from Days 1 to 5",
+        "Prepare notebook or scratch pad for quiz calculations"
+      ],
+      "recap_questions": [],
+      "concepts": [
+        {
+          "id": "py_w1d7_weekly_recap",
+          "order_index": 1,
+          "title": "Week 1 Comprehensive Synthesis and Interview Pitfalls",
+          "estimated_minutes": 10,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w1d6_cli_architecture"],
+          "visual_waived": true,
+          "visual_waived_reason": "Weekly revision and synthesis module consolidating prior days' visualizers.",
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Core principles mastered in Week 1:",
+                  "subpoints": [
+                    "Dynamic typing & object reference binding",
+                    "Arithmetic division vs floor division semantics",
+                    "Zero-indexed string slicing [start:stop:step]",
+                    "Truthy vs falsy evaluation rules",
+                    "Iteration loop controls (break, continue)",
+                    "Function abstraction, default arguments, and call stack frames"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Foundation established for collections, data structures, and object-oriented programming in Week 2."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the output of bool('0')?",
+              "options": ["False", "True", "None", "ValueError"],
+              "correct_option_index": 1,
+              "explanation": "'0' is a non-empty string with length 1, so it evaluates to True in Python."
+            },
+            {
+              "question": "What is the output of 3 * 'ab'?",
+              "options": ["'ababab'", "'ab3'", "Error", "['ab', 'ab', 'ab']"],
+              "correct_option_index": 0,
+              "explanation": "Multiplying a string by an integer repeats it end-to-end: 'ababab'."
+            },
+            {
+              "question": "What is the value of 10 / 2 in Python 3?",
+              "options": ["5", "5.0", "5.5", "5.00"],
+              "correct_option_index": 1,
+              "explanation": "Single slash division always returns a float: 5.0."
+            },
+            {
+              "question": "What is the value of 10 // 3?",
+              "options": ["3.33", "3", "4", "3.0"],
+              "correct_option_index": 1,
+              "explanation": "Floor division returns integer 3."
+            },
+            {
+              "question": "What is the value of 10 % 3?",
+              "options": ["1", "3", "0", "0.33"],
+              "correct_option_index": 0,
+              "explanation": "10 divided by 3 leaves a remainder of 1."
+            },
+            {
+              "question": "What is the index of the first character in any Python string?",
+              "options": ["1", "0", "-1", "null"],
+              "correct_option_index": 1,
+              "explanation": "Python sequences are zero-indexed."
+            },
+            {
+              "question": "Given s = 'PYTHON', what is s[-2]?",
+              "options": ["'N'", "'O'", "'H'", "'T'"],
+              "correct_option_index": 1,
+              "explanation": "s[-1] is 'N', so s[-2] is 'O'."
+            },
+            {
+              "question": "What does s[1:5] extract from 'OPPORTUNITY'?",
+              "options": ["'OPPOR'", "'PPOR'", "'PORT'", "'PPOR'"],
+              "correct_option_index": 1,
+              "explanation": "Indices 1, 2, 3, 4 correspond to characters 'P', 'P', 'O', 'R'."
+            },
+            {
+              "question": "Which of the following is falsy in Python?",
+              "options": ["[0]", "{'a': 1}", "[]", "' '"],
+              "correct_option_index": 2,
+              "explanation": "An empty list [] is falsy."
+            },
+            {
+              "question": "What keyword skips the rest of the current loop iteration?",
+              "options": ["break", "continue", "pass", "return"],
+              "correct_option_index": 1,
+              "explanation": "continue jumps directly to the next loop iteration."
+            },
+            {
+              "question": "What does range(3, 7) yield?",
+              "options": ["[3, 4, 5, 6, 7]", "[3, 4, 5, 6]", "[4, 5, 6, 7]", "[3, 5, 7]"],
+              "correct_option_index": 1,
+              "explanation": "Starts at 3 and stops before 7, producing 3, 4, 5, 6."
+            },
+            {
+              "question": "What is the default return value of a function without a return statement?",
+              "options": ["0", "False", "None", "Undefined"],
+              "correct_option_index": 2,
+              "explanation": "Python functions implicitly return None."
+            },
+            {
+              "question": "Where are local function variables allocated during execution?",
+              "options": ["In global memory", "In the call stack frame", "In the database", "In permanent cache"],
+              "correct_option_index": 1,
+              "explanation": "Local variables are stored in the function's active call stack frame."
+            },
+            {
+              "question": "Which keyword defines a default argument in a function?",
+              "options": ["default arg = val", "arg: val", "arg = val in the signature", "set(arg, val)"],
+              "correct_option_index": 2,
+              "explanation": "Default arguments are declared with arg = val in the def signature."
+            },
+            {
+              "question": "What error is raised by int('hello')?",
+              "options": ["TypeError", "ValueError", "SyntaxError", "KeyError"],
+              "correct_option_index": 1,
+              "explanation": "ValueError is raised when an invalid literal cannot be converted to an integer."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w1d7_task_capstone_recap",
+          "task_type": "short_explanation",
+          "title": "Recap Reflection: Pass-by-Assignment and Immutability",
+          "statement": "Explain in 2-3 sentences what happens in memory when an integer variable x = 10 is reassigned to x = x + 1. Does the integer 10 change in place?",
+          "requires_concepts": ["py_w1d1_variables_memory", "py_w1d5_functions_scope", "py_w1d7_weekly_recap"],
+          "verification_criteria": "The explanation must state that integers are immutable in Python and reassignment allocates a new integer object 11 on the heap, rebinding the label x without mutating the original integer 10.",
+          "reference_solution": "Integers are immutable in Python. When x = x + 1 executes, a new integer object with value 11 is created on the heap, and the label x is rebound to reference this new object. The original integer object 10 remains unchanged.",
+          "hints": [
+            { "hint_level": 1, "content": "Recall whether primitive integers in Python are mutable or immutable." },
+            { "hint_level": 2, "content": "Does x point to the same memory address after adding 1?" },
+            { "hint_level": 3, "content": "Integers are immutable; a new object 11 is allocated and x is rebound to it." }
+          ]
+        }
+      ]
+    }
+  ]
+}

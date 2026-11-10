@@ -22,6 +22,10 @@ from app.schemas.cohort import (
     CohortCheckpointReschedule,
     CohortCheckpointModeUpdate,
     SupervisedSessionCodeVerify,
+    CheckpointApprovalRequestPayload,
+    CheckpointApprovePayload,
+    CheckpointRejectPayload,
+    CheckpointSchedulePayload,
 )
 from app.services import cohort_service
 from app.services.scheduler_service import run_checkpoint_scheduler
@@ -136,6 +140,50 @@ def open_early(
     return CohortCheckpointItem.model_validate(cp)
 
 
+@router.post(
+    "/college-admin/cohorts/checkpoints/{checkpoint_id}/request",
+    response_model=CohortCheckpointItem,
+    status_code=status.HTTP_200_OK,
+    summary="[College Admin] Request Head Admin approval to conduct a milestone exam",
+)
+def request_checkpoint_approval(
+    checkpoint_id: int,
+    payload: CheckpointApprovalRequestPayload,
+    current_user: User = Depends(require_college_admin),
+    db: Session = Depends(get_db),
+) -> CohortCheckpointItem:
+    cp = cohort_service.request_checkpoint_approval(
+        db,
+        checkpoint_id=checkpoint_id,
+        request_note=payload.request_note,
+        current_user=current_user,
+    )
+    return CohortCheckpointItem.model_validate(cp)
+
+
+@router.post(
+    "/college-admin/cohorts/checkpoints/{checkpoint_id}/schedule",
+    response_model=CohortCheckpointItem,
+    status_code=status.HTTP_200_OK,
+    summary="[College Admin] Schedule milestone exam date & time (requires Head Admin approval)",
+)
+def schedule_checkpoint(
+    checkpoint_id: int,
+    payload: CheckpointSchedulePayload,
+    current_user: User = Depends(require_college_admin),
+    db: Session = Depends(get_db),
+) -> CohortCheckpointItem:
+    cp = cohort_service.schedule_checkpoint(
+        db,
+        checkpoint_id=checkpoint_id,
+        scheduled_date=payload.scheduled_date,
+        mode=payload.mode,
+        window_duration_hours=payload.window_duration_hours,
+        current_user=current_user,
+    )
+    return CohortCheckpointItem.model_validate(cp)
+
+
 # =====================================================================
 # HEAD ADMIN ENDPOINTS
 # =====================================================================
@@ -188,6 +236,60 @@ def reject_request(
         db, request_id=request_id, reason_note=payload.reason_note, current_user=current_user
     )
     return CohortRequestItem.model_validate(req)
+
+
+@router.get(
+    "/admin/approvals/checkpoints",
+    status_code=status.HTTP_200_OK,
+    summary="[Head Admin] List all milestone exam requests from colleges pending approval",
+)
+def list_pending_checkpoint_approvals(
+    current_user: User = Depends(require_head_admin),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    return cohort_service.list_pending_checkpoint_approvals(db)
+
+
+@router.post(
+    "/admin/approvals/checkpoints/{checkpoint_id}/approve",
+    response_model=CohortCheckpointItem,
+    status_code=status.HTTP_200_OK,
+    summary="[Head Admin] Approve a college milestone exam request",
+)
+def approve_checkpoint(
+    checkpoint_id: int,
+    payload: CheckpointApprovePayload,
+    current_user: User = Depends(require_head_admin),
+    db: Session = Depends(get_db),
+) -> CohortCheckpointItem:
+    cp = cohort_service.approve_checkpoint(
+        db,
+        checkpoint_id=checkpoint_id,
+        approval_note=payload.approval_note,
+        current_user=current_user,
+    )
+    return CohortCheckpointItem.model_validate(cp)
+
+
+@router.post(
+    "/admin/approvals/checkpoints/{checkpoint_id}/reject",
+    response_model=CohortCheckpointItem,
+    status_code=status.HTTP_200_OK,
+    summary="[Head Admin] Reject a college milestone exam request with reason",
+)
+def reject_checkpoint(
+    checkpoint_id: int,
+    payload: CheckpointRejectPayload,
+    current_user: User = Depends(require_head_admin),
+    db: Session = Depends(get_db),
+) -> CohortCheckpointItem:
+    cp = cohort_service.reject_checkpoint(
+        db,
+        checkpoint_id=checkpoint_id,
+        rejection_note=payload.rejection_note,
+        current_user=current_user,
+    )
+    return CohortCheckpointItem.model_validate(cp)
 
 
 # =====================================================================

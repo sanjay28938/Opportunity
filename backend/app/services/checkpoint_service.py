@@ -1,17 +1,23 @@
 import random
 from datetime import datetime, timezone
 from typing import Any
+from fastapi import HTTPException, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.models.checkpoint import CheckpointAttempt
+from app.models.cohort import CohortCheckpoint
+from app.models.milestone_exam import DomainMilestoneExam
+from app.models.domain import Domain
 from app.models.plan import Plan
+from app.models.user import User
 from app.schemas.checkpoint import (
     CheckpointExamResponse,
     CheckpointQuestion,
     CheckpointResultResponse,
     CheckpointStatusItem,
     CheckpointSummaryResponse,
+    CheckpointLockStatusResponse,
 )
 
 
@@ -560,17 +566,177 @@ def _detect_bank_key(domain_role: str, phase_name: str) -> str:
     return "web_fundamentals"
 
 
+def get_checkpoint_lock_status(
+    db: Session,
+    plan_id: int,
+    checkpoint_index: int,
+    user_id: int,
+) -> CheckpointLockStatusResponse:
+    """Returns safe metadata regarding whether a checkpoint exam is approved, scheduled, or locked."""
+    stmt = select(Plan).where(Plan.id == plan_id, Plan.user_id == user_id)
+    plan = db.scalar(stmt)
+    if not plan:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plan not found or unauthorized access.")
+
+    user = db.scalar(select(User).where(User.id == user_id))
+
+    schedule = plan.checkpoint_schedule or []
+    target_item = next(
+        (c for c in schedule if c.get("checkpoint_index") == checkpoint_index),
+        None,
+    )
+    phase_name = target_item.get("phase_name", f"Phase {checkpoint_index}") if target_item else f"Phase {checkpoint_index}"
+
+    # Check for Head Admin custom milestone exam
+    domain = db.scalar(select(Domain).where(Domain.name == plan.target_role))
+    domain_id = domain.id if domain else None
+    custom_exam = None
+    if domain_id:
+        custom_exam = db.scalar(
+            select(DomainMilestoneExam).where(
+                DomainMilestoneExam.domain_id == domain_id,
+                DomainMilestoneExam.checkpoint_index == checkpoint_index,
+                DomainMilestoneExam.is_active.is_(True),
+            )
+        )
+
+    time_limit = custom_exam.time_limit_minutes if custom_exam else 30
+    total_q = len(custom_exam.questions) if (custom_exam and custom_exam.questions) else 10
+
+    # Determine college cohort checkpoint gate
+    if user and user.college_id:
+        cp = db.scalar(
+            select(CohortCheckpoint).where(
+                CohortCheckpoint.college_id == user.college_id,
+                CohortCheckpoint.checkpoint_index == checkpoint_index,
+            )
+        )
+        if cp:
+            now = datetime.now(timezone.utc)
+            approval_status = cp.approval_status or "not_requested"
+            is_approved = (approval_status == "approved")
+            is_scheduled = (cp.status in ("scheduled", "open"))
+            mode = cp.mode or "open_window"
+
+            if cp.status == "open":
+                return CheckpointLockStatusResponse(
+                    checkpoint_index=checkpoint_index,
+                    phase_name=phase_name,
+                    approval_status=approval_status,
+                    is_approved=True,
+                    is_scheduled=True,
+                    scheduled_date=cp.scheduled_date,
+                    can_start=True,
+                    mode=mode,
+                    time_limit_minutes=time_limit,
+                    total_questions=total_q,
+                    reason_locked=None,
+                )
+
+            if not is_approved:
+                return CheckpointLockStatusResponse(
+                    checkpoint_index=checkpoint_index,
+                    phase_name=phase_name,
+                    approval_status=approval_status,
+                    is_approved=False,
+                    is_scheduled=is_scheduled,
+                    scheduled_date=cp.scheduled_date,
+                    can_start=False,
+                    mode=mode,
+                    time_limit_minutes=time_limit,
+                    total_questions=total_q,
+                    reason_locked=f"Milestone Exam #{checkpoint_index} has not been approved by Head Administration yet.",
+                )
+
+            sched_dt = cp.scheduled_date
+            if sched_dt and sched_dt.tzinfo is None:
+                sched_dt = sched_dt.replace(tzinfo=timezone.utc)
+
+                if sched_dt and sched_dt > now:
+                    sched_str = sched_dt.strftime("%Y-%m-%d %H:%M UTC")
+                    return CheckpointLockStatusResponse(
+                        checkpoint_index=checkpoint_index,
+                        phase_name=phase_name,
+                        approval_status=approval_status,
+                        is_approved=True,
+                        is_scheduled=True,
+                        scheduled_date=sched_dt,
+                        can_start=False,
+                        mode=mode,
+                        time_limit_minutes=time_limit,
+                        total_questions=total_q,
+                        reason_locked=f"Milestone Exam #{checkpoint_index} is scheduled for {sched_str}. Questions remain confidential and locked until the exam begins.",
+                    )
+
+            return CheckpointLockStatusResponse(
+                checkpoint_index=checkpoint_index,
+                phase_name=phase_name,
+                approval_status=approval_status,
+                is_approved=True,
+                is_scheduled=True,
+                scheduled_date=cp.scheduled_date,
+                can_start=True,
+                mode=mode,
+                time_limit_minutes=time_limit,
+                total_questions=total_q,
+                reason_locked=None,
+            )
+
+    # Independent student
+    return CheckpointLockStatusResponse(
+        checkpoint_index=checkpoint_index,
+        phase_name=phase_name,
+        approval_status="approved",
+        is_approved=True,
+        is_scheduled=True,
+        scheduled_date=None,
+        can_start=True,
+        mode="open_window",
+        time_limit_minutes=time_limit,
+        total_questions=total_q,
+        reason_locked=None,
+    )
+
+
 def get_checkpoint_exam(
     db: Session,
     plan_id: int,
     checkpoint_index: int,
     user_id: int,
 ) -> CheckpointExamResponse:
-    """Generates 10 randomized, concept-calibrated MCQs for a plan's 20-day milestone."""
+    """Generates concept-calibrated MCQs for a plan's 20-day milestone, strictly gating unapproved/future exams."""
     stmt = select(Plan).where(Plan.id == plan_id, Plan.user_id == user_id)
     plan = db.scalar(stmt)
     if not plan:
-        raise ValueError("Plan not found or unauthorized access.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plan not found or unauthorized access.")
+
+    user = db.scalar(select(User).where(User.id == user_id))
+
+    # GATING: If user belongs to a college, enforce approval and schedule datetime lock
+    if user and user.college_id:
+        cp = db.scalar(
+            select(CohortCheckpoint).where(
+                CohortCheckpoint.college_id == user.college_id,
+                CohortCheckpoint.checkpoint_index == checkpoint_index,
+            )
+        )
+        if cp:
+            if cp.status != "open" and cp.approval_status != "approved":
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Milestone Exam #{checkpoint_index} has not been approved by Head Administration yet.",
+                )
+            now = datetime.now(timezone.utc)
+            sched_dt = cp.scheduled_date
+            if sched_dt and sched_dt.tzinfo is None:
+                sched_dt = sched_dt.replace(tzinfo=timezone.utc)
+
+            if cp.status != "open" and (sched_dt and sched_dt > now):
+                sched_str = sched_dt.strftime("%Y-%m-%d %H:%M UTC")
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Milestone Exam #{checkpoint_index} is scheduled for {sched_str}. Questions are confidential and locked until the exam begins.",
+                )
 
     # Find checkpoint item in schedule
     schedule = plan.checkpoint_schedule or []
@@ -588,10 +754,52 @@ def get_checkpoint_exam(
         day_number = target_item.get("day_number", checkpoint_index * 20)
         target_concepts = target_item.get("target_concepts", ["Core Domain Concepts"])
 
+    # Check for Head Admin custom milestone exam in DB first
+    domain = db.scalar(select(Domain).where(Domain.name == plan.target_role))
+    domain_id = domain.id if domain else None
+    custom_exam = None
+    if domain_id:
+        custom_exam = db.scalar(
+            select(DomainMilestoneExam).where(
+                DomainMilestoneExam.domain_id == domain_id,
+                DomainMilestoneExam.checkpoint_index == checkpoint_index,
+                DomainMilestoneExam.is_active.is_(True),
+            )
+        )
+
+    if custom_exam and custom_exam.questions:
+        time_limit = custom_exam.time_limit_minutes
+        questions_raw = list(custom_exam.questions)
+        # Deterministic shuffle by user & checkpoint
+        rng = random.Random(f"{plan_id}_{checkpoint_index}_{day_number}")
+        rng.shuffle(questions_raw)
+
+        questions_for_student: list[CheckpointQuestion] = []
+        for q in questions_raw:
+            opts = list(q.get("options", []))
+            questions_for_student.append(
+                CheckpointQuestion(
+                    id=str(q.get("id", "")),
+                    question_text=q.get("question_text") or q.get("question", ""),
+                    options=opts,
+                    concept=q.get("concept", "Technical Concept"),
+                )
+            )
+
+        return CheckpointExamResponse(
+            checkpoint_index=checkpoint_index,
+            phase_name=custom_exam.title or phase_name,
+            day_number=day_number,
+            target_concepts=target_concepts,
+            total_questions=len(questions_for_student),
+            time_limit_minutes=time_limit,
+            questions=questions_for_student,
+        )
+
+    # Fallback to curated default question bank
     bank_key = _detect_bank_key(plan.target_role, phase_name)
     bank_questions = PHASE_QUESTION_BANKS.get(bank_key, PHASE_QUESTION_BANKS["web_fundamentals"])
 
-    # Shuffle and prepare questions (without revealing correct answers to student)
     rng = random.Random(f"{plan_id}_{checkpoint_index}_{day_number}")
     shuffled_bank = list(bank_questions)
     rng.shuffle(shuffled_bank)
@@ -599,11 +807,10 @@ def get_checkpoint_exam(
 
     questions_for_student: list[CheckpointQuestion] = []
     for q in selected_raw:
-        # Shuffled options
         opts = list(q["options"])
         questions_for_student.append(
             CheckpointQuestion(
-                id=q["id"],
+                id=str(q["id"]),
                 question_text=q["question"],
                 options=opts,
                 concept=q["concept"],
@@ -616,7 +823,7 @@ def get_checkpoint_exam(
         day_number=day_number,
         target_concepts=target_concepts,
         total_questions=len(questions_for_student),
-        time_limit_minutes=15,
+        time_limit_minutes=30,
         questions=questions_for_student,
     )
 
@@ -628,11 +835,11 @@ def submit_checkpoint_exam(
     user_id: int,
     answers: dict[str, str],
 ) -> CheckpointResultResponse:
-    """Evaluates student's milestone exam, calculates passing status (>=60%), and persists attempt."""
+    """Evaluates student's milestone exam against Head Admin custom questions or default bank."""
     stmt = select(Plan).where(Plan.id == plan_id, Plan.user_id == user_id)
     plan = db.scalar(stmt)
     if not plan:
-        raise ValueError("Plan not found or unauthorized access.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plan not found or unauthorized access.")
 
     schedule = plan.checkpoint_schedule or []
     target_item = next(
@@ -641,8 +848,28 @@ def submit_checkpoint_exam(
     )
     phase_name = target_item.get("phase_name", f"Phase {checkpoint_index}") if target_item else f"Phase {checkpoint_index}"
 
-    bank_key = _detect_bank_key(plan.target_role, phase_name)
-    all_questions = {q["id"]: q for q in PHASE_QUESTION_BANKS.get(bank_key, PHASE_QUESTION_BANKS["web_fundamentals"])}
+    # Check for Head Admin custom milestone exam in DB first
+    domain = db.scalar(select(Domain).where(Domain.name == plan.target_role))
+    domain_id = domain.id if domain else None
+    custom_exam = None
+    if domain_id:
+        custom_exam = db.scalar(
+            select(DomainMilestoneExam).where(
+                DomainMilestoneExam.domain_id == domain_id,
+                DomainMilestoneExam.checkpoint_index == checkpoint_index,
+                DomainMilestoneExam.is_active.is_(True),
+            )
+        )
+
+    if custom_exam and custom_exam.questions:
+        all_questions = {str(q.get("id")): q for q in custom_exam.questions}
+        pass_threshold = custom_exam.passing_percentage
+        phase_title = custom_exam.title or phase_name
+    else:
+        bank_key = _detect_bank_key(plan.target_role, phase_name)
+        all_questions = {str(q["id"]): q for q in PHASE_QUESTION_BANKS.get(bank_key, PHASE_QUESTION_BANKS["web_fundamentals"])}
+        pass_threshold = 60.0
+        phase_title = phase_name
 
     score = 0
     total = max(1, len(answers))
@@ -650,10 +877,11 @@ def submit_checkpoint_exam(
     audit_answers: dict[str, Any] = {}
 
     for q_id, selected_opt in answers.items():
-        q_meta = all_questions.get(q_id)
+        q_meta = all_questions.get(str(q_id))
         if not q_meta:
             continue
-        correct_answer = q_meta["options"][q_meta["correct_index"]]
+        correct_idx = q_meta["correct_index"]
+        correct_answer = q_meta["options"][correct_idx]
         is_correct = selected_opt.strip().lower() == correct_answer.strip().lower()
         if is_correct:
             score += 1
@@ -662,7 +890,7 @@ def submit_checkpoint_exam(
             if concept not in weak_concepts:
                 weak_concepts.append(concept)
 
-        audit_answers[q_id] = {
+        audit_answers[str(q_id)] = {
             "selected": selected_opt,
             "correct": correct_answer,
             "is_correct": is_correct,
@@ -670,9 +898,9 @@ def submit_checkpoint_exam(
         }
 
     percentage = round((score / len(answers)) * 100, 1) if answers else 0.0
-    passed = percentage >= 60.0
+    passed = percentage >= pass_threshold
 
-    clean_phase = phase_name.split(":")[1].strip() if ":" in phase_name else phase_name
+    clean_phase = phase_title.split(":")[1].strip() if ":" in phase_title else phase_title
     badge_unlocked = f"🏆 Phase {checkpoint_index} Certified: {clean_phase}" if passed else None
 
     remediation_advice: list[str] = []
@@ -686,7 +914,7 @@ def submit_checkpoint_exam(
         user_id=user_id,
         plan_id=plan_id,
         checkpoint_index=checkpoint_index,
-        phase_name=phase_name,
+        phase_name=phase_title,
         total_questions=len(answers),
         score=score,
         percentage=percentage,
@@ -701,7 +929,7 @@ def submit_checkpoint_exam(
 
     return CheckpointResultResponse(
         checkpoint_index=checkpoint_index,
-        phase_name=phase_name,
+        phase_name=phase_title,
         score=score,
         total_questions=len(answers),
         percentage=percentage,

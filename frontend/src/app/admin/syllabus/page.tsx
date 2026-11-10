@@ -1,0 +1,4991 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import AdminNav from "@/components/AdminNav";
+import { getUser } from "@/lib/auth";
+import { syllabusAdminApi, DomainSyllabusSummary } from "@/lib/api";
+import {
+  BlueprintPreviewResult,
+  BatchGenerationEstimate,
+  BatchJobStatus,
+  ConceptQualityCheckResult,
+  PublishBlockingError,
+  PublishValidationResult,
+  PublishResult,
+  ConceptInlineUpdatePayload,
+} from "@/types";
+
+interface ConceptData {
+  id: string;
+  title: string;
+  order_index: number;
+  estimated_minutes: number;
+  difficulty: string;
+  is_core: boolean;
+  content_blocks: any[];
+  tier?: string;
+  visual_needed?: boolean;
+  status?: string;
+  reviewer_note?: string | null;
+  shared_from_concept_id?: string | null;
+  shared_from_title?: string | null;
+}
+
+interface TaskData {
+  id: number;
+  task_key: string;
+  title: string;
+  statement: string;
+  starter_code?: string;
+  expected_output?: string;
+  verification_criteria?: string;
+}
+
+interface DayData {
+  id: number;
+  day_number: number;
+  title: string;
+  goal: string;
+  estimated_minutes: number;
+  status: string;
+  day_type?: string;
+  concepts: ConceptData[];
+  tasks: TaskData[];
+}
+
+interface WeekData {
+  id: number;
+  week_number: number;
+  title: string;
+  goal: string;
+  status: string;
+  days: DayData[];
+}
+
+export default function HeadAdminSyllabusPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [domains, setDomains] = useState<DomainSyllabusSummary[]>([]);
+  const [selectedDomainId, setSelectedDomainId] = useState<number>(3); // Default to Full Stack Web Developer
+  const [weeksTree, setWeeksTree] = useState<WeekData[]>([]);
+  const [treeLoading, setTreeLoading] = useState(false);
+
+  // Filter state
+  const [selectedWeekFilter, setSelectedWeekFilter] = useState<number | "all">("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedWeeks, setExpandedWeeks] = useState<Record<number, boolean>>({ 1: true });
+
+  // Modal / Drawer Editor State
+  const [editingEntity, setEditingEntity] = useState<{
+    type: "week" | "day" | "concept" | "task";
+    data: any;
+  } | null>(null);
+
+  const [editFormData, setEditFormData] = useState<any>({});
+  const [saving, setSaving] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Domain Management Modals
+  const [isCreateDomainOpen, setIsCreateDomainOpen] = useState(false);
+  const [createDomainData, setCreateDomainData] = useState({ name: "", description: "", skills: "" });
+
+  const [isEditDomainOpen, setIsEditDomainOpen] = useState(false);
+  const [editDomainData, setEditDomainData] = useState({ name: "", description: "" });
+
+  const [isDeleteDomainOpen, setIsDeleteDomainOpen] = useState(false);
+  const [deleteDomainConfirmText, setDeleteDomainConfirmText] = useState("");
+
+  // Roadmap Structure Creation Modals
+  const [isAddWeekOpen, setIsAddWeekOpen] = useState(false);
+  const [addWeekData, setAddWeekData] = useState({ week_number: 1, title: "", goal: "", status: "published" });
+
+  const [isAddDayOpen, setIsAddDayOpen] = useState(false);
+  const [targetWeekForNewDay, setTargetWeekForNewDay] = useState<number | null>(null);
+  const [addDayData, setAddDayData] = useState({ day_number: 1, title: "", goal: "", estimated_minutes: 150 });
+
+  const [isAddConceptOpen, setIsAddConceptOpen] = useState(false);
+  const [targetDayForNewConcept, setTargetDayForNewConcept] = useState<number | null>(null);
+  const [addConceptData, setAddConceptData] = useState({ title: "", estimated_minutes: 10, difficulty: "basic", is_core: true });
+
+  const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
+  const [targetDayForNewTask, setTargetDayForNewTask] = useState<number | null>(null);
+  const [addTaskData, setAddTaskData] = useState({
+    title: "",
+    statement: "",
+    starter_code: "",
+    expected_output: "",
+    verification_criteria: "",
+  });
+
+  // Generic Deletion Confirmation Modal
+  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{
+    type: "week" | "day" | "concept" | "task";
+    id: number | string;
+    parentId?: number;
+    title: string;
+  } | null>(null);
+
+  // Domain Builder Phase 1: Blueprint Import Modal State
+  const [isImportBlueprintOpen, setIsImportBlueprintOpen] = useState(false);
+  const [blueprintMode, setBlueprintMode] = useState<"paste" | "upload">("paste");
+  const [blueprintCsvText, setBlueprintCsvText] = useState("");
+  const [blueprintFile, setBlueprintFile] = useState<File | null>(null);
+  const [blueprintPreview, setBlueprintPreview] = useState<BlueprintPreviewResult | null>(null);
+  const [validatingBlueprint, setValidatingBlueprint] = useState(false);
+  const [importingBlueprint, setImportingBlueprint] = useState(false);
+  const [blueprintError, setBlueprintError] = useState<string | null>(null);
+
+  // Domain Builder Phase 1: Clone Domain Modal State
+  const [isCloneDomainOpen, setIsCloneDomainOpen] = useState(false);
+  const [cloneSourceDomainId, setCloneSourceDomainId] = useState<number>(3);
+  const [cloneDomainData, setCloneDomainData] = useState({ name: "", description: "", skills: "" });
+  const [cloningDomain, setCloningDomain] = useState(false);
+
+  // Domain Builder Phase 1: Link Shared Concept Modal State
+  const [linkingConcept, setLinkingConcept] = useState<ConceptData | null>(null);
+  const [linkSourceDomainId, setLinkSourceDomainId] = useState<number | null>(null);
+  const [availableSourceConcepts, setAvailableSourceConcepts] = useState<Array<{ id: string; title: string; week_number?: number; day_number?: number }>>([]);
+  const [selectedSourceConceptId, setSelectedSourceConceptId] = useState<string>("");
+  const [conceptSearchFilter, setConceptSearchFilter] = useState("");
+  const [loadingSourceConcepts, setLoadingSourceConcepts] = useState(false);
+  const [savingConceptLink, setSavingConceptLink] = useState(false);
+
+  // Domain Builder Phase 2: Batch Generation State
+  const [isEstimateModalOpen, setIsEstimateModalOpen] = useState(false);
+  const [estimateScope, setEstimateScope] = useState<"domain" | "week" | "concept">("domain");
+  const [estimateWeekId, setEstimateWeekId] = useState<number | null>(null);
+  const [estimateConceptIds, setEstimateConceptIds] = useState<string[]>([]);
+  const [estimateData, setEstimateData] = useState<BatchGenerationEstimate | null>(null);
+  const [loadingEstimate, setLoadingEstimate] = useState(false);
+  const [confirmedMultiWeek, setConfirmedMultiWeek] = useState(false);
+  const [startingBatch, setStartingBatch] = useState(false);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
+
+  // Active Batch Job & Drawer State
+  const [activeJob, setActiveJob] = useState<BatchJobStatus | null>(null);
+  const [jobActionLoading, setJobActionLoading] = useState(false);
+
+  // Quality Checks Modal State
+  const [isChecksModalOpen, setIsChecksModalOpen] = useState(false);
+  const [checksConcept, setChecksConcept] = useState<ConceptData | null>(null);
+  const [checksResult, setChecksResult] = useState<ConceptQualityCheckResult | null>(null);
+  const [loadingChecks, setLoadingChecks] = useState(false);
+  const [regeneratingSingle, setRegeneratingSingle] = useState(false);
+
+  // Phase 3: Review Queue Status Filter
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState<"all" | "needs_content" | "drafted" | "reviewed" | "published">("all");
+
+  // Phase 3: Concept Review & Inline Edit Drawer
+  const [reviewConcept, setReviewConcept] = useState<ConceptData | null>(null);
+  const [reviewQualityReport, setReviewQualityReport] = useState<ConceptQualityCheckResult | null>(null);
+  const [loadingReviewQuality, setLoadingReviewQuality] = useState(false);
+  const [expandedGoDeeper, setExpandedGoDeeper] = useState(false);
+  const [isInlineEditing, setIsInlineEditing] = useState(false);
+  const [inlineFormState, setInlineFormState] = useState<any>({});
+  const [savingInlineEdit, setSavingInlineEdit] = useState(false);
+  const [approvingConcept, setApprovingConcept] = useState(false);
+  const [reviewApproveNote, setReviewApproveNote] = useState("");
+
+  // Phase 3: Rejection with Note Modal
+  const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const [rejectNoteInput, setRejectNoteInput] = useState("");
+  const [rejectingConcept, setRejectingConcept] = useState(false);
+
+  // Phase 3: Publish Validation Gating Modal
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+  const [publishTarget, setPublishTarget] = useState<{
+    type: "week" | "domain";
+    id: number;
+    title: string;
+    weekNumber?: number;
+  } | null>(null);
+  const [publishValidation, setPublishValidation] = useState<PublishValidationResult | null>(null);
+  const [loadingValidation, setLoadingValidation] = useState(false);
+  const [publishingAction, setPublishingAction] = useState(false);
+  const [domainVersionTagInput, setDomainVersionTagInput] = useState("v1.0");
+
+  useEffect(() => {
+    const user = getUser();
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    if (user.role !== "head_admin") {
+      router.push("/dashboard");
+      return;
+    }
+    loadDomains();
+  }, [router]);
+
+  useEffect(() => {
+    if (selectedDomainId) {
+      loadWeeksTree(selectedDomainId);
+      setCloneSourceDomainId(selectedDomainId);
+    }
+  }, [selectedDomainId]);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  // -------------------------------------------------------------
+  // Domain Builder Phase 1 Handlers
+  // -------------------------------------------------------------
+  const sampleCsvTemplate = `week,week_title,day,day_title,day_type,concept_title,tier,visual_needed
+1,Core Foundations,1,Environment Setup,learn,Runtime Internals and Toolchain,essential,yes
+1,Core Foundations,1,Environment Setup,learn,Virtual Environments and Dependency Resolution,standard,no
+1,Core Foundations,2,Syntax Deep Dive,learn,Memory Model and Primitive Types,essential,yes
+1,Core Foundations,2,Syntax Deep Dive,learn,Control Flow and Branching Optimization,standard,no
+1,Core Foundations,3,Production Lab,project,Hands-On Scaffolding Project,deep,yes`;
+
+  const handlePreviewBlueprint = async () => {
+    try {
+      setValidatingBlueprint(true);
+      setBlueprintError(null);
+      let res: BlueprintPreviewResult;
+      if (blueprintMode === "upload") {
+        if (!blueprintFile) {
+          setBlueprintError("Please select a CSV file to upload.");
+          return;
+        }
+        res = await syllabusAdminApi.previewBlueprintFile(selectedDomainId, blueprintFile);
+      } else {
+        if (!blueprintCsvText.trim()) {
+          setBlueprintError("Please paste CSV text or load the sample template.");
+          return;
+        }
+        res = await syllabusAdminApi.previewBlueprintText(selectedDomainId, blueprintCsvText);
+      }
+      setBlueprintPreview(res);
+      if (!res.valid) {
+        setBlueprintError(`Validation found ${res.error_count} error(s). Review the errors below before importing.`);
+      }
+    } catch (err: any) {
+      setBlueprintError(err.message || "Failed to parse blueprint CSV.");
+    } finally {
+      setValidatingBlueprint(false);
+    }
+  };
+
+  const handleImportBlueprint = async () => {
+    if (!blueprintPreview || blueprintPreview.rows.length === 0) {
+      alert("No valid blueprint rows to import.");
+      return;
+    }
+    try {
+      setImportingBlueprint(true);
+      const res = await syllabusAdminApi.importBlueprint(selectedDomainId, {
+        rows: blueprintPreview.rows,
+      });
+      showToast(`✓ Blueprint imported: ${res.weeks_created} weeks, ${res.days_created} days, ${res.concepts_created} concept stubs created.`);
+      setIsImportBlueprintOpen(false);
+      setBlueprintPreview(null);
+      setBlueprintCsvText("");
+      setBlueprintFile(null);
+      await loadDomains();
+      await loadWeeksTree(selectedDomainId);
+    } catch (err: any) {
+      alert(err.message || "Failed to import blueprint.");
+    } finally {
+      setImportingBlueprint(false);
+    }
+  };
+
+  const handleCloneDomain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cloneDomainData.name.trim() || !cloneDomainData.description.trim()) {
+      alert("Please provide both a name and description for the cloned domain.");
+      return;
+    }
+    try {
+      setCloningDomain(true);
+      const skillsArray = cloneDomainData.skills
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const cloned = await syllabusAdminApi.cloneDomain(cloneSourceDomainId, {
+        new_name: cloneDomainData.name.trim(),
+        new_description: cloneDomainData.description.trim(),
+        skills: skillsArray.length > 0 ? skillsArray : undefined,
+      });
+
+      setDomains((prev) => [...prev, cloned]);
+      setSelectedDomainId(cloned.id);
+      setIsCloneDomainOpen(false);
+      setCloneDomainData({ name: "", description: "", skills: "" });
+      showToast(`✓ Domain successfully cloned as "${cloned.name}" with draft curriculum!`);
+      await loadWeeksTree(cloned.id);
+    } catch (err: any) {
+      alert(err.message || "Failed to clone domain.");
+    } finally {
+      setCloningDomain(false);
+    }
+  };
+
+  const openLinkSharedModal = async (concept: ConceptData) => {
+    setLinkingConcept(concept);
+    setSelectedSourceConceptId(concept.shared_from_concept_id || "");
+    setConceptSearchFilter("");
+
+    const otherDomain = domains.find((d) => d.id !== selectedDomainId);
+    const initialSourceDomainId = otherDomain ? otherDomain.id : domains[0]?.id;
+    setLinkSourceDomainId(initialSourceDomainId);
+
+    if (initialSourceDomainId) {
+      loadSourceDomainConcepts(initialSourceDomainId);
+    }
+  };
+
+  const loadSourceDomainConcepts = async (domainId: number) => {
+    try {
+      setLoadingSourceConcepts(true);
+      const tree = await syllabusAdminApi.getWeeksTree(domainId);
+      const flattened: Array<{ id: string; title: string; week_number?: number; day_number?: number }> = [];
+      for (const w of tree) {
+        for (const d of w.days) {
+          for (const c of d.concepts) {
+            flattened.push({
+              id: c.id,
+              title: c.title,
+              week_number: w.week_number,
+              day_number: d.day_number,
+            });
+          }
+        }
+      }
+      setAvailableSourceConcepts(flattened);
+    } catch (err: any) {
+      console.error("Failed to load source domain concepts:", err);
+    } finally {
+      setLoadingSourceConcepts(false);
+    }
+  };
+
+  const handleConfirmLinkConcept = async () => {
+    if (!linkingConcept || !selectedSourceConceptId) {
+      alert("Please select a concept to link.");
+      return;
+    }
+    try {
+      setSavingConceptLink(true);
+      const res = await syllabusAdminApi.linkSharedConcept(linkingConcept.id, selectedSourceConceptId);
+      showToast(`✓ Concept "${linkingConcept.title}" now shares content from "${res.shared_from_title || selectedSourceConceptId}".`);
+      setLinkingConcept(null);
+      await loadWeeksTree(selectedDomainId);
+    } catch (err: any) {
+      alert(err.message || "Failed to link shared concept.");
+    } finally {
+      setSavingConceptLink(false);
+    }
+  };
+
+  const handleUnlinkConcept = async () => {
+    if (!linkingConcept) return;
+    try {
+      setSavingConceptLink(true);
+      await syllabusAdminApi.unlinkSharedConcept(linkingConcept.id);
+      showToast(`✓ Removed shared link from "${linkingConcept.title}".`);
+      setLinkingConcept(null);
+      await loadWeeksTree(selectedDomainId);
+    } catch (err: any) {
+      alert(err.message || "Failed to unlink shared concept.");
+    } finally {
+      setSavingConceptLink(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Domain Builder Phase 2: Batch Generation Handlers
+  // -------------------------------------------------------------
+  useEffect(() => {
+    if (!selectedDomainId) return;
+
+    let timer: NodeJS.Timeout | null = null;
+    const fetchStatus = async () => {
+      try {
+        const status = await syllabusAdminApi.getBatchGenerationStatus(selectedDomainId);
+        if (status && status.status !== "idle") {
+          setActiveJob(status);
+        }
+      } catch (e) {
+        // ignore
+      }
+    };
+
+    fetchStatus();
+
+    if (activeJob && (activeJob.status === "running" || activeJob.status === "paused")) {
+      timer = setInterval(async () => {
+        try {
+          const status = await syllabusAdminApi.getBatchGenerationStatus(selectedDomainId);
+          setActiveJob(status);
+          if (status.status === "completed") {
+            await loadDomains();
+            await loadWeeksTree(selectedDomainId);
+            showToast("✓ Batch generation completed successfully!");
+          }
+        } catch (e) {
+          // ignore
+        }
+      }, 1500);
+    }
+
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [selectedDomainId, activeJob?.status]);
+
+  const openEstimateModal = async (
+    scope: "domain" | "week" | "concept",
+    weekId?: number | null,
+    conceptIds?: string[]
+  ) => {
+    try {
+      setEstimateScope(scope);
+      setEstimateWeekId(weekId ?? null);
+      setEstimateConceptIds(conceptIds ?? []);
+      setConfirmedMultiWeek(false);
+      setEstimateError(null);
+      setLoadingEstimate(true);
+      setIsEstimateModalOpen(true);
+
+      const res = await syllabusAdminApi.estimateBatchGeneration(selectedDomainId, {
+        scope,
+        week_id: weekId,
+        concept_ids: conceptIds,
+      });
+      setEstimateData(res);
+    } catch (err: any) {
+      setEstimateError(err.message || "Failed to calculate batch generation estimate.");
+    } finally {
+      setLoadingEstimate(false);
+    }
+  };
+
+  const handleStartBatchGeneration = async () => {
+    if (!estimateData) return;
+    if (estimateData.requires_multi_week_confirmation && !confirmedMultiWeek) {
+      alert("Please confirm the multi-week batch generation guardrail to proceed.");
+      return;
+    }
+
+    try {
+      setStartingBatch(true);
+      const res = await syllabusAdminApi.startBatchGeneration(selectedDomainId, {
+        scope: estimateScope,
+        week_id: estimateWeekId,
+        concept_ids: estimateConceptIds,
+        confirmed_multi_week: confirmedMultiWeek,
+      });
+      setActiveJob(res);
+      setIsEstimateModalOpen(false);
+      showToast(`⚡ Batch generation started for ${res.total_items} concept(s)!`);
+    } catch (err: any) {
+      alert(err.message || "Failed to start batch generation.");
+    } finally {
+      setStartingBatch(false);
+    }
+  };
+
+  const handlePauseBatch = async () => {
+    try {
+      setJobActionLoading(true);
+      const res = await syllabusAdminApi.pauseBatchGeneration(selectedDomainId);
+      setActiveJob(res);
+      showToast("⏸️ Batch generation paused.");
+    } catch (err: any) {
+      alert(err.message || "Failed to pause batch job.");
+    } finally {
+      setJobActionLoading(false);
+    }
+  };
+
+  const handleResumeBatch = async () => {
+    try {
+      setJobActionLoading(true);
+      const res = await syllabusAdminApi.resumeBatchGeneration(selectedDomainId);
+      setActiveJob(res);
+      showToast("▶️ Batch generation resumed.");
+    } catch (err: any) {
+      alert(err.message || "Failed to resume batch job.");
+    } finally {
+      setJobActionLoading(false);
+    }
+  };
+
+  const handleCancelBatch = async () => {
+    if (!confirm("Are you sure you want to cancel the active batch generation? Progress completed so far is preserved.")) {
+      return;
+    }
+    try {
+      setJobActionLoading(true);
+      const res = await syllabusAdminApi.cancelBatchGeneration(selectedDomainId);
+      setActiveJob(res);
+      showToast("🛑 Batch generation cancelled.");
+      await loadDomains();
+      await loadWeeksTree(selectedDomainId);
+    } catch (err: any) {
+      alert(err.message || "Failed to cancel batch job.");
+    } finally {
+      setJobActionLoading(false);
+    }
+  };
+
+  const handleOpenQualityChecks = async (concept: ConceptData) => {
+    try {
+      setChecksConcept(concept);
+      setChecksResult(null);
+      setLoadingChecks(true);
+      setIsChecksModalOpen(true);
+      const res = await syllabusAdminApi.getConceptQualityChecks(concept.id);
+      setChecksResult(res);
+    } catch (err: any) {
+      alert(err.message || "Failed to load concept quality checks.");
+    } finally {
+      setLoadingChecks(false);
+    }
+  };
+
+  const handleRegenerateSingleConcept = async (conceptId: string) => {
+    try {
+      setRegeneratingSingle(true);
+      const res = await syllabusAdminApi.regenerateConcept(conceptId);
+      setChecksResult(res);
+      await loadDomains();
+      await loadWeeksTree(selectedDomainId);
+      showToast(`✓ Concept "${res.title}" successfully regenerated! Quality checks passed.`);
+    } catch (err: any) {
+      alert(err.message || "Failed to regenerate concept.");
+    } finally {
+      setRegeneratingSingle(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Domain Builder Phase 3 Handlers (Review Queue & Publishing)
+  // -------------------------------------------------------------
+
+  const handleOpenReview = async (concept: ConceptData) => {
+    setReviewConcept(concept);
+    setReviewQualityReport(null);
+    setExpandedGoDeeper(false);
+    setIsInlineEditing(false);
+    setReviewApproveNote("");
+
+    // Prepare inline edit form state from concept's content_blocks
+    const blocks = concept.content_blocks || [];
+    const defBlock = blocks.find((b: any) => b.type === "theory_deep_dive" || b.type === "points") || {};
+    const exBlocks = blocks.filter((b: any) => b.type === "example");
+    const visBlock = blocks.find((b: any) => b.type === "visual") || {};
+    const workedBlock = blocks.find((b: any) => b.type === "worked_problem") || {};
+    const mistakesBlock = blocks.find((b: any) => b.type === "common_mistakes") || {};
+    const takeawayBlock = blocks.find((b: any) => b.type === "takeaway") || {};
+    const goDeeperBlock = blocks.find((b: any) => b.type === "go_deeper") || {};
+
+    const defText = defBlock.paragraphs?.join("\n\n") || defBlock.items?.join("\n") || "";
+    const mechanicsText = (defBlock.mechanics || []).join("\n");
+
+    setInlineFormState({
+      title: concept.title,
+      estimated_minutes: concept.estimated_minutes || 10,
+      tier: concept.tier || "standard",
+      visual_needed: concept.visual_needed !== false,
+      definition: defText,
+      mechanics: mechanicsText,
+      example1Code: exBlocks[0]?.code || "",
+      example1Output: exBlocks[0]?.output || exBlocks[0]?.expected_output || "",
+      example2Code: exBlocks[1]?.code || "",
+      example2Output: exBlocks[1]?.output || exBlocks[1]?.expected_output || "",
+      visualDiagram: visBlock.diagram || visBlock.steps?.join("\n") || "",
+      workedProblemCase: workedBlock.case_study || workedBlock.scenario || "",
+      workedProblemCode: workedBlock.solution_code || workedBlock.code || "",
+      commonMistakes: (mistakesBlock.items || []).join("\n"),
+      takeaways: (takeawayBlock.items || [takeawayBlock.content || ""]).join("\n"),
+      goDeeperInternals: (goDeeperBlock.under_the_hood || []).join("\n"),
+      goDeeperTradeoffs: (goDeeperBlock.complexity_and_tradeoffs || []).join("\n"),
+    });
+
+    try {
+      setLoadingReviewQuality(true);
+      const qRes = await syllabusAdminApi.getConceptQualityChecks(concept.id);
+      setReviewQualityReport(qRes);
+    } catch {
+      // Non-blocking quality checks fetch
+    } finally {
+      setLoadingReviewQuality(false);
+    }
+  };
+
+  const handleApproveConcept = async () => {
+    if (!reviewConcept) return;
+    try {
+      setApprovingConcept(true);
+      const res = await syllabusAdminApi.approveConcept(reviewConcept.id, reviewApproveNote);
+      setReviewConcept({ ...reviewConcept, status: "reviewed", reviewer_note: reviewApproveNote || reviewConcept.reviewer_note });
+      await loadDomains();
+      await loadWeeksTree(selectedDomainId);
+      showToast(`✓ Concept "${reviewConcept.title}" approved! Status set to Reviewed.`);
+    } catch (err: any) {
+      alert(err.message || "Failed to approve concept.");
+    } finally {
+      setApprovingConcept(false);
+    }
+  };
+
+  const handleOpenRejectModal = () => {
+    setRejectNoteInput("");
+    setIsRejectModalOpen(true);
+  };
+
+  const handleConfirmReject = async () => {
+    if (!reviewConcept) return;
+    if (!rejectNoteInput.trim()) {
+      alert("A feedback note explaining the required changes is strictly required.");
+      return;
+    }
+    try {
+      setRejectingConcept(true);
+      await syllabusAdminApi.rejectConcept(reviewConcept.id, rejectNoteInput.trim());
+      setIsRejectModalOpen(false);
+      setReviewConcept(null);
+      await loadDomains();
+      await loadWeeksTree(selectedDomainId);
+      showToast(`✕ Concept rejected back to Needs Content with note.`);
+    } catch (err: any) {
+      alert(err.message || "Failed to reject concept.");
+    } finally {
+      setRejectingConcept(false);
+    }
+  };
+
+  const handleSaveInlineEdit = async () => {
+    if (!reviewConcept) return;
+    try {
+      setSavingInlineEdit(true);
+
+      // Reconstruct content blocks
+      const existingBlocks = [...(reviewConcept.content_blocks || [])];
+      const updatedBlocks: any[] = [];
+
+      // 1. Definition / Theory block
+      updatedBlocks.push({
+        type: "theory_deep_dive",
+        paragraphs: (inlineFormState.definition || "").split("\n\n").filter(Boolean),
+        mechanics: (inlineFormState.mechanics || "").split("\n").filter(Boolean),
+      });
+
+      // 2. Examples
+      if (inlineFormState.example1Code) {
+        updatedBlocks.push({
+          type: "example",
+          code: inlineFormState.example1Code,
+          output: inlineFormState.example1Output,
+          needs_execution_check: true,
+        });
+      }
+      if (inlineFormState.example2Code) {
+        updatedBlocks.push({
+          type: "example",
+          code: inlineFormState.example2Code,
+          output: inlineFormState.example2Output,
+          needs_execution_check: true,
+        });
+      }
+
+      // 3. Visual diagram if needed
+      if (inlineFormState.visual_needed && inlineFormState.visualDiagram) {
+        updatedBlocks.push({
+          type: "visual",
+          diagram: inlineFormState.visualDiagram,
+          caption: `Architecture diagram for ${inlineFormState.title}`,
+        });
+      }
+
+      // 4. Worked Problem
+      if (inlineFormState.workedProblemCase) {
+        updatedBlocks.push({
+          type: "worked_problem",
+          case_study: inlineFormState.workedProblemCase,
+          solution_code: inlineFormState.workedProblemCode,
+          needs_execution_check: true,
+        });
+      }
+
+      // 5. Common Mistakes
+      if (inlineFormState.commonMistakes) {
+        updatedBlocks.push({
+          type: "common_mistakes",
+          items: inlineFormState.commonMistakes.split("\n").filter(Boolean),
+        });
+      }
+
+      // 6. Takeaway
+      if (inlineFormState.takeaways) {
+        updatedBlocks.push({
+          type: "takeaway",
+          items: inlineFormState.takeaways.split("\n").filter(Boolean),
+        });
+      }
+
+      // 7. Go Deeper internals
+      if (inlineFormState.goDeeperInternals || inlineFormState.goDeeperTradeoffs) {
+        updatedBlocks.push({
+          type: "go_deeper",
+          under_the_hood: (inlineFormState.goDeeperInternals || "").split("\n").filter(Boolean),
+          complexity_and_tradeoffs: (inlineFormState.goDeeperTradeoffs || "").split("\n").filter(Boolean),
+        });
+      }
+
+      const payload: ConceptInlineUpdatePayload = {
+        title: inlineFormState.title,
+        estimated_minutes: Number(inlineFormState.estimated_minutes),
+        tier: inlineFormState.tier,
+        visual_needed: inlineFormState.visual_needed,
+        content_blocks: updatedBlocks,
+      };
+
+      const res = await syllabusAdminApi.updateConceptContent(reviewConcept.id, payload);
+      setReviewConcept({
+        ...reviewConcept,
+        title: res.concept.title,
+        estimated_minutes: res.concept.estimated_minutes,
+        tier: res.concept.tier,
+        visual_needed: res.concept.visual_needed,
+        content_blocks: res.concept.content_blocks,
+      });
+
+      if (res.quality_report) {
+        setReviewQualityReport(res.quality_report);
+      }
+
+      setIsInlineEditing(false);
+      await loadWeeksTree(selectedDomainId);
+      showToast(`✓ Concept updated & quality checks re-evaluated!`);
+    } catch (err: any) {
+      alert(err.message || "Failed to save inline content edits.");
+    } finally {
+      setSavingInlineEdit(false);
+    }
+  };
+
+  const handleOpenPublishModal = async (type: "week" | "domain", id: number, title: string, weekNumber?: number) => {
+    setPublishTarget({ type, id, title, weekNumber });
+    setIsPublishModalOpen(true);
+    setPublishValidation(null);
+    setLoadingValidation(true);
+
+    if (type === "domain") {
+      const curDom = domains.find((d) => d.id === id);
+      setDomainVersionTagInput(curDom?.version_tag || "v1.0");
+    }
+
+    try {
+      const val = type === "week"
+        ? await syllabusAdminApi.validateWeekPublish(id)
+        : await syllabusAdminApi.validateDomainPublish(id);
+      setPublishValidation(val);
+    } catch (err: any) {
+      alert(err.message || "Failed to validate publish readiness.");
+      setIsPublishModalOpen(false);
+    } finally {
+      setLoadingValidation(false);
+    }
+  };
+
+  const handleJumpToBlockingConcept = (conceptId?: string, weekNumber?: number) => {
+    if (!conceptId) return;
+    setIsPublishModalOpen(false);
+
+    if (weekNumber) {
+      setExpandedWeeks((prev) => ({ ...prev, [weekNumber]: true }));
+    }
+
+    // Locate concept across tree
+    for (const w of weeksTree) {
+      for (const d of w.days) {
+        const found = d.concepts.find((c) => c.id === conceptId);
+        if (found) {
+          handleOpenReview(found);
+          return;
+        }
+      }
+    }
+  };
+
+  const handleExecutePublish = async () => {
+    if (!publishTarget || !publishValidation?.can_publish) return;
+    try {
+      setPublishingAction(true);
+      if (publishTarget.type === "week") {
+        const res = await syllabusAdminApi.publishWeek(publishTarget.id);
+        showToast(`🚀 ${res.message}`);
+      } else {
+        const res = await syllabusAdminApi.publishDomain(publishTarget.id, domainVersionTagInput);
+        showToast(`🚀 ${res.message}`);
+      }
+      setIsPublishModalOpen(false);
+      await loadDomains();
+      await loadWeeksTree(selectedDomainId);
+    } catch (err: any) {
+      alert(err.message || "Failed to publish curriculum.");
+    } finally {
+      setPublishingAction(false);
+    }
+  };
+
+
+  const loadDomains = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await syllabusAdminApi.listDomains();
+      setDomains(res);
+      if (res.length > 0 && !res.some((d) => d.id === selectedDomainId)) {
+        setSelectedDomainId(res[0].id);
+      }
+    } catch (err: any) {
+      setError(err.message || "Failed to load domain syllabus summary.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadWeeksTree = async (domainId: number) => {
+    try {
+      setTreeLoading(true);
+      const res = await syllabusAdminApi.getWeeksTree(domainId);
+      setWeeksTree(res);
+      if (res.length > 0) {
+        setExpandedWeeks({ [res[0].week_number]: true });
+      }
+    } catch (err: any) {
+      setError(err.message || "Failed to load curriculum weeks.");
+    } finally {
+      setTreeLoading(false);
+    }
+  };
+
+  const toggleWeek = (weekNum: number) => {
+    setExpandedWeeks((prev) => ({
+      ...prev,
+      [weekNum]: !prev[weekNum],
+    }));
+  };
+
+  // -------------------------------------------------------------
+  // Domain Handlers
+  // -------------------------------------------------------------
+  const handleCreateDomain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!createDomainData.name.trim() || !createDomainData.description.trim()) {
+      alert("Please provide both name and description for the new domain.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      const skillsArray = createDomainData.skills
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const created = await syllabusAdminApi.createDomain({
+        name: createDomainData.name.trim(),
+        description: createDomainData.description.trim(),
+        skills: skillsArray,
+      });
+
+      setDomains((prev) => [...prev, created]);
+      setSelectedDomainId(created.id);
+      setIsCreateDomainOpen(false);
+      setCreateDomainData({ name: "", description: "", skills: "" });
+      showToast(`✓ Domain "${created.name}" created successfully!`);
+    } catch (err: any) {
+      alert(err.message || "Failed to create domain.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUpdateDomain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedDomainId) return;
+
+    try {
+      setSaving(true);
+      const updated = await syllabusAdminApi.updateDomain(selectedDomainId, {
+        name: editDomainData.name.trim() || undefined,
+        description: editDomainData.description.trim() || undefined,
+      });
+
+      setDomains((prev) => prev.map((d) => (d.id === selectedDomainId ? updated : d)));
+      setIsEditDomainOpen(false);
+      showToast(`✓ Domain details updated successfully!`);
+    } catch (err: any) {
+      alert(err.message || "Failed to update domain.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteDomain = async () => {
+    const curDomain = domains.find((d) => d.id === selectedDomainId);
+    if (!curDomain) return;
+
+    if (deleteDomainConfirmText.trim() !== curDomain.name.trim()) {
+      alert(`Please type "${curDomain.name}" exactly to confirm deletion.`);
+      return;
+    }
+
+    try {
+      setSaving(true);
+      await syllabusAdminApi.deleteDomain(selectedDomainId, true);
+      const remaining = domains.filter((d) => d.id !== selectedDomainId);
+      setDomains(remaining);
+      if (remaining.length > 0) {
+        setSelectedDomainId(remaining[0].id);
+      }
+      setIsDeleteDomainOpen(false);
+      setDeleteDomainConfirmText("");
+      showToast(`✓ Domain "${curDomain.name}" and all roadmap assets deleted.`);
+    } catch (err: any) {
+      alert(err.message || "Failed to delete domain.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Week Handlers
+  // -------------------------------------------------------------
+  const openAddWeekModal = () => {
+    const nextWeekNum = weeksTree.length > 0 ? Math.max(...weeksTree.map((w) => w.week_number)) + 1 : 1;
+    setAddWeekData({
+      week_number: nextWeekNum,
+      title: `Week ${nextWeekNum}: Core Competency Mastery`,
+      goal: "Systematically master fundamentals, code architectures, and production best practices.",
+      status: "published",
+    });
+    setIsAddWeekOpen(true);
+  };
+
+  const handleAddWeek = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setSaving(true);
+      const newWeek = await syllabusAdminApi.createWeek(selectedDomainId, {
+        week_number: Number(addWeekData.week_number),
+        title: addWeekData.title.trim(),
+        goal: addWeekData.goal.trim(),
+        status: addWeekData.status,
+      });
+
+      setWeeksTree((prev) => [...prev, newWeek].sort((a, b) => a.week_number - b.week_number));
+      setExpandedWeeks((prev) => ({ ...prev, [newWeek.week_number]: true }));
+      setDomains((prev) =>
+        prev.map((d) => (d.id === selectedDomainId ? { ...d, total_weeks: d.total_weeks + 1 } : d))
+      );
+      setIsAddWeekOpen(false);
+      showToast(`✓ Week ${newWeek.week_number} added to roadmap!`);
+    } catch (err: any) {
+      alert(err.message || "Failed to add week.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleWeekStatus = async (week: WeekData) => {
+    const nextStatus = week.status === "published" ? "draft" : "published";
+    try {
+      await syllabusAdminApi.toggleWeekStatus(week.id, nextStatus);
+      setWeeksTree((prev) =>
+        prev.map((w) => (w.id === week.id ? { ...w, status: nextStatus } : w))
+      );
+      showToast(`✓ Week ${week.week_number} marked as ${nextStatus.toUpperCase()}`);
+    } catch (err: any) {
+      alert(err.message || "Failed to update week status.");
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Day Handlers
+  // -------------------------------------------------------------
+  const openAddDayModal = (week: WeekData) => {
+    const nextDayNum = week.days.length > 0 ? Math.max(...week.days.map((d) => d.day_number)) + 1 : 1;
+    if (nextDayNum > 7) {
+      alert("This week already has the maximum of 7 days.");
+      return;
+    }
+    setTargetWeekForNewDay(week.id);
+    setAddDayData({
+      day_number: nextDayNum,
+      title: `Day ${nextDayNum}: In-Depth Engineering & Practice`,
+      goal: "Deep-dive into mental models, code mechanics, and verified problem solving.",
+      estimated_minutes: 150,
+    });
+    setIsAddDayOpen(true);
+  };
+
+  const handleAddDay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetWeekForNewDay) return;
+
+    try {
+      setSaving(true);
+      const newDay = await syllabusAdminApi.createDay(targetWeekForNewDay, {
+        day_number: Number(addDayData.day_number),
+        title: addDayData.title.trim(),
+        goal: addDayData.goal.trim(),
+        estimated_minutes: Number(addDayData.estimated_minutes) || 150,
+      });
+
+      setWeeksTree((prev) =>
+        prev.map((w) =>
+          w.id === targetWeekForNewDay
+            ? { ...w, days: [...w.days, newDay].sort((a, b) => a.day_number - b.day_number) }
+            : w
+        )
+      );
+      setDomains((prev) =>
+        prev.map((d) => (d.id === selectedDomainId ? { ...d, total_days: d.total_days + 1 } : d))
+      );
+      setIsAddDayOpen(false);
+      showToast(`✓ Day ${newDay.day_number} added to week!`);
+    } catch (err: any) {
+      alert(err.message || "Failed to add day.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Concept Handlers
+  // -------------------------------------------------------------
+  const openAddConceptModal = (day: DayData) => {
+    setTargetDayForNewConcept(day.id);
+    setAddConceptData({
+      title: "Core Architectural Mechanics",
+      estimated_minutes: 10,
+      difficulty: "basic",
+      is_core: true,
+    });
+    setIsAddConceptOpen(true);
+  };
+
+  const handleAddConcept = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetDayForNewConcept) return;
+
+    try {
+      setSaving(true);
+      const newConcept = await syllabusAdminApi.createConcept(targetDayForNewConcept, {
+        title: addConceptData.title.trim(),
+        estimated_minutes: Number(addConceptData.estimated_minutes) || 10,
+        difficulty: addConceptData.difficulty,
+        is_core: addConceptData.is_core,
+      });
+
+      setWeeksTree((prev) =>
+        prev.map((w) => ({
+          ...w,
+          days: w.days.map((d) =>
+            d.id === targetDayForNewConcept ? { ...d, concepts: [...d.concepts, newConcept] } : d
+          ),
+        }))
+      );
+      setDomains((prev) =>
+        prev.map((d) => (d.id === selectedDomainId ? { ...d, total_concepts: d.total_concepts + 1 } : d))
+      );
+      setIsAddConceptOpen(false);
+      showToast(`✓ Topic "${newConcept.title}" created with 10-part textbook chapter!`);
+    } catch (err: any) {
+      alert(err.message || "Failed to add concept.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Task Handlers
+  // -------------------------------------------------------------
+  const openAddTaskModal = (day: DayData) => {
+    setTargetDayForNewTask(day.id);
+    setAddTaskData({
+      title: "Production Algorithm Drill",
+      statement: "Implement the required production logic with strict edge-case validation.",
+      starter_code: "// Complete the function below\nfunction solution() {\n  return 'verified';\n}",
+      expected_output: "verified",
+      verification_criteria: "Must return 'verified' without unhandled runtime exceptions.",
+    });
+    setIsAddTaskOpen(true);
+  };
+
+  const handleAddTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetDayForNewTask) return;
+
+    try {
+      setSaving(true);
+      const newTask = await syllabusAdminApi.createTask(targetDayForNewTask, {
+        title: addTaskData.title.trim(),
+        statement: addTaskData.statement.trim(),
+        starter_code: addTaskData.starter_code,
+        expected_output: addTaskData.expected_output,
+        verification_criteria: addTaskData.verification_criteria,
+      });
+
+      setWeeksTree((prev) =>
+        prev.map((w) => ({
+          ...w,
+          days: w.days.map((d) =>
+            d.id === targetDayForNewTask ? { ...d, tasks: [...d.tasks, newTask] } : d
+          ),
+        }))
+      );
+      setDomains((prev) =>
+        prev.map((d) => (d.id === selectedDomainId ? { ...d, total_tasks: d.total_tasks + 1 } : d))
+      );
+      setIsAddTaskOpen(false);
+      showToast(`✓ Coding challenge "${newTask.title}" added to day!`);
+    } catch (err: any) {
+      alert(err.message || "Failed to add task.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Generic Delete Handler
+  // -------------------------------------------------------------
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteTarget) return;
+
+    try {
+      setSaving(true);
+      const { type, id, parentId, title } = confirmDeleteTarget;
+
+      if (type === "week") {
+        await syllabusAdminApi.deleteWeek(Number(id));
+        setWeeksTree((prev) => prev.filter((w) => w.id !== id));
+        setDomains((prev) =>
+          prev.map((d) => (d.id === selectedDomainId ? { ...d, total_weeks: Math.max(0, d.total_weeks - 1) } : d))
+        );
+        showToast(`✓ ${title} successfully deleted.`);
+      } else if (type === "day") {
+        await syllabusAdminApi.deleteDay(Number(id));
+        setWeeksTree((prev) =>
+          prev.map((w) =>
+            w.id === parentId ? { ...w, days: w.days.filter((d) => d.id !== id) } : w
+          )
+        );
+        setDomains((prev) =>
+          prev.map((d) => (d.id === selectedDomainId ? { ...d, total_days: Math.max(0, d.total_days - 1) } : d))
+        );
+        showToast(`✓ ${title} successfully deleted.`);
+      } else if (type === "concept") {
+        await syllabusAdminApi.deleteConcept(String(id));
+        setWeeksTree((prev) =>
+          prev.map((w) => ({
+            ...w,
+            days: w.days.map((d) =>
+              d.id === parentId ? { ...d, concepts: d.concepts.filter((c) => c.id !== id) } : d
+            ),
+          }))
+        );
+        setDomains((prev) =>
+          prev.map((d) => (d.id === selectedDomainId ? { ...d, total_concepts: Math.max(0, d.total_concepts - 1) } : d))
+        );
+        showToast(`✓ Topic "${title}" successfully deleted.`);
+      } else if (type === "task") {
+        await syllabusAdminApi.deleteTask(Number(id));
+        setWeeksTree((prev) =>
+          prev.map((w) => ({
+            ...w,
+            days: w.days.map((d) =>
+              d.id === parentId ? { ...d, tasks: d.tasks.filter((t) => t.id !== id) } : d
+            ),
+          }))
+        );
+        setDomains((prev) =>
+          prev.map((d) => (d.id === selectedDomainId ? { ...d, total_tasks: Math.max(0, d.total_tasks - 1) } : d))
+        );
+        showToast(`✓ Task "${title}" successfully deleted.`);
+      }
+
+      setConfirmDeleteTarget(null);
+    } catch (err: any) {
+      alert(err.message || "Failed to delete item.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Drawer Edit Handler
+  // -------------------------------------------------------------
+  const openEditor = (type: "week" | "day" | "concept" | "task", data: any) => {
+    setEditingEntity({ type, data });
+    if (type === "week") {
+      setEditFormData({ title: data.title, goal: data.goal });
+    } else if (type === "day") {
+      setEditFormData({ title: data.title, goal: data.goal, estimated_minutes: data.estimated_minutes });
+    } else if (type === "concept") {
+      const tdBlock = data.content_blocks?.find((b: any) => b.type === "theory_deep_dive") || {};
+      const exBlock = data.content_blocks?.find((b: any) => b.type === "example") || {};
+      const progBlock = data.content_blocks?.find((b: any) => b.type === "program") || {};
+      const takeBlock = data.content_blocks?.find((b: any) => b.type === "takeaway") || {};
+
+      setEditFormData({
+        title: data.title,
+        estimated_minutes: data.estimated_minutes,
+        difficulty: data.difficulty,
+        overviewParagraphs: (tdBlock.paragraphs || []).join("\n\n"),
+        analogy: tdBlock.analogy || "",
+        mechanics: (tdBlock.mechanics || []).join("\n"),
+        problemSolved: tdBlock.problem_solved || "",
+        takeaway: takeBlock.content || "",
+        exampleCode: exBlock.code || "",
+        exampleOutput: exBlock.output || "",
+        starterCode: progBlock.code || "",
+        expectedOutput: progBlock.expected_output || "",
+      });
+    } else if (type === "task") {
+      setEditFormData({
+        title: data.title,
+        statement: data.statement,
+        starter_code: data.starter_code || "",
+        expected_output: data.expected_output || "",
+        verification_criteria: data.verification_criteria || "",
+      });
+    }
+  };
+
+  const handleSave = async () => {
+    if (!editingEntity) return;
+    try {
+      setSaving(true);
+      const { type, data } = editingEntity;
+
+      if (type === "week") {
+        await syllabusAdminApi.updateWeek(data.id, {
+          title: editFormData.title,
+          goal: editFormData.goal,
+        });
+
+        setWeeksTree((prev) =>
+          prev.map((w) => (w.id === data.id ? { ...w, title: editFormData.title, goal: editFormData.goal } : w))
+        );
+      } else if (type === "day") {
+        await syllabusAdminApi.updateDay(data.id, {
+          title: editFormData.title,
+          goal: editFormData.goal,
+          estimated_minutes: Number(editFormData.estimated_minutes) || 150,
+        });
+
+        setWeeksTree((prev) =>
+          prev.map((w) => ({
+            ...w,
+            days: w.days.map((d) =>
+              d.id === data.id
+                ? {
+                    ...d,
+                    title: editFormData.title,
+                    goal: editFormData.goal,
+                    estimated_minutes: Number(editFormData.estimated_minutes) || 150,
+                  }
+                : d
+            ),
+          }))
+        );
+      } else if (type === "concept") {
+        const paragraphs = (editFormData.overviewParagraphs || "")
+          .split("\n\n")
+          .map((p: string) => p.trim())
+          .filter(Boolean);
+
+        const mechanics = (editFormData.mechanics || "")
+          .split("\n")
+          .map((m: string) => m.trim())
+          .filter(Boolean);
+
+        const originalBlocks = data.content_blocks || [];
+        const originalTd = originalBlocks.find((b: any) => b.type === "theory_deep_dive") || {};
+
+        const updatedBlocks = [
+          {
+            type: "theory_deep_dive",
+            title: `Executive Overview & Mechanics: ${editFormData.title}`,
+            paragraphs: paragraphs.length > 0 ? paragraphs : originalTd.paragraphs || ["Core architecture deep dive."],
+            analogy: editFormData.analogy || originalTd.analogy,
+            mechanics: mechanics.length > 0 ? mechanics : originalTd.mechanics || ["Step 1: Execute."],
+            problem_solved: editFormData.problemSolved || originalTd.problem_solved,
+            formal_foundations: originalTd.formal_foundations,
+            case_study: originalTd.case_study,
+            code_anatomy: originalTd.code_anatomy,
+            failure_modes: originalTd.failure_modes,
+            tradeoffs_matrix: originalTd.tradeoffs_matrix,
+            interview_qa: originalTd.interview_qa,
+            rule_of_thumb: originalTd.rule_of_thumb,
+          },
+          {
+            type: "example",
+            title: `Production Implementation: ${editFormData.title}`,
+            code: editFormData.exampleCode,
+            output: editFormData.exampleOutput,
+          },
+          {
+            type: "takeaway",
+            content: editFormData.takeaway,
+          },
+          {
+            type: "program",
+            title: `Practice Task: ${editFormData.title}`,
+            code: editFormData.starterCode,
+            expected_output: editFormData.expectedOutput,
+          },
+        ];
+
+        await syllabusAdminApi.updateConcept(data.id, {
+          title: editFormData.title,
+          estimated_minutes: Number(editFormData.estimated_minutes) || 30,
+          difficulty: editFormData.difficulty,
+          content_blocks: updatedBlocks,
+        });
+
+        setWeeksTree((prev) =>
+          prev.map((w) => ({
+            ...w,
+            days: w.days.map((d) => ({
+              ...d,
+              concepts: d.concepts.map((c) =>
+                c.id === data.id
+                  ? {
+                      ...c,
+                      title: editFormData.title,
+                      estimated_minutes: Number(editFormData.estimated_minutes) || 30,
+                      difficulty: editFormData.difficulty,
+                      content_blocks: updatedBlocks,
+                    }
+                  : c
+              ),
+            })),
+          }))
+        );
+      } else if (type === "task") {
+        await syllabusAdminApi.updateTask(data.id, {
+          title: editFormData.title,
+          statement: editFormData.statement,
+          starter_code: editFormData.starter_code,
+          expected_output: editFormData.expected_output,
+          verification_criteria: editFormData.verification_criteria,
+        });
+
+        setWeeksTree((prev) =>
+          prev.map((w) => ({
+            ...w,
+            days: w.days.map((d) => ({
+              ...d,
+              tasks: d.tasks.map((t) =>
+                t.id === data.id
+                  ? {
+                      ...t,
+                      title: editFormData.title,
+                      statement: editFormData.statement,
+                      starter_code: editFormData.starter_code,
+                      expected_output: editFormData.expected_output,
+                      verification_criteria: editFormData.verification_criteria,
+                    }
+                  : t
+              ),
+            })),
+          }))
+        );
+      }
+
+      showToast(`✓ ${type.toUpperCase()} successfully updated and recorded in audit log!`);
+      setEditingEntity(null);
+    } catch (err: any) {
+      alert(err.message || "Failed to save syllabus update.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const selectedDomain = domains.find((d) => d.id === selectedDomainId);
+
+  // Filter weeks by week number, review status, and search query
+  const filteredWeeks = weeksTree
+    .map((w) => {
+      if (selectedStatusFilter === "all") return w;
+      const filteredDays = w.days.map((d) => {
+        const filteredConcepts = d.concepts.filter((c) => {
+          const s = c.status || "published";
+          return s === selectedStatusFilter;
+        });
+        return { ...d, concepts: filteredConcepts };
+      });
+      return { ...w, days: filteredDays };
+    })
+    .filter((w) => {
+      if (selectedWeekFilter !== "all" && w.week_number !== selectedWeekFilter) {
+        return false;
+      }
+      if (selectedStatusFilter !== "all") {
+        const hasMatchingConcepts = w.days.some((d) => d.concepts.length > 0);
+        if (!hasMatchingConcepts) return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const inWeek = w.title.toLowerCase().includes(q) || w.goal.toLowerCase().includes(q);
+        const inDays = w.days.some(
+          (d) =>
+            d.title.toLowerCase().includes(q) ||
+            d.goal.toLowerCase().includes(q) ||
+            d.concepts.some((c) => c.title.toLowerCase().includes(q)) ||
+            d.tasks.some((t) => t.title.toLowerCase().includes(q))
+        );
+        return inWeek || inDays;
+      }
+      return true;
+    });
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <AdminNav />
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2 animate-in slide-in-from-bottom duration-200">
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {/* Header Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-400">
+                Platform Roadmap &amp; Domain Studio
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Roadmap Control &amp; Domain Management
+            </h1>
+            <p className="text-slate-400 text-xs sm:text-sm mt-1">
+              Govern learning tracks, add or remove engineering domains, manage roadmap week structures, and modify daily drills with live audit logging.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {selectedDomain && (
+              <button
+                onClick={() => handleOpenPublishModal("domain", selectedDomain.id, selectedDomain.name)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/30 ring-1 ring-emerald-400/40"
+                title="Validate criteria and publish entire domain curriculum with version tag"
+              >
+                <span>🚀</span>
+                <span>Publish Domain</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-800 text-emerald-100">
+                  {selectedDomain.version_tag || "v1.0"}
+                </span>
+              </button>
+            )}
+
+            <button
+              onClick={() => openEstimateModal("domain")}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-amber-600/20"
+              title="Estimate & batch synthesize drafted lesson content for this entire domain"
+            >
+              <span>⚡</span>
+              <span>Batch Generate</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setBlueprintCsvText("");
+                setBlueprintFile(null);
+                setBlueprintPreview(null);
+                setBlueprintError(null);
+                setIsImportBlueprintOpen(true);
+              }}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-indigo-600/20"
+            >
+              <span>📥</span>
+              <span>Import Blueprint</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setCloneSourceDomainId(selectedDomainId);
+                const cur = domains.find((d) => d.id === selectedDomainId);
+                setCloneDomainData({
+                  name: cur ? `${cur.name} (Clone)` : "Cloned Domain",
+                  description: cur ? `Cloned from ${cur.name}. Specialized career track.` : "",
+                  skills: cur?.skills?.join(", ") || "",
+                });
+                setIsCloneDomainOpen(true);
+              }}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-700 hover:bg-cyan-600 text-white transition flex items-center gap-1.5 shadow-lg shadow-cyan-700/20"
+            >
+              <span>📋</span>
+              <span>Clone Domain</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setCreateDomainData({ name: "", description: "", skills: "" });
+                setIsCreateDomainOpen(true);
+              }}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"
+            >
+              <span>+</span>
+              <span>New Domain</span>
+            </button>
+
+            <button
+              onClick={() => loadWeeksTree(selectedDomainId)}
+              disabled={treeLoading}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700 flex items-center gap-2"
+            >
+              <span>{treeLoading ? "Refreshing..." : "↻ Refresh"}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Domain Switcher Tabs & Controls */}
+        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {domains.map((d) => {
+                const isSelected = d.id === selectedDomainId;
+                const icon =
+                  d.name.includes("Java") ? "☕" :
+                  d.name.includes("Python") ? "🐍" :
+                  d.name.includes("Full Stack") ? "🌐" :
+                  d.name.includes("Data") ? "📊" : "💻";
+
+                return (
+                  <button
+                    key={d.id}
+                    onClick={() => setSelectedDomainId(d.id)}
+                    className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition ${
+                      isSelected
+                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/30"
+                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                    }`}
+                  >
+                    <span>{icon}</span>
+                    <span>{d.name}</span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
+                        isSelected ? "bg-indigo-800 text-indigo-200" : "bg-slate-800 text-slate-400"
+                      }`}
+                    >
+                      {d.total_concepts} topics
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selected Domain Actions */}
+            {selectedDomain && (
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  onClick={() => {
+                    setEditDomainData({ name: selectedDomain.name, description: selectedDomain.description });
+                    setIsEditDomainOpen(true);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5"
+                >
+                  <span>✏️</span>
+                  <span>Edit Domain</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setDeleteDomainConfirmText("");
+                    setIsDeleteDomainOpen(true);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-rose-950/50 hover:bg-rose-900 text-rose-300 text-xs font-semibold border border-rose-800 transition flex items-center gap-1.5"
+                >
+                  <span>🗑</span>
+                  <span>Delete Domain</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Selected Domain KPI Bar */}
+        {selectedDomain && (
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Duration</span>
+              <span className="text-xl font-bold text-white font-mono">{selectedDomain.total_weeks} Weeks</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Roadmap Structure</span>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Daily Drills</span>
+              <span className="text-xl font-bold text-indigo-400 font-mono">{selectedDomain.total_days} Days</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Structured Daily Units</span>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Master Topics</span>
+              <span className="text-xl font-bold text-emerald-400 font-mono">{selectedDomain.total_concepts} Concepts</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">10-Part Chapters</span>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Challenges</span>
+              <span className="text-xl font-bold text-amber-400 font-mono">{selectedDomain.total_tasks} Tasks</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Hands-On Code Drills</span>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 col-span-2 sm:col-span-1">
+              <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Enrolled Students</span>
+              <span className="text-xl font-bold text-cyan-400 font-mono">{selectedDomain.enrolled_students}</span>
+              <span className="text-[11px] text-slate-400 block mt-0.5">Active Learners</span>
+            </div>
+          </div>
+        )}
+
+        {/* Selected Domain Content Progress Meter */}
+        {selectedDomain && (
+          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-400">
+                    Domain Content Progress Pipeline
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                    {selectedDomain.progress?.total_concepts ?? selectedDomain.total_concepts} Total Concepts
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-white mt-0.5">
+                  Readiness by Status: {selectedDomain.name}
+                </h3>
+              </div>
+              <div className="text-xs text-slate-400 font-mono">
+                Published Rate: <strong className="text-emerald-400 font-bold">{selectedDomain.progress?.pct_published ?? 0}%</strong>
+              </div>
+            </div>
+
+            {/* Segmented Stacked Progress Bar */}
+            <div className="space-y-1.5">
+              <div className="h-3.5 w-full bg-slate-950 rounded-full overflow-hidden flex border border-slate-800">
+                <div
+                  style={{ width: `${selectedDomain.progress?.pct_published ?? 0}%` }}
+                  className="bg-emerald-500 transition-all duration-300"
+                  title={`Published: ${selectedDomain.progress?.published ?? 0} concepts (${selectedDomain.progress?.pct_published ?? 0}%)`}
+                />
+                <div
+                  style={{ width: `${selectedDomain.progress?.pct_reviewed ?? 0}%` }}
+                  className="bg-purple-500 transition-all duration-300"
+                  title={`Reviewed: ${selectedDomain.progress?.reviewed ?? 0} concepts (${selectedDomain.progress?.pct_reviewed ?? 0}%)`}
+                />
+                <div
+                  style={{ width: `${selectedDomain.progress?.pct_drafted ?? 0}%` }}
+                  className="bg-sky-500 transition-all duration-300"
+                  title={`Drafted: ${selectedDomain.progress?.drafted ?? 0} concepts (${selectedDomain.progress?.pct_drafted ?? 0}%)`}
+                />
+                <div
+                  style={{ width: `${selectedDomain.progress?.pct_needs_content ?? 0}%` }}
+                  className="bg-amber-500 transition-all duration-300"
+                  title={`Needs Content: ${selectedDomain.progress?.needs_content ?? 0} concepts (${selectedDomain.progress?.pct_needs_content ?? 0}%)`}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+                <span>0%</span>
+                <span>Pipeline Stage Distribution</span>
+                <span>100%</span>
+              </div>
+            </div>
+
+            {/* 4 Status Metric Cards (Interactive Queue Filters) */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setSelectedStatusFilter(selectedStatusFilter === "needs_content" ? "all" : "needs_content")}
+                className={`bg-amber-950/20 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-amber-950/40 ${
+                  selectedStatusFilter === "needs_content" ? "border-amber-400 ring-2 ring-amber-500/50" : "border-amber-800/40"
+                }`}
+                title="Filter to concepts needing content"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase font-bold text-amber-400">Needs Content</span>
+                  {selectedStatusFilter === "needs_content" && <span className="text-[9px] font-mono text-amber-300 font-bold">● Active</span>}
+                </div>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-xl font-bold font-mono text-amber-300">{selectedDomain.progress?.needs_content ?? 0}</span>
+                  <span className="text-xs text-amber-400/80 font-mono">({selectedDomain.progress?.pct_needs_content ?? 0}%)</span>
+                </div>
+                <span className="text-[10px] text-amber-300/70 mt-1">Empty stubs awaiting synthesis</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedStatusFilter(selectedStatusFilter === "drafted" ? "all" : "drafted")}
+                className={`bg-sky-950/20 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-sky-950/40 ${
+                  selectedStatusFilter === "drafted" ? "border-sky-400 ring-2 ring-sky-500/50" : "border-sky-800/40"
+                }`}
+                title="Filter to drafted concepts pending review"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase font-bold text-sky-400">Drafted</span>
+                  {selectedStatusFilter === "drafted" && <span className="text-[9px] font-mono text-sky-300 font-bold">● Active</span>}
+                </div>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-xl font-bold font-mono text-sky-300">{selectedDomain.progress?.drafted ?? 0}</span>
+                  <span className="text-xs text-sky-400/80 font-mono">({selectedDomain.progress?.pct_drafted ?? 0}%)</span>
+                </div>
+                <span className="text-[10px] text-sky-300/70 mt-1">Synthesized &amp; pending review</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedStatusFilter(selectedStatusFilter === "reviewed" ? "all" : "reviewed")}
+                className={`bg-purple-950/20 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-purple-950/40 ${
+                  selectedStatusFilter === "reviewed" ? "border-purple-400 ring-2 ring-purple-500/50" : "border-purple-800/40"
+                }`}
+                title="Filter to reviewed concepts ready for publish"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase font-bold text-purple-400">Reviewed</span>
+                  {selectedStatusFilter === "reviewed" && <span className="text-[9px] font-mono text-purple-300 font-bold">● Active</span>}
+                </div>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-xl font-bold font-mono text-purple-300">{selectedDomain.progress?.reviewed ?? 0}</span>
+                  <span className="text-xs text-purple-400/80 font-mono">({selectedDomain.progress?.pct_reviewed ?? 0}%)</span>
+                </div>
+                <span className="text-[10px] text-purple-300/70 mt-1">Inspected &amp; approved</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedStatusFilter(selectedStatusFilter === "published" ? "all" : "published")}
+                className={`bg-emerald-950/20 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-emerald-950/40 ${
+                  selectedStatusFilter === "published" ? "border-emerald-400 ring-2 ring-emerald-500/50" : "border-emerald-800/40"
+                }`}
+                title="Filter to published concepts"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase font-bold text-emerald-400">Published</span>
+                  {selectedStatusFilter === "published" && <span className="text-[9px] font-mono text-emerald-300 font-bold">● Active</span>}
+                </div>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-xl font-bold font-mono text-emerald-300">{selectedDomain.progress?.published ?? 0}</span>
+                  <span className="text-xs text-emerald-400/80 font-mono">({selectedDomain.progress?.pct_published ?? 0}%)</span>
+                </div>
+                <span className="text-[10px] text-emerald-300/70 mt-1">Active student curriculum</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Active Batch Generation Status Drawer */}
+        {activeJob && activeJob.status !== "idle" && (
+          <div className="bg-slate-900 border-2 border-amber-500/50 rounded-2xl p-4 sm:p-5 shadow-2xl shadow-amber-500/10 space-y-3.5 animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className={`w-2.5 h-2.5 rounded-full ${
+                    activeJob.status === "running" ? "bg-emerald-400 animate-ping" :
+                    activeJob.status === "paused" ? "bg-amber-400" :
+                    activeJob.status === "completed" ? "bg-emerald-500" : "bg-rose-500"
+                  }`} />
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-400">
+                    ⚡ Batch Content Synthesis Engine
+                  </span>
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold uppercase ${
+                    activeJob.status === "running" ? "bg-emerald-950 text-emerald-300 border border-emerald-800" :
+                    activeJob.status === "paused" ? "bg-amber-950 text-amber-300 border border-amber-800" :
+                    activeJob.status === "completed" ? "bg-emerald-950 text-emerald-300 border border-emerald-800" :
+                    "bg-rose-950 text-rose-300 border border-rose-800"
+                  }`}>
+                    {activeJob.status}
+                  </span>
+                </div>
+                <div className="text-sm font-bold text-white flex items-center gap-2">
+                  <span>Scope: <strong className="text-indigo-400 uppercase font-mono">{activeJob.scope}</strong></span>
+                  <span className="text-slate-500">&bull;</span>
+                  <span>{activeJob.completed_items} of {activeJob.total_items} concepts generated ({activeJob.progress_pct}%)</span>
+                </div>
+              </div>
+
+              {/* Job Controls */}
+              <div className="flex items-center gap-2">
+                {activeJob.status === "running" && (
+                  <button
+                    onClick={handlePauseBatch}
+                    disabled={jobActionLoading}
+                    className="px-3 py-1.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 text-amber-300 text-xs font-bold border border-amber-800 transition flex items-center gap-1.5"
+                  >
+                    <span>⏸️</span>
+                    <span>Pause</span>
+                  </button>
+                )}
+
+                {activeJob.status === "paused" && (
+                  <button
+                    onClick={handleResumeBatch}
+                    disabled={jobActionLoading}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-xs font-bold border border-emerald-800 transition flex items-center gap-1.5"
+                  >
+                    <span>▶️</span>
+                    <span>Resume</span>
+                  </button>
+                )}
+
+                {(activeJob.status === "running" || activeJob.status === "paused") && (
+                  <button
+                    onClick={handleCancelBatch}
+                    disabled={jobActionLoading}
+                    className="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 text-xs font-bold border border-rose-800 transition flex items-center gap-1.5"
+                  >
+                    <span>🛑</span>
+                    <span>Cancel</span>
+                  </button>
+                )}
+
+                {(activeJob.status === "completed" || activeJob.status === "cancelled" || activeJob.status === "error") && (
+                  <button
+                    onClick={() => setActiveJob(null)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition"
+                  >
+                    Dismiss
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Live Progress Bar */}
+            <div className="space-y-1.5">
+              <div className="h-3 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800 relative">
+                <div
+                  style={{ width: `${activeJob.progress_pct}%` }}
+                  className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-300"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                <div className="flex items-center gap-2">
+                  {activeJob.current_concept_title ? (
+                    <span className="text-amber-300 truncate max-w-sm">
+                      Synthesizing: <strong>{activeJob.current_concept_title}</strong>...
+                    </span>
+                  ) : (
+                    <span>Ready</span>
+                  )}
+                </div>
+                <div>
+                  {activeJob.estimated_remaining_seconds > 0 ? (
+                    <span>Est. Remaining: <strong>{Math.ceil(activeJob.estimated_remaining_seconds)}s</strong></span>
+                  ) : (
+                    <span>{activeJob.status === "completed" ? "All items synthesized" : "0s"}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Error banner if present */}
+            {activeJob.error && (
+              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs">
+                <strong>Generation Error:</strong> {activeJob.error}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Filter & Roadmap Controls Bar */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <button
+              onClick={openAddWeekModal}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 shadow-md shadow-indigo-600/30"
+            >
+              <span>+</span>
+              <span>Add Week</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-400 font-semibold whitespace-nowrap">Week:</span>
+              <select
+                value={selectedWeekFilter}
+                onChange={(e) => setSelectedWeekFilter(e.target.value === "all" ? "all" : Number(e.target.value))}
+                className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl px-3 py-2 font-mono focus:outline-none focus:border-indigo-500"
+              >
+                <option value="all">All Weeks ({weeksTree.length})</option>
+                {weeksTree.map((w) => (
+                  <option key={w.id} value={w.week_number}>
+                    Week {w.week_number}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Review Queue Status Filters */}
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-950/80 border border-slate-800 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setSelectedStatusFilter("all")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                  selectedStatusFilter === "all" ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                All Status
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedStatusFilter("needs_content")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
+                  selectedStatusFilter === "needs_content" ? "bg-amber-600 text-white shadow-sm" : "text-amber-400 hover:text-amber-300"
+                }`}
+              >
+                <span>Needs Content</span>
+                <span className="text-[10px] font-mono px-1 rounded bg-black/40">{selectedDomain?.progress?.needs_content ?? 0}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedStatusFilter("drafted")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
+                  selectedStatusFilter === "drafted" ? "bg-sky-600 text-white shadow-sm" : "text-sky-400 hover:text-sky-300"
+                }`}
+              >
+                <span>Drafted</span>
+                <span className="text-[10px] font-mono px-1 rounded bg-black/40">{selectedDomain?.progress?.drafted ?? 0}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedStatusFilter("reviewed")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
+                  selectedStatusFilter === "reviewed" ? "bg-purple-600 text-white shadow-sm" : "text-purple-400 hover:text-purple-300"
+                }`}
+              >
+                <span>Reviewed</span>
+                <span className="text-[10px] font-mono px-1 rounded bg-black/40">{selectedDomain?.progress?.reviewed ?? 0}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedStatusFilter("published")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
+                  selectedStatusFilter === "published" ? "bg-emerald-600 text-white shadow-sm" : "text-emerald-400 hover:text-emerald-300"
+                }`}
+              >
+                <span>Published</span>
+                <span className="text-[10px] font-mono px-1 rounded bg-black/40">{selectedDomain?.progress?.published ?? 0}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="w-full md:w-64">
+            <input
+              type="text"
+              placeholder="Search concepts, days, or tasks..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl px-3.5 py-2 focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+        </div>
+
+        {/* Syllabus Weeks Accordion List */}
+        {treeLoading ? (
+          <div className="p-12 text-center text-slate-400 text-sm">Loading syllabus tree...</div>
+        ) : filteredWeeks.length === 0 ? (
+          <div className="p-12 text-center bg-slate-900 border border-slate-800 rounded-3xl text-slate-400 text-sm space-y-3">
+            <p>No curriculum weeks found for this domain.</p>
+            <button
+              onClick={openAddWeekModal}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition inline-flex items-center gap-1.5"
+            >
+              <span>+ Add Week 1</span>
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredWeeks.map((week) => {
+              const isExpanded = expandedWeeks[week.week_number] ?? false;
+
+              return (
+                <div
+                  key={week.id}
+                  className="bg-slate-900/90 border border-slate-800 rounded-3xl overflow-hidden shadow-sm transition"
+                >
+                  {/* Week Header Row */}
+                  <div className="p-5 flex flex-wrap items-center justify-between gap-3 bg-slate-900/95 border-b border-slate-800/80">
+                    <div
+                      onClick={() => toggleWeek(week.week_number)}
+                      className="flex items-center gap-3 cursor-pointer select-none flex-1 min-w-[260px]"
+                    >
+                      <span className="w-7 h-7 rounded-lg bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-xs font-bold font-mono">
+                        W{week.week_number}
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-base font-extrabold text-white">{week.title}</h3>
+                          <span
+                            className={`text-[10px] uppercase font-mono px-2 py-0.5 rounded-full font-bold ${
+                              week.status === "published"
+                                ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                                : "bg-amber-950 text-amber-400 border border-amber-800"
+                            }`}
+                          >
+                            {week.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{week.goal}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenPublishModal("week", week.id, `Week ${week.week_number}: ${week.title}`, week.week_number);
+                        }}
+                        title={`Validate gating criteria and publish Week ${week.week_number}`}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
+                          week.status === "published"
+                            ? "bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-800/80"
+                            : "bg-emerald-600 hover:bg-emerald-500 text-white ring-1 ring-emerald-400/50 shadow-emerald-600/20"
+                        }`}
+                      >
+                        <span>🚀</span>
+                        <span>{week.status === "published" ? "Re-publish Week" : "Publish Week"}</span>
+                      </button>
+
+                      <button
+                        onClick={() => openAddDayModal(week)}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-xs font-bold border border-emerald-800/80 transition flex items-center gap-1"
+                      >
+                        <span>+</span>
+                        <span>Add Day</span>
+                      </button>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEstimateModal("week", week.id);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 text-amber-300 text-xs font-bold border border-amber-800/80 transition flex items-center gap-1"
+                        title={`Batch synthesize drafted lessons for Week ${week.week_number}`}
+                      >
+                        <span>⚡</span>
+                        <span>Generate Week</span>
+                      </button>
+
+                      <button
+                        onClick={() => openEditor("week", week)}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 text-xs font-bold border border-indigo-800/80 transition flex items-center gap-1.5"
+                      >
+                        <span>✏️</span>
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        onClick={() =>
+                          setConfirmDeleteTarget({
+                            type: "week",
+                            id: week.id,
+                            title: `Week ${week.week_number} (${week.title})`,
+                          })
+                        }
+                        className="p-1.5 rounded-xl text-rose-400 hover:text-white hover:bg-rose-900/60 text-xs transition border border-rose-900/40"
+                        title="Delete Week"
+                      >
+                        🗑
+                      </button>
+
+                      <button
+                        onClick={() => toggleWeek(week.week_number)}
+                        className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-sm transition"
+                      >
+                        {isExpanded ? "▲" : "▼"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Expanded Days Content */}
+                  {isExpanded && (
+                    <div className="p-4 sm:p-6 space-y-6 bg-slate-950/40">
+                      {week.days.length === 0 ? (
+                        <div className="p-8 text-center bg-slate-900/50 border border-slate-800 rounded-2xl text-slate-400 text-xs space-y-2">
+                          <p>No days created in Week {week.week_number} yet.</p>
+                          <button
+                            onClick={() => openAddDayModal(week)}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                          >
+                            + Add Day 1
+                          </button>
+                        </div>
+                      ) : (
+                        week.days.map((day) => (
+                          <div
+                            key={day.id}
+                            className="bg-slate-900/60 border border-slate-800/90 rounded-2xl p-5 space-y-4 shadow-xs"
+                          >
+                            {/* Day Title Row */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+                              <div className="flex items-center gap-2.5">
+                                <span className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+                                  Day {day.day_number}
+                                </span>
+                                <h4 className="text-sm sm:text-base font-bold text-white">{day.title}</h4>
+                                <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md ${
+                                  day.day_type === "project" ? "bg-emerald-950 text-emerald-300 border border-emerald-800" :
+                                  day.day_type === "revision" ? "bg-purple-950 text-purple-300 border border-purple-800" :
+                                  "bg-blue-950 text-blue-300 border border-blue-800"
+                                }`}>
+                                  {day.day_type || "learn"}
+                                </span>
+                                <span className="text-[11px] text-slate-500 font-mono">
+                                  ({day.estimated_minutes}m)
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={() => openAddConceptModal(day)}
+                                  className="px-2.5 py-1 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 text-xs font-semibold border border-indigo-800 transition flex items-center gap-1"
+                                >
+                                  <span>+</span>
+                                  <span>Add Topic</span>
+                                </button>
+
+                                <button
+                                  onClick={() => openAddTaskModal(day)}
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-xs font-semibold border border-emerald-800 transition flex items-center gap-1"
+                                >
+                                  <span>+</span>
+                                  <span>Add Drill</span>
+                                </button>
+
+                                <button
+                                  onClick={() => openEditor("day", day)}
+                                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition flex items-center gap-1"
+                                >
+                                  <span>✏️</span>
+                                  <span>Edit</span>
+                                </button>
+
+                                <button
+                                  onClick={() =>
+                                    setConfirmDeleteTarget({
+                                      type: "day",
+                                      id: day.id,
+                                      parentId: week.id,
+                                      title: `Day ${day.day_number} (${day.title})`,
+                                    })
+                                  }
+                                  className="p-1 rounded-lg text-rose-400 hover:text-white hover:bg-rose-900/60 text-xs transition border border-rose-900/40"
+                                  title="Delete Day"
+                                >
+                                  🗑
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Concepts / Topics Cards Grid */}
+                            <div className="space-y-2">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                                Core Topics (10-Part Textbook Chapters):
+                              </span>
+
+                              {day.concepts.length === 0 ? (
+                                <p className="text-xs text-slate-500 italic">No topics created for this day yet.</p>
+                              ) : (
+                                <div className="grid gap-3 sm:grid-cols-3">
+                                  {day.concepts.map((concept) => (
+                                    <div
+                                      key={concept.id}
+                                      className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-indigo-500/80 hover:bg-slate-900 text-left transition group space-y-2.5 shadow-xs relative flex flex-col justify-between"
+                                    >
+                                      <div className="space-y-2">
+                                        <div className="flex items-center justify-between text-[10px]">
+                                          <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="font-mono text-indigo-400 font-bold uppercase">
+                                              Topic {concept.order_index}
+                                            </span>
+                                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${
+                                              concept.tier === "essential" ? "bg-cyan-950 text-cyan-300 border border-cyan-800/80" :
+                                              concept.tier === "deep" ? "bg-fuchsia-950 text-fuchsia-300 border border-fuchsia-800/80" :
+                                              "bg-indigo-950 text-indigo-300 border border-indigo-800/80"
+                                            }`}>
+                                              {concept.tier || "standard"}
+                                            </span>
+                                          </div>
+                                          <div className="flex items-center gap-1.5">
+                                            <span className="text-slate-500 font-mono">⏱️ {concept.estimated_minutes}m</span>
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setConfirmDeleteTarget({
+                                                  type: "concept",
+                                                  id: concept.id,
+                                                  parentId: day.id,
+                                                  title: concept.title,
+                                                });
+                                              }}
+                                              className="text-slate-600 hover:text-rose-400 text-xs transition p-0.5"
+                                              title="Delete Topic"
+                                            >
+                                              ✕
+                                            </button>
+                                          </div>
+                                        </div>
+
+                                        <h5
+                                          onClick={() => openEditor("concept", concept)}
+                                          className="text-xs sm:text-sm font-bold text-white group-hover:text-indigo-300 transition line-clamp-2 cursor-pointer"
+                                        >
+                                          {concept.title}
+                                        </h5>
+
+                                        <div className="flex flex-wrap items-center gap-1.5 text-[9px] font-mono">
+                                          <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${
+                                            concept.status === "needs_content" ? "bg-amber-950/80 text-amber-300 border border-amber-800" :
+                                            concept.status === "drafted" ? "bg-sky-950/80 text-sky-300 border border-sky-800" :
+                                            concept.status === "reviewed" ? "bg-purple-950/80 text-purple-300 border border-purple-800" :
+                                            "bg-emerald-950/80 text-emerald-300 border border-emerald-800"
+                                          }`}>
+                                            {concept.status?.replace("_", " ") || "published"}
+                                          </span>
+
+                                          <span className={`px-1.5 py-0.5 rounded ${
+                                            concept.visual_needed !== false ? "bg-blue-950/60 text-blue-300 border border-blue-900/60" : "bg-slate-800 text-slate-400 border border-slate-700"
+                                          }`}>
+                                            {concept.visual_needed !== false ? "👁️ Visual" : "🚫 No Visual"}
+                                          </span>
+
+                                          {concept.shared_from_concept_id && (
+                                            <span className="px-1.5 py-0.5 rounded bg-violet-950 text-violet-300 border border-violet-800 truncate max-w-[130px]" title={`Shared from: ${concept.shared_from_title || concept.shared_from_concept_id}`}>
+                                              🔗 {concept.shared_from_title ? `Shared: ${concept.shared_from_title}` : "Shared"}
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        {concept.reviewer_note && (
+                                          <div className="p-1.5 rounded-lg bg-amber-950/40 border border-amber-800/60 text-[10px] text-amber-200 line-clamp-2" title={`Reviewer Feedback: ${concept.reviewer_note}`}>
+                                            <span className="font-bold text-amber-400">Note:</span> {concept.reviewer_note}
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center justify-between pt-2 border-t border-slate-800/80 gap-1 text-[10px]">
+                                        <div className="flex flex-wrap items-center gap-1">
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              handleOpenReview(concept);
+                                            }}
+                                            className={`px-2 py-0.5 rounded font-bold text-[10px] transition flex items-center gap-1 border ${
+                                              concept.status === "reviewed"
+                                                ? "bg-purple-950/80 hover:bg-purple-900 text-purple-300 border-purple-700"
+                                                : concept.status === "drafted"
+                                                ? "bg-sky-600 hover:bg-sky-500 text-white border-sky-500 shadow-sm shadow-sky-600/30"
+                                                : "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
+                                            }`}
+                                            title="Open 10-part lesson review queue drawer & quality check inspection"
+                                          >
+                                            <span>📝</span>
+                                            <span>Review</span>
+                                          </button>
+
+                                          {concept.status === "needs_content" ? (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                openEstimateModal("concept", null, [concept.id]);
+                                              }}
+                                              className="px-2 py-0.5 rounded bg-amber-950/80 hover:bg-amber-900 text-amber-300 font-semibold border border-amber-800 transition flex items-center gap-1 text-[10px]"
+                                              title="Synthesize 10-part lesson content for this concept"
+                                            >
+                                              <span>⚡</span>
+                                              <span>Generate</span>
+                                            </button>
+                                          ) : (
+                                            <>
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  handleOpenQualityChecks(concept);
+                                                }}
+                                                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 transition flex items-center gap-1 text-[10px]"
+                                                title="Inspect automated quality checks (required fields, URLs, reading time, uniqueness)"
+                                              >
+                                                <span>🔍</span>
+                                                <span>Checks</span>
+                                              </button>
+
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  openEstimateModal("concept", null, [concept.id]);
+                                                }}
+                                                className="px-2 py-0.5 rounded bg-sky-950/80 hover:bg-sky-900 text-sky-300 font-semibold border border-sky-800 transition flex items-center gap-1 text-[10px]"
+                                                title="Regenerate lesson content for this concept"
+                                              >
+                                                <span>🔄</span>
+                                                <span>Regen</span>
+                                              </button>
+                                            </>
+                                          )}
+
+                                          <button
+                                            type="button"
+                                            onClick={() => openLinkSharedModal(concept)}
+                                            className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 transition flex items-center gap-1 text-[10px]"
+                                          >
+                                            <span>🔗</span>
+                                            <span>{concept.shared_from_concept_id ? "Shared" : "Link"}</span>
+                                          </button>
+                                        </div>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => openEditor("concept", concept)}
+                                          className="text-indigo-400 font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5"
+                                        >
+                                          <span>Edit</span>
+                                          <span>→</span>
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Day Tasks Row */}
+                            {day.tasks.length > 0 && (
+                              <div className="pt-2 border-t border-slate-800/80">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                                  Hands-on Coding Drills:
+                                </span>
+                                <div className="space-y-2">
+                                  {day.tasks.map((task) => (
+                                    <div
+                                      key={task.id}
+                                      className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/80 transition flex flex-wrap items-center justify-between gap-3 group"
+                                    >
+                                      <div
+                                        onClick={() => openEditor("task", task)}
+                                        className="space-y-0.5 flex-1 min-w-[200px] cursor-pointer"
+                                      >
+                                        <div className="flex items-center gap-2">
+                                          <span className="text-xs">🎯</span>
+                                          <span className="text-xs font-bold text-white group-hover:text-emerald-300 transition">
+                                            {task.title}
+                                          </span>
+                                        </div>
+                                        <p className="text-[11px] text-slate-400 line-clamp-1">{task.statement}</p>
+                                      </div>
+
+                                      <div className="flex items-center gap-3">
+                                        <button
+                                          onClick={() => openEditor("task", task)}
+                                          className="text-xs text-emerald-400 font-bold flex items-center gap-1 hover:text-emerald-300"
+                                        >
+                                          <span>Edit Challenge</span>
+                                          <span>→</span>
+                                        </button>
+
+                                        <button
+                                          onClick={() =>
+                                            setConfirmDeleteTarget({
+                                              type: "task",
+                                              id: task.id,
+                                              parentId: day.id,
+                                              title: task.title,
+                                            })
+                                          }
+                                          className="text-slate-600 hover:text-rose-400 text-xs transition p-1"
+                                          title="Delete Task"
+                                        >
+                                          🗑
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      {/* ------------------------------------------------------------- */}
+      {/* Create Domain Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isCreateDomainOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
+                  Domain Governance
+                </span>
+                <h3 className="text-lg font-bold text-white">Create New Engineering Domain</h3>
+              </div>
+              <button
+                onClick={() => setIsCreateDomainOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateDomain} className="space-y-4 text-xs sm:text-sm">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Domain Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Mobile App Developer, DevOps Engineer"
+                  value={createDomainData.name}
+                  onChange={(e) => setCreateDomainData({ ...createDomainData, name: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Description &amp; Industry Scope
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Comprehensive career roadmap and curriculum focus..."
+                  value={createDomainData.description}
+                  onChange={(e) => setCreateDomainData({ ...createDomainData, description: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Initial Core Skills (Comma-separated)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. React Native, Flutter, Swift, Kotlin"
+                  value={createDomainData.skills}
+                  onChange={(e) => setCreateDomainData({ ...createDomainData, skills: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-mono text-xs"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateDomainOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition disabled:opacity-50"
+                >
+                  {saving ? "Creating..." : "Create Domain"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Edit Domain Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isEditDomainOpen && selectedDomain && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                  Domain Governance
+                </span>
+                <h3 className="text-lg font-bold text-white">Edit Domain Details</h3>
+              </div>
+              <button
+                onClick={() => setIsEditDomainOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateDomain} className="space-y-4 text-xs sm:text-sm">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Domain Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editDomainData.name}
+                  onChange={(e) => setEditDomainData({ ...editDomainData, name: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Description
+                </label>
+                <textarea
+                  rows={4}
+                  value={editDomainData.description}
+                  onChange={(e) => setEditDomainData({ ...editDomainData, description: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsEditDomainOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition disabled:opacity-50"
+                >
+                  {saving ? "Updating..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Delete Domain Safety Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isDeleteDomainOpen && selectedDomain && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-rose-900/60 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-rose-400 tracking-wider">
+                  ⚠️ Danger Zone
+                </span>
+                <h3 className="text-lg font-bold text-white">Delete Domain: {selectedDomain.name}</h3>
+              </div>
+              <button
+                onClick={() => setIsDeleteDomainOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="bg-rose-950/30 border border-rose-900/50 rounded-2xl p-4 space-y-2 text-xs text-rose-200">
+              <p className="font-bold">This is an irreversible administrative action:</p>
+              <ul className="list-disc pl-4 space-y-1 text-slate-300">
+                <li>Permanently removes all <strong>{selectedDomain.total_weeks} weeks</strong>, <strong>{selectedDomain.total_days} days</strong>, <strong>{selectedDomain.total_concepts} topics</strong>, and <strong>{selectedDomain.total_tasks} coding tasks</strong>.</li>
+                <li>Safely detaches <strong>{selectedDomain.enrolled_students} enrolled student profile(s)</strong> without deleting student accounts.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-1.5 text-xs">
+              <label className="font-bold text-slate-300 block">
+                Type <span className="font-mono text-rose-400 font-extrabold">{selectedDomain.name}</span> to confirm deletion:
+              </label>
+              <input
+                type="text"
+                placeholder={selectedDomain.name}
+                value={deleteDomainConfirmText}
+                onChange={(e) => setDeleteDomainConfirmText(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-rose-500 font-mono text-sm"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setIsDeleteDomainOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving || deleteDomainConfirmText.trim() !== selectedDomain.name.trim()}
+                onClick={handleDeleteDomain}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition disabled:opacity-40"
+              >
+                {saving ? "Deleting Domain..." : "Confirm Delete Domain"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Add Week Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isAddWeekOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                  Roadmap Structure
+                </span>
+                <h3 className="text-lg font-bold text-white">Add Curriculum Week</h3>
+              </div>
+              <button
+                onClick={() => setIsAddWeekOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddWeek} className="space-y-4 text-xs sm:text-sm">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    Week Number
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={addWeekData.week_number}
+                    onChange={(e) => setAddWeekData({ ...addWeekData, week_number: Number(e.target.value) })}
+                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    Initial Status
+                  </label>
+                  <select
+                    value={addWeekData.status}
+                    onChange={(e) => setAddWeekData({ ...addWeekData, status: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono"
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Week Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Week 1: Foundational Architecture & Networking"
+                  value={addWeekData.title}
+                  onChange={(e) => setAddWeekData({ ...addWeekData, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Educational Goal
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Master core algorithmic invariants, state transitions, and system trade-offs."
+                  value={addWeekData.goal}
+                  onChange={(e) => setAddWeekData({ ...addWeekData, goal: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsAddWeekOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition disabled:opacity-50"
+                >
+                  {saving ? "Adding..." : "Add Week"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Add Day Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isAddDayOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
+                  Daily Drills
+                </span>
+                <h3 className="text-lg font-bold text-white">Add Curriculum Day</h3>
+              </div>
+              <button
+                onClick={() => setIsAddDayOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddDay} className="space-y-4 text-xs sm:text-sm">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    Day Number (1-7)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={7}
+                    required
+                    value={addDayData.day_number}
+                    onChange={(e) => setAddDayData({ ...addDayData, day_number: Number(e.target.value) })}
+                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    Estimated Time (Minutes)
+                  </label>
+                  <input
+                    type="number"
+                    min={15}
+                    max={480}
+                    required
+                    value={addDayData.estimated_minutes}
+                    onChange={(e) => setAddDayData({ ...addDayData, estimated_minutes: Number(e.target.value) })}
+                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Day Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Day 1: Memory Models & Execution Context"
+                  value={addDayData.title}
+                  onChange={(e) => setAddDayData({ ...addDayData, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Day Learning Focus
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Focus on concrete mechanics, line-by-line code anatomy, and edge-case testing."
+                  value={addDayData.goal}
+                  onChange={(e) => setAddDayData({ ...addDayData, goal: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsAddDayOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition disabled:opacity-50"
+                >
+                  {saving ? "Adding..." : "Add Day"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Add Concept Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isAddConceptOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                  Textbook Curriculum
+                </span>
+                <h3 className="text-lg font-bold text-white">Add Master Concept Topic</h3>
+              </div>
+              <button
+                onClick={() => setIsAddConceptOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddConcept} className="space-y-4 text-xs sm:text-sm">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Concept Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Asynchronous Event Loop Invariants"
+                  value={addConceptData.title}
+                  onChange={(e) => setAddConceptData({ ...addConceptData, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    Estimated Time (Minutes)
+                  </label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={120}
+                    required
+                    value={addConceptData.estimated_minutes}
+                    onChange={(e) => setAddConceptData({ ...addConceptData, estimated_minutes: Number(e.target.value) })}
+                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    Difficulty
+                  </label>
+                  <select
+                    value={addConceptData.difficulty}
+                    onChange={(e) => setAddConceptData({ ...addConceptData, difficulty: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono"
+                  >
+                    <option value="basic">Basic</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="bg-indigo-950/40 border border-indigo-900/60 rounded-xl p-3 text-xs text-indigo-200">
+                <span className="font-bold">✨ Automatic Synthesis:</span> A complete 10-part textbook chapter (Formal Invariants, Mechanics, Outage Case Study, Line-by-Line Anatomy, Failure Modes, Tradeoffs, Interview Q&amp;A, and Rule of Thumb) will be generated automatically.
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsAddConceptOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition disabled:opacity-50"
+                >
+                  {saving ? "Synthesizing..." : "Create Concept"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Add Task Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isAddTaskOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
+                  Hands-On Drill
+                </span>
+                <h3 className="text-lg font-bold text-white">Add Practice Coding Drill</h3>
+              </div>
+              <button
+                onClick={() => setIsAddTaskOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddTask} className="space-y-4 text-xs sm:text-sm">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Task Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Distributed Lock Heartbeat Handler"
+                  value={addTaskData.title}
+                  onChange={(e) => setAddTaskData({ ...addTaskData, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Problem Statement
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Implement production handler with exponential backoff and timeout handling."
+                  value={addTaskData.statement}
+                  onChange={(e) => setAddTaskData({ ...addTaskData, statement: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Starter Code
+                </label>
+                <textarea
+                  rows={3}
+                  value={addTaskData.starter_code}
+                  onChange={(e) => setAddTaskData({ ...addTaskData, starter_code: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    Expected Output
+                  </label>
+                  <input
+                    type="text"
+                    value={addTaskData.expected_output}
+                    onChange={(e) => setAddTaskData({ ...addTaskData, expected_output: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    Verification Criteria
+                  </label>
+                  <input
+                    type="text"
+                    value={addTaskData.verification_criteria}
+                    onChange={(e) => setAddTaskData({ ...addTaskData, verification_criteria: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsAddTaskOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition disabled:opacity-50"
+                >
+                  {saving ? "Adding..." : "Add Drill"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Generic Item Deletion Confirmation Modal */}
+      {/* ------------------------------------------------------------- */}
+      {confirmDeleteTarget && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-rose-900/60 w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-rose-400 tracking-wider">
+                  Confirm Deletion
+                </span>
+                <h3 className="text-base font-bold text-white">Delete {confirmDeleteTarget.type.toUpperCase()}</h3>
+              </div>
+              <button
+                onClick={() => setConfirmDeleteTarget(null)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-300">
+              Are you sure you want to permanently delete: <br />
+              <strong className="text-white block mt-1 font-semibold">{confirmDeleteTarget.title}</strong>
+              {confirmDeleteTarget.type === "week" && (
+                <span className="text-rose-400 block mt-2 text-[11px]">
+                  ⚠️ This will cascade-delete all days, concepts, and tasks inside this week.
+                </span>
+              )}
+              {confirmDeleteTarget.type === "day" && (
+                <span className="text-rose-400 block mt-2 text-[11px]">
+                  ⚠️ This will cascade-delete all concepts and tasks in this day.
+                </span>
+              )}
+            </p>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleConfirmDelete}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition disabled:opacity-50"
+              >
+                {saving ? "Deleting..." : `Delete ${confirmDeleteTarget.type.toUpperCase()}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Slide-Over / Modal Editor for Weeks, Days, Concepts, Tasks */}
+      {/* ------------------------------------------------------------- */}
+      {editingEntity && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex justify-end p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-slate-900 border-l sm:border border-slate-800 w-full max-w-3xl h-full sm:h-auto sm:max-h-[94vh] flex flex-col shadow-2xl overflow-hidden sm:rounded-3xl my-auto">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-800 bg-slate-900 flex items-center justify-between sticky top-0 z-10">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
+                  Syllabus Plan Editor • {editingEntity.type.toUpperCase()}
+                </span>
+                <h3 className="text-lg sm:text-xl font-bold text-white truncate max-w-md">
+                  Edit {editingEntity.type}: {editingEntity.data.title}
+                </h3>
+              </div>
+
+              <button
+                onClick={() => setEditingEntity(null)}
+                className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 text-lg"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Form Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs sm:text-sm">
+              {/* Common: Title */}
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                  Title
+                </label>
+                <input
+                  type="text"
+                  value={editFormData.title || ""}
+                  onChange={(e) => setEditFormData({ ...editFormData, title: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
+                />
+              </div>
+
+              {/* Week / Day: Goal */}
+              {(editingEntity.type === "week" || editingEntity.type === "day") && (
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                    Educational Focus &amp; Goals
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={editFormData.goal || ""}
+                    onChange={(e) => setEditFormData({ ...editFormData, goal: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                  />
+                </div>
+              )}
+
+              {/* Day / Concept: Estimated Minutes */}
+              {(editingEntity.type === "day" || editingEntity.type === "concept") && (
+                <div className="space-y-1.5">
+                  <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                    Estimated Time (Minutes)
+                  </label>
+                  <input
+                    type="number"
+                    value={editFormData.estimated_minutes || 30}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, estimated_minutes: Number(e.target.value) })
+                    }
+                    className="w-32 bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 focus:outline-none focus:border-indigo-500 font-mono"
+                  />
+                </div>
+              )}
+
+              {/* Concept Specific: Theory Deep-Dive Fields */}
+              {editingEntity.type === "concept" && (
+                <>
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-blue-400 block uppercase text-[11px] tracking-wider">
+                      📖 Core Architecture Paragraphs (Separate with double line-break)
+                    </label>
+                    <textarea
+                      rows={6}
+                      value={editFormData.overviewParagraphs || ""}
+                      onChange={(e) => setEditFormData({ ...editFormData, overviewParagraphs: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed font-sans"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-amber-400 block uppercase text-[11px] tracking-wider">
+                      💡 Intuitive Everyday Analogy &amp; Mental Model
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editFormData.analogy || ""}
+                      onChange={(e) => setEditFormData({ ...editFormData, analogy: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-amber-100/90 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-cyan-400 block uppercase text-[11px] tracking-wider">
+                      ⚙️ Internal Engine Mechanics Steps (One step per line)
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={editFormData.mechanics || ""}
+                      onChange={(e) => setEditFormData({ ...editFormData, mechanics: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-cyan-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono text-xs leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
+                      🛡️ Real-World Problem Solved in Production
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editFormData.problemSolved || ""}
+                      onChange={(e) => setEditFormData({ ...editFormData, problemSolved: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-emerald-100/90 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-blue-300 block uppercase text-[11px] tracking-wider">
+                      🧠 Key Takeaway &amp; Mental Model
+                    </label>
+                    <input
+                      type="text"
+                      value={editFormData.takeaway || ""}
+                      onChange={(e) => setEditFormData({ ...editFormData, takeaway: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-blue-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-indigo-400 block uppercase text-[11px] tracking-wider">
+                      💻 Working Code Example Snippet
+                    </label>
+                    <textarea
+                      rows={6}
+                      value={editFormData.exampleCode || ""}
+                      onChange={(e) => setEditFormData({ ...editFormData, exampleCode: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* Task Specific: Coding Challenge Fields */}
+              {editingEntity.type === "task" && (
+                <>
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
+                      Problem Statement &amp; Requirements
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={editFormData.statement || ""}
+                      onChange={(e) => setEditFormData({ ...editFormData, statement: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-cyan-400 block uppercase text-[11px] tracking-wider">
+                      Starter Code Scaffold
+                    </label>
+                    <textarea
+                      rows={5}
+                      value={editFormData.starter_code || ""}
+                      onChange={(e) => setEditFormData({ ...editFormData, starter_code: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
+                      Expected Output
+                    </label>
+                    <input
+                      type="text"
+                      value={editFormData.expected_output || ""}
+                      onChange={(e) => setEditFormData({ ...editFormData, expected_output: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Modal Action Bar */}
+            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900 flex items-center justify-between sticky bottom-0 z-10">
+              <button
+                type="button"
+                onClick={() => setEditingEntity(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSave}
+                className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/30"
+              >
+                <span>{saving ? "Saving Changes..." : "✓ Save Syllabus Changes"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Domain Builder Phase 1: Import Blueprint Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isImportBlueprintOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                  Bulk Curriculum Blueprint
+                </span>
+                <h3 className="text-lg font-bold text-white">
+                  Import Blueprint • {selectedDomain?.name}
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsImportBlueprintOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm">
+              <div className="bg-slate-950 border border-slate-800/80 rounded-2xl p-4 space-y-2">
+                <span className="text-[11px] font-bold uppercase text-slate-300">Expected CSV Columns</span>
+                <p className="text-slate-400 font-mono text-xs">
+                  week, week_title, day, day_title, day_type, concept_title, tier, visual_needed
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  <strong className="text-slate-400">day_type:</strong> learn | project | revision &bull;{" "}
+                  <strong className="text-slate-400">tier:</strong> essential | standard | deep &bull;{" "}
+                  <strong className="text-slate-400">visual_needed:</strong> yes | no
+                </p>
+              </div>
+
+              {/* Input Mode Selector */}
+              <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+                <button
+                  type="button"
+                  onClick={() => setBlueprintMode("paste")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    blueprintMode === "paste"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-800 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  📝 Paste CSV Text
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBlueprintMode("upload")}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    blueprintMode === "upload"
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-800 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  📂 Upload CSV File
+                </button>
+              </div>
+
+              {/* Paste Mode Input */}
+              {blueprintMode === "paste" && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold uppercase text-slate-300">
+                      Paste Blueprint CSV Content
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setBlueprintCsvText(sampleCsvTemplate)}
+                        className="text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold"
+                      >
+                        Load Sample Template
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBlueprintCsvText("");
+                          setBlueprintPreview(null);
+                        }}
+                        className="text-[11px] text-slate-500 hover:text-slate-300"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <textarea
+                    rows={8}
+                    value={blueprintCsvText}
+                    onChange={(e) => setBlueprintCsvText(e.target.value)}
+                    placeholder="week,week_title,day,day_title,day_type,concept_title,tier,visual_needed..."
+                    className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 font-mono text-xs focus:outline-none focus:border-indigo-500 leading-relaxed"
+                  />
+                </div>
+              )}
+
+              {/* Upload Mode Input */}
+              {blueprintMode === "upload" && (
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold uppercase text-slate-300 block">
+                    Choose .CSV File
+                  </label>
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        setBlueprintFile(e.target.files[0]);
+                      }
+                    }}
+                    className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500"
+                  />
+                  {blueprintFile && (
+                    <p className="text-xs text-emerald-400">
+                      Selected file: <strong>{blueprintFile.name}</strong> ({(blueprintFile.size / 1024).toFixed(1)} KB)
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Validation Action */}
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  disabled={validatingBlueprint}
+                  onClick={handlePreviewBlueprint}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white transition flex items-center gap-1.5 shadow-md shadow-indigo-600/20"
+                >
+                  <span>{validatingBlueprint ? "Validating Blueprint..." : "🔍 Validate & Preview"}</span>
+                </button>
+              </div>
+
+              {/* Validation Error Banner */}
+              {blueprintError && (
+                <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-800 text-rose-300 text-xs">
+                  {blueprintError}
+                </div>
+              )}
+
+              {/* Preview Results */}
+              {blueprintPreview && (
+                <div className="space-y-4 pt-3 border-t border-slate-800">
+                  {/* Summary Bar */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Rows</span>
+                      <span className="text-lg font-bold font-mono text-white">{blueprintPreview.total_rows}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-800/50">
+                      <span className="text-[10px] uppercase font-bold text-emerald-400 block">Valid Rows</span>
+                      <span className="text-lg font-bold font-mono text-emerald-300">{blueprintPreview.valid_rows_count}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-800/50">
+                      <span className="text-[10px] uppercase font-bold text-rose-400 block">Row Errors</span>
+                      <span className="text-lg font-bold font-mono text-rose-300">{blueprintPreview.error_count}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-indigo-950/30 border border-indigo-800/50">
+                      <span className="text-[10px] uppercase font-bold text-indigo-400 block">Stubs To Create</span>
+                      <span className="text-lg font-bold font-mono text-indigo-300">
+                        {blueprintPreview.summary.weeks_count}W / {blueprintPreview.summary.days_count}D / {blueprintPreview.summary.concepts_count}C
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Errors Table if any */}
+                  {blueprintPreview.errors.length > 0 && (
+                    <div className="space-y-2">
+                      <span className="text-xs font-bold text-rose-400 uppercase tracking-wider block">
+                        Errors by Row ({blueprintPreview.errors.length})
+                      </span>
+                      <div className="max-h-40 overflow-y-auto border border-rose-900/50 rounded-xl">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-rose-950/60 text-rose-300 font-mono text-[10px] uppercase sticky top-0">
+                            <tr>
+                              <th className="p-2">Row</th>
+                              <th className="p-2">Column</th>
+                              <th className="p-2">Invalid Value</th>
+                              <th className="p-2">Message</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-rose-900/30 font-mono text-[11px] text-rose-200">
+                            {blueprintPreview.errors.map((err, i) => (
+                              <tr key={i} className="hover:bg-rose-950/30">
+                                <td className="p-2 font-bold">{err.row}</td>
+                                <td className="p-2 text-rose-400">{err.column}</td>
+                                <td className="p-2 truncate max-w-[120px]">{err.value || "(empty)"}</td>
+                                <td className="p-2 text-rose-300 font-sans">{err.message}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Preview Rows Table */}
+                  {blueprintPreview.rows.length > 0 && (
+                    <div className="space-y-2">
+                      <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
+                        Preview Parsed Rows ({blueprintPreview.rows.length})
+                      </span>
+                      <div className="max-h-56 overflow-y-auto border border-slate-800 rounded-xl">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-950 text-slate-400 font-mono text-[10px] uppercase sticky top-0">
+                            <tr>
+                              <th className="p-2">Week</th>
+                              <th className="p-2">Day</th>
+                              <th className="p-2">Type</th>
+                              <th className="p-2">Concept Title</th>
+                              <th className="p-2">Tier</th>
+                              <th className="p-2">Visual</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-800/60 font-mono text-[11px] text-slate-200">
+                            {blueprintPreview.rows.slice(0, 30).map((r, i) => (
+                              <tr key={i} className="hover:bg-slate-800/30">
+                                <td className="p-2">W{r.week}</td>
+                                <td className="p-2">D{r.day}</td>
+                                <td className="p-2 uppercase text-indigo-400">{r.day_type}</td>
+                                <td className="p-2 font-sans font-medium text-white">{r.concept_title}</td>
+                                <td className="p-2 uppercase text-cyan-400">{r.tier}</td>
+                                <td className="p-2">{r.visual_needed ? "👁️ Yes" : "🚫 No"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {blueprintPreview.rows.length > 30 && (
+                        <p className="text-[10px] text-slate-500 italic">
+                          Showing first 30 of {blueprintPreview.rows.length} rows.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setIsImportBlueprintOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition text-xs"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={importingBlueprint || !blueprintPreview || blueprintPreview.rows.length === 0}
+                onClick={handleImportBlueprint}
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-emerald-600/30 text-xs sm:text-sm"
+              >
+                <span>
+                  {importingBlueprint
+                    ? "Creating Draft Stubs..."
+                    : `Confirm & Import ${blueprintPreview?.rows.length || 0} Stubs`}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Domain Builder Phase 1: Clone Domain Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isCloneDomainOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-cyan-400 tracking-wider">
+                  Domain Duplication
+                </span>
+                <h3 className="text-lg font-bold text-white">Clone Engineering Domain</h3>
+              </div>
+              <button
+                onClick={() => setIsCloneDomainOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleCloneDomain} className="space-y-4 text-xs sm:text-sm">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Source Domain To Clone
+                </label>
+                <select
+                  value={cloneSourceDomainId}
+                  onChange={(e) => setCloneSourceDomainId(Number(e.target.value))}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-cyan-500 font-semibold"
+                >
+                  {domains.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} ({d.total_weeks} weeks, {d.total_concepts} topics)
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-slate-500">
+                  All weeks, days, concepts, and practice tasks will be copied into the new domain as drafts.
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  New Domain Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. AI-Assisted Full Stack Engineer"
+                  value={cloneDomainData.name}
+                  onChange={(e) => setCloneDomainData({ ...cloneDomainData, name: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-cyan-500 font-semibold"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  New Domain Description
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Specialization track scope and curriculum objectives..."
+                  value={cloneDomainData.description}
+                  onChange={(e) => setCloneDomainData({ ...cloneDomainData, description: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-cyan-500 leading-relaxed"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  Skills (Comma-separated)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. React, TypeScript, FastAPI, Docker"
+                  value={cloneDomainData.skills}
+                  onChange={(e) => setCloneDomainData({ ...cloneDomainData, skills: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-cyan-500 font-mono text-xs"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsCloneDomainOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={cloningDomain}
+                  className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-bold transition shadow-lg shadow-cyan-600/30"
+                >
+                  {cloningDomain ? "Cloning Domain..." : "✓ Clone Domain"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Domain Builder Phase 1: Link Shared Concept Modal */}
+      {/* ------------------------------------------------------------- */}
+      {linkingConcept && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-violet-400 tracking-wider">
+                  Shared Curriculum Asset
+                </span>
+                <h3 className="text-lg font-bold text-white">Link Shared Concept</h3>
+              </div>
+              <button
+                onClick={() => setLinkingConcept(null)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm">
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400">Target Concept</span>
+                <p className="text-sm font-bold text-white">{linkingConcept.title}</p>
+                <p className="text-[11px] font-mono text-slate-500">ID: {linkingConcept.id}</p>
+              </div>
+
+              {/* Current Shared Link Info */}
+              {linkingConcept.shared_from_concept_id && (
+                <div className="p-3.5 rounded-xl bg-violet-950/40 border border-violet-800/80 flex items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-violet-300 block">
+                      Currently Linked To Concept
+                    </span>
+                    <p className="text-xs font-semibold text-white">
+                      {linkingConcept.shared_from_title || linkingConcept.shared_from_concept_id}
+                    </p>
+                    <span className="text-[10px] font-mono text-violet-300/80">
+                      ID: {linkingConcept.shared_from_concept_id}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingConceptLink}
+                    onClick={handleUnlinkConcept}
+                    className="px-3 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 text-rose-300 font-bold border border-rose-800 text-xs transition"
+                  >
+                    Unlink
+                  </button>
+                </div>
+              )}
+
+              {/* Source Domain Selection */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold uppercase text-slate-300 block">
+                  Borrow Content From Domain:
+                </label>
+                <select
+                  value={linkSourceDomainId || ""}
+                  onChange={(e) => {
+                    const domId = Number(e.target.value);
+                    setLinkSourceDomainId(domId);
+                    loadSourceDomainConcepts(domId);
+                  }}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 font-semibold text-xs focus:outline-none focus:border-violet-500"
+                >
+                  {domains.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} {d.id === selectedDomainId ? "(Current Domain)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Concept Search Filter */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold uppercase text-slate-300 block">
+                  Search &amp; Select Concept To Share
+                </label>
+                <input
+                  type="text"
+                  placeholder="Filter concepts by keyword..."
+                  value={conceptSearchFilter}
+                  onChange={(e) => setConceptSearchFilter(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 text-xs focus:outline-none focus:border-violet-500"
+                />
+              </div>
+
+              {/* Concept Selection List */}
+              <div className="space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-500">
+                  Available Source Concepts ({availableSourceConcepts.length})
+                </span>
+                <div className="max-h-56 overflow-y-auto border border-slate-800 rounded-xl divide-y divide-slate-800/80">
+                  {loadingSourceConcepts ? (
+                    <div className="p-4 text-center text-xs text-slate-400">Loading domain concepts...</div>
+                  ) : availableSourceConcepts.length === 0 ? (
+                    <div className="p-4 text-center text-xs text-slate-500 italic">No concepts found in domain.</div>
+                  ) : (
+                    availableSourceConcepts
+                      .filter(
+                        (c) =>
+                          c.id !== linkingConcept.id &&
+                          (!conceptSearchFilter.trim() ||
+                            c.title.toLowerCase().includes(conceptSearchFilter.toLowerCase()))
+                      )
+                      .map((c) => {
+                        const isSelected = selectedSourceConceptId === c.id;
+                        return (
+                          <div
+                            key={c.id}
+                            onClick={() => setSelectedSourceConceptId(c.id)}
+                            className={`p-2.5 text-xs flex items-center justify-between cursor-pointer transition ${
+                              isSelected
+                                ? "bg-violet-950/60 text-white border-l-4 border-violet-500"
+                                : "hover:bg-slate-800/40 text-slate-300"
+                            }`}
+                          >
+                            <div className="space-y-0.5">
+                              <span className="font-semibold block">{c.title}</span>
+                              <span className="text-[10px] font-mono text-slate-500">
+                                W{c.week_number}D{c.day_number} &bull; ID: {c.id}
+                              </span>
+                            </div>
+                            <span className={`text-xs font-bold ${isSelected ? "text-violet-400" : "text-slate-600"}`}>
+                              {isSelected ? "● Selected" : "○"}
+                            </span>
+                          </div>
+                        );
+                      })
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setLinkingConcept(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition text-xs"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={savingConceptLink || !selectedSourceConceptId}
+                onClick={handleConfirmLinkConcept}
+                className="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-violet-600/30 text-xs sm:text-sm"
+              >
+                <span>{savingConceptLink ? "Linking..." : "✓ Link & Reuse Content"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Domain Builder Phase 2: Estimate & Confirmation Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isEstimateModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="p-6 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-400">
+                    AI Content Synthesis Pipeline
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase font-bold">
+                    Scope: {estimateScope}
+                  </span>
+                </div>
+                <h3 className="text-lg font-extrabold text-white mt-1">
+                  Batch Generation Estimate &amp; Usage Preview
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsEstimateModalOpen(false)}
+                className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-slate-800 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-6 space-y-5 overflow-y-auto flex-1">
+              {loadingEstimate ? (
+                <div className="py-12 text-center text-slate-400 text-sm space-y-3">
+                  <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p>Calculating generation scope, token projection, and multi-week guardrails...</p>
+                </div>
+              ) : estimateError ? (
+                <div className="p-4 rounded-2xl bg-rose-950/50 border border-rose-800 text-rose-300 text-xs">
+                  <strong>Estimate Error:</strong> {estimateError}
+                </div>
+              ) : estimateData ? (
+                <div className="space-y-5">
+                  {/* Scope & Cost Preview Cards */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Concepts</span>
+                      <span className="text-xl font-bold font-mono text-white mt-0.5 block">
+                        {estimateData.concept_count}
+                      </span>
+                      <span className="text-[10px] text-slate-500">Short lessons</span>
+                    </div>
+
+                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Weeks Spanned</span>
+                      <span className="text-xl font-bold font-mono text-indigo-400 mt-0.5 block">
+                        {estimateData.weeks_count}
+                      </span>
+                      <span className="text-[10px] text-slate-500">
+                        {estimateData.weeks_count > 1 ? "Multi-Week" : "Single Week"}
+                      </span>
+                    </div>
+
+                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Projected Tokens</span>
+                      <span className="text-xl font-bold font-mono text-amber-400 mt-0.5 block">
+                        {estimateData.total_estimated_tokens.toLocaleString()}
+                      </span>
+                      <span className="text-[10px] text-slate-500">In + Out estimate</span>
+                    </div>
+
+                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3">
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Est. Duration</span>
+                      <span className="text-xl font-bold font-mono text-emerald-400 mt-0.5 block">
+                        ~{estimateData.estimated_duration_seconds}s
+                      </span>
+                      <span className="text-[10px] text-slate-500">Rate-limited</span>
+                    </div>
+                  </div>
+
+                  {/* Mock Mode Pill / Offline Notice */}
+                  <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="text-base">{estimateData.is_mock_mode ? "🧪" : "🤖"}</span>
+                      <div>
+                        <span className="font-bold text-slate-200">
+                          {estimateData.is_mock_mode ? "AI Mock Mode Active" : "Live Google Gemini Production Mode"}
+                        </span>
+                        <span className="text-[11px] text-slate-500 block">
+                          {estimateData.is_mock_mode
+                            ? "Deterministic mock synthesis with 100% full structure and zero API token cost."
+                            : "Synthesizes lessons using Gemini model with backoff and retry pacing."}
+                        </span>
+                      </div>
+                    </div>
+                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
+                      estimateData.is_mock_mode
+                        ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
+                        : "bg-blue-950 text-blue-300 border border-blue-800"
+                    }`}>
+                      {estimateData.is_mock_mode ? "Offline Mock" : "Production AI"}
+                    </span>
+                  </div>
+
+                  {/* Multi-Week Guardrail Confirmation Box */}
+                  {estimateData.requires_multi_week_confirmation && (
+                    <div className="p-4 rounded-2xl bg-amber-950/30 border border-amber-600/50 space-y-3">
+                      <div className="flex items-start gap-2.5">
+                        <span className="text-lg">⚠️</span>
+                        <div className="space-y-1">
+                          <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wide">
+                            Multi-Week Batch Generation Guardrail
+                          </h4>
+                          <p className="text-xs text-amber-200/90 leading-relaxed">
+                            This generation job spans <strong>{estimateData.weeks_count} weeks</strong> ({estimateData.concept_count} concepts across Weeks {estimateData.distinct_week_numbers?.join(", ")}).
+                            Generating high-volume curriculum offline requires explicit confirmation before initiating the background worker.
+                          </p>
+                        </div>
+                      </div>
+
+                      <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={confirmedMultiWeek}
+                          onChange={(e) => setConfirmedMultiWeek(e.target.checked)}
+                          className="w-4 h-4 rounded text-amber-500 bg-slate-900 border-amber-600 focus:ring-amber-500"
+                        />
+                        <span className="text-xs font-bold text-amber-200">
+                          I confirm starting batch generation across multiple weeks ({estimateData.weeks_count} weeks).
+                        </span>
+                      </label>
+                    </div>
+                  )}
+
+                  {/* Concepts Preview List */}
+                  <div className="space-y-2">
+                    <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
+                      Target Concepts to Synthesize ({estimateData.concepts_preview.length})
+                    </span>
+                    <div className="max-h-52 overflow-y-auto border border-slate-800 rounded-xl divide-y divide-slate-800/80">
+                      {estimateData.concepts_preview.map((c) => (
+                        <div key={c.id} className="p-2.5 text-xs flex items-center justify-between hover:bg-slate-800/40">
+                          <div className="space-y-0.5">
+                            <span className="font-semibold text-slate-200 block">{c.title}</span>
+                            <span className="text-[10px] font-mono text-slate-500">ID: {c.id}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 font-mono text-[9px]">
+                            <span className="px-1.5 py-0.5 rounded uppercase font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">
+                              {c.tier}
+                            </span>
+                            <span className={`px-1.5 py-0.5 rounded ${
+                              c.visual_needed ? "bg-blue-950 text-blue-300 border border-blue-900" : "bg-slate-800 text-slate-400"
+                            }`}>
+                              {c.visual_needed ? "👁️ Visual" : "🚫 No Vis"}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded uppercase font-bold bg-amber-950 text-amber-300 border border-amber-800">
+                              {c.status}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900/95 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setIsEstimateModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition text-xs"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={
+                  startingBatch ||
+                  !estimateData ||
+                  (estimateData.requires_multi_week_confirmation && !confirmedMultiWeek)
+                }
+                onClick={handleStartBatchGeneration}
+                className="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-amber-600/30 text-xs sm:text-sm"
+              >
+                <span>{startingBatch ? "Starting Worker..." : "⚡ Start Batch Generation"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Domain Builder Phase 2: Concept Quality Checks Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isChecksModalOpen && checksConcept && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="p-6 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-400">
+                    Automated Quality Assurance
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase font-bold">
+                    Tier: {checksConcept.tier || "standard"}
+                  </span>
+                </div>
+                <h3 className="text-lg font-extrabold text-white mt-1">
+                  Quality Inspection: {checksConcept.title}
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsChecksModalOpen(false)}
+                className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-slate-800 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-5 overflow-y-auto flex-1">
+              {loadingChecks ? (
+                <div className="py-12 text-center text-slate-400 text-sm space-y-3">
+                  <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p>Running automated post-generation checks...</p>
+                </div>
+              ) : checksResult ? (
+                <div className="space-y-5">
+                  {/* Pass / Fail Banner */}
+                  <div className={`p-4 rounded-2xl border flex items-center gap-3 ${
+                    checksResult.passed
+                      ? "bg-emerald-950/40 border-emerald-600/60 text-emerald-300"
+                      : "bg-rose-950/40 border-rose-600/60 text-rose-300"
+                  }`}>
+                    <span className="text-2xl">{checksResult.passed ? "✓" : "⚠️"}</span>
+                    <div>
+                      <h4 className="text-sm font-bold uppercase tracking-wide">
+                        {checksResult.passed ? "All Quality Checks Passed" : "Quality Inspection Warnings / Failures Detected"}
+                      </h4>
+                      <p className="text-xs opacity-90 mt-0.5">
+                        {checksResult.passed
+                          ? "This concept satisfies all five automated quality gates and is ready for curriculum review."
+                          : "Review the quality check breakdowns below and regenerate or edit the concept content."}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* 5 Automated Check Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* Check 1: Required Fields */}
+                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">1. Required Fields</span>
+                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
+                          checksResult.checks?.required_fields ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-rose-950 text-rose-300 border border-rose-800"
+                        }`}>
+                          {checksResult.checks?.required_fields ? "✓ Pass" : "✕ Fail"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        10-part short lesson format, definition, examples, practice drills, quick checks.
+                      </p>
+                    </div>
+
+                    {/* Check 2: No External URLs */}
+                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">2. Zero External URLs</span>
+                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
+                          checksResult.checks?.no_urls ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-rose-950 text-rose-300 border border-rose-800"
+                        }`}>
+                          {checksResult.checks?.no_urls ? "✓ Pass" : "✕ Fail"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        Self-contained textbook chapter without external links or promotional URLs.
+                      </p>
+                    </div>
+
+                    {/* Check 3: Reading Time */}
+                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">3. Reading Duration</span>
+                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
+                          checksResult.checks?.reading_time_ok ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-amber-950 text-amber-300 border border-amber-800"
+                        }`}>
+                          {checksResult.checks?.reading_time_ok ? "✓ Pass" : "⚠️ Warning"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        Target ~8-12m. Calculated: <strong className="text-slate-200">{checksResult.reading_time_minutes} min</strong> ({checksResult.word_count} words).
+                      </p>
+                    </div>
+
+                    {/* Check 4: Visual Uniqueness */}
+                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">4. Visual Uniqueness</span>
+                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
+                          checksResult.checks?.visual_unique ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-rose-950 text-rose-300 border border-rose-800"
+                        }`}>
+                          {checksResult.checks?.visual_unique ? "✓ Unique" : "✕ Duplicate"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        Diagram hash: {checksResult.visual_hash ? <code className="text-indigo-300 font-mono text-[10px]">{checksResult.visual_hash.slice(0, 12)}...</code> : "None (visual omitted)"}.
+                      </p>
+                    </div>
+
+                    {/* Check 5: Code Execution Check */}
+                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1 sm:col-span-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">5. Code Block Execution Flags</span>
+                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
+                          checksResult.checks?.code_execution_flagged ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-slate-800 text-slate-400"
+                        }`}>
+                          {checksResult.checks?.code_execution_flagged ? "✓ Flagged" : "ℹ️ No code blocks"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        Executable code snippets are flagged with <code className="text-amber-300 font-mono text-[10px]">needs_execution_check: true</code> for verification.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Errors & Warnings Lists */}
+                  {checksResult.errors?.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-rose-950/30 border border-rose-800 space-y-1 text-xs">
+                      <span className="font-bold text-rose-300 uppercase tracking-wide block">Validation Errors:</span>
+                      <ul className="list-disc list-inside text-rose-200/90 space-y-0.5">
+                        {checksResult.errors.map((e, idx) => (
+                          <li key={idx}>{e}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {checksResult.warnings?.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-amber-950/30 border border-amber-800 space-y-1 text-xs">
+                      <span className="font-bold text-amber-300 uppercase tracking-wide block">Warnings:</span>
+                      <ul className="list-disc list-inside text-amber-200/90 space-y-0.5">
+                        {checksResult.warnings.map((w, idx) => (
+                          <li key={idx}>{w}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900/95 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setIsChecksModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition text-xs"
+              >
+                Close
+              </button>
+
+              <button
+                type="button"
+                disabled={regeneratingSingle}
+                onClick={() => handleRegenerateSingleConcept(checksConcept.id)}
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/30 text-xs sm:text-sm"
+              >
+                <span>{regeneratingSingle ? "Regenerating..." : "🔄 Regenerate Concept Now"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Domain Builder Phase 3: Concept Review & Inline Edit Drawer */}
+      {/* ------------------------------------------------------------- */}
+      {reviewConcept && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex justify-end p-0 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-slate-900 border-l sm:border border-slate-800 w-full max-w-4xl h-full sm:h-auto sm:max-h-[96vh] flex flex-col shadow-2xl overflow-hidden sm:rounded-3xl my-auto">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-800 bg-slate-900/95 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-400">
+                    Curriculum Review Queue • 10-Part Lesson Format
+                  </span>
+                  <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full ${
+                    reviewConcept.status === "reviewed" ? "bg-purple-950 text-purple-300 border border-purple-800" :
+                    reviewConcept.status === "drafted" ? "bg-sky-950 text-sky-300 border border-sky-800" :
+                    reviewConcept.status === "needs_content" ? "bg-amber-950 text-amber-300 border border-amber-800" :
+                    "bg-emerald-950 text-emerald-300 border border-emerald-800"
+                  }`}>
+                    {reviewConcept.status?.replace("_", " ") || "published"}
+                  </span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                    Tier: {reviewConcept.tier || "standard"}
+                  </span>
+                </div>
+                <h3 className="text-lg sm:text-xl font-bold text-white truncate max-w-xl">
+                  {reviewConcept.title}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsInlineEditing(!isInlineEditing)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
+                    isInlineEditing
+                      ? "bg-amber-600 hover:bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-600/30"
+                      : "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700"
+                  }`}
+                >
+                  <span>{isInlineEditing ? "👁️ Preview Mode" : "✏️ Inline Edit"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setReviewConcept(null)}
+                  className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 text-lg transition"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* Quality Summary Bar */}
+            {reviewQualityReport && (
+              <div className="px-6 py-2.5 bg-slate-950/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] uppercase ${
+                    reviewQualityReport.passed ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-rose-950 text-rose-300 border border-rose-800"
+                  }`}>
+                    {reviewQualityReport.passed ? "✓ All Checks Passed" : "✕ Quality Issues Detected"}
+                  </span>
+                  <span className="text-slate-400 text-[11px] font-mono">
+                    ~{reviewQualityReport.reading_time_minutes} min read ({reviewQualityReport.word_count} words)
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.required_fields ? "bg-emerald-950/80 text-emerald-300" : "bg-rose-950 text-rose-300"}`}>
+                    Req Fields {reviewQualityReport.checks?.required_fields ? "✓" : "✕"}
+                  </span>
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.no_urls ? "bg-emerald-950/80 text-emerald-300" : "bg-rose-950 text-rose-300"}`}>
+                    Zero URLs {reviewQualityReport.checks?.no_urls ? "✓" : "✕"}
+                  </span>
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.reading_time_ok ? "bg-emerald-950/80 text-emerald-300" : "bg-amber-950 text-amber-300"}`}>
+                    8-12m Time {reviewQualityReport.checks?.reading_time_ok ? "✓" : "⚠️"}
+                  </span>
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.visual_unique ? "bg-emerald-950/80 text-emerald-300" : "bg-rose-950 text-rose-300"}`}>
+                    Visual Unique {reviewQualityReport.checks?.visual_unique ? "✓" : "✕"}
+                  </span>
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.code_execution_flagged ? "bg-emerald-950/80 text-emerald-300" : "bg-slate-800 text-slate-400"}`}>
+                    Exec Flagged {reviewQualityReport.checks?.code_execution_flagged ? "✓" : "—"}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Modal Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs sm:text-sm">
+              {reviewConcept.reviewer_note && (
+                <div className="p-3.5 rounded-2xl bg-amber-950/30 border border-amber-800/80 space-y-1">
+                  <span className="font-bold text-amber-400 uppercase text-[10px] tracking-wider block">
+                    Previous Reviewer Note:
+                  </span>
+                  <p className="text-amber-200/90 italic">{reviewConcept.reviewer_note}</p>
+                </div>
+              )}
+
+              {isInlineEditing ? (
+                /* Inline Editing Form */
+                <div className="space-y-4">
+                  <div className="p-3 bg-amber-950/20 border border-amber-800/40 rounded-xl text-xs text-amber-300 flex items-center gap-2">
+                    <span>✏️</span>
+                    <span>Editing lesson content inline. Changes are re-evaluated against the 5 automated quality checks upon saving.</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="sm:col-span-2 space-y-1">
+                      <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Title</label>
+                      <input
+                        type="text"
+                        value={inlineFormState.title || ""}
+                        onChange={(e) => setInlineFormState({ ...inlineFormState, title: e.target.value })}
+                        className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 focus:border-indigo-500 font-semibold text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Estimated Minutes</label>
+                      <input
+                        type="number"
+                        value={inlineFormState.estimated_minutes || 10}
+                        onChange={(e) => setInlineFormState({ ...inlineFormState, estimated_minutes: Number(e.target.value) })}
+                        className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 focus:border-indigo-500 font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* 1. Definition */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold uppercase text-blue-400 tracking-wider">
+                      1. Formal Definition &amp; Overview (Double line-break for paragraphs)
+                    </label>
+                    <textarea
+                      rows={5}
+                      value={inlineFormState.definition || ""}
+                      onChange={(e) => setInlineFormState({ ...inlineFormState, definition: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:border-indigo-500 font-sans text-xs leading-relaxed"
+                    />
+                  </div>
+
+                  {/* 2. Mechanics & Sub-points */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold uppercase text-indigo-400 tracking-wider">
+                      2. Core Sub-Points &amp; Mechanics (One item per line)
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={inlineFormState.mechanics || ""}
+                      onChange={(e) => setInlineFormState({ ...inlineFormState, mechanics: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:border-indigo-500 font-mono text-xs"
+                    />
+                  </div>
+
+                  {/* 3. Examples */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2 p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+                      <label className="text-[11px] font-bold uppercase text-emerald-400 tracking-wider block">
+                        3a. Code Example 1
+                      </label>
+                      <textarea
+                        rows={5}
+                        placeholder="Code snippet..."
+                        value={inlineFormState.example1Code || ""}
+                        onChange={(e) => setInlineFormState({ ...inlineFormState, example1Code: e.target.value })}
+                        className="w-full bg-slate-900 border border-slate-800 text-emerald-300 rounded-xl p-2.5 font-mono text-xs"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Expected console output..."
+                        value={inlineFormState.example1Output || ""}
+                        onChange={(e) => setInlineFormState({ ...inlineFormState, example1Output: e.target.value })}
+                        className="w-full bg-slate-900 border border-slate-800 text-slate-300 rounded-xl p-2 font-mono text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-2 p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+                      <label className="text-[11px] font-bold uppercase text-emerald-400 tracking-wider block">
+                        3b. Code Example 2
+                      </label>
+                      <textarea
+                        rows={5}
+                        placeholder="Code snippet..."
+                        value={inlineFormState.example2Code || ""}
+                        onChange={(e) => setInlineFormState({ ...inlineFormState, example2Code: e.target.value })}
+                        className="w-full bg-slate-900 border border-slate-800 text-emerald-300 rounded-xl p-2.5 font-mono text-xs"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Expected console output..."
+                        value={inlineFormState.example2Output || ""}
+                        onChange={(e) => setInlineFormState({ ...inlineFormState, example2Output: e.target.value })}
+                        className="w-full bg-slate-900 border border-slate-800 text-slate-300 rounded-xl p-2 font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* 4. Visual Diagram */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold uppercase text-cyan-400 tracking-wider">
+                      4. Architecture Flowchart / Diagram (Mermaid or ASCII flow)
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={inlineFormState.visualDiagram || ""}
+                      onChange={(e) => setInlineFormState({ ...inlineFormState, visualDiagram: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-cyan-200 rounded-xl p-3 focus:border-indigo-500 font-mono text-xs"
+                    />
+                  </div>
+
+                  {/* 5. Worked Problem */}
+                  <div className="space-y-2 p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+                    <label className="text-[11px] font-bold uppercase text-amber-400 tracking-wider block">
+                      5. Worked Real-World Problem / Production Case Study
+                    </label>
+                    <textarea
+                      rows={3}
+                      placeholder="Production scenario / case study description..."
+                      value={inlineFormState.workedProblemCase || ""}
+                      onChange={(e) => setInlineFormState({ ...inlineFormState, workedProblemCase: e.target.value })}
+                      className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
+                    />
+                    <textarea
+                      rows={4}
+                      placeholder="Production solution code..."
+                      value={inlineFormState.workedProblemCode || ""}
+                      onChange={(e) => setInlineFormState({ ...inlineFormState, workedProblemCode: e.target.value })}
+                      className="w-full bg-slate-900 border border-slate-800 text-amber-300 rounded-xl p-2.5 font-mono text-xs"
+                    />
+                  </div>
+
+                  {/* 6. Common Mistakes */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold uppercase text-rose-400 tracking-wider">
+                      6. Common Mistakes &amp; Defensive Coding (One per line)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={inlineFormState.commonMistakes || ""}
+                      onChange={(e) => setInlineFormState({ ...inlineFormState, commonMistakes: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:border-indigo-500 text-xs"
+                    />
+                  </div>
+
+                  {/* 7. Takeaways */}
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold uppercase text-purple-400 tracking-wider">
+                      7. Architectural Takeaways (One per line)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={inlineFormState.takeaways || ""}
+                      onChange={(e) => setInlineFormState({ ...inlineFormState, takeaways: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:border-indigo-500 text-xs"
+                    />
+                  </div>
+
+                  {/* 8. Go Deeper */}
+                  <div className="space-y-2 p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
+                    <label className="text-[11px] font-bold uppercase text-violet-400 tracking-wider block">
+                      8. Go Deeper: Internals &amp; Tradeoffs
+                    </label>
+                    <textarea
+                      rows={3}
+                      placeholder="Under the hood execution model..."
+                      value={inlineFormState.goDeeperInternals || ""}
+                      onChange={(e) => setInlineFormState({ ...inlineFormState, goDeeperInternals: e.target.value })}
+                      className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
+                    />
+                    <textarea
+                      rows={3}
+                      placeholder="Complexity &amp; scaling tradeoffs..."
+                      value={inlineFormState.goDeeperTradeoffs || ""}
+                      onChange={(e) => setInlineFormState({ ...inlineFormState, goDeeperTradeoffs: e.target.value })}
+                      className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsInlineEditing(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingInlineEdit}
+                      onClick={handleSaveInlineEdit}
+                      className="px-6 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs transition shadow-lg shadow-emerald-600/30"
+                    >
+                      {savingInlineEdit ? "Saving..." : "✓ Save Inline Edits"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* 10-Part Textbook Lesson Preview */
+                <div className="space-y-6">
+                  {/* Part 1: Executive Overview & Formal Definition */}
+                  <section className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-blue-950 border border-blue-700 text-blue-300 flex items-center justify-center text-[10px] font-bold font-mono">1</span>
+                      <h4 className="text-sm font-bold uppercase tracking-wider text-blue-400">Formal Definition &amp; Conceptual Foundation</h4>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-3 leading-relaxed text-slate-200">
+                      {inlineFormState.definition ? (
+                        inlineFormState.definition.split("\n\n").map((para: string, idx: number) => (
+                          <p key={idx}>{para}</p>
+                        ))
+                      ) : (
+                        <p className="text-slate-500 italic">No formal definition recorded.</p>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Part 2: Core Mechanics & Sub-points */}
+                  <section className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-[10px] font-bold font-mono">2</span>
+                      <h4 className="text-sm font-bold uppercase tracking-wider text-indigo-400">Core Sub-Points &amp; Execution Mechanics</h4>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80">
+                      {inlineFormState.mechanics ? (
+                        <ul className="list-disc list-inside space-y-1.5 text-slate-300">
+                          {inlineFormState.mechanics.split("\n").filter(Boolean).map((pt: string, idx: number) => (
+                            <li key={idx}>{pt}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-slate-500 italic">No sub-points breakdown recorded.</p>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Part 3: Code Examples */}
+                  <section className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 flex items-center justify-center text-[10px] font-bold font-mono">3</span>
+                      <h4 className="text-sm font-bold uppercase tracking-wider text-emerald-400">Code Examples &amp; Expected Output</h4>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {inlineFormState.example1Code && (
+                        <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                          <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold block">Example 1</span>
+                          <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
+                            {inlineFormState.example1Code}
+                          </pre>
+                          {inlineFormState.example1Output && (
+                            <div className="text-[11px] font-mono text-slate-400">
+                              Output: <code className="text-slate-200">{inlineFormState.example1Output}</code>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {inlineFormState.example2Code && (
+                        <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                          <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold block">Example 2</span>
+                          <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
+                            {inlineFormState.example2Code}
+                          </pre>
+                          {inlineFormState.example2Output && (
+                            <div className="text-[11px] font-mono text-slate-400">
+                              Output: <code className="text-slate-200">{inlineFormState.example2Output}</code>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Part 4: Architecture Flow / Visual Diagram */}
+                  {reviewConcept.visual_needed !== false && (
+                    <section className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <span className="w-5 h-5 rounded-full bg-cyan-950 border border-cyan-700 text-cyan-300 flex items-center justify-center text-[10px] font-bold font-mono">4</span>
+                        <h4 className="text-sm font-bold uppercase tracking-wider text-cyan-400">Architectural Diagram &amp; Dataflow</h4>
+                      </div>
+                      <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 font-mono text-xs text-cyan-200 overflow-x-auto">
+                        <pre className="whitespace-pre-wrap">{inlineFormState.visualDiagram || "No diagram defined"}</pre>
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Part 5: Worked Real-World Problem */}
+                  <section className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-amber-950 border border-amber-700 text-amber-300 flex items-center justify-center text-[10px] font-bold font-mono">5</span>
+                      <h4 className="text-sm font-bold uppercase tracking-wider text-amber-400">Worked Real-World Problem / Production Case Study</h4>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                      <p className="text-slate-300 leading-relaxed">{inlineFormState.workedProblemCase || "No case study provided"}</p>
+                      {inlineFormState.workedProblemCode && (
+                        <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-amber-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
+                          {inlineFormState.workedProblemCode}
+                        </pre>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Part 6: Common Failure Modes & Defensive Habits */}
+                  <section className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-rose-950 border border-rose-700 text-rose-300 flex items-center justify-center text-[10px] font-bold font-mono">6</span>
+                      <h4 className="text-sm font-bold uppercase tracking-wider text-rose-400">Common Failure Modes &amp; Defensive Habits</h4>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                      {inlineFormState.commonMistakes ? (
+                        <ul className="list-disc list-inside space-y-1 text-slate-300">
+                          {inlineFormState.commonMistakes.split("\n").filter(Boolean).map((m: string, idx: number) => (
+                            <li key={idx}>{m}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-slate-500 italic">No common mistakes documented.</p>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Part 7: Architectural Takeaways */}
+                  <section className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-purple-950 border border-purple-700 text-purple-300 flex items-center justify-center text-[10px] font-bold font-mono">7</span>
+                      <h4 className="text-sm font-bold uppercase tracking-wider text-purple-400">Key Architectural Principles &amp; Takeaways</h4>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                      {inlineFormState.takeaways ? (
+                        <ul className="list-disc list-inside space-y-1 text-slate-300">
+                          {inlineFormState.takeaways.split("\n").filter(Boolean).map((t: string, idx: number) => (
+                            <li key={idx}>{t}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-slate-500 italic">No takeaways recorded.</p>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Part 8: Collapsible "Go Deeper" Section (Collapsed by default) */}
+                  <section className="border border-indigo-900/40 rounded-2xl overflow-hidden bg-slate-950/80">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedGoDeeper(!expandedGoDeeper)}
+                      className="w-full p-4 flex items-center justify-between text-left hover:bg-indigo-950/20 transition cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-6 h-6 rounded-lg bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-xs font-bold font-mono">8</span>
+                        <div>
+                          <span className="text-xs font-bold uppercase text-indigo-300 block tracking-wider">
+                            🔬 Go Deeper: Under The Hood, Performance &amp; Tradeoffs
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            {expandedGoDeeper ? "Click to collapse deep architectural internals" : "Collapsed by default • Click to inspect runtime internals"}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-indigo-400 font-bold text-sm">
+                        {expandedGoDeeper ? "▲ Collapse" : "▼ Expand (Go Deeper)"}
+                      </span>
+                    </button>
+
+                    {expandedGoDeeper && (
+                      <div className="p-4 border-t border-indigo-900/30 space-y-3 bg-slate-950 animate-in fade-in duration-200">
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-mono font-bold uppercase text-indigo-400 block">Runtime Internals &amp; Memory Layout:</span>
+                          <p className="text-slate-300 leading-relaxed">{inlineFormState.goDeeperInternals || "Memory lifecycle and OS execution details..."}</p>
+                        </div>
+                        <div className="space-y-1 pt-2 border-t border-slate-900">
+                          <span className="text-[10px] font-mono font-bold uppercase text-indigo-400 block">Time &amp; Space Complexity Tradeoffs:</span>
+                          <p className="text-slate-300 leading-relaxed">{inlineFormState.goDeeperTradeoffs || "Distributed concurrency and scale bottlenecks..."}</p>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer Review Actions */}
+            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900/95 sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="Optional review note..."
+                  value={reviewApproveNote}
+                  onChange={(e) => setReviewApproveNote(e.target.value)}
+                  className="bg-slate-950 border border-slate-800 text-white rounded-xl px-3 py-2 text-xs w-64 focus:border-indigo-500 font-sans"
+                />
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleOpenRejectModal}
+                  className="px-4 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 font-bold transition flex items-center gap-1.5 border border-rose-800 text-xs"
+                >
+                  <span>✕</span>
+                  <span>Reject with note</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={approvingConcept}
+                  onClick={handleApproveConcept}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-emerald-600/30 text-xs sm:text-sm"
+                >
+                  <span>✓</span>
+                  <span>{approvingConcept ? "Approving..." : "Approve (Mark Reviewed)"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Domain Builder Phase 3: Rejection with Note Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isRejectModalOpen && reviewConcept && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-slate-900 border border-rose-800/80 rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-rose-950 text-rose-400 flex items-center justify-center font-bold text-sm">✕</span>
+              <div>
+                <h3 className="text-base font-bold text-white">Reject Concept</h3>
+                <p className="text-xs text-rose-300 font-mono">Requires revision: "{reviewConcept.title}"</p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase text-slate-300 tracking-wider">
+                Defect or Revision Note <span className="text-rose-400">*</span>
+              </label>
+              <textarea
+                rows={4}
+                required
+                placeholder="Explain what must be improved (e.g. 'Add 2 realistic database deadlock code examples; remove excessive theory')..."
+                value={rejectNoteInput}
+                onChange={(e) => setRejectNoteInput(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-rose-500 text-xs leading-relaxed"
+              />
+              <p className="text-[11px] text-slate-400">
+                This note will be recorded in the audit log and stored on the concept as feedback for the author or generator.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsRejectModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={rejectingConcept || !rejectNoteInput.trim()}
+                onClick={handleConfirmReject}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-xs transition shadow-lg shadow-rose-600/30"
+              >
+                {rejectingConcept ? "Rejecting..." : "Confirm Reject to Needs Content"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* Domain Builder Phase 3: Publish Validation Gating Modal */}
+      {/* ------------------------------------------------------------- */}
+      {isPublishModalOpen && publishTarget && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl p-6 space-y-5 shadow-2xl">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-xl bg-emerald-950 text-emerald-400 flex items-center justify-center font-bold text-sm">
+                  🚀
+                </span>
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    Publish Curriculum: {publishTarget.title}
+                  </h3>
+                  <span className="text-xs text-slate-400 font-mono">
+                    Target: {publishTarget.type === "week" ? "Curriculum Week" : "Whole Domain"}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPublishModalOpen(false)}
+                className="text-slate-400 hover:text-white text-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Validation State Display */}
+            {loadingValidation ? (
+              <div className="p-8 text-center space-y-3">
+                <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs text-slate-300 font-mono">
+                  Evaluating publish validation gates (quality checks, status review, practice tasks)...
+                </p>
+              </div>
+            ) : publishValidation ? (
+              <div className="space-y-4">
+                {/* Status Callout Banner */}
+                {publishValidation.can_publish ? (
+                  <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-800/80 space-y-1">
+                    <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                      <span>✓</span>
+                      <span>Ready to Publish! All Validation Gates Passed</span>
+                    </div>
+                    <p className="text-xs text-emerald-200/90">
+                      All concepts are reviewed, meet automated quality checks, and satisfy practice problem requirements.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-rose-950/40 border border-rose-800/80 space-y-1">
+                    <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
+                      <span>✕</span>
+                      <span>Publishing Blocked: {publishValidation.blocking_errors.length} Gate Violations Found</span>
+                    </div>
+                    <p className="text-xs text-rose-200/90">
+                      Curriculum cannot be published until all gating criteria are satisfied. Click any item below to jump directly to it.
+                    </p>
+                  </div>
+                )}
+
+                {/* Progress Summary */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-slate-950/60 border border-slate-800 rounded-2xl text-xs font-mono">
+                  <div>
+                    <span className="text-slate-500 block text-[10px] uppercase">Total Concepts</span>
+                    <span className="text-white font-bold">{publishValidation.total_concepts ?? 0}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block text-[10px] uppercase">Reviewed Concepts</span>
+                    <span className="text-purple-400 font-bold">{publishValidation.reviewed_concepts ?? 0}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block text-[10px] uppercase">Review Rate</span>
+                    <span className="text-emerald-400 font-bold">
+                      {(publishValidation.total_concepts || 0) > 0
+                        ? `${Math.round(((publishValidation.reviewed_concepts || 0) / (publishValidation.total_concepts || 1)) * 100)}%`
+                        : "0%"}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Blocking Errors List with Jump Links */}
+                {!publishValidation.can_publish && publishValidation.blocking_errors.length > 0 && (
+                  <div className="space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400 block">
+                      Blocking Defect List ({publishValidation.blocking_errors.length})
+                    </span>
+                    <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
+                      {publishValidation.blocking_errors.map((err, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 rounded-xl bg-slate-950 border border-rose-900/60 flex items-start justify-between gap-3 text-xs"
+                        >
+                          <div className="space-y-0.5 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold bg-rose-950 text-rose-300 border border-rose-800 uppercase">
+                                {err.code}
+                              </span>
+                              {err.concept_title && (
+                                <span className="font-bold text-white truncate max-w-xs">
+                                  {err.concept_title}
+                                </span>
+                              )}
+                              {err.week_number && (
+                                <span className="text-[10px] font-mono text-slate-400">
+                                  (Week {err.week_number})
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-slate-300 text-[11px] mt-1">{err.message}</p>
+                          </div>
+
+                          {err.concept_id && (
+                            <button
+                              type="button"
+                              onClick={() => handleJumpToBlockingConcept(err.concept_id, err.week_number)}
+                              className="px-2.5 py-1 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-800 text-[10px] font-bold whitespace-nowrap transition"
+                            >
+                              Jump to Review →
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Domain Version Tag Input (only when can_publish for Domain) */}
+                {publishValidation.can_publish && publishTarget.type === "domain" && (
+                  <div className="space-y-1.5 p-3.5 bg-slate-950 border border-slate-800 rounded-2xl">
+                    <label className="text-xs font-bold uppercase text-slate-300 tracking-wider block">
+                      Syllabus Version Tag
+                    </label>
+                    <input
+                      type="text"
+                      value={domainVersionTagInput}
+                      onChange={(e) => setDomainVersionTagInput(e.target.value)}
+                      placeholder="e.g. v1.0, v1.1"
+                      className="w-48 bg-slate-900 border border-slate-800 text-white font-mono rounded-xl p-2.5 text-xs focus:border-indigo-500 font-bold"
+                    />
+                    <p className="text-[11px] text-slate-400">
+                      Tagging this syllabus version locks in curriculum snapshot for student cohort progress.
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {/* Footer */}
+            <div className="flex items-center justify-between border-t border-slate-800 pt-3">
+              <button
+                type="button"
+                onClick={() => setIsPublishModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+              >
+                Close
+              </button>
+
+              <button
+                type="button"
+                disabled={!publishValidation?.can_publish || publishingAction}
+                onClick={handleExecutePublish}
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-lg shadow-emerald-600/30"
+              >
+                <span>🚀</span>
+                <span>
+                  {publishingAction
+                    ? "Publishing..."
+                    : publishTarget.type === "week"
+                    ? "Confirm & Publish Week"
+                    : "Confirm & Publish Domain"}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

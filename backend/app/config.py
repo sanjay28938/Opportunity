@@ -7,6 +7,7 @@ ENV_FILE = BACKEND_DIR / ".env"
 
 
 class Settings(BaseSettings):
+    ENVIRONMENT: str = "development"
     DATABASE_URL: str = "sqlite:///./opportunity.db"
     SECRET_KEY: str = "dev_secret_key_opportunity_ai_2026_super_secure"
     ALGORITHM: str = "HS256"
@@ -29,11 +30,25 @@ class Settings(BaseSettings):
     # Diagnostic Question Bank
     ALLOW_DRAFT_QUESTIONS: bool = False
 
+    # Curriculum Learning Engine
+    ALLOW_DRAFT_CONTENT: bool = False
+
     model_config = SettingsConfigDict(
         env_file=[str(ENV_FILE), ".env"],
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @computed_field
+    @property
+    def resolved_database_url(self) -> str:
+        url = self.DATABASE_URL
+        if url.startswith("sqlite:///./"):
+            rel = url[len("sqlite:///./") :]
+            return f"sqlite:///{(BACKEND_DIR / rel).resolve().as_posix()}"
+        if url == "sqlite:///opportunity.db":
+            return f"sqlite:///{(BACKEND_DIR / 'opportunity.db').resolve().as_posix()}"
+        return url
 
     @computed_field
     @property

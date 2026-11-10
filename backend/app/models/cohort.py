@@ -95,7 +95,14 @@ class CohortCheckpoint(Base):
     supervised_code_generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     reschedule_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    approval_status: Mapped[str] = mapped_column(
+        String(30), server_default="not_requested", default="not_requested", nullable=False, index=True
+    )
+    requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    request_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    head_admin_approval_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    window_duration_hours: Mapped[int] = mapped_column(Integer, server_default="4", default=4, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

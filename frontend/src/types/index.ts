@@ -612,6 +612,10 @@ export interface StudentPlacementItem {
   placement_readiness_index: number;
   readiness_tier: "Campus Ready" | "In Progress" | "Needs Guidance" | string;
   last_active: string | null;
+  current_week?: number | null;
+  current_day?: number | null;
+  days_completed?: number;
+  on_track_status?: "on_track" | "behind" | string;
 }
 
 export interface DomainBreakdownItem {
@@ -848,9 +852,92 @@ export interface CohortCheckpointItem {
   mode: "open_window" | "supervised" | string;
   supervised_session_code?: string | null;
   reschedule_reason?: string | null;
+  approval_status?: "not_requested" | "requested" | "approved" | "rejected" | string;
+  requested_at?: string | null;
+  request_note?: string | null;
+  head_admin_approval_note?: string | null;
+  approved_at?: string | null;
+  window_duration_hours?: number;
   opened_at?: string | null;
   closed_at?: string | null;
   created_at: string;
+}
+
+export interface CheckpointLockStatusResponse {
+  checkpoint_index: number;
+  phase_name: string;
+  approval_status: "not_requested" | "requested" | "approved" | "rejected" | string;
+  is_approved: boolean;
+  is_scheduled: boolean;
+  scheduled_date?: string | null;
+  can_start: boolean;
+  mode: "open_window" | "supervised" | string;
+  time_limit_minutes: number;
+  total_questions: number;
+  reason_locked?: string | null;
+}
+
+export interface PendingCheckpointApprovalItem {
+  id: number;
+  cohort_request_id: number;
+  college_id: number;
+  college_name?: string | null;
+  domain_id?: number | null;
+  domain_name?: string | null;
+  duration_months?: number | null;
+  student_count: number;
+  checkpoint_index: number;
+  day_number: number;
+  scheduled_date: string;
+  approval_status: string;
+  requested_at?: string | null;
+  request_note?: string | null;
+  mode: string;
+}
+
+export interface MilestoneQuestionItem {
+  id: string;
+  question_text: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+  concept: string;
+}
+
+export interface MilestoneExamCreateUpdate {
+  title: string;
+  description?: string | null;
+  time_limit_minutes: number;
+  passing_percentage: number;
+  questions: MilestoneQuestionItem[];
+  is_active?: boolean;
+}
+
+export interface MilestoneExamSummaryItem {
+  id: number;
+  domain_id: number;
+  checkpoint_index: number;
+  title: string;
+  time_limit_minutes: number;
+  passing_percentage: number;
+  total_questions: number;
+  is_active: boolean;
+}
+
+export interface MilestoneExamResponse {
+  id: number;
+  domain_id: number;
+  domain_name?: string | null;
+  checkpoint_index: number;
+  title: string;
+  description?: string | null;
+  time_limit_minutes: number;
+  passing_percentage: number;
+  questions: MilestoneQuestionItem[];
+  total_questions: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface CohortRequestItem {
@@ -892,4 +979,216 @@ export interface NotificationListResponse {
   unread_count: number;
 }
 
+export interface CollegeProgramSetting {
+  id?: number | null;
+  college_id: number;
+  program_id: number;
+  program_code: string;
+  program_name: string;
+  total_years: number;
+  years_to_sets: Record<string, number>;
+  tiers_by_year: Record<string, string[]>;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface CollegeProgramSettingUpdatePayload {
+  years_to_sets: Record<string, number>;
+  tiers_by_year: Record<string, string[]>;
+}
+
+export interface SemesterRolloverResult {
+  path_id?: number | null;
+  rolled_over: boolean;
+  current_set_number?: number | null;
+  completed_set_number?: number | null;
+  unlocked_set_number?: number | null;
+  completed_units_count?: number | null;
+  total_set_units_count?: number | null;
+  pending_units_count?: number | null;
+  path_completed: boolean;
+  message: string;
+}
+
+export interface DomainProgress {
+  domain_id: number;
+  domain_name: string;
+  total_concepts: number;
+  needs_content: number;
+  drafted: number;
+  reviewed: number;
+  published: number;
+  pct_needs_content?: number;
+  pct_drafted?: number;
+  pct_reviewed?: number;
+  pct_published: number;
+  pct_ready?: number;
+}
+
+export interface BlueprintRowError {
+  row: number;
+  column: string;
+  value: string;
+  message: string;
+}
+
+export interface BlueprintPreviewRow {
+  row_number: number;
+  week: number;
+  week_title: string;
+  day: number;
+  day_title: string;
+  day_type: "learn" | "project" | "revision" | string;
+  concept_title: string;
+  tier: "essential" | "standard" | "deep" | string;
+  visual_needed: boolean;
+}
+
+export interface BlueprintPreviewResult {
+  valid: boolean;
+  total_rows: number;
+  valid_rows_count: number;
+  error_count: number;
+  errors: BlueprintRowError[];
+  rows: BlueprintPreviewRow[];
+  summary: {
+    weeks_count: number;
+    days_count: number;
+    concepts_count: number;
+  };
+}
+
+export interface BlueprintImportResult {
+  ok: boolean;
+  domain_id: number;
+  weeks_created: number;
+  days_created: number;
+  concepts_created: number;
+  message: string;
+}
+
+export interface ConceptPreviewItem {
+  id: string;
+  title: string;
+  tier: string;
+  visual_needed: boolean;
+  status: string;
+}
+
+export interface BatchGenerationEstimate {
+  domain_id: number;
+  domain_name: string;
+  scope: string;
+  week_id: number | null;
+  concept_count: number;
+  weeks_count: number;
+  distinct_week_numbers: number[];
+  requires_multi_week_confirmation: boolean;
+  estimated_input_tokens: number;
+  estimated_output_tokens: number;
+  total_estimated_tokens: number;
+  estimated_duration_seconds: number;
+  is_mock_mode: boolean;
+  concepts_preview: ConceptPreviewItem[];
+}
+
+export interface BatchJobConceptResult {
+  passed: boolean;
+  errors?: string[];
+  warnings?: string[];
+  reading_time_minutes?: number;
+  word_count?: number;
+  has_code_execution_flags?: boolean;
+}
+
+export interface BatchJobStatus {
+  job_id: string;
+  domain_id: number;
+  domain_name?: string;
+  scope: string;
+  week_id: number | null;
+  status: "idle" | "running" | "paused" | "completed" | "cancelled" | "error";
+  total_items: number;
+  completed_items: number;
+  failed_items: number;
+  current_concept_id: string | null;
+  current_concept_title: string | null;
+  progress_pct: number;
+  estimated_remaining_seconds: number;
+  started_at?: string;
+  updated_at?: string;
+  completed_at?: string | null;
+  error?: string | null;
+  concept_results?: Record<string, BatchJobConceptResult>;
+}
+
+export interface ConceptQualityChecksDetail {
+  required_fields: boolean;
+  no_urls: boolean;
+  reading_time_ok: boolean;
+  visual_unique: boolean;
+  code_execution_flagged: boolean;
+}
+
+export interface ConceptQualityCheckResult {
+  concept_id: string;
+  title: string;
+  status: string;
+  tier: string;
+  visual_needed: boolean;
+  passed: boolean;
+  errors: string[];
+  warnings: string[];
+  reading_time_minutes: number;
+  word_count: number;
+  urls_found: string[];
+  visual_hash: string | null;
+  has_code_execution_flags: boolean;
+  checks: ConceptQualityChecksDetail;
+}
+
+export interface PublishBlockingError {
+  code: string;
+  message: string;
+  week_id?: number;
+  week_number?: number;
+  concept_id?: string;
+  concept_title?: string;
+}
+
+export interface PublishValidationResult {
+  can_publish: boolean;
+  domain_id?: number;
+  domain_name?: string;
+  week_id?: number;
+  week_number?: number;
+  title?: string;
+  version_tag?: string;
+  total_weeks?: number;
+  total_concepts?: number;
+  reviewed_concepts?: number;
+  blocking_errors: PublishBlockingError[];
+}
+
+export interface PublishResult {
+  ok: boolean;
+  domain_id?: number;
+  domain_name?: string;
+  week_id?: number;
+  week_number?: number;
+  version_tag?: string;
+  published_weeks_count?: number;
+  published_concepts_count?: number;
+  message: string;
+}
+
+export interface ConceptInlineUpdatePayload {
+  title?: string;
+  estimated_minutes?: number;
+  tier?: string;
+  visual_needed?: boolean;
+  content_blocks?: any[];
+  quick_checks?: any[];
+  drills?: any[];
+}
 

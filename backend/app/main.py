@@ -16,6 +16,9 @@ from app.api.portfolio import router as portfolio_router
 from app.api.community import router as community_router
 from app.api.notifications import router as notifications_router
 from app.api.cohorts import router as cohorts_router
+from app.api.curriculum import router as curriculum_router
+from app.api.admin_syllabus import router as admin_syllabus_router
+from app.api.admin_milestones import router as admin_milestones_router
 from app.config import settings
 from app.database import Base, engine, SessionLocal
 from app.services.plan_service import is_mock_mode_active
@@ -84,6 +87,10 @@ app.include_router(diagnostic_router)
 app.include_router(admin_test_sets_router)
 app.include_router(notifications_router)
 app.include_router(cohorts_router)
+app.include_router(curriculum_router)
+app.include_router(admin_syllabus_router)
+app.include_router(admin_milestones_router)
+
 
 
 @app.get("/health", tags=["system"], summary="Health check endpoint")

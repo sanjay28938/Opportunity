@@ -8,11 +8,35 @@ from app.schemas.checkpoint import (
     CheckpointResultResponse,
     CheckpointSubmitPayload,
     CheckpointSummaryResponse,
+    CheckpointLockStatusResponse,
 )
 from app.services import checkpoint_service
 from app.services.cohort_service import verify_supervised_code
 
 router = APIRouter(prefix="/plans", tags=["checkpoints"])
+
+
+@router.get(
+    "/{plan_id}/checkpoints/{checkpoint_index}/status",
+    response_model=CheckpointLockStatusResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Check lock and approval status of a milestone checkpoint before revealing questions",
+)
+def get_checkpoint_status(
+    plan_id: int,
+    checkpoint_index: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CheckpointLockStatusResponse:
+    try:
+        return checkpoint_service.get_checkpoint_lock_status(
+            db=db,
+            plan_id=plan_id,
+            checkpoint_index=checkpoint_index,
+            user_id=current_user.id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
 @router.get(

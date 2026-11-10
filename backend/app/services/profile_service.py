@@ -82,8 +82,33 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
         profile.target_role = target_role
         profile.domain_id = domain_id
         profile.hours_per_week = data.hours_per_week
-        profile.short_goal = data.short_goal
         profile.updated_at = datetime.now(timezone.utc)
+
+    # Multi-Semester Engine: Auto-generate StudentPath when onboarding is completed
+    if profile.onboarding_completed and profile.domain_id:
+        from app.models.user import User
+        from app.services.curriculum_splitter_service import generate_student_path
+
+        user = db.get(User, user_id)
+        college_id = user.college_id if user else None
+        p_code = "MCA" if "mca" in (profile.course or "").lower() else "BCA"
+        max_yr = 2 if p_code == "MCA" else 3
+        clamped_yr = min(max_yr, max(1, profile.year_of_study))
+
+        try:
+            generate_student_path(
+                db=db,
+                student_id=user_id,
+                domain_id=profile.domain_id,
+                program_code=p_code,
+                year_of_study=clamped_yr,
+                college_id=college_id,
+            )
+        except Exception as e:
+            import logging
+            logging.getLogger("opportunity.profile_service").warning(
+                f"Could not auto-generate student path for user {user_id}: {e}"
+            )
 
     db.commit()
     db.refresh(profile)
@@ -117,8 +142,21 @@ def change_student_domain(db: Session, user_id: int, new_domain_id: int) -> Prof
     profile.self_rated_skills = []
     profile.updated_at = datetime.now(timezone.utc)
 
+    # Archive previous active multi-semester paths (preserving completed sets and history)
+    from app.models.curriculum_engine import StudentPath
+    prev_paths = db.execute(
+        select(StudentPath).where(
+            StudentPath.student_id == user_id,
+            StudentPath.status == "active",
+        )
+    ).scalars().all()
+    for p in prev_paths:
+        p.status = "archived"
+        p.updated_at = datetime.now(timezone.utc)
+
     db.commit()
     db.refresh(profile)
+
     return profile
 
 

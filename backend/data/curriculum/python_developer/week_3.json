@@ -1,0 +1,1626 @@
+{
+  "domain": "Python Developer",
+  "week_number": 3,
+  "title": "Object-Oriented Programming (OOP) and Software Architecture",
+  "goal": "Master object-oriented design in Python: classes, instances, encapsulation, properties, inheritance, method resolution order (MRO), polymorphism, and dunder protocols.",
+  "status": "draft",
+  "version": 1,
+  "reviewer_note": "NEEDS HUMAN REVIEW",
+  "days": [
+    {
+      "day_number": 1,
+      "title": "Classes, Instances, and Attribute Namespaces",
+      "goal": "Define classes as blueprints, instantiate objects on the heap, initialize state with __init__, and contrast instance attributes with shared class attributes.",
+      "estimated_minutes": 165,
+      "prepare_items": [
+        "Open terminal in project directory",
+        "Create working directory named week3_oop",
+        "Review dictionary key-value mapping and function namespaces"
+      ],
+      "recap_questions": [
+        "How do dictionary namespaces store key-value attributes?",
+        "What happens when multiple variables reference the same heap object?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w3d1_class_blueprint",
+          "order_index": 1,
+          "title": "Class Definitions, __init__ Constructor, and the self Pointer",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w2d1_dict_basics", "py_w2d4_function_arguments"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "A class is a blueprint that defines the data structure and methods for objects of that type.",
+                  "subpoints": [
+                    "The __init__() method initializes newly instantiated objects in memory",
+                    "The first parameter of an instance method is always 'self', referencing the specific object instance being acted upon"
+                  ]
+                },
+                {
+                  "text": "Each object maintains its own independent attribute namespace in its __dict__.",
+                  "subpoints": [
+                    "self.balance = initial_balance attaches attribute to the unique instance",
+                    "Different instances of the same class do not overwrite each other's instance attributes"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Basic Class Definition and Instantiation",
+              "explanation": "Defines a BankAccount class and instantiates two distinct accounts.",
+              "code": "# needs execution check\nclass BankAccount:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n\na1 = BankAccount('Alice', 500)\na2 = BankAccount('Bob', 250)\nprint(f'{a1.owner}: ${a1.balance}')\nprint(f'{a2.owner}: ${a2.balance}')",
+              "output": "Alice: $500\nBob: $250"
+            },
+            {
+              "type": "program",
+              "title": "Employee Badge Record Generator",
+              "goal": "Model employee identity attributes using a dedicated class.",
+              "code": "# Program: Employee Class\n# needs execution check\nclass Employee:\n    def __init__(self, emp_id, name, department):\n        self.emp_id = emp_id\n        self.name = name\n        self.department = department\n\ne1 = Employee('E101', 'Maya Patel', 'Engineering')\nprint(f'Badge: [{e1.emp_id}] {e1.name} ({e1.department})')",
+              "expected_output": "Badge: [E101] Maya Patel (Engineering)",
+              "steps": [
+                { "line": 3, "explanation": "Defines class Employee blueprint." },
+                { "line": 4, "explanation": "Constructor takes emp_id, name, and department arguments." },
+                { "line": 5, "explanation": "Binds emp_id to the new instance namespace self." },
+                { "line": 6, "explanation": "Binds name to instance namespace." },
+                { "line": 7, "explanation": "Binds department to instance namespace." },
+                { "line": 9, "explanation": "Instantiates Employee object e1." },
+                { "line": 10, "explanation": "Prints formatted employee badge record." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Employee class blueprint loaded into namespace.", "op": "trace_line", "value": 3 },
+                { "caption": "Employee('E101', 'Maya Patel', 'Engineering') allocates fresh object on heap and calls __init__.", "op": "trace_line", "value": 9 },
+                { "caption": "self points to newly allocated heap address; binds fields emp_id, name, department.", "op": "trace_line", "value": 5 },
+                { "caption": "Outputs formatted badge string to standard output.", "op": "trace_output", "value": "Badge: [E101] Maya Patel (Engineering)" }
+              ],
+              "alt_text": "Code trace showing class instantiation, heap allocation, and self attribute binding."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Omitting the 'self' parameter from instance method definitions: def __init__(owner): self.owner = owner",
+                  "why": "Python automatically passes the instance as the first argument; omitting self causes a TypeError: takes 1 positional argument but 2 were given.",
+                  "correction": "Always include self as the first parameter of any instance method."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Class", "definition": "User-defined blueprint defining data and behaviors for instantiated objects." },
+                { "term": "self", "definition": "Explicit reference to the current object instance being operated upon." },
+                { "term": "__init__", "definition": "Initializer method automatically called when a new instance is created." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Classes define attributes and methods for object instances.",
+                "__init__() initializes instance attributes when new objects are allocated.",
+                "'self' explicitly passes the target instance to methods."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the purpose of the `self` parameter in Python instance methods?",
+              "options": [
+                "It represents the Python interpreter itself",
+                "It references the specific object instance invoking the method",
+                "It is a required keyword for import statements",
+                "It converts the class into a static module"
+              ],
+              "correct_option_index": 1,
+              "explanation": "self is the explicit reference to the particular instance on which the method is called."
+            },
+            {
+              "question": "When is the `__init__` method invoked?",
+              "options": [
+                "When the file is imported",
+                "Automatically upon creating a new instance of the class",
+                "Only when explicitly called as obj.__init__()",
+                "When the program terminates"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Python automatically calls __init__ immediately after allocating a new object instance."
+            },
+            {
+              "question": "What error occurs if an instance method is defined as `def get_name(): pass` and called as `obj.get_name()`?",
+              "options": ["SyntaxError", "TypeError", "AttributeError", "ValueError"],
+              "correct_option_index": 1,
+              "explanation": "Calling obj.get_name() passes obj as the first argument, triggering TypeError: get_name() takes 0 positional arguments but 1 was given."
+            }
+          ]
+        },
+        {
+          "id": "py_w3d1_instance_vs_class_attr",
+          "order_index": 2,
+          "title": "Instance Attributes vs Shared Class Attributes",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w3d1_class_blueprint"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Class attributes are defined directly in the class body and are shared across ALL instances.",
+                  "subpoints": [
+                    "Declared outside of __init__ (e.g., interest_rate = 0.05)",
+                    "Shared in the class namespace: modifying Class.attr updates the value for all instances accessing it"
+                  ]
+                },
+                {
+                  "text": "Instance attributes are attached to 'self' inside methods and belong exclusively to that specific instance.",
+                  "subpoints": [
+                    "obj.instance_attr = 10 modifies only obj's personal __dict__",
+                    "Assigning to obj.class_attr creates an instance attribute shadow, without modifying the shared class attribute"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Class Attribute Counter",
+              "explanation": "Tracks total instances created across all instantiations.",
+              "code": "# needs execution check\nclass User:\n    count = 0\n    def __init__(self, username):\n        self.username = username\n        User.count += 1\n\nu1 = User('alice')\nu2 = User('bob')\nprint('Total Users:', User.count)",
+              "output": "Total Users: 2"
+            },
+            {
+              "type": "program",
+              "title": "Organization Employee ID Sequencer",
+              "goal": "Auto-increment sequential employee IDs using a shared class counter.",
+              "code": "# Program: Auto-increment ID\n# needs execution check\nclass Member:\n    next_id = 1001\n    def __init__(self, name):\n        self.id = Member.next_id\n        Member.next_id += 1\n        self.name = name\n\nm1 = Member('Devi')\nm2 = Member('Rohan')\nprint(f'Member 1: ID {m1.id} - {m1.name}')\nprint(f'Member 2: ID {m2.id} - {m2.name}')",
+              "expected_output": "Member 1: ID 1001 - Devi\nMember 2: ID 1002 - Rohan",
+              "steps": [
+                { "line": 3, "explanation": "Defines class Member with shared class attribute next_id = 1001." },
+                { "line": 4, "explanation": "Constructor assigns current next_id to self.id." },
+                { "line": 6, "explanation": "Increments shared Member.next_id by 1." },
+                { "line": 7, "explanation": "Assigns member name to self.name." },
+                { "line": 9, "explanation": "Instantiates Member m1 receiving ID 1001." },
+                { "line": 10, "explanation": "Instantiates Member m2 receiving incremented ID 1002." },
+                { "line": 11, "explanation": "Prints Member 1 details." },
+                { "line": 12, "explanation": "Prints Member 2 details." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Member class object created with class attribute next_id=1001.", "op": "trace_line", "value": 3 },
+                { "caption": "m1 instantiated: self.id=1001, Member.next_id increments to 1002.", "op": "trace_line", "value": 9 },
+                { "caption": "m2 instantiated: self.id=1002, Member.next_id increments to 1003.", "op": "trace_line", "value": 10 },
+                { "caption": "Outputs member serializations to stdout.", "op": "trace_output", "value": "Member 1: ID 1001 - Devi\nMember 2: ID 1002 - Rohan" }
+              ],
+              "alt_text": "Code trace tracing shared class attribute mutation across multiple instance creations."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Mutating a class attribute via an instance reference: self.next_id += 1",
+                  "why": "This creates a new instance variable on self that shadows the class attribute without updating the shared counter on the class.",
+                  "correction": "Always modify shared class attributes via the class name: Member.next_id += 1."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Class Attribute", "definition": "Variable bound to the class itself, shared across all instances." },
+                { "term": "Instance Attribute", "definition": "Variable bound to an individual object instance." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Class attributes are shared across all instances of the class.",
+                "Instance attributes reside in each object's personal namespace.",
+                "Modify class attributes using ClassName.attr to avoid accidental instance shadowing."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Where are class attributes declared in Python?",
+              "options": [
+                "Directly inside the class body, outside any method",
+                "Inside the __del__ method only",
+                "In a separate .json file",
+                "Inside a global dictionary"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Class attributes are declared directly within the class suite, outside of any methods."
+            },
+            {
+              "question": "What happens when you execute `obj.shared_attr = 50` where `shared_attr` is a class attribute?",
+              "options": [
+                "It updates `shared_attr` for all other instances",
+                "It creates an instance attribute on `obj` that shadows the class attribute",
+                "Raises AttributeError",
+                "Deletes the class attribute"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Assigning to an attribute via an instance binds it in the instance's own __dict__, shadowing the class attribute for that instance only."
+            },
+            {
+              "question": "How should a class attribute `total` on class `Order` be modified?",
+              "options": ["self.total += 1", "Order.total += 1", "total += 1", "super.total += 1"],
+              "correct_option_index": 1,
+              "explanation": "Referencing Order.total += 1 explicitly targets the shared class namespace."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w3d1_task_bank_account",
+          "task_type": "write_code",
+          "title": "Write Code: Bank Account Deposit and Withdrawal Methods",
+          "statement": "Write a `BankAccount` class with `__init__(self, owner, balance=0)`. Add a `deposit(self, amount)` method that increases balance and returns the new balance. Instantiate with owner='Sam' and balance=100, deposit 50, and print 'New Balance: $150'.",
+          "requires_concepts": ["py_w3d1_class_blueprint"],
+          "verification_criteria": "The BankAccount class must store balance, update it via deposit(), and print 'New Balance: $150'.",
+          "reference_solution": "class BankAccount:\n    def __init__(self, owner, balance=0):\n        self.owner = owner\n        self.balance = balance\n    def deposit(self, amount):\n        self.balance += amount\n        return self.balance\n\nacct = BankAccount('Sam', 100)\nacct.deposit(50)\nprint(f'New Balance: ${acct.balance}')",
+          "starter_code": "class BankAccount:\n    # Implement __init__ and deposit\n    pass\n\n# Instantiate and deposit 50",
+          "expected_output": "New Balance: $150",
+          "hints": [
+            { "hint_level": 1, "content": "Define def __init__(self, owner, balance=0): self.owner = owner; self.balance = balance." },
+            { "hint_level": 2, "content": "In deposit(self, amount): add amount to self.balance." },
+            { "hint_level": 3, "content": "Instantiate acct = BankAccount('Sam', 100), call acct.deposit(50), and print." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 2,
+      "title": "Encapsulation, Class Methods, and Property Decorators",
+      "goal": "Protect internal state using private naming conventions, manage state transformations with @property getters/setters, and implement @classmethod constructors.",
+      "estimated_minutes": 160,
+      "prepare_items": [
+        "Open week3_oop directory",
+        "Review function decorators and class attributes"
+      ],
+      "recap_questions": [
+        "What is the difference between instance and class attributes?",
+        "Why is direct mutation of raw attributes risky in production systems?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w3d2_methods_types",
+          "order_index": 1,
+          "title": "Instance Methods, Class Methods (@classmethod), and Static Methods (@staticmethod)",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w3d1_instance_vs_class_attr"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Python classes support three method types based on what implicit argument they receive:",
+                  "subpoints": [
+                    "Instance Method (default): Receives 'self' (the specific instance). Can access and modify both instance and class state",
+                    "Class Method (@classmethod): Receives 'cls' (the class itself). Used as alternative constructors or to operate on class-level attributes",
+                    "Static Method (@staticmethod): Receives neither 'self' nor 'cls'. Plain utility function scoped inside the class namespace"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Alternative Constructor with @classmethod",
+              "explanation": "Creates a User instance by parsing a raw CSV string.",
+              "code": "# needs execution check\nclass User:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    @classmethod\n    def from_csv(cls, data_str):\n        name, age = data_str.split(',')\n        return cls(name.strip(), int(age.strip()))\n\nu = User.from_csv('Karan, 24')\nprint(f'{u.name} is {u.age}')",
+              "output": "Karan is 24"
+            },
+            {
+              "type": "program",
+              "title": "Temperature Unit Converter and Factory",
+              "goal": "Demonstrate class methods for unit construction and static methods for math utility.",
+              "code": "# Program: Method Types\n# needs execution check\nclass Temperature:\n    def __init__(self, celsius):\n        self.celsius = celsius\n\n    @classmethod\n    def from_fahrenheit(cls, f):\n        c = (f - 32) * 5 / 9\n        return cls(round(c, 1))\n\n    @staticmethod\n    def is_freezing(c):\n        return c <= 0\n\nt = Temperature.from_fahrenheit(68)\nprint('Celsius:', t.celsius)\nprint('Freezing:', Temperature.is_freezing(t.celsius))",
+              "expected_output": "Celsius: 20.0\nFreezing: False",
+              "steps": [
+                { "line": 3, "explanation": "Defines Temperature class with primary __init__ taking celsius." },
+                { "line": 6, "explanation": "Declares @classmethod from_fahrenheit receiving cls pointer." },
+                { "line": 7, "explanation": "Converts Fahrenheit to Celsius." },
+                { "line": 8, "explanation": "Returns new instance cls(c)." },
+                { "line": 10, "explanation": "Declares @staticmethod is_freezing checking if temperature <= 0." },
+                { "line": 13, "explanation": "Calls factory method with 68 F returning 20.0 C." },
+                { "line": 14, "explanation": "Prints converted Celsius value." },
+                { "line": 15, "explanation": "Invokes static utility checking freezing threshold." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Temperature class loaded with constructor, from_fahrenheit classmethod, and is_freezing staticmethod.", "op": "trace_line", "value": 3 },
+                { "caption": "Temperature.from_fahrenheit(68) invoked with cls=Temperature.", "op": "trace_line", "value": 13 },
+                { "caption": "cls(20.0) instantiates new Temperature instance on heap.", "op": "trace_line", "value": 8 },
+                { "caption": "Outputs Celsius conversion and boolean freezing check.", "op": "trace_output", "value": "Celsius: 20.0\nFreezing: False" }
+              ],
+              "alt_text": "Code trace demonstrating factory classmethod invocation and staticmethod utility execution."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Hardcoding the class name inside a classmethod: return Temperature(c) instead of return cls(c)",
+                  "why": "Hardcoding breaks subclass inheritance; subclasses calling from_fahrenheit would instantiate the parent class instead of the subclass.",
+                  "correction": "Always instantiate using the dynamic cls argument: return cls(c)."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "@classmethod", "definition": "Decorator binding a method to the class object, receiving 'cls' as first argument." },
+                { "term": "@staticmethod", "definition": "Decorator binding an independent function to a class without self or cls arguments." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Instance methods operate on 'self' (the specific instance).",
+                "@classmethod receives 'cls' and functions as flexible factory constructors.",
+                "@staticmethod contains pure logic logically grouped inside the class namespace."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the implicit first parameter passed to a `@classmethod`?",
+              "options": ["self", "cls", "None", "instance"],
+              "correct_option_index": 1,
+              "explanation": "Methods decorated with @classmethod receive the class object as their first parameter, conventionally named `cls`."
+            },
+            {
+              "question": "Which decorator defines a method that receives NEITHER `self` nor `cls`?",
+              "options": ["@classmethod", "@staticmethod", "@property", "@classmethod_static"],
+              "correct_option_index": 1,
+              "explanation": "@staticmethod functions like a normal function packaged inside the class namespace."
+            },
+            {
+              "question": "Why are classmethods preferred over staticmethods for alternative constructors?",
+              "options": [
+                "They run faster",
+                "They dynamically instantiate subclasses correctly via `cls(...)`",
+                "Staticmethods cannot return anything",
+                "Classmethods cannot be overridden"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Because classmethods receive `cls`, subclasses that inherit the factory instantiate the subclass rather than the base class."
+            }
+          ]
+        },
+        {
+          "id": "py_w3d2_encapsulation_properties",
+          "order_index": 2,
+          "title": "Encapsulation and Managed Attributes with @property",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w3d2_methods_types"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Encapsulation restricts direct unauthorized access to internal state to ensure data integrity.",
+                  "subpoints": [
+                    "_variable (single underscore): convention indicating a protected/internal attribute",
+                    "__variable (double underscore): name mangling (_ClassName__variable) to prevent subclass name collisions"
+                  ]
+                },
+                {
+                  "text": "The @property decorator allows methods to be accessed using clean attribute syntax while adding validation.",
+                  "subpoints": [
+                    "@property def price(self): getter returning internal _price",
+                    "@price.setter def price(self, val): setter intercepting assignments to enforce validation rules (e.g. price >= 0)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Property Validation",
+              "explanation": "Enforces non-negative values when setting attributes.",
+              "code": "# needs execution check\nclass Product:\n    def __init__(self, price):\n        self.price = price\n\n    @property\n    def price(self):\n        return self._price\n\n    @price.setter\n    def price(self, val):\n        if val < 0:\n            raise ValueError('Price cannot be negative')\n        self._price = val\n\np = Product(50)\np.price = 75\nprint('Validated Price:', p.price)",
+              "output": "Validated Price: 75"
+            },
+            {
+              "type": "program",
+              "title": "Protected Bank Vault with Property Guard",
+              "goal": "Protect a balance attribute from invalid negative allocations.",
+              "code": "# Program: Account Guard\n# needs execution check\nclass Account:\n    def __init__(self, balance):\n        self.balance = balance\n\n    @property\n    def balance(self):\n        return self._balance\n\n    @balance.setter\n    def balance(self, amount):\n        if amount < 0:\n            self._balance = 0\n        else:\n            self._balance = amount\n\nacct = Account(100)\nacct.balance = -50\nprint('Guarded Balance:', acct.balance)",
+              "expected_output": "Guarded Balance: 0",
+              "steps": [
+                { "line": 3, "explanation": "Defines Account class with balance setter invoked inside __init__." },
+                { "line": 6, "explanation": "Defines getter returning private backing variable _balance." },
+                { "line": 10, "explanation": "Defines setter intercepting negative amounts and resetting to 0." },
+                { "line": 16, "explanation": "Instantiates account with 100." },
+                { "line": 17, "explanation": "Attempts to assign invalid negative amount -50." },
+                { "line": 18, "explanation": "Prints guarded balance (clamped to 0)." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Account initialized with @property balance getter and setter.", "op": "trace_line", "value": 3 },
+                { "caption": "acct.balance = -50 intercepted by setter function balance(amount).", "op": "trace_line", "value": 10 },
+                { "caption": "Validation branch triggers: amount < 0 -> sets internal self._balance = 0.", "op": "trace_line", "value": 12 },
+                { "caption": "Outputs guarded balance 0 to stdout.", "op": "trace_output", "value": "Guarded Balance: 0" }
+              ],
+              "alt_text": "Code trace showing @property getter and setter validation intercepting attribute mutations."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Recursive infinite loop in setter: @price.setter def price(self, val): self.price = val",
+                  "why": "Using self.price inside the price setter invokes the setter again endlessly, raising RecursionError.",
+                  "correction": "Store the value in a different backing variable name, typically self._price."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "@property", "definition": "Decorator converting a method into a read-only attribute getter." },
+                { "term": "Encapsulation", "definition": "Bundling data with methods that restrict direct access to object internals." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Use _attribute naming convention for protected internal state.",
+                "@property turns methods into virtual attributes with clean dot syntax.",
+                "@attribute.setter enforces validation rules on assignment without breaking external callers."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the primary role of the `@property` decorator?",
+              "options": [
+                "It makes a method accessible as an attribute without parentheses",
+                "It prevents garbage collection",
+                "It encrypts variables in memory",
+                "It converts methods to static methods"
+              ],
+              "correct_option_index": 0,
+              "explanation": "@property allows methods to be called using attribute access syntax `obj.attr` instead of `obj.attr()`."
+            },
+            {
+              "question": "Why do setters assign to `self._attribute` rather than `self.attribute`?",
+              "options": [
+                "To avoid infinite recursive calls to the setter itself",
+                "Because Python requires underscores for all numbers",
+                "To speed up compiler execution",
+                "Underscores make the attribute public"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Assigning to self.attribute inside the setter invokes the setter recursively, triggering a stack overflow."
+            },
+            {
+              "question": "What happens if a property has a getter but NO setter, and you try to assign `obj.prop = 10`?",
+              "options": ["AttributeError: can't set attribute", "Silently ignores the assignment", "Replaces the getter method", "Converts to a dictionary"],
+              "correct_option_index": 0,
+              "explanation": "A property without a setter is read-only; attempting to assign to it raises AttributeError: can't set attribute."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w3d2_task_temperature_property",
+          "task_type": "write_code",
+          "title": "Write Code: Temperature Validator with @property",
+          "statement": "Write a `Thermometer` class with a `celsius` property. In the setter, if a temperature below -273.15 (absolute zero) is assigned, clamp it to -273.15. Instantiate with 25, then set celsius = -300, and print 'Clamped: -273.15'.",
+          "requires_concepts": ["py_w3d2_methods_types", "py_w3d2_encapsulation_properties"],
+          "verification_criteria": "The class must validate celsius via @property and clamp values below absolute zero.",
+          "reference_solution": "class Thermometer:\n    def __init__(self, celsius):\n        self.celsius = celsius\n    @property\n    def celsius(self):\n        return self._celsius\n    @celsius.setter\n    def celsius(self, val):\n        self._celsius = max(-273.15, val)\n\nt = Thermometer(25)\nt.celsius = -300\nprint(f'Clamped: {t.celsius}')",
+          "starter_code": "class Thermometer:\n    # Implement celsius getter and setter with absolute zero clamp\n    pass\n\n# Instantiate and set to -300",
+          "expected_output": "Clamped: -273.15",
+          "hints": [
+            { "hint_level": 1, "content": "Define @property def celsius(self): return self._celsius." },
+            { "hint_level": 2, "content": "In @celsius.setter: set self._celsius = max(-273.15, val)." },
+            { "hint_level": 3, "content": "Instantiate t = Thermometer(25), set t.celsius = -300, and print." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 3,
+      "title": "Inheritance, super(), and Method Resolution Order (MRO)",
+      "goal": "Reuse code with single inheritance, delegate constructor execution with super(), implement polymorphic overrides, and understand C3 MRO linearization.",
+      "estimated_minutes": 165,
+      "prepare_items": [
+        "Open week3_oop directory",
+        "Review class inheritance and parent/child relationships"
+      ],
+      "recap_questions": [
+        "Why is code duplication bad across related classes?",
+        "How can a subclass customize parent behavior?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w3d3_inheritance_super",
+          "order_index": 1,
+          "title": "Single Inheritance, Method Overriding, and super()",
+          "estimated_minutes": 9,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w3d1_class_blueprint"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Inheritance allows a subclass to inherit attributes and methods from a parent base class.",
+                  "subpoints": [
+                    "class Child(Parent): creates an 'is-a' relationship",
+                    "The subclass can add new attributes or override existing parent methods"
+                  ]
+                },
+                {
+                  "text": "The built-in super() function delegates calls up the inheritance chain to the parent class.",
+                  "subpoints": [
+                    "super().__init__(name) runs the parent constructor to initialize shared fields",
+                    "Eliminates hardcoding parent class names and facilitates cooperative multiple inheritance"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Vehicle and ElectricCar Hierarchy",
+              "explanation": "Extends base Vehicle class with ElectricCar battery capacity.",
+              "code": "# needs execution check\nclass Vehicle:\n    def __init__(self, brand):\n        self.brand = brand\n\nclass ElectricCar(Vehicle):\n    def __init__(self, brand, battery_kwh):\n        super().__init__(brand)\n        self.battery_kwh = battery_kwh\n\nev = ElectricCar('Tesla', 75)\nprint(f'{ev.brand}: {ev.battery_kwh}kWh')",
+              "output": "Tesla: 75kWh"
+            },
+            {
+              "type": "program",
+              "title": "Notification Dispatcher Inheritance",
+              "goal": "Build an alert notification hierarchy dispatching messages across channels.",
+              "code": "# Program: Notification Hierarchy\n# needs execution check\nclass Notifier:\n    def __init__(self, recipient):\n        self.recipient = recipient\n    def send(self, message):\n        return f'Default alert to {self.recipient}: {message}'\n\nclass SMSNotifier(Notifier):\n    def send(self, message):\n        return f'SMS to {self.recipient}: {message}'\n\nsms = SMSNotifier('+15550199')\nprint(sms.send('Server reboot scheduled'))",
+              "expected_output": "SMS to +15550199: Server reboot scheduled",
+              "steps": [
+                { "line": 3, "explanation": "Defines base class Notifier." },
+                { "line": 6, "explanation": "Defines default send() method." },
+                { "line": 9, "explanation": "Defines subclass SMSNotifier inheriting from Notifier." },
+                { "line": 10, "explanation": "Overrides send() with SMS-specific formatting." },
+                { "line": 13, "explanation": "Instantiates SMSNotifier." },
+                { "line": 14, "explanation": "Dispatches SMS message." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "oop_objects",
+              "params": { "class_name": "SMSNotifier", "parent_class": "Notifier", "polymorphic": true },
+              "steps": [
+                { "caption": "Notifier base blueprint defined with recipient attribute and send() method.", "op": "class_def", "value": "Notifier" },
+                { "caption": "SMSNotifier subclass overrides send() in its method table.", "op": "subclass_def", "value": "SMSNotifier" },
+                { "caption": "Instantiates SMSNotifier on heap; method lookup resolves to SMSNotifier.send() over Notifier.send().", "op": "dispatch", "value": "sms.send" }
+              ],
+              "alt_text": "3D visualization showing class blueprint inheritance tree and polymorphic method override resolution."
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Notifier class and SMSNotifier subclass loaded into namespace.", "op": "trace_line", "value": 3 },
+                { "caption": "sms = SMSNotifier('+15550199') uses inherited Notifier.__init__.", "op": "trace_line", "value": 13 },
+                { "caption": "sms.send() dispatches to overridden SMSNotifier.send().", "op": "trace_line", "value": 14 },
+                { "caption": "Outputs formatted SMS alert to stdout.", "op": "trace_output", "value": "SMS to +15550199: Server reboot scheduled" }
+              ],
+              "alt_text": "Code trace tracing method overriding through single inheritance."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Calling the parent constructor directly as Parent.__init__(self, ...) instead of using super()",
+                  "why": "Hardcoding parent names makes refactoring brittle and breaks cooperative multiple inheritance.",
+                  "correction": "Use super().__init__(...) without passing 'self' manually."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Inheritance", "definition": "Mechanism where a subclass inherits state and behavior from a base class." },
+                { "term": "super()", "definition": "Built-in function providing a proxy object that delegates method calls to a parent or sibling class." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Subclasses inherit attributes and methods from base classes.",
+                "Subclasses can override base methods to specialize behavior.",
+                "super() calls parent implementations cooperatively without hardcoding names."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the syntax to make a class `Dog` inherit from a class `Animal`?",
+              "options": ["class Dog extends Animal:", "class Dog(Animal):", "class Dog implements Animal:", "class Dog -> Animal:"],
+              "correct_option_index": 1,
+              "explanation": "In Python, inheritance is specified by placing the base class in parentheses after the subclass name: `class Dog(Animal):`."
+            },
+            {
+              "question": "What does `super().__init__(args)` do inside a subclass constructor?",
+              "options": [
+                "Calls the parent class's __init__ method to initialize base attributes",
+                "Destroys the parent class",
+                "Creates a duplicate object",
+                "Converts the subclass into a module"
+              ],
+              "correct_option_index": 0,
+              "explanation": "super().__init__() delegates initialization to the next class in the Method Resolution Order."
+            },
+            {
+              "question": "If a child class defines a method with the exact same name as a parent class method, what happens?",
+              "options": [
+                "Raises a DuplicateMethodError",
+                "The child method overrides the parent method when called on child instances",
+                "Both methods execute at the same time",
+                "The parent method deletes the child method"
+              ],
+              "correct_option_index": 1,
+              "explanation": "The child's implementation overrides the parent's method for all instances of the child class."
+            }
+          ]
+        },
+        {
+          "id": "py_w3d3_multiple_inheritance_mro",
+          "order_index": 2,
+          "title": "Multiple Inheritance and the C3 Method Resolution Order (MRO)",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "advanced",
+          "prerequisites": ["py_w3d3_inheritance_super"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Python supports multiple inheritance, allowing a class to inherit from more than one base class: class Child(Base1, Base2).",
+                  "subpoints": [
+                    "Solves mixin architectures and multi-protocol capabilities",
+                    "Introduces potential ambiguity when both parents define the same method (the Diamond Problem)"
+                  ]
+                },
+                {
+                  "text": "Python resolves method lookups deterministically using the C3 Linearization algorithm (MRO).",
+                  "subpoints": [
+                    "Inspect the lookup order using ClassName.__mro__ or ClassName.mro()",
+                    "Searches child class first, then parents left-to-right, then grandparents, ending at 'object'"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Inspecting __mro__",
+              "explanation": "Shows the exact method lookup sequence across multiple base classes.",
+              "code": "# needs execution check\nclass A: pass\nclass B(A): pass\nclass C(A): pass\nclass D(B, C): pass\nprint([cls.__name__ for cls in D.__mro__])",
+              "output": "['D', 'B', 'C', 'A', 'object']"
+            },
+            {
+              "type": "program",
+              "title": "JSON Serializable Auditable Model Mixin",
+              "goal": "Combine data model functionality with an audit mixin via multiple inheritance.",
+              "code": "# Program: Mixin Architecture\n# needs execution check\nclass AuditableMixin:\n    def log_audit(self, action):\n        return f'AUDIT [{action}]: id={getattr(self, \"id\", \"N/A\")}'\n\nclass Record:\n    def __init__(self, id, name):\n        self.id = id\n        self.name = name\n\nclass AuditRecord(Record, AuditableMixin):\n    pass\n\nrec = AuditRecord(402, 'Payment')\nprint(rec.log_audit('APPROVED'))",
+              "expected_output": "AUDIT [APPROVED]: id=402",
+              "steps": [
+                { "line": 3, "explanation": "Defines mixin class providing log_audit capability." },
+                { "line": 7, "explanation": "Defines core business entity Record." },
+                { "line": 12, "explanation": "Combines Record and AuditableMixin using multiple inheritance." },
+                { "line": 15, "explanation": "Instantiates composite record." },
+                { "line": 16, "explanation": "Invokes mixin method accessing record's id attribute." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "AuditRecord class created inheriting from Record and AuditableMixin.", "op": "trace_line", "value": 12 },
+                { "caption": "rec instantiated on heap with id=402 and name='Payment'.", "op": "trace_line", "value": 15 },
+                { "caption": "rec.log_audit lookup: not on AuditRecord -> not on Record -> found on AuditableMixin.", "op": "trace_line", "value": 16 },
+                { "caption": "Outputs audit string to stdout.", "op": "trace_output", "value": "AUDIT [APPROVED]: id=402" }
+              ],
+              "alt_text": "Code trace showing MRO traversal resolving mixin method in multiple inheritance."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Creating an invalid inheritance hierarchy that violates monotonic MRO ordering",
+                  "why": "If inheritance order cannot satisfy C3 linearization rules, Python raises TypeError: Cannot create a consistent method resolution order (MRO).",
+                  "correction": "Ensure parent class declarations follow a consistent, non-circular topological hierarchy."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Method Resolution Order (MRO)", "definition": "The deterministic order in which Python searches base classes for methods and attributes." },
+                { "term": "Mixin", "definition": "A class designed to add specific reusable functionality to other classes without standing alone as a concrete entity." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Multiple inheritance allows classes to inherit from multiple parents.",
+                "Method lookup follows the C3 Linearization order in __mro__.",
+                "Mixins provide clean, modular multi-inheritance capabilities without deep inheritance trees."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "How do you view the Method Resolution Order of a class `MyClass`?",
+              "options": ["MyClass.__mro__", "MyClass.order()", "MyClass.parents", "MyClass.__hierarchy__"],
+              "correct_option_index": 0,
+              "explanation": "ClassName.__mro__ (or ClassName.mro()) returns the tuple of classes in method resolution order."
+            },
+            {
+              "question": "In `class D(B, C): pass`, which parent class is searched first for an inherited method?",
+              "options": ["C", "B", "object", "Random order"],
+              "correct_option_index": 1,
+              "explanation": "Python searches base classes listed in the class definition from left to right, inspecting B before C."
+            },
+            {
+              "question": "What is the ultimate base class of every class in Python 3?",
+              "options": ["type", "object", "BaseClass", "None"],
+              "correct_option_index": 1,
+              "explanation": "All classes in Python 3 implicitly inherit from `object` at the root of the inheritance tree."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w3d3_task_employee_developer",
+          "task_type": "write_code",
+          "title": "Write Code: Developer Subclass with super()",
+          "statement": "Create a `Worker` class with `__init__(self, name, salary)`. Create a `Developer` subclass that accepts `name`, `salary`, and `languages` (a list). Use `super().__init__(name, salary)`. Add a `get_details()` method returning 'Alice earns $90000 and codes in Python'. Test and print.",
+          "requires_concepts": ["py_w3d3_inheritance_super"],
+          "verification_criteria": "The Developer class must call super().__init__ and implement get_details().",
+          "reference_solution": "class Worker:\n    def __init__(self, name, salary):\n        self.name = name\n        self.salary = salary\n\nclass Developer(Worker):\n    def __init__(self, name, salary, languages):\n        super().__init__(name, salary)\n        self.languages = languages\n    def get_details(self):\n        return f'{self.name} earns ${self.salary} and codes in {self.languages[0]}'\n\ndev = Developer('Alice', 90000, ['Python'])\nprint(dev.get_details())",
+          "starter_code": "class Worker:\n    def __init__(self, name, salary):\n        self.name = name\n        self.salary = salary\n\n# Implement Developer(Worker)\n# Print details",
+          "expected_output": "Alice earns $90000 and codes in Python",
+          "hints": [
+            { "hint_level": 1, "content": "Define class Developer(Worker):." },
+            { "hint_level": 2, "content": "In __init__, call super().__init__(name, salary) and store self.languages = languages." },
+            { "hint_level": 3, "content": "Implement get_details() returning formatted string." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 4,
+      "title": "Polymorphism, Duck Typing, and Abstract Base Classes (ABC)",
+      "goal": "Leverage Python's dynamic duck typing ('if it quacks like a duck...'), execute polymorphic method calls, and enforce interfaces with abc.ABC.",
+      "estimated_minutes": 160,
+      "prepare_items": [
+        "Open week3_oop directory",
+        "Review inheritance and method overriding"
+      ],
+      "recap_questions": [
+        "How does method overriding allow subclasses to customize behavior?",
+        "What does 'polymorphism' mean in programming?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w3d4_polymorphism_duck_typing",
+          "order_index": 1,
+          "title": "Polymorphism and Python's 'Duck Typing' Philosophy",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w3d3_inheritance_super"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Polymorphism allows different objects to respond to the same method invocation in their own specialized way.",
+                  "subpoints": [
+                    "A function can accept any object as long as that object implements the required method",
+                    "Allows loose coupling: callers don't need to know the exact concrete class"
+                  ]
+                },
+                {
+                  "text": "Python practices Duck Typing: 'If it walks like a duck and quacks like a duck, it's a duck.'",
+                  "subpoints": [
+                    "Explicit type checks (isinstance) are discouraged in favor of checking behavior",
+                    "Focuses on what methods an object provides rather than its inheritance pedigree"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Polymorphic Audio Player",
+              "explanation": "Iterates over audio entities triggering their respective play() behaviors.",
+              "code": "# needs execution check\nclass MP3: def play(self): return 'Playing MP3'\nclass WAV: def play(self): return 'Playing WAV'\n\nplaylist = [MP3(), WAV()]\nfor track in playlist:\n    print(track.play())",
+              "output": "Playing MP3\nPlaying WAV"
+            },
+            {
+              "type": "program",
+              "title": "Payment Gateway Dispatcher",
+              "goal": "Process payments polymorphically across distinct payment provider classes.",
+              "code": "# Program: Polymorphic Payments\n# needs execution check\nclass CreditCard:\n    def process(self, amount):\n        return f'Charged ${amount} to Card'\n\nclass UPI:\n    def process(self, amount):\n        return f'Transferred ${amount} via UPI'\n\ndef checkout(gateway, amount):\n    return gateway.process(amount)\n\nprint(checkout(CreditCard(), 100))\nprint(checkout(UPI(), 50))",
+              "expected_output": "Charged $100 to Card\nTransferred $50 via UPI",
+              "steps": [
+                { "line": 3, "explanation": "Defines CreditCard payment class with process() method." },
+                { "line": 7, "explanation": "Defines UPI payment class with process() method." },
+                { "line": 11, "explanation": "checkout function invokes .process() regardless of concrete type." },
+                { "line": 14, "explanation": "Calls checkout with CreditCard instance." },
+                { "line": 15, "explanation": "Calls checkout with UPI instance demonstrating polymorphic dispatch." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "oop_objects",
+              "params": { "class_name": "CreditCard", "parent_class": "PaymentGateway", "polymorphic": true },
+              "steps": [
+                { "caption": "CreditCard and UPI classes both implement .process(amount) signature.", "op": "class_def", "value": "PaymentGateway" },
+                { "caption": "checkout() receives object and dynamically invokes matching process() method at runtime.", "op": "dispatch", "value": "process" },
+                { "caption": "Outputs polymorphic payment confirmations.", "op": "trace_output", "value": "Charged $100 to Card\nTransferred $50 via UPI" }
+              ],
+              "alt_text": "3D visualizer showing polymorphic dispatch across decoupled duck-typed classes."
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "checkout() called with CreditCard instance -> dispatches CreditCard.process.", "op": "trace_line", "value": 14 },
+                { "caption": "checkout() called with UPI instance -> dispatches UPI.process.", "op": "trace_line", "value": 15 },
+                { "caption": "Outputs payment strings to stdout.", "op": "trace_output", "value": "Charged $100 to Card\nTransferred $50 via UPI" }
+              ],
+              "alt_text": "Code trace showing polymorphic runtime method dispatch."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Cluttering code with isinstance() type checks: if isinstance(obj, CreditCard): ... elif isinstance(obj, UPI): ...",
+                  "why": "This violates polymorphism and the Open-Closed principle; adding a new payment type requires modifying every if-else block.",
+                  "correction": "Rely on duck typing: simply call obj.process() and let each class handle its own implementation."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Polymorphism", "definition": "Ability of different object types to be accessed through a common interface with type-specific behaviors." },
+                { "term": "Duck Typing", "definition": "Type system where an object's suitability is determined by the presence of certain methods and properties, rather than its inheritance." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Polymorphism allows generic caller code to interact with varying concrete objects.",
+                "Duck typing prioritizes method capabilities over strict type hierarchies.",
+                "Avoid isinstance checks when polymorphic method dispatch is possible."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the core idea of 'Duck Typing' in Python?",
+              "options": [
+                "Classes must inherit from Duck",
+                "An object is judged by what methods it has, not its explicit class type",
+                "All functions must return strings",
+                "Objects cannot change state"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Duck typing means Python checks whether an object possesses the required behavior/methods rather than verifying its class hierarchy."
+            },
+            {
+              "question": "What happens if a function calls `obj.serialize()` on an object that lacks a `serialize` method?",
+              "options": ["Silently returns None", "Raises AttributeError", "Raises TypeError", "Converts the object to JSON"],
+              "correct_option_index": 1,
+              "explanation": "Attempting to access a non-existent method raises AttributeError: '...' object has no attribute 'serialize'."
+            },
+            {
+              "question": "Why is polymorphism considered a cornerstone of clean software architecture?",
+              "options": [
+                "It reduces file sizes on disk",
+                "It allows new types to be added without modifying existing caller logic",
+                "It eliminates the need for unit testing",
+                "It replaces loops"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Polymorphism adheres to the Open-Closed Principle: systems remain open for extension with new types while closed for modification."
+            }
+          ]
+        },
+        {
+          "id": "py_w3d4_abstract_base_classes",
+          "order_index": 2,
+          "title": "Enforcing Interface Contracts with Abstract Base Classes (ABC)",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "advanced",
+          "prerequisites": ["py_w3d4_polymorphism_duck_typing"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Abstract Base Classes (ABCs) define formal interface contracts that subclasses MUST implement.",
+                  "subpoints": [
+                    "Inherit from abc.ABC and decorate required methods with @abstractmethod",
+                    "Abstract classes cannot be instantiated directly: attempting to call ABC() raises TypeError"
+                  ]
+                },
+                {
+                  "text": "Any subclass that fails to implement all abstract methods cannot be instantiated.",
+                  "subpoints": [
+                    "Guarantees at instantiation time that required methods are present",
+                    "Prevents runtime AttributeErrors by enforcing contract compliance early"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Abstract Database Connector Interface",
+              "explanation": "Enforces connect() implementation across all database drivers.",
+              "code": "# needs execution check\nfrom abc import ABC, abstractmethod\n\nclass DBConnector(ABC):\n    @abstractmethod\n    def connect(self):\n        pass\n\nclass Postgres(DBConnector):\n    def connect(self):\n        return 'Connected to Postgres'\n\npg = Postgres()\nprint(pg.connect())",
+              "output": "Connected to Postgres"
+            },
+            {
+              "type": "program",
+              "title": "Geometric Shape Area Contract",
+              "goal": "Enforce area computation across Circle and Rectangle subclasses.",
+              "code": "# Program: Shape Interface\n# needs execution check\nfrom abc import ABC, abstractmethod\n\nclass Shape(ABC):\n    @abstractmethod\n    def area(self):\n        pass\n\nclass Rectangle(Shape):\n    def __init__(self, w, h):\n        self.w = w\n        self.h = h\n    def area(self):\n        return self.w * self.h\n\nrect = Rectangle(10, 5)\nprint('Rectangle Area:', rect.area())",
+              "expected_output": "Rectangle Area: 50",
+              "steps": [
+                { "line": 4, "explanation": "Defines abstract base class Shape inheriting from ABC." },
+                { "line": 5, "explanation": "Decorates area() method with @abstractmethod." },
+                { "line": 9, "explanation": "Concrete subclass Rectangle implements Shape interface." },
+                { "line": 13, "explanation": "Implements required area() method." },
+                { "line": 16, "explanation": "Instantiates Rectangle with width 10 and height 5." },
+                { "line": 17, "explanation": "Computes and prints area." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Shape interface defined with @abstractmethod area.", "op": "trace_line", "value": 4 },
+                { "caption": "Rectangle subclass overrides area() satisfying contract.", "op": "trace_line", "value": 9 },
+                { "caption": "Rectangle(10, 5) instantiated successfully.", "op": "trace_line", "value": 16 },
+                { "caption": "Outputs computed area: 50.", "op": "trace_output", "value": "Rectangle Area: 50" }
+              ],
+              "alt_text": "Code trace verifying abstract base class contract compliance during subclass instantiation."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Attempting to instantiate an abstract class directly: s = Shape()",
+                  "why": "Classes with unimplemented abstract methods cannot be instantiated, raising TypeError: Can't instantiate abstract class with abstract methods.",
+                  "correction": "Only instantiate concrete subclasses that implement all abstract methods."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Abstract Base Class (ABC)", "definition": "Class that cannot be instantiated directly, defining methods subclasses must implement." },
+                { "term": "@abstractmethod", "definition": "Decorator marking a method as mandatory for all concrete subclasses." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Inherit from abc.ABC to create formal interface contracts.",
+                "@abstractmethod flags methods that subclasses must provide.",
+                "Subclasses missing abstract method implementations cannot be instantiated."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What happens if you try to instantiate a class inheriting from `ABC` that has an unimplemented `@abstractmethod`?",
+              "options": [
+                "Raises TypeError: Can't instantiate abstract class",
+                "Instantiates successfully with None values",
+                "Raises AttributeError",
+                "Warns in terminal but continues"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Python blocks instantiation of any class that contains unimplemented abstract methods with a TypeError."
+            },
+            {
+              "question": "Which module provides `ABC` and `@abstractmethod` in Python standard library?",
+              "options": ["typing", "abc", "interface", "sys"],
+              "correct_option_index": 1,
+              "explanation": "The `abc` module provides Abstract Base Class infrastructure."
+            },
+            {
+              "question": "Can an Abstract Base Class contain concrete methods with implementations?",
+              "options": [
+                "Yes, ABCs can contain both abstract and concrete methods",
+                "No, ABCs can only contain empty pass statements",
+                "Only if decorated with @staticmethod",
+                "No, concrete methods are forbidden"
+              ],
+              "correct_option_index": 0,
+              "explanation": "ABCs can provide default concrete methods alongside abstract methods for shared utility."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w3d4_task_storage_interface",
+          "task_type": "write_code",
+          "title": "Write Code: Cloud Storage Interface Contract",
+          "statement": "Using `abc.ABC` and `@abstractmethod`, define a `Storage` base class with an abstract method `save(self, filename: str) -> str`. Implement a concrete subclass `LocalStorage` where `save` returns 'Saved {filename} to local disk'. Test with 'report.pdf' and print.",
+          "requires_concepts": ["py_w3d4_polymorphism_duck_typing", "py_w3d4_abstract_base_classes"],
+          "verification_criteria": "The script must define an ABC Storage and a concrete LocalStorage returning 'Saved report.pdf to local disk'.",
+          "reference_solution": "from abc import ABC, abstractmethod\n\nclass Storage(ABC):\n    @abstractmethod\n    def save(self, filename: str) -> str:\n        pass\n\nclass LocalStorage(Storage):\n    def save(self, filename: str) -> str:\n        return f'Saved {filename} to local disk'\n\nstore = LocalStorage()\nprint(store.save('report.pdf'))",
+          "starter_code": "from abc import ABC, abstractmethod\n# Define Storage(ABC) and LocalStorage(Storage)\n# Test with 'report.pdf'",
+          "expected_output": "Saved report.pdf to local disk",
+          "hints": [
+            { "hint_level": 1, "content": "Inherit Storage from ABC and decorate save() with @abstractmethod." },
+            { "hint_level": 2, "content": "In LocalStorage, implement save(self, filename) returning the formatted string." },
+            { "hint_level": 3, "content": "Instantiate store = LocalStorage() and print store.save('report.pdf')." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 5,
+      "title": "Special Dunder Methods, String Representation, and Operator Protocols",
+      "goal": "Implement Python data model protocols: __str__ vs __repr__, mathematical operator overloading (+, ==), and container indexing (__len__, __getitem__).",
+      "estimated_minutes": 165,
+      "prepare_items": [
+        "Open week3_oop directory",
+        "Review Python built-in functions: str(), repr(), len()"
+      ],
+      "recap_questions": [
+        "What happens when you pass an object to print()?",
+        "How does Python know how to evaluate a + b?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w3d5_dunder_representations",
+          "order_index": 1,
+          "title": "String Representations: __str__ vs __repr__",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w3d1_class_blueprint"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Dunder (double underscore) methods allow custom classes to hook into Python's built-in operators and protocols.",
+                  "subpoints": [
+                    "__str__(self): Invoked by str() and print(). Returns a readable string for end users",
+                    "__repr__(self): Invoked by repr() and interactive shells. Returns an unambiguous representation ideally evaluable as Python code"
+                  ]
+                },
+                {
+                  "text": "Fallback rule: If __str__ is not defined, Python falls back to __repr__. Always implement __repr__ at minimum.",
+                  "subpoints": [
+                    "Default __repr__ shows generic memory address <Book object at 0x7f...>",
+                    "Custom __repr__ returns clear debugging string: Book(title='1984', price=15)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Implementing __str__ and __repr__",
+              "explanation": "Contrasts user presentation with developer debugging strings.",
+              "code": "# needs execution check\nclass User:\n    def __init__(self, name):\n        self.name = name\n    def __str__(self): return f'User: {self.name}'\n    def __repr__(self): return f\"User(name='{self.name}')\"\n\nu = User('Ananya')\nprint(str(u))\nprint(repr(u))",
+              "output": "User: Ananya\nUser(name='Ananya')"
+            },
+            {
+              "type": "program",
+              "title": "Book Product String Formatters",
+              "goal": "Provide human-readable customer titles and unambiguous debugger serializations.",
+              "code": "# Program: Book Representations\n# needs execution check\nclass Book:\n    def __init__(self, title, author):\n        self.title = title\n        self.author = author\n    def __str__(self):\n        return f'\"{self.title}\" by {self.author}'\n    def __repr__(self):\n        return f\"Book(title='{self.title}', author='{self.author}')\"\n\nb = Book('Fluent Python', 'Luciano Ramalho')\nprint('Display:', b)\nprint('Debug:', repr(b))",
+              "expected_output": "Display: \"Fluent Python\" by Luciano Ramalho\nDebug: Book(title='Fluent Python', author='Luciano Ramalho')",
+              "steps": [
+                { "line": 3, "explanation": "Defines Book class with title and author attributes." },
+                { "line": 6, "explanation": "Implements __str__ returning clean customer-facing string." },
+                { "line": 8, "explanation": "Implements __repr__ returning explicit constructor syntax." },
+                { "line": 11, "explanation": "Instantiates Book object." },
+                { "line": 12, "explanation": "print(b) invokes __str__." },
+                { "line": 13, "explanation": "repr(b) invokes __repr__." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "Book instance allocated in Heap.", "op": "trace_line", "value": 11 },
+                { "caption": "print(b) invokes Book.__str__(b).", "op": "trace_line", "value": 12 },
+                { "caption": "repr(b) invokes Book.__repr__(b).", "op": "trace_line", "value": 13 },
+                { "caption": "Outputs both strings to stdout.", "op": "trace_output", "value": "Display: \"Fluent Python\" by Luciano Ramalho\nDebug: Book(title='Fluent Python', author='Luciano Ramalho')" }
+              ],
+              "alt_text": "Code trace stepping through __str__ and __repr__ dunder method invocations."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Returning a non-string object from __str__ or __repr__: return 42",
+                  "why": "Python strictly requires __str__ and __repr__ to return type str, raising TypeError: __str__ returned non-string.",
+                  "correction": "Ensure the returned value is always an explicit string."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "__str__", "definition": "Special method returning a readable, user-friendly string representation." },
+                { "term": "__repr__", "definition": "Special method returning an unambiguous developer representation for debugging." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "__str__ provides friendly string formatting for print().",
+                "__repr__ provides formal debugging representation for logs and shells.",
+                "If __str__ is missing, Python falls back to __repr__."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which special method is called by `print(obj)`?",
+              "options": ["__str__", "__repr__", "__print__", "__show__"],
+              "correct_option_index": 0,
+              "explanation": "print() and str() invoke the object's __str__() method (falling back to __repr__ if __str__ is absent)."
+            },
+            {
+              "question": "What is the recommended design goal for `__repr__`?",
+              "options": [
+                "To return an encrypted hash",
+                "To be unambiguous and ideally match valid Python code to recreate the object",
+                "To return an HTML string",
+                "To format numbers into currency"
+              ],
+              "correct_option_index": 1,
+              "explanation": "The goal of __repr__ is to be unambiguous, ideally allowing `eval(repr(obj)) == obj`."
+            },
+            {
+              "question": "What happens if a class defines `__repr__` but omits `__str__`?",
+              "options": [
+                "Raises AttributeError when printed",
+                "Python uses `__repr__` as the fallback for `__str__`",
+                "Prints the memory address",
+                "Throws a syntax warning"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Python automatically falls back to __repr__ when __str__ is not defined."
+            }
+          ]
+        },
+        {
+          "id": "py_w3d5_dunder_operators",
+          "order_index": 2,
+          "title": "Operator Overloading (__add__, __eq__) and Container Protocols (__len__, __getitem__)",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "advanced",
+          "prerequisites": ["py_w3d5_dunder_representations"],
+          "visual_waived": false,
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Operator overloading maps Python arithmetic and comparison operators to custom class methods:",
+                  "subpoints": [
+                    "a + b calls a.__add__(b)",
+                    "a == b calls a.__eq__(b) (by default, compares memory identity 'is')"
+                  ]
+                },
+                {
+                  "text": "The container protocol enables indexing and length checks on custom collections:",
+                  "subpoints": [
+                    "len(c) calls c.__len__()",
+                    "c[key] calls c.__getitem__(key)"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Vector Addition Overloading",
+              "explanation": "Overloads the + operator to perform 2D vector addition.",
+              "code": "# needs execution check\nclass Vector:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n    def __add__(self, other):\n        return Vector(self.x + other.x, self.y + other.y)\n    def __repr__(self):\n        return f'Vector({self.x}, {self.y})'\n\nv1 = Vector(2, 3)\nv2 = Vector(4, 5)\nprint('Sum:', v1 + v2)",
+              "output": "Sum: Vector(6, 8)"
+            },
+            {
+              "type": "program",
+              "title": "Custom Course Cohort Container",
+              "goal": "Implement __len__ and __getitem__ to support indexing and loops on a custom container.",
+              "code": "# Program: Custom Container\n# needs execution check\nclass Cohort:\n    def __init__(self, name, students):\n        self.name = name\n        self.students = list(students)\n    def __len__(self):\n        return len(self.students)\n    def __getitem__(self, index):\n        return self.students[index]\n\nc = Cohort('Python-2026', ['Anu', 'Binoy', 'Chitra'])\nprint('Size:', len(c))\nprint('Lead Student:', c[0])",
+              "expected_output": "Size: 3\nLead Student: Anu",
+              "steps": [
+                { "line": 3, "explanation": "Defines Cohort container class." },
+                { "line": 6, "explanation": "Implements __len__ returning student count." },
+                { "line": 8, "explanation": "Implements __getitem__ allowing bracket indexing c[i]." },
+                { "line": 11, "explanation": "Instantiates Cohort with 3 students." },
+                { "line": 12, "explanation": "len(c) invokes c.__len__()." },
+                { "line": 13, "explanation": "c[0] invokes c.__getitem__(0)." }
+              ]
+            },
+            {
+              "type": "visual",
+              "visualizer": "code_trace",
+              "params": { "language": "python" },
+              "steps": [
+                { "caption": "c instantiated as Cohort container object.", "op": "trace_line", "value": 11 },
+                { "caption": "len(c) dispatches to Cohort.__len__(c) returning 3.", "op": "trace_line", "value": 12 },
+                { "caption": "c[0] dispatches to Cohort.__getitem__(c, 0) returning 'Anu'.", "op": "trace_line", "value": 13 },
+                { "caption": "Outputs size and lead student to stdout.", "op": "trace_output", "value": "Size: 3\nLead Student: Anu" }
+              ],
+              "alt_text": "Code trace showing container protocol resolution via __len__ and __getitem__."
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Returning a non-integer from __len__: def __len__(self): return '5'",
+                  "why": "Python requires __len__ to return a non-negative integer >= 0, raising TypeError: 'str' object cannot be interpreted as an integer.",
+                  "correction": "Ensure __len__ returns an int >= 0."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Operator Overloading", "definition": "Defining custom behaviors for standard Python operators (+, ==, <) using dunder methods." },
+                { "term": "__getitem__", "definition": "Dunder method allowing square bracket indexing and iteration on custom objects." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Overload operators (+, ==) with __add__ and __eq__.",
+                "Implement __len__ and __getitem__ to make objects behave like Python sequences.",
+                "Dunder methods integrate custom objects seamlessly into native Python built-ins."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which dunder method is invoked when evaluating `a + b`?",
+              "options": ["__plus__", "__add__", "__sum__", "__concat__"],
+              "correct_option_index": 1,
+              "explanation": "Python maps the + operator to the `__add__` dunder method."
+            },
+            {
+              "question": "Which method enables subscript access like `my_obj[3]`?",
+              "options": ["__index__", "__getitem__", "__get__", "__subscript__"],
+              "correct_option_index": 1,
+              "explanation": "Square bracket indexing `obj[key]` triggers `__getitem__(self, key)`."
+            },
+            {
+              "question": "By default, what does `obj1 == obj2` test if `__eq__` is NOT overridden?",
+              "options": [
+                "Deep value equality across all fields",
+                "Object memory identity (same as `obj1 is obj2`)",
+                "Alphabetical sort order",
+                "Throws an error"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Default object.__eq__ tests memory identity, returning True only if both references point to the exact same object."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w3d5_task_vector2d",
+          "task_type": "write_code",
+          "title": "Write Code: 2D Vector with + and == Overloading",
+          "statement": "Write a `Vector2D` class with `__init__(self, x, y)`. Implement `__add__(self, other)` returning a new Vector2D, `__eq__(self, other)` comparing x and y equality, and `__repr__(self)` returning 'Vector2D(x, y)'. Add (1, 2) + (3, 4) and print 'Result: Vector2D(4, 6)'.",
+          "requires_concepts": ["py_w3d5_dunder_representations", "py_w3d5_dunder_operators"],
+          "verification_criteria": "The Vector2D class must overload + and repr, outputting 'Result: Vector2D(4, 6)'.",
+          "reference_solution": "class Vector2D:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n    def __add__(self, other):\n        return Vector2D(self.x + other.x, self.y + other.y)\n    def __eq__(self, other):\n        return self.x == other.x and self.y == other.y\n    def __repr__(self):\n        return f'Vector2D({self.x}, {self.y})'\n\nv = Vector2D(1, 2) + Vector2D(3, 4)\nprint(f'Result: {v}')",
+          "starter_code": "class Vector2D:\n    # Implement __init__, __add__, __eq__, __repr__\n    pass\n\n# Compute (1, 2) + (3, 4)",
+          "expected_output": "Result: Vector2D(4, 6)",
+          "hints": [
+            { "hint_level": 1, "content": "In __add__(self, other): return Vector2D(self.x + other.x, self.y + other.y)." },
+            { "hint_level": 2, "content": "In __eq__(self, other): return self.x == other.x and self.y == other.y." },
+            { "hint_level": 3, "content": "In __repr__(self): return f'Vector2D({self.x}, {self.y})'." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 6,
+      "title": "Mini-Project: Object-Oriented Library Catalog and Circulation Engine",
+      "goal": "Apply object-oriented design principles to build a modular library circulation system with Book entities, Member accounts, and Library catalog composition.",
+      "estimated_minutes": 180,
+      "prepare_items": [
+        "Open week3_oop directory",
+        "Create library_system.py file",
+        "Review encapsulation, composition, and dunder methods"
+      ],
+      "recap_questions": [
+        "What is the difference between composition ('has-a') and inheritance ('is-a')?",
+        "Why is composition often preferred over deep inheritance trees?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w3d6_oop_system_design",
+          "order_index": 1,
+          "title": "Composition Architecture and Domain Entity Modeling",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w3d1_class_blueprint", "py_w3d2_encapsulation_properties", "py_w3d3_inheritance_super", "py_w3d5_dunder_operators"],
+          "visual_waived": true,
+          "visual_waived_reason": "End-of-week architecture integration day consolidating OOP domain entities into a cohesive composition pipeline.",
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Composition ('has-a') builds complex objects by assembling simpler, independent components.",
+                  "subpoints": [
+                    "A Library has books and has members (composition)",
+                    "Preferred over inheritance when entities do not share an organic 'is-a' relationship"
+                  ]
+                },
+                {
+                  "text": "Domain models cleanly separate state mutations from business rules.",
+                  "subpoints": [
+                    "Book encapsulates available/borrowed status",
+                    "Member tracks currently checked out books",
+                    "Library coordinates lending rules, search lookups, and inventory limits"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "example",
+              "title": "Composition Model",
+              "explanation": "Illustrates a Car composed of an Engine component.",
+              "code": "# needs execution check\nclass Engine: def start(self): return 'Vroom'\nclass Car:\n    def __init__(self):\n        self.engine = Engine()\n    def drive(self): return self.engine.start()\n\nprint(Car().drive())",
+              "output": "Vroom"
+            },
+            {
+              "type": "program",
+              "title": "Library Checkout Transaction",
+              "goal": "Model book lending between library inventory and student accounts.",
+              "code": "# Program: Library Engine\n# needs execution check\nclass Book:\n    def __init__(self, isbn, title):\n        self.isbn = isbn\n        self.title = title\n        self.is_checked_out = False\n\nclass Member:\n    def __init__(self, name):\n        self.name = name\n        self.borrowed = []\n\nclass Library:\n    def __init__(self):\n        self.books = {}\n    def add_book(self, book):\n        self.books[book.isbn] = book\n    def checkout(self, member, isbn):\n        book = self.books.get(isbn)\n        if book and not book.is_checked_out:\n            book.is_checked_out = True\n            member.borrowed.append(book)\n            return f'{member.name} borrowed \"{book.title}\"'\n        return 'Unavailable'\n\nlib = Library()\nb = Book('978-01', 'Clean Code')\nlib.add_book(b)\nm = Member('Rahul')\nprint(lib.checkout(m, '978-01'))",
+              "expected_output": "Rahul borrowed \"Clean Code\"",
+              "steps": [
+                { "line": 3, "explanation": "Defines Book entity with checkout state flag." },
+                { "line": 9, "explanation": "Defines Member entity with list of borrowed books." },
+                { "line": 14, "explanation": "Defines Library coordinating inventory and transactions." },
+                { "line": 26, "explanation": "Instantiates Library, adds Book, and executes checkout." },
+                { "line": 30, "explanation": "Prints confirmed lending transaction." }
+              ]
+            },
+            {
+              "type": "common_mistakes",
+              "items": [
+                {
+                  "mistake": "Overusing inheritance where composition is appropriate: making Library inherit from Book",
+                  "why": "A Library is NOT a Book; inheritance creates awkward, tightly-coupled bugs.",
+                  "correction": "Use composition: give Library a dictionary or list attribute self.books = {}."
+                }
+              ]
+            },
+            {
+              "type": "key_terms",
+              "items": [
+                { "term": "Composition", "definition": "Design principle combining objects to create more complex structures ('has-a' relationship)." },
+                { "term": "Domain Modeling", "definition": "Representing real-world entities, attributes, and relationships as object-oriented classes." }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Favor composition over inheritance for flexible, decoupled architectures.",
+                "Encapsulate state within dedicated domain entities (Book, Member).",
+                "Transaction coordinators (Library) manage interactions between collaborating entities."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "What is the relationship described by composition?",
+              "options": ["'is-a' relationship", "'has-a' relationship", "'extends' relationship", "'becomes' relationship"],
+              "correct_option_index": 1,
+              "explanation": "Composition represents a 'has-a' relationship where an object contains references to other objects."
+            },
+            {
+              "question": "Why is 'composition over inheritance' a widely recommended OOP principle?",
+              "options": [
+                "It avoids rigid, deeply nested inheritance hierarchies and enables flexible component swapping",
+                "Inheritance is deprecated in Python 3",
+                "Composition requires no memory",
+                "It prevents objects from using methods"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Composition keeps classes loosely coupled and adaptable to changing requirements without brittle hierarchy side effects."
+            },
+            {
+              "question": "Where should business validation rules (such as max checkout limits) be placed?",
+              "options": [
+                "In global module-level variables",
+                "In the coordinating service/manager class (e.g. Library.checkout)",
+                "Inside __del__",
+                "Directly in print statements"
+              ],
+              "correct_option_index": 1,
+              "explanation": "Coordinating classes manage transactional business constraints across participating entities."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w3d6_task_library_engine",
+          "task_type": "write_code",
+          "title": "Write Code: Book Inventory and Return Method",
+          "statement": "Extend the Library system: add a `return_book(self, member, isbn)` method to `Library` that marks `book.is_checked_out = False`, removes it from `member.borrowed`, and returns 'Returned \"{title}\"'. Test checkout followed by return, and print 'Status: Returned \"Clean Code\"'.",
+          "requires_concepts": ["py_w3d6_oop_system_design"],
+          "verification_criteria": "The Library class must implement return_book and output 'Status: Returned \"Clean Code\"'.",
+          "reference_solution": "class Book:\n    def __init__(self, isbn, title):\n        self.isbn = isbn\n        self.title = title\n        self.is_checked_out = False\n\nclass Member:\n    def __init__(self, name):\n        self.name = name\n        self.borrowed = []\n\nclass Library:\n    def __init__(self):\n        self.books = {}\n    def add_book(self, book):\n        self.books[book.isbn] = book\n    def checkout(self, member, isbn):\n        book = self.books.get(isbn)\n        book.is_checked_out = True\n        member.borrowed.append(book)\n    def return_book(self, member, isbn):\n        book = self.books.get(isbn)\n        book.is_checked_out = False\n        if book in member.borrowed:\n            member.borrowed.remove(book)\n        return f'Returned \"{book.title}\"'\n\nlib = Library()\nb = Book('978-01', 'Clean Code')\nlib.add_book(b)\nm = Member('Rahul')\nlib.checkout(m, '978-01')\nprint(f'Status: {lib.return_book(m, \"978-01\")}')",
+          "starter_code": "# Implement Book, Member, Library with return_book method\n# Test and print Status",
+          "expected_output": "Status: Returned \"Clean Code\"",
+          "hints": [
+            { "hint_level": 1, "content": "In return_book, look up book by isbn from self.books." },
+            { "hint_level": 2, "content": "Set book.is_checked_out = False and member.borrowed.remove(book)." },
+            { "hint_level": 3, "content": "Return f'Returned \"{book.title}\"'." }
+          ]
+        }
+      ]
+    },
+    {
+      "day_number": 7,
+      "title": "Weekly Recap, OOP Design Patterns, and Checkpoint Test Prep",
+      "goal": "Review Week 3 object-oriented concepts, practice technical interview questions on inheritance vs composition, and consolidate mental models.",
+      "estimated_minutes": 80,
+      "prepare_items": [
+        "Open terminal in week3_oop",
+        "Review class diagrams and dunder method contracts"
+      ],
+      "recap_questions": [
+        "How do properties combine encapsulation with clean attribute syntax?",
+        "When does Python invoke __repr__ versus __str__?"
+      ],
+      "concepts": [
+        {
+          "id": "py_w3d7_weekly_recap",
+          "order_index": 1,
+          "title": "Week 3 Object-Oriented Architecture Synthesis",
+          "estimated_minutes": 8,
+          "is_core": true,
+          "difficulty": "intermediate",
+          "prerequisites": ["py_w3d1_class_blueprint", "py_w3d2_methods_types", "py_w3d3_inheritance_super", "py_w3d4_polymorphism_duck_typing", "py_w3d5_dunder_operators"],
+          "visual_waived": true,
+          "visual_waived_reason": "Weekly revision and synthesis module consolidating prior days' visualizers and OOP mental models.",
+          "content_blocks": [
+            {
+              "type": "points",
+              "items": [
+                {
+                  "text": "Core OOP design checklist for production Python applications:",
+                  "subpoints": [
+                    "Single Responsibility: Each class models one cohesive concept",
+                    "Encapsulation: Use @property and setters to guard invariant states",
+                    "Polymorphism & Duck Typing: Call required methods without brittle isinstance checks",
+                    "Composition over Inheritance: Build flexible composite objects ('has-a') instead of rigid inheritance trees",
+                    "Pythonic Dunder Protocols: Implement __repr__, __str__, __eq__, and __len__ to integrate with standard Python idioms"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "summary",
+              "items": [
+                "Objects encapsulate state and behaviors in modular blueprints.",
+                "super() and C3 MRO ensure predictable inheritance delegation.",
+                "ABCs enforce contracts while Duck Typing maximizes flexibility.",
+                "Dunder methods enable clean Pythonic operator and container protocols."
+              ]
+            }
+          ],
+          "quick_checks": [
+            {
+              "question": "Which principle suggests building classes out of smaller collaborating components rather than deep parent-child hierarchies?",
+              "options": [
+                "Composition over inheritance",
+                "Deep inheritance recursion",
+                "Procedural decomposition",
+                "Global state sharing"
+              ],
+              "correct_option_index": 0,
+              "explanation": "'Composition over inheritance' favors building classes out of component parts rather than inheriting behaviors."
+            },
+            {
+              "question": "What is the primary benefit of overriding `__eq__` on custom classes?",
+              "options": [
+                "It enables value-based equality testing (a == b) comparing attribute fields",
+                "It makes the object immutable",
+                "It prevents memory leaks",
+                "It converts the object to an integer"
+              ],
+              "correct_option_index": 0,
+              "explanation": "Overriding __eq__ allows testing semantic equality between two objects based on their contents rather than comparing raw memory addresses."
+            },
+            {
+              "question": "What is the recommended fallback if you only implement one string representation method?",
+              "options": ["Implement only __repr__", "Implement only __str__", "Implement only __print__", "Implement none"],
+              "correct_option_index": 0,
+              "explanation": "If only __repr__ is defined, Python uses it as the fallback for __str__, satisfying both debugging and printing requirements."
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_key": "py_w3d7_task_week3_synthesis",
+          "task_type": "write_code",
+          "title": "Synthesis Challenge: Custom Priority Task Queue Item",
+          "statement": "Write a `Task` class with `name` and `priority` (int). Implement `__eq__` (two tasks are equal if priorities match) and `__lt__` (for priority < other.priority). Create Task('Deploy', 1) and Task('Audit', 2). Sort them in a list and print 'Urgent: Deploy (Priority 1)'.",
+          "requires_concepts": ["py_w3d7_weekly_recap"],
+          "verification_criteria": "The Task class must implement __lt__ to support sorting and output 'Urgent: Deploy (Priority 1)'.",
+          "reference_solution": "class Task:\n    def __init__(self, name, priority):\n        self.name = name\n        self.priority = priority\n    def __eq__(self, other):\n        return self.priority == other.priority\n    def __lt__(self, other):\n        return self.priority < other.priority\n\ntasks = [Task('Audit', 2), Task('Deploy', 1)]\nsorted_tasks = sorted(tasks)\nurgent = sorted_tasks[0]\nprint(f'Urgent: {urgent.name} (Priority {urgent.priority})')",
+          "starter_code": "class Task:\n    # Implement __init__, __eq__, __lt__\n    pass\n\n# Sort tasks and print urgent task",
+          "expected_output": "Urgent: Deploy (Priority 1)",
+          "hints": [
+            { "hint_level": 1, "content": "Implement def __lt__(self, other): return self.priority < other.priority." },
+            { "hint_level": 2, "content": "sorted(tasks) relies on __lt__ to determine ordering." },
+            { "hint_level": 3, "content": "The lowest priority number is the first item after sorting." }
+          ]
+        }
+      ]
+    }
+  ]
+}

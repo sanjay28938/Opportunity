@@ -634,9 +634,10 @@ export default function CollegeDashboardPage() {
                 <th className="py-3.5 px-6">Student Info</th>
                 <th className="py-3.5 px-6">Target Track</th>
                 <th className="py-3.5 px-6 text-center">Starting Level</th>
+                <th className="py-3.5 px-6 text-center">Curriculum Drill</th>
                 <th className="py-3.5 px-6 text-center">Latest Checkpoint</th>
                 <th className="py-3.5 px-6 text-center">Checkpoints Passed</th>
-                <th className="py-3.5 px-6 text-center">Status</th>
+                <th className="py-3.5 px-6 text-center">Status / Pacing</th>
                 <th className="py-3.5 px-6">Roadmap Progress</th>
                 <th className="py-3.5 px-6">Placement Readiness Index</th>
                 <th className="py-3.5 px-6 text-right">Actions</th>
@@ -645,7 +646,7 @@ export default function CollegeDashboardPage() {
             <tbody className="divide-y divide-slate-100">
               {filteredStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-slate-400">
+                  <td colSpan={10} className="py-12 text-center text-slate-400">
                     {search || statusFilter !== "all" || levelFilter !== "all" || tierFilter !== "all"
                       ? "No students match the selected filters."
                       : "No students registered with this college code yet."}
@@ -682,6 +683,16 @@ export default function CollegeDashboardPage() {
                       </span>
                     </td>
 
+                    {/* Curriculum Drill & Progress */}
+                    <td className="py-4 px-6 text-center">
+                      <div className="font-bold text-slate-800 text-xs">
+                        {s.current_week ? `W${s.current_week} · D${s.current_day || 1}` : "W1 · D1"}
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">
+                        {s.days_completed ?? 0} days done
+                      </div>
+                    </td>
+
                     {/* Latest Checkpoint Score */}
                     <td className="py-4 px-6 text-center">
                       {s.latest_checkpoint_score !== null && s.latest_checkpoint_score !== undefined ? (
@@ -709,14 +720,16 @@ export default function CollegeDashboardPage() {
                       </span>
                     </td>
 
-                    {/* Status Badge */}
+                    {/* Status / Pacing Badge */}
                     <td className="py-4 px-6 text-center">
                       <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider border ${getStatusBadge(
-                          s.status
-                        )}`}
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider border ${
+                          s.on_track_status === "behind" || s.status === "behind"
+                            ? "bg-amber-50 text-amber-700 border-amber-200"
+                            : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        }`}
                       >
-                        {getStatusLabel(s.status)}
+                        {s.on_track_status === "behind" || s.status === "behind" ? "Behind" : "On Track"}
                       </span>
                     </td>
 

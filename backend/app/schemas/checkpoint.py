@@ -62,3 +62,18 @@ class CheckpointSummaryResponse(BaseModel):
     total_passed: int
     overall_milestone_badge: str | None = None
     checkpoints: list[CheckpointStatusItem]
+
+
+class CheckpointLockStatusResponse(BaseModel):
+    checkpoint_index: int
+    phase_name: str
+    approval_status: str
+    is_approved: bool
+    is_scheduled: bool
+    scheduled_date: datetime | None = None
+    can_start: bool
+    mode: str = "open_window"
+    time_limit_minutes: int = 30
+    total_questions: int = 10
+    reason_locked: str | None = None
+

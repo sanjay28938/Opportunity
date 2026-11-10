@@ -50,6 +50,25 @@ import {
   StudentEnrichedDetailResponse,
   HeadAdminOverviewResponse,
   HeadAdminHealthResponse,
+  CollegeProgramSetting,
+  CollegeProgramSettingUpdatePayload,
+  SemesterRolloverResult,
+  DomainProgress,
+  BlueprintPreviewResult,
+  BlueprintImportResult,
+  BatchGenerationEstimate,
+  BatchJobStatus,
+  ConceptQualityCheckResult,
+  PublishBlockingError,
+  PublishValidationResult,
+  PublishResult,
+  ConceptInlineUpdatePayload,
+  CheckpointLockStatusResponse,
+  PendingCheckpointApprovalItem,
+  MilestoneQuestionItem,
+  MilestoneExamCreateUpdate,
+  MilestoneExamSummaryItem,
+  MilestoneExamResponse,
 } from "@/types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -226,6 +245,23 @@ export const adminApi = {
 
   listCollegeAdmins: async (collegeId: number): Promise<CollegeAdmin[]> => {
     return apiFetch<CollegeAdmin[]>(`/admin/colleges/${collegeId}/admins`);
+  },
+
+  getCollegeProgramSettings: async (
+    collegeId: number
+  ): Promise<CollegeProgramSetting[]> => {
+    return apiFetch<CollegeProgramSetting[]>(`/admin/colleges/${collegeId}/programs`);
+  },
+
+  updateCollegeProgramSettings: async (
+    collegeId: number,
+    programCode: string,
+    payload: CollegeProgramSettingUpdatePayload
+  ): Promise<CollegeProgramSetting> => {
+    return apiFetch<CollegeProgramSetting>(`/admin/colleges/${collegeId}/programs/${programCode}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
   },
 
   listAllAdmins: async (params?: {
@@ -534,6 +570,15 @@ export const checkpointApi = {
       `/plans/${planId}/checkpoints/summary`
     );
   },
+
+  getStatus: async (
+    planId: number,
+    checkpointIndex: number
+  ): Promise<CheckpointLockStatusResponse> => {
+    return apiFetch<CheckpointLockStatusResponse>(
+      `/plans/${planId}/checkpoints/${checkpointIndex}/status`
+    );
+  },
 };
 
 export const activityApi = {
@@ -711,9 +756,567 @@ export const cohortApi = {
       body: JSON.stringify({ checkpoint_index: checkpointIndex, session_code: sessionCode }),
     });
   },
+
+  requestCheckpointApproval: async (
+    checkpointId: number,
+    requestNote?: string
+  ): Promise<CohortCheckpointItem> => {
+    return apiFetch<CohortCheckpointItem>(`/college-admin/cohorts/checkpoints/${checkpointId}/request`, {
+      method: "POST",
+      body: JSON.stringify({ request_note: requestNote }),
+    });
+  },
+
+  scheduleCheckpoint: async (
+    checkpointId: number,
+    payload: { scheduled_date: string; mode?: string; window_duration_hours?: number }
+  ): Promise<CohortCheckpointItem> => {
+    return apiFetch<CohortCheckpointItem>(`/college-admin/cohorts/checkpoints/${checkpointId}/schedule`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listPendingCheckpointApprovals: async (): Promise<PendingCheckpointApprovalItem[]> => {
+    return apiFetch<PendingCheckpointApprovalItem[]>("/admin/approvals/checkpoints");
+  },
+
+  approveCheckpoint: async (
+    checkpointId: number,
+    approvalNote?: string
+  ): Promise<CohortCheckpointItem> => {
+    return apiFetch<CohortCheckpointItem>(`/admin/approvals/checkpoints/${checkpointId}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ approval_note: approvalNote }),
+    });
+  },
+
+  rejectCheckpoint: async (
+    checkpointId: number,
+    rejectionNote: string
+  ): Promise<CohortCheckpointItem> => {
+    return apiFetch<CohortCheckpointItem>(`/admin/approvals/checkpoints/${checkpointId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ rejection_note: rejectionNote }),
+    });
+  },
 };
 
+export const curriculumApi = {
+  getStudentPath: async (): Promise<any> => {
+    return apiFetch<any>("/curriculum/path");
+  },
 
+  getWeeks: async (domainId?: number): Promise<any[]> => {
+    const url = domainId ? `/curriculum/weeks?domain_id=${domainId}` : "/curriculum/weeks";
+    return apiFetch<any[]>(url);
+  },
 
+  getDay: async (weekNumber: number, dayNumber: number, domainId?: number): Promise<any> => {
+    const url = domainId
+      ? `/curriculum/days/${weekNumber}/${dayNumber}?domain_id=${domainId}`
+      : `/curriculum/days/${weekNumber}/${dayNumber}`;
+    return apiFetch<any>(url);
+  },
+
+  getTodayDrill: async (): Promise<any> => {
+    return apiFetch<any>("/curriculum/today");
+  },
+
+  completeConcept: async (conceptId: string): Promise<{ concept_id: string; status: string }> => {
+    return apiFetch<{ concept_id: string; status: string }>(`/curriculum/concepts/${conceptId}/complete`, {
+      method: "POST",
+    });
+  },
+
+  gradeQuickCheck: async (
+    questionId: number,
+    selectedOptionIndex: number
+  ): Promise<any> => {
+    return apiFetch<any>(`/curriculum/quick-checks/${questionId}/answer`, {
+      method: "POST",
+      body: JSON.stringify({ question_id: questionId, selected_option_index: selectedOptionIndex }),
+    });
+  },
+
+  unlockHint: async (
+    taskId: number,
+    hintLevel: number,
+    attemptText?: string
+  ): Promise<any> => {
+    return apiFetch<any>(`/curriculum/tasks/${taskId}/hints/${hintLevel}`, {
+      method: "POST",
+      body: JSON.stringify({ target_hint_level: hintLevel, attempt_text: attemptText }),
+    });
+  },
+
+  submitTaskAttempt: async (
+    taskId: number,
+    attemptText: string
+  ): Promise<any> => {
+    return apiFetch<any>(`/curriculum/tasks/${taskId}/attempt`, {
+      method: "POST",
+      body: JSON.stringify({ attempt_text: attemptText }),
+    });
+  },
+
+  runCode: async (
+    taskId: number,
+    code: string,
+    language: string = "python",
+    stdinInput?: string
+  ): Promise<any> => {
+    return apiFetch<any>(`/curriculum/tasks/${taskId}/run`, {
+      method: "POST",
+      body: JSON.stringify({ code, language, stdin_input: stdinInput }),
+    });
+  },
+
+  gradeTask: async (
+    taskId: number,
+    code: string,
+    language: string = "python"
+  ): Promise<any> => {
+    return apiFetch<any>(`/curriculum/tasks/${taskId}/grade`, {
+      method: "POST",
+      body: JSON.stringify({ code, language }),
+    });
+  },
+
+  submitReflection: async (
+    dayId: number,
+    whatLearned: string,
+    whatConfused: string
+  ): Promise<any> => {
+    return apiFetch<any>(`/curriculum/days/${dayId}/reflection`, {
+      method: "POST",
+      body: JSON.stringify({ what_learned: whatLearned, what_confused: whatConfused }),
+    });
+  },
+
+  triggerSemesterRollover: async (): Promise<SemesterRolloverResult> => {
+    return apiFetch<SemesterRolloverResult>("/curriculum/path/rollover", {
+      method: "POST",
+    });
+  },
+};
+
+export interface DomainSyllabusSummary {
+  id: number;
+  name: string;
+  description: string;
+  skills?: string[];
+  total_weeks: number;
+  total_days: number;
+  total_concepts: number;
+  total_tasks: number;
+  total_questions: number;
+  enrolled_students: number;
+  version_tag?: string | null;
+  progress?: DomainProgress | null;
+}
+
+export const syllabusAdminApi = {
+  listDomains: async (): Promise<DomainSyllabusSummary[]> => {
+    return apiFetch<DomainSyllabusSummary[]>("/admin/syllabus/domains");
+  },
+
+  createDomain: async (payload: {
+    name: string;
+    description: string;
+    skills?: string[];
+  }): Promise<DomainSyllabusSummary> => {
+    return apiFetch<DomainSyllabusSummary>("/admin/syllabus/domains", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateDomain: async (
+    domainId: number,
+    payload: { name?: string; description?: string }
+  ): Promise<DomainSyllabusSummary> => {
+    return apiFetch<DomainSyllabusSummary>(`/admin/syllabus/domains/${domainId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteDomain: async (
+    domainId: number,
+    force: boolean = false
+  ): Promise<{ ok: boolean; message: string }> => {
+    return apiFetch<{ ok: boolean; message: string }>(
+      `/admin/syllabus/domains/${domainId}?force=${force}`,
+      {
+        method: "DELETE",
+      }
+    );
+  },
+
+  getWeeksTree: async (domainId: number): Promise<any[]> => {
+    return apiFetch<any[]>(`/admin/syllabus/domains/${domainId}/weeks`);
+  },
+
+  createWeek: async (
+    domainId: number,
+    payload: { week_number?: number; title: string; goal: string; status?: string }
+  ): Promise<any> => {
+    return apiFetch<any>(`/admin/syllabus/domains/${domainId}/weeks`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateWeek: async (weekId: number, payload: { title: string; goal: string }): Promise<any> => {
+    return apiFetch<any>(`/admin/syllabus/weeks/${weekId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  toggleWeekStatus: async (weekId: number, status: string): Promise<any> => {
+    return apiFetch<any>(`/admin/syllabus/weeks/${weekId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  deleteWeek: async (weekId: number): Promise<{ ok: boolean; message: string }> => {
+    return apiFetch<{ ok: boolean; message: string }>(`/admin/syllabus/weeks/${weekId}`, {
+      method: "DELETE",
+    });
+  },
+
+  createDay: async (
+    weekId: number,
+    payload: { day_number?: number; title: string; goal: string; estimated_minutes?: number }
+  ): Promise<any> => {
+    return apiFetch<any>(`/admin/syllabus/weeks/${weekId}/days`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateDay: async (
+    dayId: number,
+    payload: { title: string; goal: string; estimated_minutes?: number }
+  ): Promise<any> => {
+    return apiFetch<any>(`/admin/syllabus/days/${dayId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteDay: async (dayId: number): Promise<{ ok: boolean; message: string }> => {
+    return apiFetch<{ ok: boolean; message: string }>(`/admin/syllabus/days/${dayId}`, {
+      method: "DELETE",
+    });
+  },
+
+  createConcept: async (
+    dayId: number,
+    payload: {
+      id?: string;
+      title: string;
+      estimated_minutes?: number;
+      difficulty?: string;
+      is_core?: boolean;
+      content_blocks?: any[];
+    }
+  ): Promise<any> => {
+    return apiFetch<any>(`/admin/syllabus/days/${dayId}/concepts`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateConcept: async (
+    conceptId: string,
+    payload: {
+      title: string;
+      estimated_minutes?: number;
+      difficulty?: string;
+      is_core?: boolean;
+      content_blocks?: any[];
+    }
+  ): Promise<any> => {
+    return apiFetch<any>(`/admin/syllabus/concepts/${conceptId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteConcept: async (conceptId: string): Promise<{ ok: boolean; message: string }> => {
+    return apiFetch<{ ok: boolean; message: string }>(`/admin/syllabus/concepts/${conceptId}`, {
+      method: "DELETE",
+    });
+  },
+
+  createTask: async (
+    dayId: number,
+    payload: {
+      title: string;
+      statement: string;
+      task_type?: string;
+      starter_code?: string;
+      expected_output?: string;
+      verification_criteria?: string;
+      reference_solution?: string;
+    }
+  ): Promise<any> => {
+    return apiFetch<any>(`/admin/syllabus/days/${dayId}/tasks`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateTask: async (
+    taskId: number,
+    payload: {
+      title: string;
+      statement: string;
+      starter_code?: string;
+      expected_output?: string;
+      verification_criteria?: string;
+    }
+  ): Promise<any> => {
+    return apiFetch<any>(`/admin/syllabus/tasks/${taskId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteTask: async (taskId: number): Promise<{ ok: boolean; message: string }> => {
+    return apiFetch<{ ok: boolean; message: string }>(`/admin/syllabus/tasks/${taskId}`, {
+      method: "DELETE",
+    });
+  },
+
+  previewBlueprintText: async (
+    domainId: number,
+    csvText: string
+  ): Promise<BlueprintPreviewResult> => {
+    return apiFetch<BlueprintPreviewResult>(`/admin/syllabus/domains/${domainId}/blueprint/preview`, {
+      method: "POST",
+      body: JSON.stringify({ csv_text: csvText }),
+    });
+  },
+
+  previewBlueprintFile: async (
+    domainId: number,
+    file: File
+  ): Promise<BlueprintPreviewResult> => {
+    const text = await file.text();
+    return syllabusAdminApi.previewBlueprintText(domainId, text);
+  },
+
+  importBlueprint: async (
+    domainId: number,
+    payload: { rows?: any[]; csv_text?: string }
+  ): Promise<BlueprintImportResult> => {
+    return apiFetch<BlueprintImportResult>(`/admin/syllabus/domains/${domainId}/blueprint/import`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  cloneDomain: async (
+    sourceDomainId: number,
+    payload: { new_name: string; new_description?: string; skills?: string[] }
+  ): Promise<DomainSyllabusSummary> => {
+    return apiFetch<DomainSyllabusSummary>(`/admin/syllabus/domains/${sourceDomainId}/clone`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  linkSharedConcept: async (
+    conceptId: string,
+    sourceConceptId: string
+  ): Promise<{ id: string; title: string; shared_from_concept_id: string; shared_from_title?: string | null; status: string; message: string }> => {
+    return apiFetch<{ id: string; title: string; shared_from_concept_id: string; shared_from_title?: string | null; status: string; message: string }>(
+      `/admin/syllabus/concepts/${conceptId}/link-shared`,
+      {
+        method: "POST",
+        body: JSON.stringify({ source_concept_id: sourceConceptId }),
+      }
+    );
+  },
+
+  unlinkSharedConcept: async (
+    conceptId: string
+  ): Promise<{ id: string; title: string; shared_from_concept_id: null; status: string; message: string }> => {
+    return apiFetch<{ id: string; title: string; shared_from_concept_id: null; status: string; message: string }>(
+      `/admin/syllabus/concepts/${conceptId}/link-shared`,
+      {
+        method: "DELETE",
+      }
+    );
+  },
+
+  getDomainProgress: async (domainId: number): Promise<DomainProgress> => {
+    return apiFetch<DomainProgress>(`/admin/syllabus/domains/${domainId}/progress`);
+  },
+
+  estimateBatchGeneration: async (
+    domainId: number,
+    payload: { scope?: string; week_id?: number | null; concept_ids?: string[] }
+  ): Promise<BatchGenerationEstimate> => {
+    return apiFetch<BatchGenerationEstimate>(`/admin/syllabus/domains/${domainId}/generate/estimate`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  startBatchGeneration: async (
+    domainId: number,
+    payload: { scope?: string; week_id?: number | null; concept_ids?: string[]; confirmed_multi_week?: boolean }
+  ): Promise<BatchJobStatus> => {
+    return apiFetch<BatchJobStatus>(`/admin/syllabus/domains/${domainId}/generate/start`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  pauseBatchGeneration: async (domainId: number): Promise<BatchJobStatus> => {
+    return apiFetch<BatchJobStatus>(`/admin/syllabus/domains/${domainId}/generate/pause`, {
+      method: "POST",
+    });
+  },
+
+  resumeBatchGeneration: async (domainId: number): Promise<BatchJobStatus> => {
+    return apiFetch<BatchJobStatus>(`/admin/syllabus/domains/${domainId}/generate/resume`, {
+      method: "POST",
+    });
+  },
+
+  cancelBatchGeneration: async (domainId: number): Promise<BatchJobStatus> => {
+    return apiFetch<BatchJobStatus>(`/admin/syllabus/domains/${domainId}/generate/cancel`, {
+      method: "POST",
+    });
+  },
+
+  getBatchGenerationStatus: async (domainId: number): Promise<BatchJobStatus> => {
+    return apiFetch<BatchJobStatus>(`/admin/syllabus/domains/${domainId}/generate/status`);
+  },
+
+  getConceptQualityChecks: async (conceptId: string): Promise<ConceptQualityCheckResult> => {
+    return apiFetch<ConceptQualityCheckResult>(`/admin/syllabus/concepts/${conceptId}/checks`);
+  },
+
+  regenerateConcept: async (conceptId: string): Promise<ConceptQualityCheckResult> => {
+    return apiFetch<ConceptQualityCheckResult>(`/admin/syllabus/concepts/${conceptId}/regenerate`, {
+      method: "POST",
+    });
+  },
+
+  approveConcept: async (
+    conceptId: string,
+    note?: string
+  ): Promise<{ id: string; title: string; status: string; reviewer_note?: string; message: string }> => {
+    return apiFetch<{ id: string; title: string; status: string; reviewer_note?: string; message: string }>(
+      `/admin/syllabus/concepts/${conceptId}/approve`,
+      {
+        method: "POST",
+        body: JSON.stringify({ note }),
+      }
+    );
+  },
+
+  rejectConcept: async (
+    conceptId: string,
+    note: string
+  ): Promise<{ id: string; title: string; status: string; reviewer_note: string; message: string }> => {
+    return apiFetch<{ id: string; title: string; status: string; reviewer_note: string; message: string }>(
+      `/admin/syllabus/concepts/${conceptId}/reject`,
+      {
+        method: "POST",
+        body: JSON.stringify({ note }),
+      }
+    );
+  },
+
+  updateConceptContent: async (
+    conceptId: string,
+    payload: ConceptInlineUpdatePayload
+  ): Promise<{ concept: any; quality_report: any; message: string }> => {
+    return apiFetch<{ concept: any; quality_report: any; message: string }>(
+      `/admin/syllabus/concepts/${conceptId}/content`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  validateWeekPublish: async (weekId: number): Promise<PublishValidationResult> => {
+    return apiFetch<PublishValidationResult>(`/admin/syllabus/weeks/${weekId}/publish/validate`);
+  },
+
+  publishWeek: async (weekId: number): Promise<PublishResult> => {
+    return apiFetch<PublishResult>(`/admin/syllabus/weeks/${weekId}/publish`, {
+      method: "POST",
+    });
+  },
+
+  validateDomainPublish: async (domainId: number): Promise<PublishValidationResult> => {
+    return apiFetch<PublishValidationResult>(`/admin/syllabus/domains/${domainId}/publish/validate`);
+  },
+
+  publishDomain: async (domainId: number, versionTag?: string): Promise<PublishResult> => {
+    return apiFetch<PublishResult>(`/admin/syllabus/domains/${domainId}/publish`, {
+      method: "POST",
+      body: JSON.stringify({ version_tag: versionTag }),
+    });
+  },
+};
+
+export const milestoneAdminApi = {
+  listExams: async (domainId: number): Promise<MilestoneExamSummaryItem[]> => {
+    return apiFetch<MilestoneExamSummaryItem[]>(`/admin/milestones?domain_id=${domainId}`);
+  },
+
+  getExam: async (examId: number): Promise<MilestoneExamResponse> => {
+    return apiFetch<MilestoneExamResponse>(`/admin/milestones/${examId}`);
+  },
+
+  seedExam: async (domainId: number, checkpointIndex: number): Promise<MilestoneExamResponse> => {
+    return apiFetch<MilestoneExamResponse>(
+      `/admin/milestones/seed?domain_id=${domainId}&checkpoint_index=${checkpointIndex}`,
+      { method: "POST" }
+    );
+  },
+
+  upsertExam: async (
+    domainId: number,
+    checkpointIndex: number,
+    payload: MilestoneExamCreateUpdate
+  ): Promise<MilestoneExamResponse> => {
+    return apiFetch<MilestoneExamResponse>(
+      `/admin/milestones?domain_id=${domainId}&checkpoint_index=${checkpointIndex}`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  updateExam: async (
+    examId: number,
+    payload: MilestoneExamCreateUpdate
+  ): Promise<MilestoneExamResponse> => {
+    return apiFetch<MilestoneExamResponse>(`/admin/milestones/${examId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteExam: async (examId: number): Promise<{ ok: boolean; message: string }> => {
+    return apiFetch<{ ok: boolean; message: string }>(`/admin/milestones/${examId}`, {
+      method: "DELETE",
+    });
+  },
+};
 
 

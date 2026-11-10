@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { adminApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
-import { College, CollegeAdmin } from "@/types";
+import { College, CollegeAdmin, CollegeProgramSetting } from "@/types";
 import AdminNav from "@/components/AdminNav";
 
 export default function AdminCollegesPage() {
@@ -44,6 +44,17 @@ export default function AdminCollegesPage() {
 
   // Regenerate code state
   const [regeneratingId, setRegeneratingId] = useState<number | null>(null);
+
+  // Program Settings Modal (BCA / MCA Multi-Semester Engine)
+  const [selectedCollegeForPrograms, setSelectedCollegeForPrograms] = useState<College | null>(null);
+  const [programSettings, setProgramSettings] = useState<CollegeProgramSetting[]>([]);
+  const [loadingPrograms, setLoadingPrograms] = useState(false);
+  const [activeProgramTab, setActiveProgramTab] = useState<"BCA" | "MCA">("BCA");
+  const [editedYearsToSets, setEditedYearsToSets] = useState<Record<string, number>>({});
+  const [editedTiersByYear, setEditedTiersByYear] = useState<Record<string, string[]>>({});
+  const [savingProgramSettings, setSavingProgramSettings] = useState(false);
+  const [programSuccessMsg, setProgramSuccessMsg] = useState<string | null>(null);
+  const [programErrorMsg, setProgramErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const user = getUser();
@@ -186,6 +197,81 @@ export default function AdminCollegesPage() {
       setError(err.message || "Failed to create college admin");
     } finally {
       setCreatingAdmin(false);
+    }
+  };
+
+  const handleOpenProgramSettings = async (college: College) => {
+    setSelectedCollegeForPrograms(college);
+    setLoadingPrograms(true);
+    setProgramSuccessMsg(null);
+    setProgramErrorMsg(null);
+    try {
+      const settings = await adminApi.getCollegeProgramSettings(college.id);
+      setProgramSettings(settings);
+      const bca = settings.find((s) => s.program_code === "BCA") || settings[0];
+      if (bca) {
+        setActiveProgramTab(bca.program_code as "BCA" | "MCA");
+        setEditedYearsToSets(bca.years_to_sets || {});
+        setEditedTiersByYear(bca.tiers_by_year || {});
+      }
+    } catch (err: any) {
+      setProgramErrorMsg(err.message || "Failed to load program settings");
+    } finally {
+      setLoadingPrograms(false);
+    }
+  };
+
+  const handleSwitchProgramTab = (code: "BCA" | "MCA") => {
+    setActiveProgramTab(code);
+    setProgramSuccessMsg(null);
+    setProgramErrorMsg(null);
+    const setting = programSettings.find((s) => s.program_code === code);
+    if (setting) {
+      setEditedYearsToSets(setting.years_to_sets || {});
+      setEditedTiersByYear(setting.tiers_by_year || {});
+    }
+  };
+
+  const handleToggleTierForYear = (yearStr: string, tier: string) => {
+    const current = editedTiersByYear[yearStr] || ["essential"];
+    const exists = current.includes(tier);
+    if (exists && current.length === 1) {
+      return;
+    }
+    const next = exists ? current.filter((t) => t !== tier) : [...current, tier];
+    setEditedTiersByYear({ ...editedTiersByYear, [yearStr]: next });
+  };
+
+  const handleSetSetsForYear = (yearStr: string, setsCount: number) => {
+    setEditedYearsToSets({
+      ...editedYearsToSets,
+      [yearStr]: Math.max(1, Math.min(6, setsCount)),
+    });
+  };
+
+  const handleUpdateProgramSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCollegeForPrograms) return;
+    try {
+      setSavingProgramSettings(true);
+      setProgramSuccessMsg(null);
+      setProgramErrorMsg(null);
+      const updated = await adminApi.updateCollegeProgramSettings(
+        selectedCollegeForPrograms.id,
+        activeProgramTab,
+        {
+          years_to_sets: editedYearsToSets,
+          tiers_by_year: editedTiersByYear,
+        }
+      );
+      setProgramSettings((prev) =>
+        prev.map((s) => (s.program_code === activeProgramTab ? updated : s))
+      );
+      setProgramSuccessMsg(`Curriculum settings for ${activeProgramTab} updated successfully.`);
+    } catch (err: any) {
+      setProgramErrorMsg(err.message || "Failed to update program settings");
+    } finally {
+      setSavingProgramSettings(false);
     }
   };
 
@@ -368,6 +454,13 @@ export default function AdminCollegesPage() {
                               className="px-2.5 py-1 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg font-semibold transition"
                             >
                               + Admin
+                            </button>
+                            <button
+                              onClick={() => handleOpenProgramSettings(college)}
+                              className="px-2.5 py-1 text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg font-semibold transition"
+                              title="Configure BCA / MCA Multi-Semester Curriculum Engine"
+                            >
+                              ⚙️ Curriculum
                             </button>
                             <button
                               onClick={() => handleToggleStatus(college)}
@@ -617,6 +710,191 @@ export default function AdminCollegesPage() {
           </div>
         </div>
       )}
+
+      {/* College Program Settings Modal (BCA / MCA Multi-Semester Engine) */}
+      {selectedCollegeForPrograms && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-slate-200 animate-in fade-in max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between mb-4 pb-3 border-b border-slate-100">
+              <div>
+                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 uppercase tracking-wider mb-1">
+                  Multi-Semester Engine Control
+                </span>
+                <h3 className="text-base font-bold text-slate-900">
+                  Curriculum Settings: {selectedCollegeForPrograms.name}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Configure semester set counts and concept depth tiers for student roadmaps.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCollegeForPrograms(null)}
+                className="text-slate-400 hover:text-slate-600 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            {programErrorMsg && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                ⚠️ {programErrorMsg}
+              </div>
+            )}
+
+            {programSuccessMsg && (
+              <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+                ✓ {programSuccessMsg}
+              </div>
+            )}
+
+            {loadingPrograms ? (
+              <div className="py-12 text-center text-slate-400 text-xs">
+                Loading college program settings...
+              </div>
+            ) : (
+              <div>
+                {/* Program Tabs */}
+                <div className="flex border-b border-slate-200 mb-5">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchProgramTab("BCA")}
+                    className={`pb-2.5 px-4 text-xs font-bold transition border-b-2 flex items-center gap-2 ${
+                      activeProgramTab === "BCA"
+                        ? "border-purple-600 text-purple-700"
+                        : "border-transparent text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    <span>BCA Program</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-normal">
+                      3 Years
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchProgramTab("MCA")}
+                    className={`pb-2.5 px-4 text-xs font-bold transition border-b-2 flex items-center gap-2 ${
+                      activeProgramTab === "MCA"
+                        ? "border-purple-600 text-purple-700"
+                        : "border-transparent text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    <span>MCA Program</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-normal">
+                      2 Years
+                    </span>
+                  </button>
+                </div>
+
+                <form onSubmit={handleUpdateProgramSettings} className="space-y-4">
+                  {(activeProgramTab === "BCA" ? [1, 2, 3] : [1, 2]).map((yearNum) => {
+                    const yearKey = String(yearNum);
+                    const setsVal = editedYearsToSets[yearKey] ?? 2;
+                    const tiersVal = editedTiersByYear[yearKey] || ["essential", "standard"];
+                    return (
+                      <div
+                        key={yearKey}
+                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-purple-500 inline-block" />
+                            Year {yearNum}{" "}
+                            <span className="text-slate-400 font-normal">
+                              ({yearNum === 1 ? "First Year" : yearNum === 2 ? "Second Year" : "Final Year"})
+                            </span>
+                          </h4>
+                          <span className="text-[11px] font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                            {setsVal} {setsVal === 1 ? "Set" : "Sets"} (~{Math.round(26 / setsVal)} wks/set)
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                              Semester Sets per Academic Year
+                            </label>
+                            <select
+                              value={setsVal}
+                              onChange={(e) => handleSetSetsForYear(yearKey, parseInt(e.target.value))}
+                              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
+                            >
+                              <option value={1}>1 Set (Full 26 Weeks)</option>
+                              <option value={2}>2 Sets (13 Weeks / Sem - Recommended)</option>
+                              <option value={3}>3 Sets (Trimester ~9 Weeks)</option>
+                              <option value={4}>4 Sets (Quarterly ~6.5 Weeks)</option>
+                              <option value={6}>6 Sets (Module-based ~4.3 Weeks)</option>
+                            </select>
+                            <p className="text-[10px] text-slate-500 mt-1">
+                              Splits the 26 units of the chosen domain into calibrated pacing sets.
+                            </p>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                              Included Depth Tiers
+                            </label>
+                            <div className="space-y-1.5 bg-white p-2.5 rounded-lg border border-slate-200">
+                              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={tiersVal.includes("essential")}
+                                  onChange={() => handleToggleTierForYear(yearKey, "essential")}
+                                  className="rounded text-purple-600 focus:ring-purple-500"
+                                />
+                                <span className="font-medium">Essential</span>
+                                <span className="text-[10px] text-slate-400">Core Foundations</span>
+                              </label>
+                              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={tiersVal.includes("standard")}
+                                  onChange={() => handleToggleTierForYear(yearKey, "standard")}
+                                  className="rounded text-purple-600 focus:ring-purple-500"
+                                />
+                                <span className="font-medium">Standard</span>
+                                <span className="text-[10px] text-slate-400">Production Systems</span>
+                              </label>
+                              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={tiersVal.includes("deep")}
+                                  onChange={() => handleToggleTierForYear(yearKey, "deep")}
+                                  className="rounded text-purple-600 focus:ring-purple-500"
+                                />
+                                <span className="font-medium">Deep</span>
+                                <span className="text-[10px] text-slate-400">Internals &amp; Diagnostics</span>
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCollegeForPrograms(null)}
+                      className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800"
+                    >
+                      Close
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={savingProgramSettings}
+                      className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold transition disabled:opacity-50 flex items-center gap-2"
+                    >
+                      {savingProgramSettings ? "Saving Settings..." : `Save ${activeProgramTab} Configuration`}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

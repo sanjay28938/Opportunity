@@ -28,11 +28,66 @@ from app.schemas.college import (
     StudentEnrichedDetailResponse,
     HeadAdminOverviewResponse,
     HeadAdminHealthResponse,
+    CollegeProgramSettingResponse,
+    CollegeProgramSettingUpdate,
 )
 from app.services import college_service
 from app.services.audit_service import log_event, list_audit_logs
 
 router = APIRouter(tags=["colleges_admin"])
+
+
+# =====================================================================
+# HEAD ADMIN: COLLEGE PROGRAM SETTINGS (BCA / MCA ENGINE)
+# =====================================================================
+
+@router.get(
+    "/admin/colleges/{college_id}/programs",
+    response_model=list[CollegeProgramSettingResponse],
+    status_code=status.HTTP_200_OK,
+    summary="[Head Admin] Get multi-semester program settings (BCA, MCA) for a college",
+)
+def get_college_programs_api(
+    college_id: int,
+    current_user: User = Depends(require_head_admin),
+    db: Session = Depends(get_db),
+) -> list[CollegeProgramSettingResponse]:
+    settings_list = college_service.get_college_program_settings(db, college_id)
+    return [CollegeProgramSettingResponse(**s) for s in settings_list]
+
+
+@router.put(
+    "/admin/colleges/{college_id}/programs/{program_code}",
+    response_model=CollegeProgramSettingResponse,
+    status_code=status.HTTP_200_OK,
+    summary="[Head Admin] Update multi-semester program settings (years to sets, tiers) for a college",
+)
+def update_college_program_api(
+    college_id: int,
+    program_code: str,
+    payload: CollegeProgramSettingUpdate,
+    current_user: User = Depends(require_head_admin),
+    db: Session = Depends(get_db),
+) -> CollegeProgramSettingResponse:
+    updated = college_service.update_college_program_settings(
+        db=db,
+        college_id=college_id,
+        program_code=program_code,
+        years_to_sets=payload.years_to_sets,
+        tiers_by_year=payload.tiers_by_year,
+    )
+    log_event(
+        db,
+        action="college_program_setting_update",
+        actor_user=current_user,
+        target_college_id=college_id,
+        details={
+            "program_code": program_code.upper(),
+            "years_to_sets": payload.years_to_sets,
+            "tiers_by_year": payload.tiers_by_year,
+        },
+    )
+    return CollegeProgramSettingResponse(**updated)
 
 
 # =====================================================================
@@ -43,6 +98,7 @@ router = APIRouter(tags=["colleges_admin"])
     "/admin/colleges",
     response_model=CollegeResponse,
     status_code=status.HTTP_201_CREATED,
+
     summary="[Head Admin] Register a new college institution",
 )
 def create_new_college(
