@@ -266,6 +266,52 @@ def test_admin_syllabus_update_task(client: TestClient, head_admin_user: User, s
     assert audit.details_json["task_id"] == task_id
 
 
+def test_admin_syllabus_notepad_challenge_format(client: TestClient, head_admin_user: User, sample_curriculum: dict, db_session: Session):
+    """Head Admin can create and update tasks in Notepad/Written challenge format (task_type=short_explanation)."""
+    admin_token = create_access_token(head_admin_user.id)
+    headers = {"Authorization": f"Bearer {admin_token}"}
+    day_id = sample_curriculum["day"].id
+
+    # 1. Create a Notepad / Written Challenge Task
+    create_payload = {
+        "title": "Split-Brain Incident Post-Mortem",
+        "statement": "Analyze network partition scenario where two nodes claimed master leadership.",
+        "task_type": "short_explanation",
+        "starter_code": "1. Failure Mode:\n2. Quorum Rule Applied:\n3. Prevention:",
+        "expected_output": "",
+        "verification_criteria": "Clear architectural reasoning covering quorum and heartbeat timeouts.",
+    }
+    create_res = client.post(f"/admin/syllabus/days/{day_id}/tasks", headers=headers, json=create_payload)
+    assert create_res.status_code == 201
+    created_task = create_res.json()
+    assert created_task["task_type"] == "short_explanation"
+    assert created_task["title"] == create_payload["title"]
+    task_id = created_task["id"]
+
+    # 2. Update task to modify statement and keep task_type as short_explanation
+    update_payload = {
+        "title": "Split-Brain Incident Post-Mortem (Updated)",
+        "statement": "Updated deep scenario analyzing Raft term increments during partitioned quorum.",
+        "task_type": "short_explanation",
+        "starter_code": "1. Partition Detection:\n2. Quorum Recovery:",
+        "expected_output": "",
+        "verification_criteria": "Deep distributed consensus analysis.",
+    }
+    update_res = client.put(f"/admin/syllabus/tasks/{task_id}", headers=headers, json=update_payload)
+    assert update_res.status_code == 200
+    updated_task = update_res.json()
+    assert updated_task["task_type"] == "short_explanation"
+    assert updated_task["title"] == update_payload["title"]
+
+    # Verify audit log recorded task_type
+    audit = db_session.query(AuditLog).filter(
+        AuditLog.action == "update_curriculum_task",
+        AuditLog.details_json["task_id"].as_integer() == task_id,
+    ).first()
+    assert audit is not None
+    assert audit.details_json.get("task_type") == "short_explanation"
+
+
 def test_admin_create_update_delete_domain(client: TestClient, head_admin_user: User, db_session: Session):
     """Head Admin can create, update, and delete domains with audit logging."""
     admin_token = create_access_token(head_admin_user.id)

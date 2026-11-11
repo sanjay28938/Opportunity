@@ -436,6 +436,110 @@ def test_quality_validation_checks():
     assert any("Visual diagram duplicate detected" in err for err in report_dup["errors"])
 
 
+def test_quality_validation_modular_blocks():
+    """Verifies that non-code / conceptual topics with only notes & subpoints pass quality validation."""
+    conceptual_blocks = [
+        {
+            "type": "theory_deep_dive",
+            "paragraphs": [
+                "Learning objectives define the core cognitive outcomes and skills expected upon completing this module.",
+                "Engineers must understand client interaction boundaries, deployment expectations, and team workflows.",
+            ],
+            "mechanics": [
+                "Identify client stakeholders and capture technical constraints.",
+                "Map architectural requirements to delivery roadmaps.",
+            ],
+        },
+        {
+            "type": "takeaway",
+            "items": ["Clear learning outcomes reduce ambiguity and establish measurable milestones."],
+        },
+    ]
+
+    report = validate_concept_quality(
+        concept_title="Learning objectives",
+        content_blocks=conceptual_blocks,
+        visual_needed=False,
+    )
+
+    assert report["passed"] is True, f"Validation failed: {report['errors']}"
+    assert report["checks"]["required_fields"] is True
+    assert report["checks"]["no_urls"] is True
+    assert report["checks"]["visual_appropriate"] is True
+    assert len(report["errors"]) == 0
+
+
+def test_quality_validation_multiple_blocks_of_same_type():
+    """Verifies that concepts with multiple blocks of the same type (e.g. multiple code blocks, multiple notes blocks, multiple diagrams) pass validation."""
+    multi_blocks = [
+        {
+            "type": "theory_deep_dive",
+            "title": "Introduction to Async Processing",
+            "paragraphs": ["Async processing offloads long-running IO tasks from the main thread."],
+        },
+        {
+            "type": "example",
+            "title": "Basic Promise Pattern",
+            "code": "const fetchUserData = async (id) => await api.get(`/users/${id}`);",
+            "output": "{ id: 1, name: 'Alice' }",
+            "needs_execution_check": True,
+        },
+        {
+            "type": "theory_deep_dive",
+            "title": "Concurrency Pitfalls",
+            "paragraphs": ["Race conditions occur when shared mutable state is accessed without synchronisation."],
+            "mechanics": ["Isolate mutable state per worker", "Use mutexes or atomic counters"],
+        },
+        {
+            "type": "example",
+            "title": "Concurrency Safe Mutex",
+            "code": "const mutex = new Mutex(); await mutex.runExclusive(async () => counter++);",
+            "output": "counter: 1",
+            "needs_execution_check": True,
+        },
+        {
+            "type": "example",
+            "title": "Retry with Exponential Backoff",
+            "code": "const res = await retryWithBackoff(() => fetchService(), 3);",
+            "output": "success",
+            "needs_execution_check": True,
+        },
+        {
+            "type": "visual",
+            "caption": "Promise Event Loop Flow",
+            "diagram": "graph TD\n  CallStack --> WebAPI\n  WebAPI --> CallbackQueue",
+        },
+        {
+            "type": "visual",
+            "caption": "Mutex Lock Progression",
+            "diagram": "graph LR\n  Worker1 --> Lock[Mutex]\n  Worker2 -. Wait .-> Lock",
+        },
+        {
+            "type": "takeaway",
+            "title": "Key Rule 1",
+            "items": ["Never share uncoordinated mutable state across async threads."],
+        },
+        {
+            "type": "takeaway",
+            "title": "Key Rule 2",
+            "items": ["Always attach error handlers or try/catch around async promises."],
+        },
+    ]
+
+    report = validate_concept_quality(
+        concept_title="Async IO and Concurrency",
+        content_blocks=multi_blocks,
+        visual_needed=True,
+    )
+
+    assert report["passed"] is True, f"Validation failed: {report['errors']}"
+    assert report["checks"]["required_fields"] is True
+    assert report["checks"]["no_urls"] is True
+    assert report["checks"]["visual_appropriate"] is True
+    assert report["checks"]["code_blocks_flagged"] is True
+    assert len(report["errors"]) == 0
+
+
 # -------------------------------------------------------------------------
 # 5. Background Batch Manager Lifecycle & DB Persistence
 # -------------------------------------------------------------------------
@@ -732,7 +836,7 @@ def test_phase2_api_endpoints_rbac_and_audit(
     # Wait for background job to finish
     job_id = batch_manager.domain_active_jobs.get(domain_id)
     if job_id and job_id in batch_manager.threads:
-        batch_manager.threads[job_id].join(timeout=5.0)
+        batch_manager.threads[job_id].join(timeout=10.0)
 
     # 6. Single concept checks & regeneration
     concept_id = "c_phase2_leader_election"

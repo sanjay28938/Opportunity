@@ -154,6 +154,8 @@ class ConceptCreateRequest(BaseModel):
     estimated_minutes: int = Field(default=10, ge=5, le=120)
     difficulty: str = Field(default="basic")
     is_core: bool = True
+    tier: str | None = Field(default="standard")
+    visual_needed: bool | None = Field(default=False)
     content_blocks: list[dict[str, Any]] | None = None
 
 
@@ -178,6 +180,7 @@ class TaskCreateRequest(BaseModel):
 class TaskUpdateRequest(BaseModel):
     title: str = Field(..., min_length=2, max_length=200)
     statement: str = Field(..., min_length=5)
+    task_type: str | None = None
     starter_code: str | None = None
     expected_output: str | None = None
     verification_criteria: str | None = None
@@ -859,6 +862,8 @@ def update_curriculum_task(
     old_title = task_obj.title
     task_obj.title = payload.title
     task_obj.statement = payload.statement
+    if payload.task_type is not None:
+        task_obj.task_type = payload.task_type
     if payload.starter_code is not None:
         task_obj.starter_code = payload.starter_code
     if payload.expected_output is not None:
@@ -875,6 +880,7 @@ def update_curriculum_task(
             "task_id": task_id,
             "old_title": old_title,
             "new_title": payload.title,
+            "task_type": task_obj.task_type,
         },
     )
     db.add(audit)
@@ -884,6 +890,8 @@ def update_curriculum_task(
     logger.info(f"Head Admin {current_user.email} updated Task {task_id}: {payload.title}")
     return {
         "id": task_obj.id,
+        "task_key": task_obj.task_key,
+        "task_type": task_obj.task_type,
         "title": task_obj.title,
         "statement": task_obj.statement,
         "starter_code": task_obj.starter_code,
@@ -1134,6 +1142,8 @@ def create_curriculum_concept(
         estimated_minutes=payload.estimated_minutes,
         difficulty=payload.difficulty,
         is_core=payload.is_core,
+        tier=payload.tier or "standard",
+        visual_needed=bool(payload.visual_needed),
         content_blocks=blocks,
         status="published",
         version=1,
@@ -1165,6 +1175,9 @@ def create_curriculum_concept(
         "estimated_minutes": new_concept.estimated_minutes,
         "difficulty": new_concept.difficulty,
         "is_core": new_concept.is_core,
+        "tier": new_concept.tier,
+        "visual_needed": new_concept.visual_needed,
+        "status": new_concept.status,
         "content_blocks": new_concept.content_blocks,
     }
 
@@ -1263,6 +1276,7 @@ def create_curriculum_task(
     return {
         "id": new_task.id,
         "task_key": new_task.task_key,
+        "task_type": new_task.task_type,
         "title": new_task.title,
         "statement": new_task.statement,
         "starter_code": new_task.starter_code,

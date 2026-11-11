@@ -144,7 +144,7 @@ class TaskHintResponse(BaseModel):
 class DayTaskResponse(BaseModel):
     id: int
     task_key: str
-    task_type: Literal["predict_output", "debug", "write_code", "short_explanation", "mini_build"]
+    task_type: Literal["predict_output", "debug", "write_code", "short_explanation", "notepad", "written", "mini_build"]
     title: str
     statement: str
     requires_concepts: list[str]

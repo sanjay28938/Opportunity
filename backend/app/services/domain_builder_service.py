@@ -12,6 +12,7 @@ import copy
 import csv
 import io
 import logging
+import re
 import uuid
 from typing import Any
 from fastapi import HTTPException, status
@@ -77,8 +78,26 @@ def validate_blueprint_csv(csv_text: str) -> dict[str, Any]:
     # Map headers to canonical names
     header_map: dict[str, int] = {}
     for idx, col in enumerate(header_row):
-        clean_col = col.strip().lower().replace(" ", "_")
+        clean_col = col.strip().lower().replace(" ", "_").replace("-", "_")
         header_map[clean_col] = idx
+
+    # Header aliases for resilience
+    header_aliases: dict[str, list[str]] = {
+        "week": ["week", "week_number", "week_num", "week_no"],
+        "week_title": ["week_title", "week_name", "week_topic"],
+        "day": ["day", "day_number", "day_num", "day_no", "day_in_week"],
+        "day_title": ["day_title", "day_name", "day_topic"],
+        "day_type": ["day_type", "type"],
+        "concept_title": ["concept_title", "concept", "topic_title", "topic"],
+        "tier": ["tier", "level", "difficulty"],
+        "visual_needed": ["visual_needed", "visual", "is_visual_needed"],
+    }
+    for canonical, aliases in header_aliases.items():
+        if canonical not in header_map:
+            for alias in aliases:
+                if alias in header_map:
+                    header_map[canonical] = header_map[alias]
+                    break
 
     required_headers = [
         "week",
@@ -138,7 +157,8 @@ def validate_blueprint_csv(csv_text: str) -> dict[str, Any]:
             row_errors.append({"row": row_number, "column": "week", "value": week_val, "message": "Week number is required."})
         else:
             try:
-                week_num = int(week_val)
+                clean_week_str = re.sub(r"^(?:week|w)\s*", "", week_val.strip(), flags=re.IGNORECASE)
+                week_num = int(clean_week_str)
                 if week_num < 1 or week_num > 52:
                     row_errors.append({"row": row_number, "column": "week", "value": week_val, "message": "Week must be an integer between 1 and 52."})
             except ValueError:
@@ -151,15 +171,32 @@ def validate_blueprint_csv(csv_text: str) -> dict[str, Any]:
         elif len(week_title) > 200:
             row_errors.append({"row": row_number, "column": "week_title", "value": week_title, "message": "Week title must not exceed 200 characters."})
 
-        # 3. day
+        # 3. day (supports intra-week 1..7 or cumulative program day numbers)
         day_val = get_val("day")
         day_num: int | None = None
         if not day_val:
             row_errors.append({"row": row_number, "column": "day", "value": day_val, "message": "Day number is required."})
         else:
             try:
-                day_num = int(day_val)
-                if day_num < 1 or day_num > 7:
+                clean_day_str = re.sub(r"^(?:day|d)\s*", "", day_val.strip(), flags=re.IGNORECASE)
+                raw_day = int(clean_day_str)
+                if raw_day < 1:
+                    row_errors.append({"row": row_number, "column": "day", "value": day_val, "message": "Day must be a positive integer."})
+                elif 1 <= raw_day <= 7:
+                    day_num = raw_day
+                elif week_num is not None and 1 <= week_num <= 52:
+                    min_cum = (week_num - 1) * 7 + 1
+                    max_cum = week_num * 7
+                    if min_cum <= raw_day <= max_cum:
+                        day_num = raw_day - (week_num - 1) * 7
+                    else:
+                        msg = (
+                            f"Day must be between 1 and 7 (or cumulative days {min_cum} to {max_cum} for Week {week_num})."
+                            if week_num > 1
+                            else "Day must be between 1 and 7."
+                        )
+                        row_errors.append({"row": row_number, "column": "day", "value": day_val, "message": msg})
+                else:
                     row_errors.append({"row": row_number, "column": "day", "value": day_val, "message": "Day must be between 1 and 7."})
             except ValueError:
                 row_errors.append({"row": row_number, "column": "day", "value": day_val, "message": "Day must be a valid integer."})

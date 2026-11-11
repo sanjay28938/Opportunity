@@ -177,6 +177,8 @@ export type TaskType =
   | "debug"
   | "write_code"
   | "short_explanation"
+  | "notepad"
+  | "written"
   | "mini_build";
 
 export interface DayTask {

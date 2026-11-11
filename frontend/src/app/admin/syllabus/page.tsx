@@ -35,6 +35,7 @@ interface ConceptData {
 interface TaskData {
   id: number;
   task_key: string;
+  task_type?: string;
   title: string;
   statement: string;
   starter_code?: string;
@@ -61,6 +62,474 @@ interface WeekData {
   goal: string;
   status: string;
   days: DayData[];
+}
+
+export interface DynamicTopicBlock {
+  id: string;
+  type: "notes" | "subpoints" | "code" | "diagram" | "problem" | "failures" | "takeaways" | "godeeper";
+  title?: string;
+  notesText?: string;
+  subpointsText?: string;
+  codeSnippet?: string;
+  codeOutput?: string;
+  diagramText?: string;
+  diagramCaption?: string;
+  problemCase?: string;
+  problemCode?: string;
+  failuresText?: string;
+  takeawaysText?: string;
+  goDeeperInternals?: string;
+  goDeeperTradeoffs?: string;
+}
+
+function createEmptyBlock(type: DynamicTopicBlock["type"]): DynamicTopicBlock {
+  const id = `blk_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  switch (type) {
+    case "notes":
+      return { id, type: "notes", notesText: "" };
+    case "subpoints":
+      return { id, type: "subpoints", subpointsText: "" };
+    case "code":
+      return { id, type: "code", codeSnippet: "", codeOutput: "" };
+    case "diagram":
+      return { id, type: "diagram", diagramText: "", diagramCaption: "" };
+    case "problem":
+      return { id, type: "problem", problemCase: "", problemCode: "" };
+    case "failures":
+      return { id, type: "failures", failuresText: "" };
+    case "takeaways":
+      return { id, type: "takeaways", takeawaysText: "" };
+    case "godeeper":
+      return { id, type: "godeeper", goDeeperInternals: "", goDeeperTradeoffs: "" };
+  }
+}
+
+function serializeDynamicBlocks(blocks: DynamicTopicBlock[]): any[] {
+  return blocks.map((b) => {
+    switch (b.type) {
+      case "notes":
+        return {
+          type: "theory_deep_dive",
+          title: b.title || undefined,
+          paragraphs: (b.notesText || "").split("\n\n").map((s) => s.trim()).filter(Boolean),
+        };
+      case "subpoints":
+        return {
+          type: "points",
+          title: b.title || undefined,
+          items: (b.subpointsText || "").split("\n").map((s) => s.trim()).filter(Boolean),
+        };
+      case "code":
+        return {
+          type: "example",
+          title: b.title || "Code Example",
+          code: b.codeSnippet || "",
+          output: b.codeOutput || "",
+          needs_execution_check: true,
+        };
+      case "diagram":
+        return {
+          type: "visual",
+          caption: b.diagramCaption || "Architecture Diagram",
+          diagram: b.diagramText || "",
+        };
+      case "problem":
+        return {
+          type: "worked_problem",
+          title: b.title || "Production Case Study",
+          case_study: b.problemCase || "",
+          solution_code: b.problemCode || "",
+          needs_execution_check: true,
+        };
+      case "failures":
+        return {
+          type: "common_mistakes",
+          title: b.title || "Common Mistakes & Defensive Coding",
+          items: (b.failuresText || "").split("\n").map((s) => s.trim()).filter(Boolean),
+        };
+      case "takeaways":
+        return {
+          type: "takeaway",
+          title: b.title || "Architectural Takeaways",
+          items: (b.takeawaysText || "").split("\n").map((s) => s.trim()).filter(Boolean),
+        };
+      case "godeeper":
+        return {
+          type: "go_deeper",
+          title: b.title || "Go Deeper: Internals & Tradeoffs",
+          under_the_hood: (b.goDeeperInternals || "").split("\n").map((s) => s.trim()).filter(Boolean),
+          complexity_and_tradeoffs: (b.goDeeperTradeoffs || "").split("\n").map((s) => s.trim()).filter(Boolean),
+        };
+      default:
+        return b;
+    }
+  });
+}
+
+function deserializeDynamicBlocks(rawBlocks: any[], fallbackTitle: string): DynamicTopicBlock[] {
+  if (!rawBlocks || rawBlocks.length === 0) {
+    return [
+      {
+        id: `blk_${Date.now()}_1`,
+        type: "notes",
+        notesText: `Overview and foundation for ${fallbackTitle}.`,
+      },
+      {
+        id: `blk_${Date.now()}_2`,
+        type: "subpoints",
+        subpointsText: `Core principle 1\nCore principle 2`,
+      },
+    ];
+  }
+
+  const result: DynamicTopicBlock[] = [];
+  rawBlocks.forEach((b: any, idx: number) => {
+    const id = `blk_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
+    if (b.type === "theory_deep_dive") {
+      const paraText = (b.paragraphs || []).join("\n\n");
+      const mechText = (b.mechanics || []).join("\n");
+      result.push({
+        id,
+        type: "notes",
+        title: b.title || "",
+        notesText: paraText || (b.rule_of_thumb ? `Rule: ${b.rule_of_thumb}` : ""),
+      });
+      if (mechText.trim()) {
+        result.push({
+          id: `${id}_mech`,
+          type: "subpoints",
+          title: "Mechanics",
+          subpointsText: mechText,
+        });
+      }
+    } else if (b.type === "points") {
+      result.push({
+        id,
+        type: "subpoints",
+        title: b.title || "",
+        subpointsText: (b.items || []).join("\n"),
+      });
+    } else if (b.type === "example") {
+      result.push({
+        id,
+        type: "code",
+        title: b.title || "",
+        codeSnippet: b.code || "",
+        codeOutput: b.output || b.expected_output || "",
+      });
+    } else if (b.type === "visual") {
+      result.push({
+        id,
+        type: "diagram",
+        title: b.title || "",
+        diagramCaption: b.caption || "",
+        diagramText: b.diagram || (b.steps || []).join("\n"),
+      });
+    } else if (b.type === "worked_problem") {
+      result.push({
+        id,
+        type: "problem",
+        title: b.title || "",
+        problemCase: b.case_study || b.scenario || b.statement || "",
+        problemCode: b.solution_code || b.code || "",
+      });
+    } else if (b.type === "common_mistakes") {
+      const items = (b.items || []).map((x: any) =>
+        typeof x === "string" ? x : x.mistake ? `${x.mistake}: ${x.correction || x.why || ""}` : JSON.stringify(x)
+      );
+      result.push({
+        id,
+        type: "failures",
+        title: b.title || "",
+        failuresText: items.join("\n"),
+      });
+    } else if (b.type === "takeaway") {
+      const items = b.items || (b.content ? [b.content] : []);
+      result.push({
+        id,
+        type: "takeaways",
+        title: b.title || "",
+        takeawaysText: items.join("\n"),
+      });
+    } else if (b.type === "go_deeper") {
+      result.push({
+        id,
+        type: "godeeper",
+        title: b.title || "",
+        goDeeperInternals: (b.under_the_hood || []).join("\n"),
+        goDeeperTradeoffs: (b.complexity_and_tradeoffs || []).join("\n"),
+      });
+    }
+  });
+
+  return result.length > 0
+    ? result
+    : [
+        {
+          id: `blk_${Date.now()}_empty`,
+          type: "notes",
+          notesText: `Overview for ${fallbackTitle}`,
+        },
+      ];
+}
+
+function renderBlockCard(
+  block: DynamicTopicBlock,
+  index: number,
+  blockList: DynamicTopicBlock[],
+  setBlockList: React.Dispatch<React.SetStateAction<DynamicTopicBlock[]>>
+) {
+  const countForType = blockList.slice(0, index + 1).filter((b) => b.type === block.type).length;
+
+  const moveUp = () => {
+    if (index === 0) return;
+    setBlockList((prev) => {
+      const next = [...prev];
+      const temp = next[index];
+      next[index] = next[index - 1];
+      next[index - 1] = temp;
+      return next;
+    });
+  };
+
+  const moveDown = () => {
+    if (index === blockList.length - 1) return;
+    setBlockList((prev) => {
+      const next = [...prev];
+      const temp = next[index];
+      next[index] = next[index + 1];
+      next[index + 1] = temp;
+      return next;
+    });
+  };
+
+  const removeBlock = () => {
+    setBlockList((prev) => prev.filter((b) => b.id !== block.id));
+  };
+
+  const updateField = (field: keyof DynamicTopicBlock, value: any) => {
+    setBlockList((prev) => prev.map((b) => (b.id === block.id ? { ...b, [field]: value } : b)));
+  };
+
+  let badgeColor = "border-blue-900/50 text-blue-400";
+  let label = "📝 Notes / Overview";
+  if (block.type === "subpoints") {
+    badgeColor = "border-indigo-900/50 text-indigo-400";
+    label = "📌 Core Sub-Points & Mechanics";
+  } else if (block.type === "code") {
+    badgeColor = "border-emerald-900/50 text-emerald-400";
+    label = "💻 Code Example & Output";
+  } else if (block.type === "diagram") {
+    badgeColor = "border-cyan-900/50 text-cyan-400";
+    label = "🏛️ Architecture Diagram";
+  } else if (block.type === "problem") {
+    badgeColor = "border-amber-900/50 text-amber-400";
+    label = "💼 Worked Problem / Case Study";
+  } else if (block.type === "failures") {
+    badgeColor = "border-rose-900/50 text-rose-400";
+    label = "⚠️ What are the Failures & Pitfalls";
+  } else if (block.type === "takeaways") {
+    badgeColor = "border-purple-900/50 text-purple-400";
+    label = "💡 Key Architectural Takeaways";
+  } else if (block.type === "godeeper") {
+    badgeColor = "border-violet-900/50 text-violet-400";
+    label = "🔬 Go Deeper: Internals & Tradeoffs";
+  }
+
+  return (
+    <div key={block.id} className={`p-4 bg-slate-950/80 border rounded-2xl space-y-3 ${badgeColor}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-900 pb-2.5">
+        <div className="flex items-center gap-2">
+          <span className="font-bold text-xs uppercase tracking-wider flex items-center gap-1.5">
+            <span>{label} #{countForType}</span>
+          </span>
+          <input
+            type="text"
+            placeholder="Optional sub-heading..."
+            value={block.title || ""}
+            onChange={(e) => updateField("title", e.target.value)}
+            className="bg-slate-900 border border-slate-800 text-slate-300 rounded-lg px-2 py-0.5 text-xs w-44 focus:border-indigo-500 font-sans"
+          />
+        </div>
+        <div className="flex items-center gap-1.5 text-xs">
+          <button
+            type="button"
+            disabled={index === 0}
+            onClick={moveUp}
+            className="px-2 py-0.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-30 rounded-lg text-slate-300 font-mono text-xs border border-slate-800"
+            title="Move block up"
+          >
+            ▲ Up
+          </button>
+          <button
+            type="button"
+            disabled={index === blockList.length - 1}
+            onClick={moveDown}
+            className="px-2 py-0.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-30 rounded-lg text-slate-300 font-mono text-xs border border-slate-800"
+            title="Move block down"
+          >
+            ▼ Down
+          </button>
+          <button
+            type="button"
+            onClick={removeBlock}
+            className="px-2.5 py-0.5 bg-rose-950/80 hover:bg-rose-900 text-rose-300 rounded-lg text-xs font-bold border border-rose-800/80 transition"
+            title="Delete this block"
+          >
+            ✕ Remove
+          </button>
+        </div>
+      </div>
+
+      {block.type === "notes" && (
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+            Explanation Paragraphs (Double line-break for new paragraph)
+          </label>
+          <textarea
+            rows={4}
+            placeholder="Explain the concept in clear prose..."
+            value={block.notesText || ""}
+            onChange={(e) => updateField("notesText", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-blue-500 text-xs leading-relaxed"
+          />
+        </div>
+      )}
+
+      {block.type === "subpoints" && (
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+            Core Sub-Points &amp; Mechanics (One item per line)
+          </label>
+          <textarea
+            rows={3}
+            placeholder="Key point 1&#10;Key point 2&#10;Key point 3..."
+            value={block.subpointsText || ""}
+            onChange={(e) => updateField("subpointsText", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono text-xs"
+          />
+        </div>
+      )}
+
+      {block.type === "code" && (
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+            Code Snippet &amp; Expected Output
+          </label>
+          <textarea
+            rows={5}
+            placeholder="// Production code snippet..."
+            value={block.codeSnippet || ""}
+            onChange={(e) => updateField("codeSnippet", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-emerald-300 rounded-xl p-2.5 font-mono text-xs leading-relaxed"
+          />
+          <input
+            type="text"
+            placeholder="Expected console output..."
+            value={block.codeOutput || ""}
+            onChange={(e) => updateField("codeOutput", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-slate-300 rounded-xl p-2 font-mono text-xs"
+          />
+        </div>
+      )}
+
+      {block.type === "diagram" && (
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+            Architecture Flowchart / Diagram (Mermaid or ASCII flow)
+          </label>
+          <input
+            type="text"
+            placeholder="Diagram caption (e.g. Asynchronous Event Loop Progression)..."
+            value={block.diagramCaption || ""}
+            onChange={(e) => updateField("diagramCaption", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-cyan-300 rounded-xl p-2 text-xs"
+          />
+          <textarea
+            rows={4}
+            placeholder="graph TD&#10;  A[Client] --> B[API Gateway]&#10;  B --> C[Microservice]"
+            value={block.diagramText || ""}
+            onChange={(e) => updateField("diagramText", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-cyan-200 rounded-xl p-3 focus:outline-none focus:border-cyan-500 font-mono text-xs"
+          />
+        </div>
+      )}
+
+      {block.type === "problem" && (
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+            Production Scenario &amp; Resolution Code
+          </label>
+          <textarea
+            rows={3}
+            placeholder="Production scenario / case study description..."
+            value={block.problemCase || ""}
+            onChange={(e) => updateField("problemCase", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
+          />
+          <textarea
+            rows={4}
+            placeholder="// Production resolution code..."
+            value={block.problemCode || ""}
+            onChange={(e) => updateField("problemCode", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-amber-300 rounded-xl p-2.5 font-mono text-xs"
+          />
+        </div>
+      )}
+
+      {block.type === "failures" && (
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+            Common Mistakes &amp; Defensive Habits (One per line)
+          </label>
+          <textarea
+            rows={3}
+            placeholder="Assuming inputs are always valid&#10;Ignoring network timeouts under load..."
+            value={block.failuresText || ""}
+            onChange={(e) => updateField("failuresText", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-rose-500 text-xs"
+          />
+        </div>
+      )}
+
+      {block.type === "takeaways" && (
+        <div className="space-y-1">
+          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+            Key Architectural Takeaways (One per line)
+          </label>
+          <textarea
+            rows={3}
+            placeholder="Rule of thumb 1&#10;Rule of thumb 2..."
+            value={block.takeawaysText || ""}
+            onChange={(e) => updateField("takeawaysText", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-purple-500 text-xs"
+          />
+        </div>
+      )}
+
+      {block.type === "godeeper" && (
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+            Runtime Internals &amp; Scaling Tradeoffs
+          </label>
+          <textarea
+            rows={3}
+            placeholder="Under the hood execution model &amp; runtime memory layout..."
+            value={block.goDeeperInternals || ""}
+            onChange={(e) => updateField("goDeeperInternals", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
+          />
+          <textarea
+            rows={3}
+            placeholder="Complexity &amp; scaling tradeoffs..."
+            value={block.goDeeperTradeoffs || ""}
+            onChange={(e) => updateField("goDeeperTradeoffs", e.target.value)}
+            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
+          />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function HeadAdminSyllabusPage() {
@@ -109,12 +578,18 @@ export default function HeadAdminSyllabusPage() {
   const [isAddConceptOpen, setIsAddConceptOpen] = useState(false);
   const [targetDayForNewConcept, setTargetDayForNewConcept] = useState<number | null>(null);
   const [addConceptData, setAddConceptData] = useState({ title: "", estimated_minutes: 10, difficulty: "basic", is_core: true });
+  const [addConceptMode, setAddConceptMode] = useState<"modular" | "ai">("modular");
+  const [addConceptBlocksList, setAddConceptBlocksList] = useState<DynamicTopicBlock[]>([
+    { id: "init_1", type: "notes", notesText: "" },
+    { id: "init_2", type: "subpoints", subpointsText: "" },
+  ]);
 
   const [isAddTaskOpen, setIsAddTaskOpen] = useState(false);
   const [targetDayForNewTask, setTargetDayForNewTask] = useState<number | null>(null);
   const [addTaskData, setAddTaskData] = useState({
     title: "",
     statement: "",
+    task_format: "code" as "code" | "notepad",
     starter_code: "",
     expected_output: "",
     verification_criteria: "",
@@ -184,7 +659,12 @@ export default function HeadAdminSyllabusPage() {
   const [loadingReviewQuality, setLoadingReviewQuality] = useState(false);
   const [expandedGoDeeper, setExpandedGoDeeper] = useState(false);
   const [isInlineEditing, setIsInlineEditing] = useState(false);
-  const [inlineFormState, setInlineFormState] = useState<any>({});
+  const [inlineFormMeta, setInlineFormMeta] = useState({
+    title: "",
+    estimated_minutes: 10,
+    tier: "standard",
+  });
+  const [inlineBlocks, setInlineBlocks] = useState<DynamicTopicBlock[]>([]);
   const [savingInlineEdit, setSavingInlineEdit] = useState(false);
   const [approvingConcept, setApprovingConcept] = useState(false);
   const [reviewApproveNote, setReviewApproveNote] = useState("");
@@ -577,37 +1057,13 @@ export default function HeadAdminSyllabusPage() {
     setIsInlineEditing(false);
     setReviewApproveNote("");
 
-    // Prepare inline edit form state from concept's content_blocks
-    const blocks = concept.content_blocks || [];
-    const defBlock = blocks.find((b: any) => b.type === "theory_deep_dive" || b.type === "points") || {};
-    const exBlocks = blocks.filter((b: any) => b.type === "example");
-    const visBlock = blocks.find((b: any) => b.type === "visual") || {};
-    const workedBlock = blocks.find((b: any) => b.type === "worked_problem") || {};
-    const mistakesBlock = blocks.find((b: any) => b.type === "common_mistakes") || {};
-    const takeawayBlock = blocks.find((b: any) => b.type === "takeaway") || {};
-    const goDeeperBlock = blocks.find((b: any) => b.type === "go_deeper") || {};
-
-    const defText = defBlock.paragraphs?.join("\n\n") || defBlock.items?.join("\n") || "";
-    const mechanicsText = (defBlock.mechanics || []).join("\n");
-
-    setInlineFormState({
+    // Parse all content blocks into dynamic blocks
+    const parsed = deserializeDynamicBlocks(concept.content_blocks, concept.title);
+    setInlineBlocks(parsed);
+    setInlineFormMeta({
       title: concept.title,
       estimated_minutes: concept.estimated_minutes || 10,
       tier: concept.tier || "standard",
-      visual_needed: concept.visual_needed !== false,
-      definition: defText,
-      mechanics: mechanicsText,
-      example1Code: exBlocks[0]?.code || "",
-      example1Output: exBlocks[0]?.output || exBlocks[0]?.expected_output || "",
-      example2Code: exBlocks[1]?.code || "",
-      example2Output: exBlocks[1]?.output || exBlocks[1]?.expected_output || "",
-      visualDiagram: visBlock.diagram || visBlock.steps?.join("\n") || "",
-      workedProblemCase: workedBlock.case_study || workedBlock.scenario || "",
-      workedProblemCode: workedBlock.solution_code || workedBlock.code || "",
-      commonMistakes: (mistakesBlock.items || []).join("\n"),
-      takeaways: (takeawayBlock.items || [takeawayBlock.content || ""]).join("\n"),
-      goDeeperInternals: (goDeeperBlock.under_the_hood || []).join("\n"),
-      goDeeperTradeoffs: (goDeeperBlock.complexity_and_tradeoffs || []).join("\n"),
     });
 
     try {
@@ -668,85 +1124,26 @@ export default function HeadAdminSyllabusPage() {
     try {
       setSavingInlineEdit(true);
 
-      // Reconstruct content blocks
-      const existingBlocks = [...(reviewConcept.content_blocks || [])];
-      const updatedBlocks: any[] = [];
+      const serialized = serializeDynamicBlocks(inlineBlocks);
+      const finalBlocks =
+        serialized.length > 0
+          ? serialized
+          : [
+              {
+                type: "theory_deep_dive",
+                paragraphs: [`Study notes for ${inlineFormMeta.title}`],
+                mechanics: [],
+              },
+            ];
 
-      // 1. Definition / Theory block
-      updatedBlocks.push({
-        type: "theory_deep_dive",
-        paragraphs: (inlineFormState.definition || "").split("\n\n").filter(Boolean),
-        mechanics: (inlineFormState.mechanics || "").split("\n").filter(Boolean),
-      });
-
-      // 2. Examples
-      if (inlineFormState.example1Code) {
-        updatedBlocks.push({
-          type: "example",
-          code: inlineFormState.example1Code,
-          output: inlineFormState.example1Output,
-          needs_execution_check: true,
-        });
-      }
-      if (inlineFormState.example2Code) {
-        updatedBlocks.push({
-          type: "example",
-          code: inlineFormState.example2Code,
-          output: inlineFormState.example2Output,
-          needs_execution_check: true,
-        });
-      }
-
-      // 3. Visual diagram if needed
-      if (inlineFormState.visual_needed && inlineFormState.visualDiagram) {
-        updatedBlocks.push({
-          type: "visual",
-          diagram: inlineFormState.visualDiagram,
-          caption: `Architecture diagram for ${inlineFormState.title}`,
-        });
-      }
-
-      // 4. Worked Problem
-      if (inlineFormState.workedProblemCase) {
-        updatedBlocks.push({
-          type: "worked_problem",
-          case_study: inlineFormState.workedProblemCase,
-          solution_code: inlineFormState.workedProblemCode,
-          needs_execution_check: true,
-        });
-      }
-
-      // 5. Common Mistakes
-      if (inlineFormState.commonMistakes) {
-        updatedBlocks.push({
-          type: "common_mistakes",
-          items: inlineFormState.commonMistakes.split("\n").filter(Boolean),
-        });
-      }
-
-      // 6. Takeaway
-      if (inlineFormState.takeaways) {
-        updatedBlocks.push({
-          type: "takeaway",
-          items: inlineFormState.takeaways.split("\n").filter(Boolean),
-        });
-      }
-
-      // 7. Go Deeper internals
-      if (inlineFormState.goDeeperInternals || inlineFormState.goDeeperTradeoffs) {
-        updatedBlocks.push({
-          type: "go_deeper",
-          under_the_hood: (inlineFormState.goDeeperInternals || "").split("\n").filter(Boolean),
-          complexity_and_tradeoffs: (inlineFormState.goDeeperTradeoffs || "").split("\n").filter(Boolean),
-        });
-      }
+      const hasVisual = finalBlocks.some((b) => b.type === "visual" && Boolean(b.diagram?.trim()));
 
       const payload: ConceptInlineUpdatePayload = {
-        title: inlineFormState.title,
-        estimated_minutes: Number(inlineFormState.estimated_minutes),
-        tier: inlineFormState.tier,
-        visual_needed: inlineFormState.visual_needed,
-        content_blocks: updatedBlocks,
+        title: inlineFormMeta.title,
+        estimated_minutes: Number(inlineFormMeta.estimated_minutes) || 10,
+        tier: inlineFormMeta.tier,
+        visual_needed: hasVisual,
+        content_blocks: finalBlocks,
       };
 
       const res = await syllabusAdminApi.updateConceptContent(reviewConcept.id, payload);
@@ -759,13 +1156,15 @@ export default function HeadAdminSyllabusPage() {
         content_blocks: res.concept.content_blocks,
       });
 
+      setInlineBlocks(deserializeDynamicBlocks(res.concept.content_blocks, res.concept.title));
+
       if (res.quality_report) {
         setReviewQualityReport(res.quality_report);
       }
 
       setIsInlineEditing(false);
       await loadWeeksTree(selectedDomainId);
-      showToast(`✓ Concept updated & quality checks re-evaluated!`);
+      showToast(`✓ Concept updated with ${finalBlocks.length} content block(s) & quality checks re-evaluated!`);
     } catch (err: any) {
       alert(err.message || "Failed to save inline content edits.");
     } finally {
@@ -1069,11 +1468,16 @@ export default function HeadAdminSyllabusPage() {
   const openAddConceptModal = (day: DayData) => {
     setTargetDayForNewConcept(day.id);
     setAddConceptData({
-      title: "Core Architectural Mechanics",
+      title: "",
       estimated_minutes: 10,
       difficulty: "basic",
       is_core: true,
     });
+    setAddConceptMode("modular");
+    setAddConceptBlocksList([
+      { id: `init_${Date.now()}_1`, type: "notes", notesText: "" },
+      { id: `init_${Date.now()}_2`, type: "subpoints", subpointsText: "" },
+    ]);
     setIsAddConceptOpen(true);
   };
 
@@ -1083,11 +1487,29 @@ export default function HeadAdminSyllabusPage() {
 
     try {
       setSaving(true);
+      let customBlocks: any[] | undefined = undefined;
+
+      if (addConceptMode === "modular") {
+        const title = addConceptData.title.trim();
+        customBlocks = serializeDynamicBlocks(addConceptBlocksList);
+
+        if (customBlocks.length === 0) {
+          customBlocks = [
+            {
+              type: "theory_deep_dive",
+              paragraphs: [`Core foundation notes for ${title}.`],
+              mechanics: [],
+            },
+          ];
+        }
+      }
+
       const newConcept = await syllabusAdminApi.createConcept(targetDayForNewConcept, {
         title: addConceptData.title.trim(),
         estimated_minutes: Number(addConceptData.estimated_minutes) || 10,
         difficulty: addConceptData.difficulty,
         is_core: addConceptData.is_core,
+        content_blocks: customBlocks,
       });
 
       setWeeksTree((prev) =>
@@ -1102,7 +1524,7 @@ export default function HeadAdminSyllabusPage() {
         prev.map((d) => (d.id === selectedDomainId ? { ...d, total_concepts: d.total_concepts + 1 } : d))
       );
       setIsAddConceptOpen(false);
-      showToast(`✓ Topic "${newConcept.title}" created with 10-part textbook chapter!`);
+      showToast(`✓ Topic "${newConcept.title}" created with ${customBlocks ? customBlocks.length : "AI"} content block(s)!`);
     } catch (err: any) {
       alert(err.message || "Failed to add concept.");
     } finally {
@@ -1118,6 +1540,7 @@ export default function HeadAdminSyllabusPage() {
     setAddTaskData({
       title: "Production Algorithm Drill",
       statement: "Implement the required production logic with strict edge-case validation.",
+      task_format: "code",
       starter_code: "// Complete the function below\nfunction solution() {\n  return 'verified';\n}",
       expected_output: "verified",
       verification_criteria: "Must return 'verified' without unhandled runtime exceptions.",
@@ -1131,12 +1554,18 @@ export default function HeadAdminSyllabusPage() {
 
     try {
       setSaving(true);
+      const isNotepad = addTaskData.task_format === "notepad";
       const newTask = await syllabusAdminApi.createTask(targetDayForNewTask, {
         title: addTaskData.title.trim(),
         statement: addTaskData.statement.trim(),
-        starter_code: addTaskData.starter_code,
-        expected_output: addTaskData.expected_output,
-        verification_criteria: addTaskData.verification_criteria,
+        task_type: isNotepad ? "short_explanation" : "write_code",
+        starter_code: isNotepad ? (addTaskData.starter_code || "") : addTaskData.starter_code,
+        expected_output: isNotepad ? "" : addTaskData.expected_output,
+        verification_criteria:
+          addTaskData.verification_criteria.trim() ||
+          (isNotepad
+            ? "Clear analytical reasoning and accurate architectural explanation."
+            : "Must return verified without unhandled runtime exceptions."),
       });
 
       setWeeksTree((prev) =>
@@ -1151,7 +1580,7 @@ export default function HeadAdminSyllabusPage() {
         prev.map((d) => (d.id === selectedDomainId ? { ...d, total_tasks: d.total_tasks + 1 } : d))
       );
       setIsAddTaskOpen(false);
-      showToast(`✓ Coding challenge "${newTask.title}" added to day!`);
+      showToast(`✓ ${isNotepad ? "Notepad written challenge" : "Coding challenge"} "${newTask.title}" added to day!`);
     } catch (err: any) {
       alert(err.message || "Failed to add task.");
     } finally {
@@ -1255,9 +1684,15 @@ export default function HeadAdminSyllabusPage() {
         expectedOutput: progBlock.expected_output || "",
       });
     } else if (type === "task") {
+      const isNotepad =
+        data.task_type === "short_explanation" ||
+        data.task_type === "notepad" ||
+        data.task_type === "written" ||
+        (!data.expected_output && !data.starter_code);
       setEditFormData({
         title: data.title,
         statement: data.statement,
+        task_format: isNotepad ? "notepad" : "code",
         starter_code: data.starter_code || "",
         expected_output: data.expected_output || "",
         verification_criteria: data.verification_criteria || "",
@@ -1377,12 +1812,19 @@ export default function HeadAdminSyllabusPage() {
           }))
         );
       } else if (type === "task") {
+        const isNotepad = editFormData.task_format === "notepad";
+        const taskType = isNotepad ? "short_explanation" : "write_code";
         await syllabusAdminApi.updateTask(data.id, {
           title: editFormData.title,
           statement: editFormData.statement,
-          starter_code: editFormData.starter_code,
-          expected_output: editFormData.expected_output,
-          verification_criteria: editFormData.verification_criteria,
+          task_type: taskType,
+          starter_code: isNotepad ? (editFormData.starter_code || "") : editFormData.starter_code,
+          expected_output: isNotepad ? "" : editFormData.expected_output,
+          verification_criteria:
+            editFormData.verification_criteria ||
+            (isNotepad
+              ? "Clear analytical reasoning and accurate architectural explanation."
+              : "Must return verified without unhandled runtime exceptions."),
         });
 
         setWeeksTree((prev) =>
@@ -1396,8 +1838,9 @@ export default function HeadAdminSyllabusPage() {
                       ...t,
                       title: editFormData.title,
                       statement: editFormData.statement,
-                      starter_code: editFormData.starter_code,
-                      expected_output: editFormData.expected_output,
+                      task_type: taskType,
+                      starter_code: isNotepad ? (editFormData.starter_code || "") : editFormData.starter_code,
+                      expected_output: isNotepad ? "" : editFormData.expected_output,
                       verification_criteria: editFormData.verification_criteria,
                     }
                   : t
@@ -2375,53 +2818,73 @@ export default function HeadAdminSyllabusPage() {
                             {day.tasks.length > 0 && (
                               <div className="pt-2 border-t border-slate-800/80">
                                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-                                  Hands-on Coding Drills:
+                                  Day Challenges &amp; Practice Drills:
                                 </span>
                                 <div className="space-y-2">
-                                  {day.tasks.map((task) => (
-                                    <div
-                                      key={task.id}
-                                      className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/80 transition flex flex-wrap items-center justify-between gap-3 group"
-                                    >
+                                  {day.tasks.map((task) => {
+                                    const isNotepad =
+                                      task.task_type === "short_explanation" ||
+                                      task.task_type === "notepad" ||
+                                      task.task_type === "written" ||
+                                      (!task.expected_output && !task.starter_code);
+                                    return (
                                       <div
-                                        onClick={() => openEditor("task", task)}
-                                        className="space-y-0.5 flex-1 min-w-[200px] cursor-pointer"
+                                        key={task.id}
+                                        className={`p-3 rounded-xl bg-slate-950/80 border transition flex flex-wrap items-center justify-between gap-3 group ${
+                                          isNotepad ? "border-slate-800 hover:border-amber-500/80" : "border-slate-800 hover:border-emerald-500/80"
+                                        }`}
                                       >
-                                        <div className="flex items-center gap-2">
-                                          <span className="text-xs">🎯</span>
-                                          <span className="text-xs font-bold text-white group-hover:text-emerald-300 transition">
-                                            {task.title}
-                                          </span>
-                                        </div>
-                                        <p className="text-[11px] text-slate-400 line-clamp-1">{task.statement}</p>
-                                      </div>
-
-                                      <div className="flex items-center gap-3">
-                                        <button
+                                        <div
                                           onClick={() => openEditor("task", task)}
-                                          className="text-xs text-emerald-400 font-bold flex items-center gap-1 hover:text-emerald-300"
+                                          className="space-y-0.5 flex-1 min-w-[200px] cursor-pointer"
                                         >
-                                          <span>Edit Challenge</span>
-                                          <span>→</span>
-                                        </button>
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-xs">{isNotepad ? "📝" : "💻"}</span>
+                                            <span className="text-xs font-bold text-white group-hover:text-emerald-300 transition">
+                                              {task.title}
+                                            </span>
+                                            <span
+                                              className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${
+                                                isNotepad
+                                                  ? "bg-amber-950/80 border-amber-800 text-amber-300"
+                                                  : "bg-emerald-950/80 border-emerald-800 text-emerald-300"
+                                              }`}
+                                            >
+                                              {isNotepad ? "NOTEPAD" : "CODE"}
+                                            </span>
+                                          </div>
+                                          <p className="text-[11px] text-slate-400 line-clamp-1">{task.statement}</p>
+                                        </div>
 
-                                        <button
-                                          onClick={() =>
-                                            setConfirmDeleteTarget({
-                                              type: "task",
-                                              id: task.id,
-                                              parentId: day.id,
-                                              title: task.title,
-                                            })
-                                          }
-                                          className="text-slate-600 hover:text-rose-400 text-xs transition p-1"
-                                          title="Delete Task"
-                                        >
-                                          🗑
-                                        </button>
+                                        <div className="flex items-center gap-3">
+                                          <button
+                                            onClick={() => openEditor("task", task)}
+                                            className={`text-xs font-bold flex items-center gap-1 transition ${
+                                              isNotepad ? "text-amber-400 hover:text-amber-300" : "text-emerald-400 hover:text-emerald-300"
+                                            }`}
+                                          >
+                                            <span>{isNotepad ? "Edit Written Challenge" : "Edit Code Challenge"}</span>
+                                            <span>→</span>
+                                          </button>
+
+                                          <button
+                                            onClick={() =>
+                                              setConfirmDeleteTarget({
+                                                type: "task",
+                                                id: task.id,
+                                                parentId: day.id,
+                                                title: task.title,
+                                              })
+                                            }
+                                            className="text-slate-600 hover:text-rose-400 text-xs transition p-1"
+                                            title="Delete Task"
+                                          >
+                                            🗑
+                                          </button>
+                                        </div>
                                       </div>
-                                    </div>
-                                  ))}
+                                    );
+                                  })}
                                 </div>
                               </div>
                             )}
@@ -2861,23 +3324,23 @@ export default function HeadAdminSyllabusPage() {
       {/* ------------------------------------------------------------- */}
       {isAddConceptOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bg-slate-900 border border-slate-800 w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-800 p-6 pb-4 bg-slate-900 sticky top-0 z-10">
               <div>
                 <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
-                  Textbook Curriculum
+                  Textbook Curriculum Builder
                 </span>
                 <h3 className="text-lg font-bold text-white">Add Master Concept Topic</h3>
               </div>
               <button
                 onClick={() => setIsAddConceptOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="text-slate-400 hover:text-white text-lg p-1 rounded-lg hover:bg-slate-800 transition"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleAddConcept} className="space-y-4 text-xs sm:text-sm">
+            <form onSubmit={handleAddConcept} className="flex-1 overflow-y-auto p-6 space-y-5 text-xs sm:text-sm">
               <div className="space-y-1">
                 <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
                   Concept Title
@@ -2885,7 +3348,7 @@ export default function HeadAdminSyllabusPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Asynchronous Event Loop Invariants"
+                  placeholder="e.g. Asynchronous Event Loop Invariants or Learning objectives"
                   value={addConceptData.title}
                   onChange={(e) => setAddConceptData({ ...addConceptData, title: e.target.value })}
                   className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
@@ -2924,11 +3387,103 @@ export default function HeadAdminSyllabusPage() {
                 </div>
               </div>
 
-              <div className="bg-indigo-950/40 border border-indigo-900/60 rounded-xl p-3 text-xs text-indigo-200">
-                <span className="font-bold">✨ Automatic Synthesis:</span> A complete 10-part textbook chapter (Formal Invariants, Mechanics, Outage Case Study, Line-by-Line Anatomy, Failure Modes, Tradeoffs, Interview Q&amp;A, and Rule of Thumb) will be generated automatically.
+              {/* Authoring Mode Switch */}
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Authoring Mode
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAddConceptMode("modular")}
+                    className={`p-2.5 rounded-xl font-bold text-xs transition border flex items-center justify-center gap-1.5 ${
+                      addConceptMode === "modular"
+                        ? "bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30"
+                        : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                    }`}
+                  >
+                    <span>🧩</span>
+                    <span>Custom Content Blocks</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setAddConceptMode("ai")}
+                    className={`p-2.5 rounded-xl font-bold text-xs transition border flex items-center justify-center gap-1.5 ${
+                      addConceptMode === "ai"
+                        ? "bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30"
+                        : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                    }`}
+                  >
+                    <span>✨</span>
+                    <span>Full AI Synthesis</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              {addConceptMode === "modular" ? (
+                /* Dynamic Content Blocks Builder */
+                <div className="space-y-4">
+                  <div className="p-3.5 bg-slate-950/80 border border-indigo-900/50 rounded-2xl space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                        🧩 Topic Content Blocks ({addConceptBlocksList.length} Total):
+                      </span>
+                      <span className="text-[10px] text-indigo-400 font-mono font-bold">
+                        Add any block type multiple times in any order
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      Click any block type below to append it. You can add multiple code blocks, notes, diagrams, etc.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 text-xs">
+                      {[
+                        { type: "notes", label: "+ 📝 Notes / Overview" },
+                        { type: "subpoints", label: "+ 📌 Sub-Points" },
+                        { type: "code", label: "+ 💻 Code Example" },
+                        { type: "diagram", label: "+ 🏛️ Architecture Diagram" },
+                        { type: "problem", label: "+ 💼 Worked Problem" },
+                        { type: "failures", label: "+ ⚠️ Failures & Pitfalls" },
+                        { type: "takeaways", label: "+ 💡 Takeaways" },
+                        { type: "godeeper", label: "+ 🔬 Go Deeper" },
+                      ].map((b) => (
+                        <button
+                          key={b.type}
+                          type="button"
+                          onClick={() =>
+                            setAddConceptBlocksList((prev) => [...prev, createEmptyBlock(b.type as any)])
+                          }
+                          className="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 border text-xs bg-slate-900 text-slate-300 border-slate-700 hover:border-indigo-500 hover:text-white hover:bg-slate-800"
+                        >
+                          <span>{b.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Render Dynamic Block Cards */}
+                  <div className="space-y-3">
+                    {addConceptBlocksList.length === 0 ? (
+                      <div className="p-6 text-center border border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
+                        No content blocks added yet. Click any button above to add notes, code, diagrams, etc.
+                      </div>
+                    ) : (
+                      addConceptBlocksList.map((block, idx) =>
+                        renderBlockCard(block, idx, addConceptBlocksList, setAddConceptBlocksList)
+                      )
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-indigo-950/40 border border-indigo-900/60 rounded-xl p-3.5 text-xs text-indigo-200 space-y-1">
+                  <span className="font-bold block">✨ Automatic 10-Part Synthesis:</span>
+                  <p className="leading-relaxed">
+                    A complete textbook chapter (Invariants, Mechanics, Case Study, Line-by-Line Anatomy, Failure Modes, Tradeoffs, Q&amp;A, and Code Drills) will be automatically generated.
+                  </p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800 sticky bottom-0 bg-slate-900 pb-1">
                 <button
                   type="button"
                   onClick={() => setIsAddConceptOpen(false)}
@@ -2939,9 +3494,9 @@ export default function HeadAdminSyllabusPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition disabled:opacity-50 shadow-lg shadow-indigo-600/30"
                 >
-                  {saving ? "Synthesizing..." : "Create Concept"}
+                  {saving ? "Creating..." : "Create Concept"}
                 </button>
               </div>
             </form>
@@ -2957,10 +3512,12 @@ export default function HeadAdminSyllabusPage() {
           <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
-                  Hands-On Drill
+                <span className={`text-[10px] uppercase font-bold tracking-wider ${addTaskData.task_format === "notepad" ? "text-amber-400" : "text-emerald-400"}`}>
+                  {addTaskData.task_format === "notepad" ? "Written Reasoning Challenge" : "Hands-On Coding Drill"}
                 </span>
-                <h3 className="text-lg font-bold text-white">Add Practice Coding Drill</h3>
+                <h3 className="text-lg font-bold text-white">
+                  {addTaskData.task_format === "notepad" ? "Add Written Notepad Challenge" : "Add Practice Coding Drill"}
+                </h3>
               </div>
               <button
                 onClick={() => setIsAddTaskOpen(false)}
@@ -2970,72 +3527,140 @@ export default function HeadAdminSyllabusPage() {
               </button>
             </div>
 
+            {/* Challenge Format Switcher: Code vs Notepad */}
+            <div className="flex items-center gap-2 p-1 bg-slate-950 border border-slate-800 rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setAddTaskData({ ...addTaskData, task_format: "code" })}
+                className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
+                  addTaskData.task_format === "code"
+                    ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <span>💻</span>
+                <span>Code Challenge</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAddTaskData({ ...addTaskData, task_format: "notepad" })}
+                className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
+                  addTaskData.task_format === "notepad"
+                    ? "bg-amber-600 text-white shadow-md shadow-amber-600/30"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <span>📝</span>
+                <span>Notepad / Written</span>
+              </button>
+            </div>
+
             <form onSubmit={handleAddTask} className="space-y-4 text-xs sm:text-sm">
               <div className="space-y-1">
                 <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
-                  Task Title
+                  Challenge Title
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Distributed Lock Heartbeat Handler"
+                  placeholder={
+                    addTaskData.task_format === "notepad"
+                      ? "e.g. Distributed Lock Split-Brain Post-Mortem"
+                      : "e.g. Distributed Lock Heartbeat Handler"
+                  }
                   value={addTaskData.title}
                   onChange={(e) => setAddTaskData({ ...addTaskData, title: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-semibold"
+                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
-                  Problem Statement
+                  {addTaskData.task_format === "notepad" ? "Problem Statement / Case Study Question" : "Problem Statement"}
                 </label>
                 <textarea
                   required
                   rows={3}
-                  placeholder="Implement production handler with exponential backoff and timeout handling."
+                  placeholder={
+                    addTaskData.task_format === "notepad"
+                      ? "Describe the production dilemma, design question, or analytical failure scenario for students to explain in their notepad..."
+                      : "Implement production handler with exponential backoff and timeout handling."
+                  }
                   value={addTaskData.statement}
                   onChange={(e) => setAddTaskData({ ...addTaskData, statement: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
-                  Starter Code
-                </label>
-                <textarea
-                  rows={3}
-                  value={addTaskData.starter_code}
-                  onChange={(e) => setAddTaskData({ ...addTaskData, starter_code: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
-                />
-              </div>
+              {addTaskData.task_format === "code" ? (
+                <>
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                      Starter Code
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={addTaskData.starter_code}
+                      onChange={(e) => setAddTaskData({ ...addTaskData, starter_code: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
-                    Expected Output
-                  </label>
-                  <input
-                    type="text"
-                    value={addTaskData.expected_output}
-                    onChange={(e) => setAddTaskData({ ...addTaskData, expected_output: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                        Expected Output
+                      </label>
+                      <input
+                        type="text"
+                        value={addTaskData.expected_output}
+                        onChange={(e) => setAddTaskData({ ...addTaskData, expected_output: e.target.value })}
+                        className="w-full bg-slate-950 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
 
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
-                    Verification Criteria
-                  </label>
-                  <input
-                    type="text"
-                    value={addTaskData.verification_criteria}
-                    onChange={(e) => setAddTaskData({ ...addTaskData, verification_criteria: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                        Verification Criteria
+                      </label>
+                      <input
+                        type="text"
+                        value={addTaskData.verification_criteria}
+                        onChange={(e) => setAddTaskData({ ...addTaskData, verification_criteria: e.target.value })}
+                        className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-1">
+                    <label className="font-bold text-amber-300 uppercase text-[11px] tracking-wider block">
+                      Optional Notepad Starter Prompt / Guided Sub-questions
+                    </label>
+                    <textarea
+                      rows={3}
+                      placeholder={"1. Primary Failure Mode:\n2. Architectural Fix:\n3. Resilience Tradeoffs:"}
+                      value={addTaskData.starter_code}
+                      onChange={(e) => setAddTaskData({ ...addTaskData, starter_code: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-amber-200/90 rounded-xl p-3 focus:outline-none focus:border-amber-500 leading-relaxed text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                      Evaluation &amp; Self-Check Criteria
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="e.g. Student response must correctly identify network partition edge cases and quorum consensus requirements."
+                      value={addTaskData.verification_criteria}
+                      onChange={(e) => setAddTaskData({ ...addTaskData, verification_criteria: e.target.value })}
+                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl p-3 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
                 <button
@@ -3048,9 +3673,17 @@ export default function HeadAdminSyllabusPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition disabled:opacity-50"
+                  className={`px-5 py-2.5 rounded-xl font-bold transition disabled:opacity-50 text-white ${
+                    addTaskData.task_format === "notepad"
+                      ? "bg-amber-600 hover:bg-amber-500 shadow-lg shadow-amber-600/30"
+                      : "bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/30"
+                  }`}
                 >
-                  {saving ? "Adding..." : "Add Drill"}
+                  {saving
+                    ? "Adding..."
+                    : addTaskData.task_format === "notepad"
+                    ? "Add Written Challenge"
+                    : "Add Code Drill"}
                 </button>
               </div>
             </form>
@@ -3264,44 +3897,130 @@ export default function HeadAdminSyllabusPage() {
                 </>
               )}
 
-              {/* Task Specific: Coding Challenge Fields */}
+              {/* Task Specific: Coding / Notepad Challenge Fields */}
               {editingEntity.type === "task" && (
                 <>
-                  <div className="space-y-1.5">
-                    <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
-                      Problem Statement &amp; Requirements
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={editFormData.statement || ""}
-                      onChange={(e) => setEditFormData({ ...editFormData, statement: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
-                    />
+                  {/* Challenge Format Switcher: Code vs Notepad */}
+                  <div className="flex items-center gap-2 p-1 bg-slate-950 border border-slate-800 rounded-2xl mb-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditFormData({ ...editFormData, task_format: "code" })}
+                      className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
+                        editFormData.task_format !== "notepad"
+                          ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      <span>💻</span>
+                      <span>Code Challenge Format</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditFormData({ ...editFormData, task_format: "notepad" })}
+                      className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
+                        editFormData.task_format === "notepad"
+                          ? "bg-amber-600 text-white shadow-md shadow-amber-600/30"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      <span>📝</span>
+                      <span>Notepad / Written Format</span>
+                    </button>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="font-bold text-cyan-400 block uppercase text-[11px] tracking-wider">
-                      Starter Code Scaffold
-                    </label>
-                    <textarea
-                      rows={5}
-                      value={editFormData.starter_code || ""}
-                      onChange={(e) => setEditFormData({ ...editFormData, starter_code: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
-                    />
-                  </div>
+                  {editFormData.task_format === "notepad" ? (
+                    <>
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-amber-400 block uppercase text-[11px] tracking-wider">
+                          Problem Statement / Case Study Question
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={editFormData.statement || ""}
+                          onChange={(e) => setEditFormData({ ...editFormData, statement: e.target.value })}
+                          placeholder="Describe the production dilemma, design question, or failure scenario for students to solve in their notepad..."
+                          className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-amber-500 leading-relaxed font-sans"
+                        />
+                      </div>
 
-                  <div className="space-y-1.5">
-                    <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
-                      Expected Output
-                    </label>
-                    <input
-                      type="text"
-                      value={editFormData.expected_output || ""}
-                      onChange={(e) => setEditFormData({ ...editFormData, expected_output: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-amber-300 block uppercase text-[11px] tracking-wider">
+                          Optional Notepad Starter Prompt / Scaffold
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={editFormData.starter_code || ""}
+                          onChange={(e) => setEditFormData({ ...editFormData, starter_code: e.target.value })}
+                          placeholder={"1. Primary Failure Mode:\n2. Architectural Fix:\n3. Resilience Tradeoffs:"}
+                          className="w-full bg-slate-950 border border-slate-800 text-amber-100/90 rounded-xl p-3 focus:outline-none focus:border-amber-500 leading-relaxed text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                          Evaluation &amp; Self-Check Criteria
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={editFormData.verification_criteria || ""}
+                          onChange={(e) => setEditFormData({ ...editFormData, verification_criteria: e.target.value })}
+                          placeholder="Points or key considerations students will self-check after submission..."
+                          className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-amber-500 text-xs"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
+                          Problem Statement &amp; Requirements
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={editFormData.statement || ""}
+                          onChange={(e) => setEditFormData({ ...editFormData, statement: e.target.value })}
+                          className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed font-sans"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-cyan-400 block uppercase text-[11px] tracking-wider">
+                          Starter Code Scaffold
+                        </label>
+                        <textarea
+                          rows={5}
+                          value={editFormData.starter_code || ""}
+                          onChange={(e) => setEditFormData({ ...editFormData, starter_code: e.target.value })}
+                          className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
+                          Expected Output
+                        </label>
+                        <input
+                          type="text"
+                          value={editFormData.expected_output || ""}
+                          onChange={(e) => setEditFormData({ ...editFormData, expected_output: e.target.value })}
+                          className="w-full bg-slate-950 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                          Verification Criteria
+                        </label>
+                        <input
+                          type="text"
+                          value={editFormData.verification_criteria || ""}
+                          onChange={(e) => setEditFormData({ ...editFormData, verification_criteria: e.target.value })}
+                          placeholder="e.g. Must handle edge cases without throwing exceptions"
+                          className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 text-xs"
+                        />
+                      </div>
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -4340,11 +5059,11 @@ export default function HeadAdminSyllabusPage() {
               )}
 
               {isInlineEditing ? (
-                /* Inline Editing Form */
+                /* Dynamic Inline Editing Form */
                 <div className="space-y-4">
                   <div className="p-3 bg-amber-950/20 border border-amber-800/40 rounded-xl text-xs text-amber-300 flex items-center gap-2">
                     <span>✏️</span>
-                    <span>Editing lesson content inline. Changes are re-evaluated against the 5 automated quality checks upon saving.</span>
+                    <span>Editing lesson content inline. You can add, reorder, or remove any block multiple times. Changes are re-evaluated against automated quality checks upon saving.</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -4352,8 +5071,8 @@ export default function HeadAdminSyllabusPage() {
                       <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Title</label>
                       <input
                         type="text"
-                        value={inlineFormState.title || ""}
-                        onChange={(e) => setInlineFormState({ ...inlineFormState, title: e.target.value })}
+                        value={inlineFormMeta.title || ""}
+                        onChange={(e) => setInlineFormMeta({ ...inlineFormMeta, title: e.target.value })}
                         className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 focus:border-indigo-500 font-semibold text-xs"
                       />
                     </div>
@@ -4361,161 +5080,60 @@ export default function HeadAdminSyllabusPage() {
                       <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Estimated Minutes</label>
                       <input
                         type="number"
-                        value={inlineFormState.estimated_minutes || 10}
-                        onChange={(e) => setInlineFormState({ ...inlineFormState, estimated_minutes: Number(e.target.value) })}
+                        value={inlineFormMeta.estimated_minutes || 10}
+                        onChange={(e) => setInlineFormMeta({ ...inlineFormMeta, estimated_minutes: Number(e.target.value) })}
                         className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 focus:border-indigo-500 font-mono text-xs"
                       />
                     </div>
                   </div>
 
-                  {/* 1. Definition */}
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-blue-400 tracking-wider">
-                      1. Formal Definition &amp; Overview (Double line-break for paragraphs)
-                    </label>
-                    <textarea
-                      rows={5}
-                      value={inlineFormState.definition || ""}
-                      onChange={(e) => setInlineFormState({ ...inlineFormState, definition: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:border-indigo-500 font-sans text-xs leading-relaxed"
-                    />
-                  </div>
-
-                  {/* 2. Mechanics & Sub-points */}
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-indigo-400 tracking-wider">
-                      2. Core Sub-Points &amp; Mechanics (One item per line)
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={inlineFormState.mechanics || ""}
-                      onChange={(e) => setInlineFormState({ ...inlineFormState, mechanics: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:border-indigo-500 font-mono text-xs"
-                    />
-                  </div>
-
-                  {/* 3. Examples */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2 p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
-                      <label className="text-[11px] font-bold uppercase text-emerald-400 tracking-wider block">
-                        3a. Code Example 1
-                      </label>
-                      <textarea
-                        rows={5}
-                        placeholder="Code snippet..."
-                        value={inlineFormState.example1Code || ""}
-                        onChange={(e) => setInlineFormState({ ...inlineFormState, example1Code: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 text-emerald-300 rounded-xl p-2.5 font-mono text-xs"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Expected console output..."
-                        value={inlineFormState.example1Output || ""}
-                        onChange={(e) => setInlineFormState({ ...inlineFormState, example1Output: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 text-slate-300 rounded-xl p-2 font-mono text-xs"
-                      />
+                  {/* Add Content Block Action Bar */}
+                  <div className="p-4 bg-slate-950/90 border border-indigo-900/50 rounded-2xl space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                        🧩 Topic Content Blocks ({inlineBlocks.length} Total):
+                      </span>
+                      <span className="text-[10px] text-indigo-400 font-mono font-bold">
+                        Add any block type multiple times in any order
+                      </span>
                     </div>
-
-                    <div className="space-y-2 p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
-                      <label className="text-[11px] font-bold uppercase text-emerald-400 tracking-wider block">
-                        3b. Code Example 2
-                      </label>
-                      <textarea
-                        rows={5}
-                        placeholder="Code snippet..."
-                        value={inlineFormState.example2Code || ""}
-                        onChange={(e) => setInlineFormState({ ...inlineFormState, example2Code: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 text-emerald-300 rounded-xl p-2.5 font-mono text-xs"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Expected console output..."
-                        value={inlineFormState.example2Output || ""}
-                        onChange={(e) => setInlineFormState({ ...inlineFormState, example2Output: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-800 text-slate-300 rounded-xl p-2 font-mono text-xs"
-                      />
+                    <p className="text-[11px] text-slate-400">
+                      Click any block below to append it to this topic. You can add multiple code blocks, notes, diagrams, etc.
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 text-xs">
+                      {[
+                        { type: "notes", label: "+ 📝 Notes / Overview" },
+                        { type: "subpoints", label: "+ 📌 Sub-Points" },
+                        { type: "code", label: "+ 💻 Code Example" },
+                        { type: "diagram", label: "+ 🏛️ Architecture Diagram" },
+                        { type: "problem", label: "+ 💼 Worked Problem" },
+                        { type: "failures", label: "+ ⚠️ Failures & Pitfalls" },
+                        { type: "takeaways", label: "+ 💡 Takeaways" },
+                        { type: "godeeper", label: "+ 🔬 Go Deeper" },
+                      ].map((b) => (
+                        <button
+                          key={b.type}
+                          type="button"
+                          onClick={() => setInlineBlocks((prev) => [...prev, createEmptyBlock(b.type as any)])}
+                          className="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 border text-xs bg-slate-900 text-slate-300 border-slate-700 hover:border-indigo-500 hover:text-white hover:bg-slate-800"
+                        >
+                          <span>{b.label}</span>
+                        </button>
+                      ))}
                     </div>
                   </div>
 
-                  {/* 4. Visual Diagram */}
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-cyan-400 tracking-wider">
-                      4. Architecture Flowchart / Diagram (Mermaid or ASCII flow)
-                    </label>
-                    <textarea
-                      rows={4}
-                      value={inlineFormState.visualDiagram || ""}
-                      onChange={(e) => setInlineFormState({ ...inlineFormState, visualDiagram: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-cyan-200 rounded-xl p-3 focus:border-indigo-500 font-mono text-xs"
-                    />
-                  </div>
-
-                  {/* 5. Worked Problem */}
-                  <div className="space-y-2 p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
-                    <label className="text-[11px] font-bold uppercase text-amber-400 tracking-wider block">
-                      5. Worked Real-World Problem / Production Case Study
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="Production scenario / case study description..."
-                      value={inlineFormState.workedProblemCase || ""}
-                      onChange={(e) => setInlineFormState({ ...inlineFormState, workedProblemCase: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
-                    />
-                    <textarea
-                      rows={4}
-                      placeholder="Production solution code..."
-                      value={inlineFormState.workedProblemCode || ""}
-                      onChange={(e) => setInlineFormState({ ...inlineFormState, workedProblemCode: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-800 text-amber-300 rounded-xl p-2.5 font-mono text-xs"
-                    />
-                  </div>
-
-                  {/* 6. Common Mistakes */}
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-rose-400 tracking-wider">
-                      6. Common Mistakes &amp; Defensive Coding (One per line)
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={inlineFormState.commonMistakes || ""}
-                      onChange={(e) => setInlineFormState({ ...inlineFormState, commonMistakes: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:border-indigo-500 text-xs"
-                    />
-                  </div>
-
-                  {/* 7. Takeaways */}
-                  <div className="space-y-1">
-                    <label className="text-[11px] font-bold uppercase text-purple-400 tracking-wider">
-                      7. Architectural Takeaways (One per line)
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={inlineFormState.takeaways || ""}
-                      onChange={(e) => setInlineFormState({ ...inlineFormState, takeaways: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:border-indigo-500 text-xs"
-                    />
-                  </div>
-
-                  {/* 8. Go Deeper */}
-                  <div className="space-y-2 p-3 bg-slate-950/60 border border-slate-800 rounded-xl">
-                    <label className="text-[11px] font-bold uppercase text-violet-400 tracking-wider block">
-                      8. Go Deeper: Internals &amp; Tradeoffs
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="Under the hood execution model..."
-                      value={inlineFormState.goDeeperInternals || ""}
-                      onChange={(e) => setInlineFormState({ ...inlineFormState, goDeeperInternals: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
-                    />
-                    <textarea
-                      rows={3}
-                      placeholder="Complexity &amp; scaling tradeoffs..."
-                      value={inlineFormState.goDeeperTradeoffs || ""}
-                      onChange={(e) => setInlineFormState({ ...inlineFormState, goDeeperTradeoffs: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
-                    />
+                  {/* Render Dynamic Block Cards */}
+                  <div className="space-y-3">
+                    {inlineBlocks.length === 0 ? (
+                      <div className="p-6 text-center border border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
+                        No content blocks. Click any button above to add notes, code, diagrams, etc.
+                      </div>
+                    ) : (
+                      inlineBlocks.map((block, idx) =>
+                        renderBlockCard(block, idx, inlineBlocks, setInlineBlocks)
+                      )
+                    )}
                   </div>
 
                   <div className="flex items-center justify-end gap-2 pt-2">
@@ -4537,183 +5155,239 @@ export default function HeadAdminSyllabusPage() {
                   </div>
                 </div>
               ) : (
-                /* 10-Part Textbook Lesson Preview */
+                /* Dynamic Textbook Lesson Preview */
                 <div className="space-y-6">
-                  {/* Part 1: Executive Overview & Formal Definition */}
-                  <section className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-blue-950 border border-blue-700 text-blue-300 flex items-center justify-center text-[10px] font-bold font-mono">1</span>
-                      <h4 className="text-sm font-bold uppercase tracking-wider text-blue-400">Formal Definition &amp; Conceptual Foundation</h4>
+                  {inlineBlocks.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-slate-950/60 border border-dashed border-slate-800 text-center space-y-2">
+                      <p className="text-sm font-semibold text-slate-300">No content blocks defined for this topic yet.</p>
+                      <p className="text-xs text-slate-500">
+                        Click <span className="text-amber-400 font-semibold">&quot;✏️ Inline Edit&quot;</span> above to add blocks (Notes, Sub-Points, Code, Diagrams, etc.) and save content.
+                      </p>
                     </div>
-                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-3 leading-relaxed text-slate-200">
-                      {inlineFormState.definition ? (
-                        inlineFormState.definition.split("\n\n").map((para: string, idx: number) => (
-                          <p key={idx}>{para}</p>
-                        ))
-                      ) : (
-                        <p className="text-slate-500 italic">No formal definition recorded.</p>
-                      )}
-                    </div>
-                  </section>
-
-                  {/* Part 2: Core Mechanics & Sub-points */}
-                  <section className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-[10px] font-bold font-mono">2</span>
-                      <h4 className="text-sm font-bold uppercase tracking-wider text-indigo-400">Core Sub-Points &amp; Execution Mechanics</h4>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80">
-                      {inlineFormState.mechanics ? (
-                        <ul className="list-disc list-inside space-y-1.5 text-slate-300">
-                          {inlineFormState.mechanics.split("\n").filter(Boolean).map((pt: string, idx: number) => (
-                            <li key={idx}>{pt}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-slate-500 italic">No sub-points breakdown recorded.</p>
-                      )}
-                    </div>
-                  </section>
-
-                  {/* Part 3: Code Examples */}
-                  <section className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 flex items-center justify-center text-[10px] font-bold font-mono">3</span>
-                      <h4 className="text-sm font-bold uppercase tracking-wider text-emerald-400">Code Examples &amp; Expected Output</h4>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {inlineFormState.example1Code && (
-                        <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-                          <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold block">Example 1</span>
-                          <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
-                            {inlineFormState.example1Code}
-                          </pre>
-                          {inlineFormState.example1Output && (
-                            <div className="text-[11px] font-mono text-slate-400">
-                              Output: <code className="text-slate-200">{inlineFormState.example1Output}</code>
+                  ) : (
+                    inlineBlocks.map((block, idx) => {
+                      const blockNum = idx + 1;
+                      if (block.type === "notes") {
+                        const text = block.notesText || "";
+                        if (!text.trim()) return null;
+                        return (
+                          <section key={block.id || idx} className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-blue-950 border border-blue-700 text-blue-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                                {blockNum}
+                              </span>
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-blue-400">
+                                {block.title || "Formal Definition & Conceptual Foundation"}
+                              </h4>
                             </div>
-                          )}
-                        </div>
-                      )}
-                      {inlineFormState.example2Code && (
-                        <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-                          <span className="text-[10px] font-mono text-emerald-400 uppercase font-bold block">Example 2</span>
-                          <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
-                            {inlineFormState.example2Code}
-                          </pre>
-                          {inlineFormState.example2Output && (
-                            <div className="text-[11px] font-mono text-slate-400">
-                              Output: <code className="text-slate-200">{inlineFormState.example2Output}</code>
+                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-3 leading-relaxed text-slate-200 text-xs sm:text-sm">
+                              {text.split("\n\n").map((para, pIdx) => (
+                                <p key={pIdx}>{para}</p>
+                              ))}
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </section>
+                          </section>
+                        );
+                      }
 
-                  {/* Part 4: Architecture Flow / Visual Diagram */}
-                  {reviewConcept.visual_needed !== false && (
-                    <section className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-cyan-950 border border-cyan-700 text-cyan-300 flex items-center justify-center text-[10px] font-bold font-mono">4</span>
-                        <h4 className="text-sm font-bold uppercase tracking-wider text-cyan-400">Architectural Diagram &amp; Dataflow</h4>
-                      </div>
-                      <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 font-mono text-xs text-cyan-200 overflow-x-auto">
-                        <pre className="whitespace-pre-wrap">{inlineFormState.visualDiagram || "No diagram defined"}</pre>
-                      </div>
-                    </section>
+                      if (block.type === "subpoints") {
+                        const text = block.subpointsText || "";
+                        if (!text.trim()) return null;
+                        return (
+                          <section key={block.id || idx} className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                                {blockNum}
+                              </span>
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-indigo-400">
+                                {block.title || "Core Sub-Points & Execution Mechanics"}
+                              </h4>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 text-xs sm:text-sm">
+                              <ul className="list-disc list-inside space-y-1.5 text-slate-300">
+                                {text.split("\n").filter(Boolean).map((pt, pIdx) => (
+                                  <li key={pIdx}>{pt}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </section>
+                        );
+                      }
+
+                      if (block.type === "code") {
+                        const snippet = block.codeSnippet || "";
+                        if (!snippet.trim() || snippet.includes("function execute()")) return null;
+                        return (
+                          <section key={block.id || idx} className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                                {blockNum}
+                              </span>
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-emerald-400">
+                                {block.title || "Code Example & Expected Output"}
+                              </h4>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+                              <pre className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
+                                {snippet}
+                              </pre>
+                              {block.codeOutput && (
+                                <div className="text-[11px] font-mono text-slate-400">
+                                  Output: <code className="text-slate-200">{block.codeOutput}</code>
+                                </div>
+                              )}
+                            </div>
+                          </section>
+                        );
+                      }
+
+                      if (block.type === "diagram") {
+                        const diagram = block.diagramText || "";
+                        if (!diagram.trim() || diagram === "No diagram defined") return null;
+                        return (
+                          <section key={block.id || idx} className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-cyan-950 border border-cyan-700 text-cyan-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                                {blockNum}
+                              </span>
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-cyan-400">
+                                {block.title || block.diagramCaption || "Architectural Diagram & Dataflow"}
+                              </h4>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 font-mono text-xs text-cyan-200 overflow-x-auto">
+                              <pre className="whitespace-pre-wrap">{diagram}</pre>
+                            </div>
+                          </section>
+                        );
+                      }
+
+                      if (block.type === "problem") {
+                        const probCase = block.problemCase || "";
+                        const probCode = block.problemCode || "";
+                        if ((!probCase.trim() || probCase === "No case study provided") && !probCode.trim()) return null;
+                        return (
+                          <section key={block.id || idx} className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-amber-950 border border-amber-700 text-amber-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                                {blockNum}
+                              </span>
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-amber-400">
+                                {block.title || "Worked Real-World Problem / Production Case Study"}
+                              </h4>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3 text-xs sm:text-sm">
+                              {probCase && probCase !== "No case study provided" && (
+                                <p className="text-slate-300 leading-relaxed">{probCase}</p>
+                              )}
+                              {probCode && (
+                                <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-amber-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
+                                  {probCode}
+                                </pre>
+                              )}
+                            </div>
+                          </section>
+                        );
+                      }
+
+                      if (block.type === "failures") {
+                        const failures = block.failuresText || "";
+                        if (!failures.trim()) return null;
+                        return (
+                          <section key={block.id || idx} className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-rose-950 border border-rose-700 text-rose-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                                {blockNum}
+                              </span>
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-rose-400">
+                                {block.title || "Common Failure Modes & Defensive Habits"}
+                              </h4>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm">
+                              <ul className="list-disc list-inside space-y-1 text-slate-300">
+                                {failures.split("\n").filter(Boolean).map((m, mIdx) => (
+                                  <li key={mIdx}>{m}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </section>
+                        );
+                      }
+
+                      if (block.type === "takeaways") {
+                        const takeaways = block.takeawaysText || "";
+                        if (!takeaways.trim()) return null;
+                        return (
+                          <section key={block.id || idx} className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="w-5 h-5 rounded-full bg-purple-950 border border-purple-700 text-purple-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                                {blockNum}
+                              </span>
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-purple-400">
+                                {block.title || "Key Architectural Principles & Takeaways"}
+                              </h4>
+                            </div>
+                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm">
+                              <ul className="list-disc list-inside space-y-1 text-slate-300">
+                                {takeaways.split("\n").filter(Boolean).map((t, tIdx) => (
+                                  <li key={tIdx}>{t}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </section>
+                        );
+                      }
+
+                      if (block.type === "godeeper") {
+                        const internals = block.goDeeperInternals || "";
+                        const tradeoffs = block.goDeeperTradeoffs || "";
+                        if (!internals.trim() && !tradeoffs.trim()) return null;
+                        return (
+                          <section key={block.id || idx} className="border border-indigo-900/40 rounded-2xl overflow-hidden bg-slate-950/80">
+                            <button
+                              type="button"
+                              onClick={() => setExpandedGoDeeper(!expandedGoDeeper)}
+                              className="w-full p-4 flex items-center justify-between text-left hover:bg-indigo-950/20 transition cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <span className="w-6 h-6 rounded-lg bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-xs font-bold font-mono">
+                                  {blockNum}
+                                </span>
+                                <div>
+                                  <span className="text-xs font-bold uppercase text-indigo-300 block tracking-wider">
+                                    🔬 {block.title || "Go Deeper: Under The Hood, Performance & Tradeoffs"}
+                                  </span>
+                                  <span className="text-[11px] text-slate-400">
+                                    {expandedGoDeeper ? "Click to collapse deep architectural internals" : "Collapsed by default • Click to inspect runtime internals"}
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="text-indigo-400 font-bold text-sm">
+                                {expandedGoDeeper ? "▲ Collapse" : "▼ Expand (Go Deeper)"}
+                              </span>
+                            </button>
+
+                            {expandedGoDeeper && (
+                              <div className="p-4 border-t border-indigo-900/30 space-y-3 bg-slate-950 animate-in fade-in duration-200 text-xs sm:text-sm">
+                                {Boolean(internals.trim()) && (
+                                  <div className="space-y-1">
+                                    <span className="text-[10px] font-mono font-bold uppercase text-indigo-400 block">Runtime Internals &amp; Memory Layout:</span>
+                                    <p className="text-slate-300 leading-relaxed">{internals}</p>
+                                  </div>
+                                )}
+                                {Boolean(tradeoffs.trim()) && (
+                                  <div className="space-y-1 pt-2 border-t border-slate-900">
+                                    <span className="text-[10px] font-mono font-bold uppercase text-indigo-400 block">Time &amp; Space Complexity Tradeoffs:</span>
+                                    <p className="text-slate-300 leading-relaxed">{tradeoffs}</p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </section>
+                        );
+                      }
+
+                      return null;
+                    })
                   )}
-
-                  {/* Part 5: Worked Real-World Problem */}
-                  <section className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-amber-950 border border-amber-700 text-amber-300 flex items-center justify-center text-[10px] font-bold font-mono">5</span>
-                      <h4 className="text-sm font-bold uppercase tracking-wider text-amber-400">Worked Real-World Problem / Production Case Study</h4>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-                      <p className="text-slate-300 leading-relaxed">{inlineFormState.workedProblemCase || "No case study provided"}</p>
-                      {inlineFormState.workedProblemCode && (
-                        <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-amber-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
-                          {inlineFormState.workedProblemCode}
-                        </pre>
-                      )}
-                    </div>
-                  </section>
-
-                  {/* Part 6: Common Failure Modes & Defensive Habits */}
-                  <section className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-rose-950 border border-rose-700 text-rose-300 flex items-center justify-center text-[10px] font-bold font-mono">6</span>
-                      <h4 className="text-sm font-bold uppercase tracking-wider text-rose-400">Common Failure Modes &amp; Defensive Habits</h4>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
-                      {inlineFormState.commonMistakes ? (
-                        <ul className="list-disc list-inside space-y-1 text-slate-300">
-                          {inlineFormState.commonMistakes.split("\n").filter(Boolean).map((m: string, idx: number) => (
-                            <li key={idx}>{m}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-slate-500 italic">No common mistakes documented.</p>
-                      )}
-                    </div>
-                  </section>
-
-                  {/* Part 7: Architectural Takeaways */}
-                  <section className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-purple-950 border border-purple-700 text-purple-300 flex items-center justify-center text-[10px] font-bold font-mono">7</span>
-                      <h4 className="text-sm font-bold uppercase tracking-wider text-purple-400">Key Architectural Principles &amp; Takeaways</h4>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
-                      {inlineFormState.takeaways ? (
-                        <ul className="list-disc list-inside space-y-1 text-slate-300">
-                          {inlineFormState.takeaways.split("\n").filter(Boolean).map((t: string, idx: number) => (
-                            <li key={idx}>{t}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="text-slate-500 italic">No takeaways recorded.</p>
-                      )}
-                    </div>
-                  </section>
-
-                  {/* Part 8: Collapsible "Go Deeper" Section (Collapsed by default) */}
-                  <section className="border border-indigo-900/40 rounded-2xl overflow-hidden bg-slate-950/80">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedGoDeeper(!expandedGoDeeper)}
-                      className="w-full p-4 flex items-center justify-between text-left hover:bg-indigo-950/20 transition cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-6 h-6 rounded-lg bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-xs font-bold font-mono">8</span>
-                        <div>
-                          <span className="text-xs font-bold uppercase text-indigo-300 block tracking-wider">
-                            🔬 Go Deeper: Under The Hood, Performance &amp; Tradeoffs
-                          </span>
-                          <span className="text-[11px] text-slate-400">
-                            {expandedGoDeeper ? "Click to collapse deep architectural internals" : "Collapsed by default • Click to inspect runtime internals"}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="text-indigo-400 font-bold text-sm">
-                        {expandedGoDeeper ? "▲ Collapse" : "▼ Expand (Go Deeper)"}
-                      </span>
-                    </button>
-
-                    {expandedGoDeeper && (
-                      <div className="p-4 border-t border-indigo-900/30 space-y-3 bg-slate-950 animate-in fade-in duration-200">
-                        <div className="space-y-1">
-                          <span className="text-[10px] font-mono font-bold uppercase text-indigo-400 block">Runtime Internals &amp; Memory Layout:</span>
-                          <p className="text-slate-300 leading-relaxed">{inlineFormState.goDeeperInternals || "Memory lifecycle and OS execution details..."}</p>
-                        </div>
-                        <div className="space-y-1 pt-2 border-t border-slate-900">
-                          <span className="text-[10px] font-mono font-bold uppercase text-indigo-400 block">Time &amp; Space Complexity Tradeoffs:</span>
-                          <p className="text-slate-300 leading-relaxed">{inlineFormState.goDeeperTradeoffs || "Distributed concurrency and scale bottlenecks..."}</p>
-                        </div>
-                      </div>
-                    )}
-                  </section>
                 </div>
               )}
             </div>

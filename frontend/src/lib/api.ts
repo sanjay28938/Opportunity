@@ -1076,6 +1076,7 @@ export const syllabusAdminApi = {
     payload: {
       title: string;
       statement: string;
+      task_type?: string;
       starter_code?: string;
       expected_output?: string;
       verification_criteria?: string;

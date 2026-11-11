@@ -192,6 +192,37 @@ def test_validate_blueprint_csv_errors():
     assert "visual_needed" in columns_with_errors
 
 
+def test_validate_blueprint_csv_cumulative_days_and_aliases():
+    # Multi-week CSV with cumulative days (Week 1 Day 1..7, Week 2 Day 8..14, Week 26 Day 182)
+    # Also tests header aliases (week_number, day_number) and text prefixes ("Week 2", "Day 8")
+    csv_text = """week_number,week_title,day_number,day_title,day_type,concept_title,tier,visual_needed
+1,Web Basics,1,Web Intro,learn,Client-Server,essential,yes
+1,Web Basics,7,HTML Forms,revision,Forms and Validation,standard,no
+Week 2,CSS Mastery,Day 8,Box Model,learn,Margin and Padding,essential,yes
+2,CSS Mastery,14,Flexbox Project,project,Responsive Nav,deep,no
+26,Final Capstone,182,Capstone Deploy,project,Production Launch,deep,yes
+"""
+    result = validate_blueprint_csv(csv_text)
+    assert result["valid"] is True, f"Validation failed with errors: {result['errors']}"
+    assert result["error_count"] == 0
+    assert result["total_rows"] == 5
+    assert result["valid_rows_count"] == 5
+    assert result["summary"]["weeks_count"] == 3
+    assert result["summary"]["days_count"] == 5
+
+    rows = result["rows"]
+    # Week 1 Day 1 -> day_num 1
+    assert rows[0]["week"] == 1 and rows[0]["day"] == 1
+    # Week 1 Day 7 -> day_num 7
+    assert rows[1]["week"] == 1 and rows[1]["day"] == 7
+    # Week 2 Day 8 -> normalized to day_num 1
+    assert rows[2]["week"] == 2 and rows[2]["day"] == 1
+    # Week 2 Day 14 -> normalized to day_num 7
+    assert rows[3]["week"] == 2 and rows[3]["day"] == 7
+    # Week 26 Day 182 -> normalized to day_num 7 (182 - 25*7 = 7)
+    assert rows[4]["week"] == 26 and rows[4]["day"] == 7
+
+
 # =========================================================================
 # 2. Blueprint Import Service Tests
 # =========================================================================

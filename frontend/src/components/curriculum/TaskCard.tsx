@@ -144,6 +144,15 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
     }
   };
 
+  const isNotepad =
+    task.task_type === "short_explanation" ||
+    task.task_type === "notepad" ||
+    task.task_type === "written" ||
+    (!task.expected_output &&
+      !task.starter_code?.includes("def ") &&
+      !task.starter_code?.includes("function") &&
+      !task.starter_code?.includes("return"));
+
   const getTaskBadgeStyle = (type: string) => {
     switch (type) {
       case "predict_output":
@@ -154,8 +163,14 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
         return "bg-blue-950/80 border-blue-800 text-blue-300";
       case "mini_build":
         return "bg-emerald-950/80 border-emerald-800 text-emerald-300";
+      case "short_explanation":
+      case "notepad":
+      case "written":
+        return "bg-amber-950/80 border-amber-800 text-amber-300";
       default:
-        return "bg-slate-800 border-slate-700 text-slate-300";
+        return isNotepad
+          ? "bg-amber-950/80 border-amber-800 text-amber-300"
+          : "bg-slate-800 border-slate-700 text-slate-300";
     }
   };
 
@@ -175,7 +190,7 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
               task.task_type
             )}`}
           >
-            {task.task_type.replace("_", " ")}
+            {isNotepad ? "📝 Written Notepad Challenge" : task.task_type.replace("_", " ")}
           </span>
           <span className="text-xs text-slate-400 font-mono">#{task.task_key}</span>
         </div>
@@ -198,11 +213,11 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
       <p className="text-slate-300 text-sm leading-relaxed mb-4 whitespace-pre-line">{task.statement}</p>
 
       {/* Verification Criteria & Expected Output */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
+      <div className={`grid grid-cols-1 ${task.expected_output ? "md:grid-cols-2" : "md:grid-cols-1"} gap-3 mb-5`}>
         <div className="bg-blue-950/20 border border-blue-900/40 rounded-xl p-3.5 space-y-1 text-xs">
           <div className="font-semibold text-blue-300 flex items-center gap-1.5">
             <span>🎯</span>
-            <span>Verification Criteria:</span>
+            <span>{isNotepad ? "Evaluation & Self-Check Criteria:" : "Verification Criteria:"}</span>
           </div>
           <p className="text-slate-300 leading-normal">{task.verification_criteria}</p>
         </div>
@@ -236,18 +251,20 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
         </div>
       )}
 
-      {/* Student Work Area / Code Editor */}
+      {/* Student Work Area / Code Editor or Written Notepad */}
       <div className="space-y-3 mb-4">
         <div className="flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
-            <label className="font-semibold text-slate-300">Code Solution / Editor:</label>
+            <label className="font-semibold text-slate-300">
+              {isNotepad ? "📝 Notepad Response / Written Solution:" : "💻 Code Solution / Editor:"}
+            </label>
             {task.starter_code && (
               <button
                 onClick={handleResetStarter}
                 className="text-[10px] text-slate-400 hover:text-slate-200 underline"
-                title="Reset editor to starter template"
+                title={isNotepad ? "Reset notepad to starter prompt" : "Reset editor to starter template"}
               >
-                Reset Starter Code
+                {isNotepad ? "Reset Prompt" : "Reset Starter Code"}
               </button>
             )}
           </div>
@@ -258,15 +275,23 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
 
         <div className="relative">
           <textarea
-            rows={7}
+            rows={isNotepad ? 8 : 7}
             value={attemptText}
             onChange={(e) => setAttemptText(e.target.value)}
-            placeholder="# Write your Python solution code here..."
-            className="w-full bg-slate-950 border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl p-3.5 font-mono text-xs sm:text-sm text-slate-200 placeholder-slate-600 transition"
+            placeholder={
+              isNotepad
+                ? "Write your analysis, architectural design, failure mode diagnosis, or solution explanation here..."
+                : "# Write your Python solution code here..."
+            }
+            className={`w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm text-slate-200 placeholder-slate-600 transition ${
+              isNotepad
+                ? "font-sans leading-relaxed focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                : "font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            }`}
           />
         </div>
 
-        {/* Action Controls: Hints, Live Run, Auto-Grade */}
+        {/* Action Controls: Hints, Live Run / Submit */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           {/* Progressive Hint Button */}
           <div className="flex items-center gap-2">
@@ -286,31 +311,44 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
             )}
           </div>
 
-          {/* CodeRunner & Auto-Grader Buttons */}
-          <div className="flex items-center gap-2.5">
-            <button
-              disabled={charCount === 0 || runningCode || gradingCode}
-              onClick={handleRunCode}
-              className="px-4 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5"
-            >
-              <span>▶</span>
-              <span>{runningCode ? "Running..." : "Run Code"}</span>
-            </button>
+          {/* Action Buttons: Notepad Submit vs CodeRunner & Auto-Grader */}
+          {isNotepad ? (
+            <div className="flex items-center gap-2.5">
+              <button
+                disabled={charCount === 0 || submittingAttempt}
+                onClick={handleSubmitManualAttempt}
+                className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-amber-600/30"
+              >
+                <span>📝</span>
+                <span>{submittingAttempt ? "Submitting Solution..." : "Submit Written Solution"}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <button
+                disabled={charCount === 0 || runningCode || gradingCode}
+                onClick={handleRunCode}
+                className="px-4 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5"
+              >
+                <span>▶</span>
+                <span>{runningCode ? "Running..." : "Run Code"}</span>
+              </button>
 
-            <button
-              disabled={charCount === 0 || runningCode || gradingCode}
-              onClick={handleGradeTask}
-              className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-            >
-              <span>⚡</span>
-              <span>{gradingCode ? "Grading..." : "Auto-Grade & Submit"}</span>
-            </button>
-          </div>
+              <button
+                disabled={charCount === 0 || runningCode || gradingCode}
+                onClick={handleGradeTask}
+                className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+              >
+                <span>⚡</span>
+                <span>{gradingCode ? "Grading..." : "Auto-Grade & Submit"}</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Live Sandbox Terminal Console */}
-      {(runResult || gradeResult) && (
+      {/* Live Sandbox Terminal Console (Coding Drills Only) */}
+      {!isNotepad && (runResult || gradeResult) && (
         <div className="mb-5 bg-slate-950 border border-slate-800 rounded-xl overflow-hidden text-xs font-mono">
           {/* Console Header Bar */}
           <div className="bg-slate-900/90 border-b border-slate-800 px-3.5 py-2 flex items-center justify-between">
@@ -466,11 +504,13 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
         <div className="border border-emerald-800/80 bg-emerald-950/20 rounded-xl p-4 space-y-3 mb-4 animate-in fade-in duration-300">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1">
-              <span>🔓</span> Reference Solution:
+              <span>🔓</span> Reference Solution &amp; Model Rubric:
             </span>
           </div>
-          <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 font-mono text-xs sm:text-sm text-emerald-300 overflow-x-auto">
-            <pre>{referenceSolution}</pre>
+          <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs sm:text-sm text-emerald-300 overflow-x-auto">
+            <pre className={isNotepad ? "font-sans whitespace-pre-wrap leading-relaxed" : "font-mono"}>
+              {referenceSolution}
+            </pre>
           </div>
           <div className="flex items-center gap-2 pt-1">
             <input
@@ -487,19 +527,29 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
         </div>
       )}
 
-      {/* Manual Self-Check Fallback Option */}
+      {/* Footer Status & Fallback Submission */}
       {!referenceSolution && (
         <div className="border-t border-slate-800/80 pt-3 flex items-center justify-between text-[11px] text-slate-500">
           <span className="flex items-center gap-1">
-            <span>⚙️</span> Sandboxed Python Runner: 3.0s Timeout & AST Security Shield
+            {isNotepad ? (
+              <>
+                <span>📝</span> Written Analysis &amp; Reasoning Drill • Self-Check against verified reference criteria
+              </>
+            ) : (
+              <>
+                <span>⚙️</span> Sandboxed Python Runner: 3.0s Timeout &amp; AST Security Shield
+              </>
+            )}
           </span>
-          <button
-            onClick={handleSubmitManualAttempt}
-            disabled={submittingAttempt || charCount === 0}
-            className="text-slate-400 hover:text-slate-200 underline disabled:opacity-40"
-          >
-            {submittingAttempt ? "Submitting..." : "Manual Self-Check Submit"}
-          </button>
+          {!isNotepad && (
+            <button
+              onClick={handleSubmitManualAttempt}
+              disabled={submittingAttempt || charCount === 0}
+              className="text-slate-400 hover:text-slate-200 underline disabled:opacity-40"
+            >
+              {submittingAttempt ? "Submitting..." : "Manual Self-Check Submit"}
+            </button>
+          )}
         </div>
       )}
     </div>

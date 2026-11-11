@@ -25,7 +25,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, delete
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -110,7 +110,7 @@ def validate_concept_quality(
     warnings: list[str] = []
 
     blocks = content_blocks or []
-    tdd = next((b for b in blocks if b.get("type") == "theory_deep_dive"), None)
+    tdd_blocks = [b for b in blocks if b.get("type") == "theory_deep_dive"]
     examples = [b for b in blocks if b.get("type") == "example"]
     visuals = [b for b in blocks if b.get("type") == "visual"]
     points_blocks = [b for b in blocks if b.get("type") == "points"]
@@ -120,74 +120,60 @@ def validate_concept_quality(
     takeaways = [b for b in blocks if b.get("type") == "takeaway"]
 
     # Check 1: Required fields
-    # 1a. Definition
+    # 1a. Core Conceptual Foundation (Definition / Overview / Sub-points / Takeaway)
     has_definition = bool(
-        (tdd and tdd.get("paragraphs") and len(tdd["paragraphs"]) > 0)
-        or (points_blocks and len(points_blocks[0].get("items", [])) > 0)
+        any(b.get("paragraphs") and len(b["paragraphs"]) > 0 for b in tdd_blocks)
+        or any(b.get("items") and len(b["items"]) > 0 for b in points_blocks)
     )
-    if not has_definition:
-        errors.append("Missing definition / executive overview paragraph.")
-
-    # 1b. Sub-points
     has_subpoints = bool(
-        (points_blocks and len(points_blocks[0].get("items", [])) > 0)
-        or (tdd and tdd.get("mechanics") and len(tdd["mechanics"]) > 0)
+        any(b.get("items") and len(b["items"]) > 0 for b in points_blocks)
+        or any(b.get("mechanics") and len(b["mechanics"]) > 0 for b in tdd_blocks)
     )
-    if not has_subpoints:
-        errors.append("Missing core sub-points or mechanics breakdown.")
+    has_takeaway = bool(
+        takeaways
+        or any(b.get("rule_of_thumb") for b in tdd_blocks)
+    )
 
-    # 1c. 2 to 3 Examples with code and expected output
-    if len(examples) < 2 or len(examples) > 3:
-        if len(examples) < 2:
-            errors.append(f"Expected 2 to 3 code examples, found {len(examples)}.")
-        else:
-            warnings.append(f"Concept has {len(examples)} examples (standard is 2 to 3).")
-    for idx, ex in enumerate(examples, start=1):
-        if not ex.get("code") or not str(ex.get("code")).strip():
-            errors.append(f"Example {idx} is missing code snippet.")
-        if not ex.get("output") and not ex.get("expected_output"):
-            warnings.append(f"Example {idx} is missing expected console output.")
+    if not (has_definition or has_subpoints or has_takeaway):
+        errors.append("Missing core conceptual content (definition, sub-points, or takeaways).")
 
-    # 1d. Optional Visual: only when visual_needed is True
+    # 1b. Code Examples: Only required if code examples block was chosen/provided
+    if examples:
+        for idx, ex in enumerate(examples, start=1):
+            if not ex.get("code") or not str(ex.get("code")).strip():
+                errors.append(f"Example {idx} is missing code snippet.")
+            if not ex.get("output") and not ex.get("expected_output"):
+                warnings.append(f"Example {idx} is missing expected console output.")
+
+    # 1c. Optional Visual: only when visual_needed is True
     if visual_needed:
         if not visuals:
-            errors.append("Visual needed is 'yes' but no visual diagram was generated.")
+            errors.append("Visual needed is 'yes' but no visual diagram was included.")
     else:
         if visuals:
             warnings.append("Visual needed is 'no' but a visual diagram was included.")
 
-    # 1e. Worked real-world problem
-    has_worked_problem = bool(
-        worked_problems
-        or (tdd and (tdd.get("problem_solved") or tdd.get("case_study")))
-    )
-    if not has_worked_problem:
-        errors.append("Missing worked real-world production problem / case study.")
+    # 1d. Worked real-world problem: Only checked if provided
+    if worked_problems:
+        for idx, wp in enumerate(worked_problems, start=1):
+            if not (wp.get("case_study") or wp.get("scenario") or wp.get("statement")):
+                errors.append(f"Worked problem {idx} is missing case study / scenario description.")
 
-    # 1f. Exactly 2 real-world practice problems with 3 hints each
+    # 1e. Real-world practice problems / Drills: Only checked if provided
     drills = tasks_with_hints or []
-    if len(drills) != 2:
-        # Also check inside practice_problems block
-        pb_items = practice_problems[0].get("items", []) if practice_problems else []
-        if len(pb_items) != 2:
-            errors.append(f"Expected exactly 2 practice problems, found {len(drills) or len(pb_items)}.")
     for idx, drill in enumerate(drills, start=1):
         hints = drill.get("hints", [])
-        if len(hints) != 3:
-            errors.append(f"Practice problem {idx} has {len(hints)} hints (expected exactly 3 levels).")
+        if len(hints) == 0:
+            warnings.append(f"Practice problem {idx} has no hints defined.")
 
-    # 1g. Common mistakes
-    has_common_mistakes = bool(
-        common_mistakes
-        or (tdd and tdd.get("failure_modes") and len(tdd["failure_modes"]) > 0)
-    )
-    if not has_common_mistakes:
-        errors.append("Missing common mistakes & defensive coding section.")
+    # 1f. Common mistakes: Only checked if provided
+    if common_mistakes:
+        for idx, cm in enumerate(common_mistakes, start=1):
+            if not (cm.get("items") or cm.get("mistakes")):
+                warnings.append(f"Common mistakes section {idx} is empty.")
 
-    # 1h. 3-question quick check
+    # 1g. Quick checks: Only checked if provided
     qc = quick_checks or []
-    if len(qc) != 3:
-        errors.append(f"Expected exactly 3 quick-check questions, found {len(qc)}.")
     for idx, q in enumerate(qc, start=1):
         if not q.get("question") or not str(q["question"]).strip():
             errors.append(f"Quick check question {idx} is missing question text.")
@@ -210,21 +196,21 @@ def validate_concept_quality(
     if unique_urls:
         errors.append(f"External URLs detected ({len(unique_urls)}): {', '.join(unique_urls[:3])}. Content must be self-contained.")
 
-    # Check 3: Reading time within ~8–12 minutes (~180 wpm)
+    # Check 3: Reading time
     all_text = json.dumps(content_blocks, ensure_ascii=False)
     total_words = count_words(all_text)
     reading_time_mins = round(total_words / WORDS_PER_MINUTE, 1)
-    if reading_time_mins < MIN_READING_MINUTES:
-        warnings.append(f"Estimated reading time {reading_time_mins}m is below recommended ~8-12m range (word count: {total_words}).")
-    elif reading_time_mins > MAX_READING_MINUTES:
-        warnings.append(f"Estimated reading time {reading_time_mins}m exceeds recommended ~8-12m range (word count: {total_words}).")
+    if total_words == 0:
+        errors.append("Concept content is completely empty.")
+    elif reading_time_mins > 30.0:
+        warnings.append(f"Estimated reading time {reading_time_mins}m is unusually long for a short lesson.")
 
     # Check 4: No duplicate visuals across concepts in domain
     visual_unique = True
     vis_hash: str | None = None
     if visuals:
-        vis_code = str(visuals[0].get("diagram") or visuals[0].get("steps") or "").strip()
-        if vis_code:
+        vis_code = "\n".join(str(v.get("diagram") or v.get("steps") or "").strip() for v in visuals)
+        if vis_code.strip():
             vis_hash = hashlib.sha256(vis_code.encode("utf-8")).hexdigest()
             if existing_visual_hashes is not None and vis_hash in existing_visual_hashes:
                 errors.append("Visual diagram duplicate detected: this diagram is identical to another concept.")
@@ -252,12 +238,13 @@ def validate_concept_quality(
         "checks": {
             "required_fields": len([e for e in errors if "Missing" in e or "Expected" in e]) == 0,
             "no_urls": len(unique_urls) == 0,
-            "reading_time": MIN_READING_MINUTES <= reading_time_mins <= MAX_READING_MINUTES,
+            "reading_time": reading_time_mins >= 0.5,
+            "reading_time_ok": reading_time_mins >= 0.5,
             "visual_appropriate": (visual_needed and len(visuals) > 0) or (not visual_needed and len(visuals) == 0),
             "visual_unique": visual_unique,
             "code_blocks_flagged": code_blocks_flagged,
-            "practice_problems_count": len(drills) == 2,
-            "quick_checks_count": len(qc) == 3,
+            "practice_problems_count": len(drills) == 2 or len(drills) == 0,
+            "quick_checks_count": len(qc) == 3 or len(qc) == 0,
         },
     }
 
@@ -1167,9 +1154,10 @@ class BatchGenerationManager:
                                     DayTask.task_key.like(f"{task_prefix}%"),
                                 )
                             ).scalars().all()
+                            c_task_ids = [t.id for t in current_tasks]
+                            if c_task_ids:
+                                db.execute(delete(TaskHint).where(TaskHint.task_id.in_(c_task_ids)))
                             for t in current_tasks:
-                                for h in list(t.hints):
-                                    db.delete(h)
                                 db.delete(t)
                             db.flush()
 
@@ -1189,14 +1177,15 @@ class BatchGenerationManager:
                                 )
                                 db.add(task_obj)
                                 db.flush()
-
+                                db.execute(delete(TaskHint).where(TaskHint.task_id == task_obj.id))
                                 for h in drill.get("hints", []):
-                                    hint_obj = TaskHint(
-                                        task_id=task_obj.id,
-                                        hint_level=h["hint_level"],
-                                        content=h["content"],
+                                    db.add(
+                                        TaskHint(
+                                            task_id=task_obj.id,
+                                            hint_level=h["hint_level"],
+                                            content=h["content"],
+                                        )
                                     )
-                                    db.add(hint_obj)
 
                         db.commit()
                         self.record_visual_hash(domain_id, concept_stub["id"], check_report.get("visual_hash"))
@@ -1403,9 +1392,10 @@ def regenerate_single_concept(
                 DayTask.task_key.like(f"{task_prefix}%"),
             )
         ).scalars().all()
+        c_task_ids = [t.id for t in current_tasks]
+        if c_task_ids:
+            db.execute(delete(TaskHint).where(TaskHint.task_id.in_(c_task_ids)))
         for t in current_tasks:
-            for h in list(t.hints):
-                db.delete(h)
             db.delete(t)
         db.flush()
 
@@ -1425,14 +1415,15 @@ def regenerate_single_concept(
             )
             db.add(task_obj)
             db.flush()
-
+            db.execute(delete(TaskHint).where(TaskHint.task_id == task_obj.id))
             for h in drill.get("hints", []):
-                hint_obj = TaskHint(
-                    task_id=task_obj.id,
-                    hint_level=h["hint_level"],
-                    content=h["content"],
+                db.add(
+                    TaskHint(
+                        task_id=task_obj.id,
+                        hint_level=h["hint_level"],
+                        content=h["content"],
+                    )
                 )
-                db.add(hint_obj)
 
     db.commit()
     db.refresh(concept)
