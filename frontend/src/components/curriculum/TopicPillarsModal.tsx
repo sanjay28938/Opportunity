@@ -135,14 +135,25 @@ export default function TopicPillarsModal({
     (exampleBlocks[0] as any)?.code ||
     `// Practice Drill: ${concept.title}\nfunction solve() {\n  return 'Verified: ${concept.title}';\n}\nconsole.log(solve());`;
 
+  const isSQL =
+    defaultStarter.toLowerCase().includes("select ") ||
+    defaultStarter.toLowerCase().includes("create table") ||
+    defaultStarter.toLowerCase().includes("create index") ||
+    defaultStarter.toLowerCase().includes("from customers");
   const isJavaScript =
-    defaultStarter.includes("console.log") ||
-    defaultStarter.includes("function") ||
-    defaultStarter.includes("const ") ||
-    defaultStarter.includes("let ") ||
-    defaultStarter.includes("export ");
-  const executionLanguage = isJavaScript ? "javascript" : "python";
-  const sandboxLabel = isJavaScript ? "Node.js v22 Sandbox" : "Python 3.13 Sandbox";
+    !isSQL && (
+      defaultStarter.includes("console.log") ||
+      defaultStarter.includes("function") ||
+      defaultStarter.includes("const ") ||
+      defaultStarter.includes("let ") ||
+      defaultStarter.includes("export ")
+    );
+  const executionLanguage = isSQL ? "sql" : isJavaScript ? "javascript" : "python";
+  const sandboxLabel = isSQL
+    ? "SQLite In-Memory Sandbox"
+    : isJavaScript
+    ? "Node.js v22 Sandbox"
+    : "Python 3.13 Sandbox";
 
   const [studentCode, setStudentCode] = useState<string>(defaultStarter);
   const [isRunning, setIsRunning] = useState(false);

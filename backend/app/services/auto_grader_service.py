@@ -1,14 +1,16 @@
 """OpportunityAI Auto-Grader Service.
 
 Grades student code drill submissions against task criteria, expected output,
-and execution results, returning structured scores, pass/fail status, and
-actionable diagnostic feedback.
+and execution results for Python, JavaScript, and SQL, returning structured
+scores, pass/fail status, and actionable diagnostic feedback.
 """
 
+import json
 import logging
+import re
 from typing import Any
 from app.models.curriculum import DayTask
-from app.services.code_runner_service import run_sandboxed_code
+from app.services.code_runner_service import normalize_language, run_sandboxed_code
 
 logger = logging.getLogger("opportunity.auto_grader")
 
@@ -47,6 +49,68 @@ def generate_diff_feedback(expected: str, actual: str) -> str:
     return "Output differs slightly in formatting or character casing."
 
 
+def check_output_match(expected: str, actual: str, language: str = "python") -> tuple[bool, str]:
+    """Compares actual output with expected output using exact, JSON, and tabular SQL heuristics.
+
+    Returns:
+        (is_match, feedback_message)
+    """
+    norm_expected = normalize_output(expected)
+    norm_actual = normalize_output(actual)
+
+    # 1. Exact string match
+    if norm_actual == norm_expected:
+        return True, "All test assertions passed! Your code produced the exact expected output."
+
+    # 2. JSON structured equivalence check (for API / Node / Python JSON outputs)
+    try:
+        exp_json = json.loads(norm_expected)
+        act_json = None
+        try:
+            act_json = json.loads(norm_actual)
+        except Exception:
+            # Check if any individual line is matching JSON
+            for line in reversed(norm_actual.splitlines()):
+                try:
+                    act_json = json.loads(line)
+                    if act_json == exp_json:
+                        break
+                except Exception:
+                    continue
+        if act_json is not None and act_json == exp_json:
+            return True, "All test assertions passed! Structured JSON output matches expected output."
+    except Exception:
+        pass
+
+    # 3. SQL-specific heuristics
+    canonical_lang = normalize_language(language)
+    if canonical_lang == "sql":
+        # Check summary phrase: "5 rows returned" or "CREATE INDEX"
+        if norm_expected.lower() in norm_actual.lower():
+            return True, "All test assertions passed! SQL query produced expected result."
+
+        # Check rows without headers / footers
+        actual_lines = norm_actual.splitlines()
+        clean_actual_data = [
+            re.sub(r"\s*\|\s*", " | ", l).strip()
+            for l in actual_lines
+            if not l.startswith("(") and not l.endswith("rows returned)")
+        ]
+        clean_expected_lines = [
+            re.sub(r"\s*\|\s*", " | ", l).strip()
+            for l in norm_expected.splitlines()
+        ]
+
+        # Match exact data lines or data lines skipping the column header
+        if clean_expected_lines == clean_actual_data or (
+            len(clean_actual_data) > 1 and clean_expected_lines == clean_actual_data[1:]
+        ):
+            return True, "All test assertions passed! SQL query produced matching records."
+
+    diff_msg = generate_diff_feedback(norm_expected, norm_actual)
+    return False, f"Test failed. {diff_msg}"
+
+
 def grade_task_submission(
     task: DayTask,
     student_code: str,
@@ -65,7 +129,8 @@ def grade_task_submission(
         feedback: str
         execution_time_ms: float
     """
-    run_res = run_sandboxed_code(student_code, language=language)
+    canonical_lang = normalize_language(language)
+    run_res = run_sandboxed_code(student_code, language=canonical_lang)
 
     status = run_res["status"]
     stdout = run_res.get("stdout", "")
@@ -117,11 +182,9 @@ def grade_task_submission(
         }
 
     # 4. Success Execution - Verify against expected_output if present
-    norm_actual = normalize_output(stdout)
-    norm_expected = normalize_output(expected_output)
-
     if expected_output:
-        if norm_actual == norm_expected:
+        matched, feedback_msg = check_output_match(expected_output, stdout, language=canonical_lang)
+        if matched:
             return {
                 "status": "passed",
                 "passed": True,
@@ -130,11 +193,10 @@ def grade_task_submission(
                 "stderr": stderr,
                 "expected_output": expected_output,
                 "actual_output": stdout,
-                "feedback": "All test assertions passed! Your code produced the exact expected output.",
+                "feedback": feedback_msg,
                 "execution_time_ms": exec_time,
             }
         else:
-            diff_msg = generate_diff_feedback(norm_expected, norm_actual)
             return {
                 "status": "failed",
                 "passed": False,
@@ -143,7 +205,7 @@ def grade_task_submission(
                 "stderr": stderr,
                 "expected_output": expected_output,
                 "actual_output": stdout,
-                "feedback": f"Test failed. {diff_msg}",
+                "feedback": feedback_msg,
                 "execution_time_ms": exec_time,
             }
 
@@ -159,3 +221,4 @@ def grade_task_submission(
         "feedback": "Code executed cleanly with exit code 0.",
         "execution_time_ms": exec_time,
     }
+

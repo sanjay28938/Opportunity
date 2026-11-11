@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { DayTask, TaskAttemptResponse, CodeRunResult, TaskGradeResult } from "@/types/curriculum";
 import { curriculumApi } from "@/lib/api";
 
@@ -22,6 +22,32 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [selfChecked, setSelfChecked] = useState(false);
+
+  // Multi-Language Sandbox Detection
+  const defaultLang = useMemo<"python" | "javascript" | "sql">(() => {
+    const text = ((task.starter_code || "") + " " + (task.statement || "")).toLowerCase();
+    if (
+      text.includes("select ") ||
+      text.includes("create table") ||
+      text.includes("insert into") ||
+      text.includes("create index") ||
+      text.includes("from customers")
+    ) {
+      return "sql";
+    }
+    if (
+      text.includes("console.log") ||
+      text.includes("function ") ||
+      text.includes("const ") ||
+      text.includes("let ") ||
+      text.includes("export ")
+    ) {
+      return "javascript";
+    }
+    return "python";
+  }, [task.starter_code, task.statement]);
+
+  const [activeLanguage, setActiveLanguage] = useState<"python" | "javascript" | "sql">(defaultLang);
 
   // Sandboxed CodeRunner & Auto-Grader State
   const [runResult, setRunResult] = useState<CodeRunResult | null>(null);
@@ -58,7 +84,7 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
       setRunningCode(true);
       setErrorMessage(null);
       setSuccessMessage(null);
-      const res: CodeRunResult = await curriculumApi.runCode(task.id, attemptText, "python");
+      const res: CodeRunResult = await curriculumApi.runCode(task.id, attemptText, activeLanguage);
       setRunResult(res);
       if (res.status === "error" || (res.stderr && !res.stdout)) {
         setActiveConsoleTab("stderr");
@@ -82,7 +108,7 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
       setGradingCode(true);
       setErrorMessage(null);
       setSuccessMessage(null);
-      const res: TaskGradeResult = await curriculumApi.gradeTask(task.id, attemptText, "python");
+      const res: TaskGradeResult = await curriculumApi.gradeTask(task.id, attemptText, activeLanguage);
       setGradeResult(res);
       setActiveConsoleTab("feedback");
 
@@ -253,11 +279,48 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
 
       {/* Student Work Area / Code Editor or Written Notepad */}
       <div className="space-y-3 mb-4">
-        <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
             <label className="font-semibold text-slate-300">
               {isNotepad ? "📝 Notepad Response / Written Solution:" : "💻 Code Solution / Editor:"}
             </label>
+            {!isNotepad && (
+              <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setActiveLanguage("python")}
+                  className={`px-2 py-0.5 rounded transition font-medium ${
+                    activeLanguage === "python"
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  🐍 Python
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveLanguage("javascript")}
+                  className={`px-2 py-0.5 rounded transition font-medium ${
+                    activeLanguage === "javascript"
+                      ? "bg-amber-600 text-white shadow-sm"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  ⚡ JavaScript
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveLanguage("sql")}
+                  className={`px-2 py-0.5 rounded transition font-medium ${
+                    activeLanguage === "sql"
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  🗄️ SQL
+                </button>
+              </div>
+            )}
             {task.starter_code && (
               <button
                 onClick={handleResetStarter}
@@ -281,6 +344,10 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
             placeholder={
               isNotepad
                 ? "Write your analysis, architectural design, failure mode diagnosis, or solution explanation here..."
+                : activeLanguage === "sql"
+                ? "-- Write your SQL query here (e.g. SELECT * FROM customers;)"
+                : activeLanguage === "javascript"
+                ? "// Write your JavaScript solution here (e.g. console.log(...))"
                 : "# Write your Python solution code here..."
             }
             className={`w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm text-slate-200 placeholder-slate-600 transition ${
@@ -353,7 +420,13 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
           {/* Console Header Bar */}
           <div className="bg-slate-900/90 border-b border-slate-800 px-3.5 py-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Sandbox Console</span>
+              <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                {activeLanguage === "sql"
+                  ? "SQLite In-Memory Sandbox"
+                  : activeLanguage === "javascript"
+                  ? "Node.js v22 Sandbox"
+                  : "Python 3.13 Sandbox"}
+              </span>
               {gradeResult ? (
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
