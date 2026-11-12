@@ -14,6 +14,20 @@ import {
 } from "@/types/curriculum";
 import TopicPillarsModal from "@/components/curriculum/TopicPillarsModal";
 import TaskCard from "@/components/curriculum/TaskCard";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Check,
+  Clock,
+  Code2,
+  HelpCircle,
+  MessageSquare,
+  Sparkles,
+  AlertCircle,
+  Compass,
+} from "lucide-react";
 
 export default function TodayDrillPage() {
   const router = useRouter();
@@ -151,10 +165,10 @@ export default function TodayDrillPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-slate-400 text-sm font-medium">Loading Today&apos;s Drill...</span>
+          <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+          <span className="text-slate-600 text-sm font-medium">Loading Today&apos;s Drill...</span>
         </div>
       </div>
     );
@@ -162,19 +176,22 @@ export default function TodayDrillPage() {
 
   if (!drillSummary?.has_active_plan) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 max-w-md text-center space-y-4 shadow-xl">
-          <span className="text-4xl">🚀</span>
-          <h2 className="text-2xl font-bold text-white">No Active Career Plan Found</h2>
-          <p className="text-slate-400 text-sm leading-relaxed">
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6">
+        <div className="bg-white border border-slate-200 rounded-3xl p-8 max-w-md text-center space-y-4 shadow-sm">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+            <Compass className="w-7 h-7" />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900">No Active Career Plan Found</h2>
+          <p className="text-slate-600 text-sm leading-relaxed">
             Please complete your diagnostic onboarding to generate your personalized 6-month roadmap.
           </p>
           <div className="pt-2">
             <Link
               href="/dashboard"
-              className="inline-block px-6 py-2.5 bg-blue-600 hover:bg-blue-500 font-semibold text-white text-sm rounded-xl transition"
+              className="inline-flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 font-semibold text-white text-sm rounded-xl transition shadow-xs"
             >
-              Go to Dashboard
+              <span>Go to Dashboard</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
@@ -186,30 +203,30 @@ export default function TodayDrillPage() {
   const dayNum = drillSummary.day_number || 1;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-24">
+    <div className="min-h-screen bg-slate-50 text-slate-900 pb-24">
       
       {/* Top Banner Navigation */}
-      <div className="border-b border-slate-800/80 bg-slate-900/60 sticky top-0 z-30 backdrop-blur-md">
+      <div className="border-b border-slate-200 bg-white/90 sticky top-0 z-30 backdrop-blur-md shadow-2xs">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="text-xs font-semibold text-slate-400 hover:text-white transition flex items-center gap-1"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1.5"
             >
-              <span>←</span>
+              <ArrowLeft className="w-3.5 h-3.5" />
               <span>Dashboard</span>
             </Link>
-            <span className="text-slate-600">/</span>
+            <span className="text-slate-300">/</span>
             <Link
               href={drillSummary.plan_id ? `/plan/${drillSummary.plan_id}/syllabus` : "/curriculum"}
-              className="text-xs font-semibold text-slate-400 hover:text-white transition"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition"
             >
               Full 6-Month Syllabus
             </Link>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono text-indigo-400 bg-indigo-950/60 border border-indigo-800/60 px-2.5 py-0.5 rounded-full">
+            <span className="text-xs font-mono font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
               Week {weekNum} • Day {dayNum}
             </span>
           </div>
@@ -219,41 +236,53 @@ export default function TodayDrillPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-8">
         
         {/* Main Header Card */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-4 shadow-xl">
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-blue-950 border border-blue-800/80 text-blue-300">
+              <span className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800">
                 Week {weekNum} • Day {dayNum} of 182
               </span>
-              <span className="text-xs text-slate-400">
-                ⏱️ {dayData?.estimated_minutes || 120} mins
+              <span className="text-xs text-slate-600 font-medium inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                <span>{dayData?.estimated_minutes || 120} mins</span>
               </span>
             </div>
 
             <div className="flex items-center gap-2">
               <span
-                className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${
+                className={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border inline-flex items-center gap-1.5 ${
                   drillSummary.status === "on_track"
-                    ? "bg-emerald-950/80 border-emerald-700 text-emerald-300"
-                    : "bg-amber-950/80 border-amber-700 text-amber-300"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    : "bg-amber-50 border-amber-200 text-amber-800"
                 }`}
               >
-                {drillSummary.status === "on_track" ? "✓ On Track" : `⏳ ${drillSummary.days_behind} Days Behind`}
+                {drillSummary.status === "on_track" ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>On Track</span>
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                    <span>{drillSummary.days_behind} Days Behind</span>
+                  </>
+                )}
               </span>
               {dayCompleted && (
-                <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-900/60 border border-emerald-600 text-emerald-200">
-                  Day Completed!
+                <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Day Completed!</span>
                 </span>
               )}
             </div>
           </div>
 
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               {dayData?.title || drillSummary.day_title}
             </h1>
-            <p className="text-slate-300 text-sm sm:text-base mt-1.5 leading-relaxed">
-              <span className="text-blue-400 font-semibold">Today&apos;s Core Goal:</span>{" "}
+            <p className="text-slate-600 text-sm sm:text-base mt-1.5 leading-relaxed">
+              <span className="text-indigo-600 font-semibold">Today&apos;s Core Goal:</span>{" "}
               {dayData?.goal || drillSummary.day_goal}
             </p>
           </div>
@@ -264,11 +293,13 @@ export default function TodayDrillPage() {
         {/* ==================================================================== */}
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5 text-blue-400 font-bold uppercase text-xs tracking-wider">
-              <span className="p-1 rounded-lg bg-blue-950 border border-blue-800 text-sm">📚</span>
+            <div className="flex items-center gap-2.5 text-blue-700 font-bold uppercase text-xs tracking-wider">
+              <span className="p-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-600">
+                <BookOpen className="w-4 h-4" />
+              </span>
               <span>1. What You Have Learned Today: Core Topics</span>
             </div>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-slate-500 font-medium">
               {dayData?.concepts?.length || 0} Topics Scheduled
             </span>
           </div>
@@ -282,36 +313,45 @@ export default function TodayDrillPage() {
               return (
                 <div
                   key={concept.id}
-                  className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between hover:border-slate-700 transition space-y-4 shadow-md"
+                  className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:border-indigo-300 hover:shadow-xs transition space-y-4 shadow-2xs"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-mono text-blue-400 font-bold uppercase">
+                      <span className="font-mono text-indigo-700 font-bold uppercase bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md">
                         Topic {idx + 1}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-slate-400">⏱️ {concept.estimated_minutes || 25}m</span>
+                        <span className="text-slate-500 font-medium inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-slate-400" />
+                          <span>{concept.estimated_minutes || 25}m</span>
+                        </span>
                         {isDone && (
-                          <span className="text-emerald-400 text-xs font-bold">✓ Done</span>
+                          <span className="text-emerald-700 text-xs font-bold inline-flex items-center gap-0.5">
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>Done</span>
+                          </span>
                         )}
                       </div>
                     </div>
 
-                    <h3 className="text-base font-bold text-white line-clamp-2">
+                    <h3 className="text-base font-bold text-slate-900 line-clamp-2">
                       {concept.title}
                     </h3>
 
-                    <div className="text-xs text-slate-400 leading-relaxed line-clamp-3">
+                    <div className="text-xs text-slate-600 leading-relaxed line-clamp-3">
                       {concept.content_blocks?.[0]?.type === "points"
                         ? (concept.content_blocks[0] as any).items?.[0]?.text
                         : "Master core invariants, theory principles, and executable code syntax."}
                     </div>
                   </div>
 
-                  <div className="space-y-2.5 pt-2 border-t border-slate-800/80">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-blue-400">
-                      <span>📖 Comprehensive Study:</span>
-                      <span className="truncate max-w-[120px]">~25m Read</span>
+                  <div className="space-y-2.5 pt-3 border-t border-slate-100">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                      <span className="inline-flex items-center gap-1">
+                        <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
+                        <span>Deep-Dive Study:</span>
+                      </span>
+                      <span className="truncate max-w-[120px] font-mono text-slate-600">~25m Read</span>
                     </div>
 
                     <button
@@ -323,10 +363,10 @@ export default function TodayDrillPage() {
                           dayNum,
                         })
                       }
-                      className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/30"
+                      className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center justify-center gap-1.5 shadow-xs"
                     >
                       <span>Explore Theory, Code &amp; Drill</span>
-                      <span>→</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -338,27 +378,30 @@ export default function TodayDrillPage() {
         {/* ==================================================================== */}
         {/* 2. TEST DRILL (Server-Graded Quick Checks)                           */}
         {/* ==================================================================== */}
-        <section className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
-            <div className="flex items-center gap-2.5 text-purple-400 font-bold uppercase text-xs tracking-wider">
-              <span className="p-1 rounded-lg bg-purple-950 border border-purple-800 text-sm">📝</span>
+        <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div className="flex items-center gap-2.5 text-purple-700 font-bold uppercase text-xs tracking-wider">
+              <span className="p-1.5 rounded-lg bg-purple-50 border border-purple-200 text-purple-600">
+                <CheckCircle2 className="w-4 h-4" />
+              </span>
               <span>2. Test Drill: Concept Verification Questions</span>
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="text-xs font-mono text-slate-400">
+              <span className="text-xs font-mono font-medium text-slate-600">
                 Score: {correctCount} / {totalQuizQuestions} correct
               </span>
               {gradedCount === totalQuizQuestions && totalQuizQuestions > 0 && (
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300">
-                  {correctCount >= Math.min(2, totalQuizQuestions) ? "✓ Test Drill Passed" : "Needs Review"}
+                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 inline-flex items-center gap-1">
+                  <Check className="w-3 h-3 text-emerald-600" />
+                  <span>{correctCount >= Math.min(2, totalQuizQuestions) ? "Test Drill Passed" : "Needs Review"}</span>
                 </span>
               )}
             </div>
           </div>
 
           {allQuickChecks.length === 0 ? (
-            <p className="text-slate-400 text-sm">
+            <p className="text-slate-500 text-sm">
               All concepts for today verified. Proceed to the hands-on code test below.
             </p>
           ) : (
@@ -370,26 +413,36 @@ export default function TodayDrillPage() {
                 return (
                   <div
                     key={q.id}
-                    className="p-5 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-4 shadow-sm"
+                    className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-4"
                   >
-                    <div className="flex items-center justify-between text-xs text-slate-400">
-                      <span className="font-bold uppercase tracking-wider text-purple-400">
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span className="font-bold uppercase tracking-wider text-purple-700">
                         Question {idx + 1} • {topicTitle}
                       </span>
                       {graded && (
                         <span
-                          className={`font-bold text-xs px-2 py-0.5 rounded-full ${
+                          className={`font-bold text-xs px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1 ${
                             graded.is_correct
-                              ? "bg-emerald-950 border border-emerald-700 text-emerald-300"
-                              : "bg-rose-950 border border-rose-800 text-rose-300"
+                              ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                              : "bg-rose-50 border-rose-300 text-rose-800"
                           }`}
                         >
-                          {graded.is_correct ? "✓ Correct" : "✗ Incorrect"}
+                          {graded.is_correct ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-600" />
+                              <span>Correct</span>
+                            </>
+                          ) : (
+                            <>
+                              <AlertCircle className="w-3 h-3 text-rose-600" />
+                              <span>Incorrect</span>
+                            </>
+                          )}
                         </span>
                       )}
                     </div>
 
-                    <h4 className="text-sm sm:text-base font-semibold text-white leading-relaxed">
+                    <h4 className="text-sm sm:text-base font-semibold text-slate-900 leading-relaxed">
                       {q.question}
                     </h4>
 
@@ -397,18 +450,18 @@ export default function TodayDrillPage() {
                     <div className="space-y-2">
                       {q.options.map((opt, optIdx) => {
                         const isSelected = selectedIdx === optIdx;
-                        let optStyle = "border-slate-800 bg-slate-900/60 text-slate-200 hover:border-slate-700";
+                        let optStyle = "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50/80";
 
                         if (graded) {
                           if (optIdx === graded.correct_option_index) {
-                            optStyle = "border-emerald-600 bg-emerald-950/50 text-emerald-200 font-semibold";
+                            optStyle = "border-emerald-300 bg-emerald-50 text-emerald-950 font-semibold shadow-2xs";
                           } else if (isSelected && !graded.is_correct) {
-                            optStyle = "border-rose-600 bg-rose-950/50 text-rose-200";
+                            optStyle = "border-rose-300 bg-rose-50 text-rose-950";
                           } else {
-                            optStyle = "border-slate-800/40 opacity-50 text-slate-400";
+                            optStyle = "border-slate-200/60 opacity-60 text-slate-500 bg-slate-50";
                           }
                         } else if (isSelected) {
-                          optStyle = "border-purple-500 bg-purple-950/50 text-purple-200 font-semibold ring-1 ring-purple-500";
+                          optStyle = "border-purple-500 bg-purple-50 text-purple-950 font-semibold ring-1 ring-purple-400 shadow-2xs";
                         }
 
                         return (
@@ -418,7 +471,7 @@ export default function TodayDrillPage() {
                             onClick={() => handleSelectQuizOption(q.id, optIdx)}
                             className={`w-full p-3 rounded-xl border text-left text-xs sm:text-sm transition flex items-start gap-3 ${optStyle}`}
                           >
-                            <span className="font-mono text-xs uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 mt-0.5">
+                            <span className="font-mono text-xs uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 mt-0.5">
                               {String.fromCharCode(65 + optIdx)}
                             </span>
                             <span className="leading-relaxed">{opt}</span>
@@ -433,7 +486,7 @@ export default function TodayDrillPage() {
                         <button
                           disabled={gradingQId === q.id}
                           onClick={() => handleGradeQuizQuestion(q)}
-                          className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition shadow-md"
+                          className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs transition shadow-xs"
                         >
                           {gradingQId === q.id ? "Evaluating..." : "Check Answer"}
                         </button>
@@ -442,11 +495,11 @@ export default function TodayDrillPage() {
 
                     {/* Explanation */}
                     {graded && graded.explanation && (
-                      <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 space-y-1">
-                        <span className="font-bold text-purple-400 block uppercase tracking-wider text-[10px]">
+                      <div className="p-3.5 rounded-xl bg-purple-50/60 border border-purple-200 text-xs text-purple-950 space-y-1">
+                        <span className="font-bold text-purple-800 block uppercase tracking-wider text-[10px]">
                           Explanation:
                         </span>
-                        <p>{graded.explanation}</p>
+                        <p className="leading-relaxed">{graded.explanation}</p>
                       </div>
                     )}
                   </div>
@@ -461,11 +514,13 @@ export default function TodayDrillPage() {
         {/* ==================================================================== */}
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5 text-emerald-400 font-bold uppercase text-xs tracking-wider">
-              <span className="p-1 rounded-lg bg-emerald-950 border border-emerald-800 text-sm">💻</span>
+            <div className="flex items-center gap-2.5 text-emerald-700 font-bold uppercase text-xs tracking-wider">
+              <span className="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-600">
+                <Code2 className="w-4 h-4" />
+              </span>
               <span>3. Code Test: Hands-on Programming Challenge</span>
             </div>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-slate-500 font-medium">
               {dayData?.tasks?.length || 0} Challenge(s)
             </span>
           </div>
@@ -485,29 +540,33 @@ export default function TodayDrillPage() {
         {/* ==================================================================== */}
         {/* 4. WRAP-UP (Daily Reflection & Complete Day)                         */}
         {/* ==================================================================== */}
-        <section className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-5 shadow-lg">
-          <div className="flex items-center gap-2.5 text-indigo-400 font-bold uppercase text-xs tracking-wider">
-            <span>📝</span>
+        <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-5 shadow-xs">
+          <div className="flex items-center gap-2.5 text-indigo-700 font-bold uppercase text-xs tracking-wider">
+            <span className="p-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600">
+              <MessageSquare className="w-4 h-4" />
+            </span>
             <span>Wrap-Up: Private Daily Reflection</span>
           </div>
-          <p className="text-slate-400 text-xs sm:text-sm">
+          <p className="text-slate-600 text-xs sm:text-sm">
             Writing a 1-minute reflection cements memory retention. These answers remain private to you.
           </p>
 
           {error && (
-            <div className="bg-rose-950/50 border border-rose-800 text-rose-300 text-xs p-3 rounded-lg">
-              {error}
+            <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3 rounded-xl flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
           {reflectionSaved && (
-            <div className="bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-xs p-3 rounded-lg">
-              ✓ Reflection recorded and Day {dayNum} marked completed!
+            <div className="bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs p-3 rounded-xl flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Reflection recorded and Day {dayNum} marked completed!</span>
             </div>
           )}
 
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">
+              <label className="text-xs font-semibold text-slate-700">
                 1. What was the most important concept or pattern you learned today?
               </label>
               <textarea
@@ -515,12 +574,12 @@ export default function TodayDrillPage() {
                 value={whatLearned}
                 onChange={(e) => setWhatLearned(e.target.value)}
                 placeholder="E.g., In Python variables don't hold values directly; they point to references in memory."
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs sm:text-sm text-slate-200 placeholder-slate-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+                className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">
+              <label className="text-xs font-semibold text-slate-700">
                 2. What confused you or caused a bug that you had to debug?
               </label>
               <textarea
@@ -528,7 +587,7 @@ export default function TodayDrillPage() {
                 value={whatConfused}
                 onChange={(e) => setWhatConfused(e.target.value)}
                 placeholder="E.g., Mutable default arguments retain state between function calls."
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs sm:text-sm text-slate-200 placeholder-slate-600 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+                className="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
               />
             </div>
           </div>
@@ -540,10 +599,10 @@ export default function TodayDrillPage() {
             <button
               disabled={submittingReflection || dayCompleted}
               onClick={handleCompleteDay}
-              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold text-xs sm:text-sm transition shadow-md flex items-center gap-2"
+              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm transition shadow-xs flex items-center gap-2"
             >
-              <span>{dayCompleted ? "✓ Day Completed" : submittingReflection ? "Saving..." : "Complete Day & Advance"}</span>
-              {!dayCompleted && <span>→</span>}
+              <span>{dayCompleted ? "Day Completed" : submittingReflection ? "Saving..." : "Complete Day & Advance"}</span>
+              {dayCompleted ? <Check className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
             </button>
           </div>
         </section>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PlanSummaryResponse } from "@/types";
+import { Globe, Cpu, CheckCircle2 } from "lucide-react";
 
 interface PlanCardProps {
   plan: PlanSummaryResponse;
@@ -27,14 +28,18 @@ export default function PlanCard({ plan }: PlanCardProps) {
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-1.5 flex-wrap">
             <span
-              className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
                 plan.target_role === "Web Developer"
                   ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
                   : "bg-emerald-50 text-emerald-700 border border-emerald-200"
               }`}
             >
-              {plan.target_role === "Web Developer" ? "🌐" : "🤖"}{" "}
-              {plan.target_role}
+              {plan.target_role === "Web Developer" ? (
+                <Globe className="w-3.5 h-3.5 text-indigo-600" />
+              ) : (
+                <Cpu className="w-3.5 h-3.5 text-emerald-600" />
+              )}
+              <span>{plan.target_role}</span>
             </span>
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-purple-50 text-purple-700 border border-purple-200">
               {plan.duration_months || 5}M Track
@@ -96,8 +101,15 @@ export default function PlanCard({ plan }: PlanCardProps) {
       </div>
 
       <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-        <span className="text-xs text-slate-500">
-          {isCompleted ? "🎉 Completed!" : `${plan.total_steps - plan.completed_steps} steps remaining`}
+        <span className="text-xs text-slate-500 inline-flex items-center gap-1">
+          {isCompleted ? (
+            <>
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 inline" />
+              <span className="text-emerald-700 font-medium">Completed!</span>
+            </>
+          ) : (
+            `${plan.total_steps - plan.completed_steps} steps remaining`
+          )}
         </span>
         <Link
           href={`/plan/${plan.id}`}

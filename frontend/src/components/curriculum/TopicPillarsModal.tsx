@@ -3,6 +3,26 @@
 import { useState, useEffect } from "react";
 import { Concept, ContentBlock, DayTask } from "@/types/curriculum";
 import { curriculumApi } from "@/lib/api";
+import {
+  X,
+  BookOpen,
+  Code2,
+  CheckCircle2,
+  Play,
+  Send,
+  Copy,
+  Check,
+  RotateCcw,
+  Sparkles,
+  Clock,
+  AlertCircle,
+  Terminal,
+  ArrowRight,
+  ArrowLeft,
+  Lightbulb,
+  ShieldCheck,
+  Award,
+} from "lucide-react";
 
 function renderCleanText(text: string) {
   if (!text) return null;
@@ -15,7 +35,7 @@ function renderCleanText(text: string) {
           return (
             <span
               key={idx}
-              className="font-bold text-white bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700/80 mr-1.5 inline-block text-xs uppercase tracking-wider"
+              className="font-bold text-indigo-950 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 mr-1.5 inline-block text-xs uppercase tracking-wider"
             >
               {clean}
             </span>
@@ -246,25 +266,26 @@ export default function TopicPillarsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex justify-center p-2 sm:p-6 animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex justify-center p-2 sm:p-6 animate-in fade-in duration-150">
+      <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto text-slate-900">
         
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+        <div className="px-6 py-4 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-950 border border-indigo-700 text-indigo-300">
+              <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700">
                 Week {weekNum} • Day {dayNum}
               </span>
-              <span className="text-xs text-slate-400 font-medium">
+              <span className="text-xs text-slate-500 font-medium">
                 {dayTitle}
               </span>
-              <span className="text-slate-600">•</span>
-              <span className="text-xs text-slate-400">
-                ⏱️ {concept.estimated_minutes || 25} mins
+              <span className="text-slate-300">•</span>
+              <span className="text-xs text-slate-500 inline-flex items-center gap-1 font-medium">
+                <Clock className="w-3 h-3 text-slate-400" />
+                <span>{concept.estimated_minutes || 25} mins</span>
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
               {concept.title}
             </h2>
           </div>
@@ -272,27 +293,31 @@ export default function TopicPillarsModal({
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition text-lg"
+              className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition"
               aria-label="Close"
             >
-              ✕
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
         {/* 3 Pillars Navigation Bar */}
-        <div className="bg-slate-950/60 border-b border-slate-800 px-6 py-2.5 flex items-center gap-2 sm:gap-3 overflow-x-auto">
+        <div className="bg-slate-50 border-b border-slate-200 px-6 py-2.5 flex items-center gap-2 sm:gap-3 overflow-x-auto">
           <button
             onClick={() => setActivePillar("theory")}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition whitespace-nowrap ${
               activePillar === "theory"
-                ? "bg-blue-600 text-white shadow-md shadow-blue-600/30"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
             }`}
           >
-            <span>📖</span>
+            <BookOpen className="w-4 h-4" />
             <span>1. Theory Deep-Dive (Textbook)</span>
-            <span className="text-[10px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded border border-blue-500/30 uppercase">
+            <span className={`text-[10px] px-1.5 py-0.5 rounded border uppercase ${
+              activePillar === "theory"
+                ? "bg-white/20 text-white border-white/30"
+                : "bg-indigo-50 text-indigo-700 border-indigo-200"
+            }`}>
               ~8–10 Pages
             </span>
           </button>
@@ -301,11 +326,11 @@ export default function TopicPillarsModal({
             onClick={() => setActivePillar("example")}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition whitespace-nowrap ${
               activePillar === "example"
-                ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
             }`}
           >
-            <span>💻</span>
+            <Code2 className="w-4 h-4" />
             <span>2. Production Code</span>
           </button>
 
@@ -313,13 +338,17 @@ export default function TopicPillarsModal({
             onClick={() => setActivePillar("problem")}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition whitespace-nowrap ${
               activePillar === "problem"
-                ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+                ? "bg-emerald-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
             }`}
           >
-            <span>🎯</span>
+            <CheckCircle2 className="w-4 h-4" />
             <span>3. Hands-on Challenge</span>
-            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-500/30 uppercase">
+            <span className={`text-[10px] px-1.5 py-0.5 rounded border uppercase ${
+              activePillar === "problem"
+                ? "bg-white/20 text-white border-white/30"
+                : "bg-emerald-50 text-emerald-800 border-emerald-200"
+            }`}>
               Auto-Graded
             </span>
           </button>
@@ -332,22 +361,22 @@ export default function TopicPillarsModal({
           {activePillar === "theory" && (
             <div className="space-y-6 animate-in fade-in duration-150">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-blue-400 font-bold uppercase text-xs tracking-wider">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                <div className="flex items-center gap-2 text-indigo-700 font-bold uppercase text-xs tracking-wider">
+                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
                   <span>Foundational Theory &amp; Architectural Deep-Dive</span>
                 </div>
-                <span className="text-xs font-mono text-slate-400 bg-slate-800/80 px-2.5 py-1 rounded-full border border-slate-700/60">
+                <span className="text-xs font-mono text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
                   Concept ID: {concept.id}
                 </span>
               </div>
 
               {/* 1. Core Architectural Overview (Comprehensive Paragraphs) */}
-              <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-6 space-y-4">
-                <div className="flex items-center gap-2.5 text-slate-100 font-bold text-base border-b border-slate-700/60 pb-3">
-                  <span className="text-blue-400 text-lg">🏛️</span>
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
+                <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
+                  <span className="text-blue-600 text-lg">🏛️</span>
                   <span>Core Architecture &amp; Fundamental Principles</span>
                 </div>
-                <div className="space-y-3.5 text-slate-200 text-sm sm:text-base leading-relaxed">
+                <div className="space-y-3.5 text-slate-700 text-sm sm:text-base leading-relaxed">
                   {overviewParagraphs.map((para: string, pIdx: number) => (
                     <p key={pIdx} className="leading-relaxed">
                       {renderCleanText(para)}
@@ -358,12 +387,12 @@ export default function TopicPillarsModal({
 
               {/* 2. Formal Theoretical Foundations & Algorithmic Invariants */}
               {formalFoundations.length > 0 && (
-                <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-6 space-y-4">
-                  <div className="flex items-center gap-2.5 text-slate-100 font-bold text-base border-b border-slate-700/60 pb-3">
-                    <span className="text-purple-400 text-lg">📐</span>
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
+                  <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
+                    <span className="text-purple-600 text-lg">📐</span>
                     <span>Formal Invariants &amp; Algorithmic Principles</span>
                   </div>
-                  <div className="space-y-3.5 text-slate-200 text-sm sm:text-base leading-relaxed">
+                  <div className="space-y-3.5 text-slate-700 text-sm sm:text-base leading-relaxed">
                     {formalFoundations.map((para: string, fIdx: number) => (
                       <p key={fIdx} className="leading-relaxed">
                         {renderCleanText(para)}
@@ -375,12 +404,12 @@ export default function TopicPillarsModal({
 
               {/* 3. Real-World Analogy & Mental Model Card */}
               {analogyText && (
-                <div className="bg-amber-950/20 border border-amber-800/50 rounded-2xl p-6 space-y-3">
-                  <div className="flex items-center gap-2.5 text-amber-300 font-bold text-base border-b border-amber-900/50 pb-3">
-                    <span className="text-amber-400 text-lg">💡</span>
+                <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-6 space-y-3">
+                  <div className="flex items-center gap-2.5 text-amber-950 font-bold text-base border-b border-amber-200/70 pb-3">
+                    <span className="text-amber-600 text-lg">💡</span>
                     <span>Everyday Analogy &amp; Intuitive Mental Model</span>
                   </div>
-                  <p className="text-amber-100/90 text-sm sm:text-base leading-relaxed">
+                  <p className="text-amber-950 text-sm sm:text-base leading-relaxed">
                     {renderCleanText(analogyText)}
                   </p>
                 </div>
@@ -388,13 +417,13 @@ export default function TopicPillarsModal({
 
               {/* 4. Under-The-Hood Engine Mechanics */}
               {(mechanicsSteps.length > 0 || mechanicsExp) && (
-                <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-6 space-y-4">
-                  <div className="flex items-center gap-2.5 text-slate-100 font-bold text-base border-b border-slate-700/60 pb-3">
-                    <span className="text-cyan-400 text-lg">⚙️</span>
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
+                  <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
+                    <span className="text-cyan-600 text-lg">⚙️</span>
                     <span>Internal Engine Mechanics &amp; Execution Lifecycle</span>
                   </div>
                   {mechanicsExp && (
-                    <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
+                    <p className="text-slate-700 text-sm sm:text-base leading-relaxed">
                       {renderCleanText(mechanicsExp)}
                     </p>
                   )}
@@ -403,9 +432,9 @@ export default function TopicPillarsModal({
                       {mechanicsSteps.map((step: string, sIdx: number) => (
                         <div
                           key={sIdx}
-                          className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex items-start gap-3 text-slate-200 text-sm"
+                          className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-start gap-3 text-slate-800 text-sm"
                         >
-                          <span className="w-6 h-6 rounded-lg bg-cyan-950 text-cyan-400 border border-cyan-800 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+                          <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                             {sIdx + 1}
                           </span>
                           <span className="leading-relaxed">{renderCleanText(step)}</span>
@@ -418,12 +447,12 @@ export default function TopicPillarsModal({
 
               {/* 5. Real-World Problem Solved in Production */}
               {problemSolvedText && (
-                <div className="bg-emerald-950/20 border border-emerald-800/50 rounded-2xl p-6 space-y-3">
-                  <div className="flex items-center gap-2.5 text-emerald-300 font-bold text-base border-b border-emerald-900/50 pb-3">
-                    <span className="text-emerald-400 text-lg">🛡️</span>
+                <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-6 space-y-3">
+                  <div className="flex items-center gap-2.5 text-emerald-950 font-bold text-base border-b border-emerald-200/70 pb-3">
+                    <span className="text-emerald-600 text-lg">🛡️</span>
                     <span>Enterprise Problem Solved &amp; Production Reliability</span>
                   </div>
-                  <p className="text-emerald-100/90 text-sm sm:text-base leading-relaxed">
+                  <p className="text-emerald-950 text-sm sm:text-base leading-relaxed">
                     {renderCleanText(problemSolvedText)}
                   </p>
                 </div>
@@ -431,18 +460,18 @@ export default function TopicPillarsModal({
 
               {/* 6. Line-by-Line Code Anatomy & Implementation Breakdown */}
               {codeAnatomy.length > 0 && (
-                <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-6 space-y-4">
-                  <div className="flex items-center gap-2.5 text-slate-100 font-bold text-base border-b border-slate-700/60 pb-3">
-                    <span className="text-indigo-400 text-lg">🔬</span>
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
+                  <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
+                    <span className="text-indigo-600 text-lg">🔬</span>
                     <span>Line-by-Line Code Anatomy &amp; Design Decisions</span>
                   </div>
                   <div className="space-y-2.5">
                     {codeAnatomy.map((item: string, cIdx: number) => (
                       <div
                         key={cIdx}
-                        className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 flex items-start gap-3 text-slate-200 text-xs sm:text-sm font-mono"
+                        className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-start gap-3 text-slate-800 text-xs sm:text-sm font-mono"
                       >
-                        <span className="text-indigo-400 font-bold shrink-0 mt-0.5">•</span>
+                        <span className="text-indigo-600 font-bold shrink-0 mt-0.5">•</span>
                         <span className="leading-relaxed">{renderCleanText(item)}</span>
                       </div>
                     ))}
@@ -452,18 +481,18 @@ export default function TopicPillarsModal({
 
               {/* 7. Production Failure Modes & Anti-Patterns */}
               {failureModes.length > 0 && (
-                <div className="bg-rose-950/20 border border-rose-800/50 rounded-2xl p-6 space-y-4">
-                  <div className="flex items-center gap-2.5 text-rose-300 font-bold text-base border-b border-rose-900/50 pb-3">
-                    <span className="text-rose-400 text-lg">⚠️</span>
+                <div className="bg-rose-50/50 border border-rose-200 rounded-2xl p-6 space-y-4">
+                  <div className="flex items-center gap-2.5 text-rose-950 font-bold text-base border-b border-rose-200/70 pb-3">
+                    <span className="text-rose-600 text-lg">⚠️</span>
                     <span>Common Failure Modes, Anti-Patterns &amp; Defensive Coding</span>
                   </div>
                   <div className="space-y-2.5">
                     {failureModes.map((item: string, fIdx: number) => (
                       <div
                         key={fIdx}
-                        className="bg-slate-900/80 border border-rose-950/80 rounded-xl p-3.5 flex items-start gap-3 text-slate-200 text-xs sm:text-sm"
+                        className="bg-white border border-rose-200 rounded-xl p-3.5 flex items-start gap-3 text-rose-950 text-xs sm:text-sm"
                       >
-                        <span className="text-rose-400 font-bold shrink-0 mt-0.5">✕</span>
+                        <span className="text-rose-600 font-bold shrink-0 mt-0.5">✕</span>
                         <span className="leading-relaxed">{renderCleanText(item)}</span>
                       </div>
                     ))}
@@ -473,27 +502,27 @@ export default function TopicPillarsModal({
 
               {/* 8. Architectural Trade-offs & Complexity Matrix */}
               {tradeoffs && (
-                <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-6 space-y-4">
-                  <div className="flex items-center gap-2.5 text-slate-100 font-bold text-base border-b border-slate-700/60 pb-3">
-                    <span className="text-cyan-400 text-lg">⚖️</span>
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
+                  <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
+                    <span className="text-cyan-600 text-lg">⚖️</span>
                     <span>Architectural Trade-offs &amp; Complexity Matrix</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-                      <span className="text-slate-500 block text-[10px] uppercase">Time Complexity</span>
-                      <span className="text-white font-bold">{tradeoffs.time_complexity || "O(1) amortized"}</span>
+                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold">Time Complexity</span>
+                      <span className="text-slate-900 font-bold">{tradeoffs.time_complexity || "O(1) amortized"}</span>
                     </div>
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-                      <span className="text-slate-500 block text-[10px] uppercase">Space Complexity</span>
-                      <span className="text-white font-bold">{tradeoffs.space_complexity || "O(N) memory"}</span>
+                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold">Space Complexity</span>
+                      <span className="text-slate-900 font-bold">{tradeoffs.space_complexity || "O(N) memory"}</span>
                     </div>
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-                      <span className="text-slate-500 block text-[10px] uppercase">Cache Hit Rate</span>
-                      <span className="text-emerald-400 font-bold">{tradeoffs.cache_locality || "High / Contiguous"}</span>
+                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold">Cache Hit Rate</span>
+                      <span className="text-emerald-700 font-bold">{tradeoffs.cache_locality || "High / Contiguous"}</span>
                     </div>
-                    <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-                      <span className="text-slate-500 block text-[10px] uppercase">Concurrency</span>
-                      <span className="text-indigo-400 font-bold">{tradeoffs.concurrency || "Lock-Free / Safe"}</span>
+                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-500 block text-[10px] uppercase font-bold">Concurrency</span>
+                      <span className="text-indigo-700 font-bold">{tradeoffs.concurrency || "Lock-Free / Safe"}</span>
                     </div>
                   </div>
                 </div>
@@ -501,20 +530,20 @@ export default function TopicPillarsModal({
 
               {/* 9. Senior Engineer Interview Deep-Dive */}
               {interviewQA.length > 0 && (
-                <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-6 space-y-4">
-                  <div className="flex items-center gap-2.5 text-slate-100 font-bold text-base border-b border-slate-700/60 pb-3">
-                    <span className="text-amber-400 text-lg">💼</span>
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
+                  <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
+                    <span className="text-amber-600 text-lg">💼</span>
                     <span>Senior Engineer &amp; Architect Interview Deep-Dive</span>
                   </div>
                   <div className="space-y-3">
                     {interviewQA.map((qa: any, qIdx: number) => (
-                      <div key={qIdx} className="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-2">
-                        <div className="text-xs sm:text-sm font-bold text-amber-300 flex items-start gap-2">
-                          <span className="text-amber-500 shrink-0">Q{qIdx + 1}:</span>
+                      <div key={qIdx} className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                        <div className="text-xs sm:text-sm font-bold text-amber-900 flex items-start gap-2">
+                          <span className="text-amber-600 shrink-0">Q{qIdx + 1}:</span>
                           <span>{qa.question}</span>
                         </div>
-                        <div className="text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/80 pt-2">
-                          <span className="text-slate-500 text-[10px] uppercase block mb-1">Architectural Answer:</span>
+                        <div className="text-xs sm:text-sm text-slate-700 leading-relaxed border-t border-slate-200 pt-2">
+                          <span className="text-slate-500 text-[10px] uppercase block mb-1 font-semibold">Architectural Answer:</span>
                           <p>{renderCleanText(qa.answer)}</p>
                         </div>
                       </div>
@@ -524,11 +553,11 @@ export default function TopicPillarsModal({
               )}
 
               {/* 10. Key Takeaway & Mental Model Box */}
-              <div className="bg-blue-950/30 border border-blue-900/60 rounded-2xl p-5 space-y-2 text-xs sm:text-sm text-blue-200">
-                <span className="font-bold uppercase tracking-wider block text-blue-400">
+              <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-5 space-y-2 text-xs sm:text-sm text-indigo-950">
+                <span className="font-bold uppercase tracking-wider block text-indigo-800">
                   Key Takeaway &amp; Mental Model: {concept.title}
                 </span>
-                <p className="leading-relaxed text-sm sm:text-base text-blue-100">
+                <p className="leading-relaxed text-sm sm:text-base text-indigo-950">
                   {renderCleanText(
                     takeawayBlock?.content ||
                       `Mastering ${concept.title} enables you to reason about system architecture from first principles. Always enforce clear invariants and verify internal engine mechanics in production.`
@@ -539,10 +568,10 @@ export default function TopicPillarsModal({
               <div className="pt-2 flex justify-end">
                 <button
                   onClick={() => setActivePillar("example")}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-md"
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs"
                 >
                   <span>Next: View Working Example</span>
-                  <span>→</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -551,61 +580,71 @@ export default function TopicPillarsModal({
           {/* PILLAR 2: EXAMPLE */}
           {activePillar === "example" && (
             <div className="space-y-6 animate-in fade-in duration-150">
-              <div className="flex items-center gap-2 text-indigo-400 font-bold uppercase text-xs tracking-wider">
-                <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
+              <div className="flex items-center gap-2 text-indigo-700 font-bold uppercase text-xs tracking-wider">
+                <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
                 <span>Working Example &amp; Line-by-Line Mechanics</span>
               </div>
 
               {exampleBlocks.length > 0 ? (
                 exampleBlocks.map((b: any, idx: number) => (
-                  <div key={idx} className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-6 space-y-4">
+                  <div key={idx} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-bold text-white text-base">{b.title}</h4>
+                      <h4 className="font-bold text-slate-900 text-base">{b.title}</h4>
                       {b.code && (
                         <button
                           onClick={() => handleCopyCode(b.code)}
-                          className="px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold transition"
+                          className="px-3 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 transition shadow-2xs flex items-center gap-1.5"
                         >
-                          {copiedCode ? "✓ Copied" : "Copy Code"}
+                          {copiedCode ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5 text-slate-500" />
+                              <span>Copy Code</span>
+                            </>
+                          )}
                         </button>
                       )}
                     </div>
-                    <p className="text-slate-300 text-sm">{b.explanation}</p>
+                    <p className="text-slate-600 text-sm">{b.explanation}</p>
                     {b.code && (
-                      <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs sm:text-sm text-cyan-300 overflow-x-auto shadow-inner">
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-900 overflow-x-auto shadow-2xs">
                         <pre>{b.code}</pre>
                       </div>
                     )}
                     {b.output && (
-                      <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 font-mono text-xs text-slate-300">
+                      <div className="bg-slate-100/70 border border-slate-200 rounded-xl p-3 font-mono text-xs text-slate-700">
                         <span className="text-slate-500 block mb-1 uppercase tracking-wider text-[10px] font-bold">
                           Expected Console Output:
                         </span>
-                        <pre className="text-emerald-400">{b.output}</pre>
+                        <pre className="text-emerald-700 font-semibold">{b.output}</pre>
                       </div>
                     )}
                   </div>
                 ))
               ) : programBlocks.length > 0 ? (
                 programBlocks.map((b: any, idx: number) => (
-                  <div key={idx} className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-6 space-y-4">
-                    <h4 className="font-bold text-white text-base">{b.title}</h4>
-                    <p className="text-slate-300 text-xs sm:text-sm"><strong className="text-indigo-400">Goal:</strong> {b.goal}</p>
-                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs sm:text-sm text-cyan-300 overflow-x-auto shadow-inner">
+                  <div key={idx} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
+                    <h4 className="font-bold text-slate-900 text-base">{b.title}</h4>
+                    <p className="text-slate-600 text-xs sm:text-sm"><strong className="text-indigo-600">Goal:</strong> {b.goal}</p>
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-900 overflow-x-auto shadow-2xs">
                       <pre>{b.code}</pre>
                     </div>
-                    <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 font-mono text-xs text-slate-300">
+                    <div className="bg-slate-100/70 border border-slate-200 rounded-xl p-3 font-mono text-xs text-slate-700">
                       <span className="text-slate-500 block mb-1 uppercase tracking-wider text-[10px] font-bold">
                         Expected Output:
                       </span>
-                      <pre className="text-emerald-400">{b.expected_output}</pre>
+                      <pre className="text-emerald-700 font-semibold">{b.expected_output}</pre>
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-6 space-y-4">
-                  <h4 className="font-bold text-white text-base">Example Syntax: {concept.title}</h4>
-                  <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs sm:text-sm text-cyan-300 overflow-x-auto">
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
+                  <h4 className="font-bold text-slate-900 text-base">Example Syntax: {concept.title}</h4>
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-900 overflow-x-auto">
                     <pre>{defaultStarter}</pre>
                   </div>
                 </div>
@@ -614,16 +653,17 @@ export default function TopicPillarsModal({
               <div className="pt-2 flex justify-between">
                 <button
                   onClick={() => setActivePillar("theory")}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs sm:text-sm transition"
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5"
                 >
-                  ← Back to Theory
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back to Theory</span>
                 </button>
                 <button
                   onClick={() => setActivePillar("problem")}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-md"
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs"
                 >
                   <span>Next: Solve Hands-on Challenge</span>
-                  <span>→</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -632,29 +672,29 @@ export default function TopicPillarsModal({
           {/* PILLAR 4: REAL PROBLEM (Sandboxed CodeRunner & Auto-Grader) */}
           {activePillar === "problem" && (
             <div className="space-y-6 animate-in fade-in duration-150">
-              <div className="flex items-center gap-2 text-emerald-400 font-bold uppercase text-xs tracking-wider">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+              <div className="flex items-center gap-2 text-emerald-700 font-bold uppercase text-xs tracking-wider">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
                 <span>Hands-on Coding Challenge &amp; Auto-Grader</span>
               </div>
 
               {/* Problem Statement Card */}
-              <div className="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-6 space-y-3">
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3 shadow-2xs">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-base font-bold text-white">
+                  <h4 className="text-base font-bold text-slate-900">
                     {programBlock?.title || `Coding Challenge: ${concept.title}`}
                   </h4>
-                  <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-800 text-emerald-300">
+                  <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium">
                     {sandboxLabel}
                   </span>
                 </div>
-                <p className="text-slate-200 text-sm leading-relaxed">
+                <p className="text-slate-700 text-sm leading-relaxed">
                   {programBlock?.goal ||
                     task?.statement ||
                     `Write a clean, production-grade solution demonstrating ${concept.title}. Your program must run without syntax errors and produce exact expected output.`}
                 </p>
                 {(programBlock?.expected_output || task?.verification_criteria) && (
-                  <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800 text-xs text-slate-300">
-                    <span className="font-bold text-emerald-400">Acceptance Criteria: </span>
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-700">
+                    <span className="font-bold text-emerald-700">Acceptance Criteria: </span>
                     {programBlock?.expected_output
                       ? `Must execute cleanly and produce output matching: "${programBlock.expected_output}"`
                       : task?.verification_criteria}
@@ -664,7 +704,7 @@ export default function TopicPillarsModal({
 
               {/* Hints Accordion */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs text-slate-400">
+                <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
                   <span className="font-semibold uppercase tracking-wider">Progressive Guidance</span>
                   <span>Unlocked: {unlockedHintIndex} of {hints.length}</span>
                 </div>
@@ -676,8 +716,8 @@ export default function TopicPillarsModal({
                         key={idx}
                         className={`p-3 rounded-xl border text-xs transition ${
                           isUnlocked
-                            ? "bg-amber-950/40 border-amber-800/80 text-amber-200"
-                            : "bg-slate-900/40 border-slate-800 text-slate-500"
+                            ? "bg-amber-50/80 border-amber-200 text-amber-950"
+                            : "bg-slate-50 border-slate-200 text-slate-500"
                         }`}
                       >
                         <div className="flex items-center justify-between">
@@ -685,13 +725,13 @@ export default function TopicPillarsModal({
                           {!isUnlocked && idx === unlockedHintIndex && (
                             <button
                               onClick={() => setUnlockedHintIndex((i) => i + 1)}
-                              className="px-2.5 py-0.5 rounded bg-amber-600/80 hover:bg-amber-500 text-white font-bold text-[11px] transition"
+                              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition shadow-2xs"
                             >
                               Unlock Hint {idx + 1}
                             </button>
                           )}
                         </div>
-                        {isUnlocked && <p className="mt-1.5 whitespace-pre-line">{hintText}</p>}
+                        {isUnlocked && <p className="mt-1.5 whitespace-pre-line leading-relaxed">{hintText}</p>}
                       </div>
                     );
                   })}
@@ -700,18 +740,18 @@ export default function TopicPillarsModal({
 
               {/* Code Editor */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs text-slate-400">
-                  <span className="font-bold uppercase tracking-wider text-slate-300">Solution Code Editor</span>
-                  <span className="font-mono text-cyan-400">{sandboxLabel}</span>
+                <div className="flex items-center justify-between text-xs text-slate-600">
+                  <span className="font-bold uppercase tracking-wider text-slate-700">Solution Code Editor</span>
+                  <span className="font-mono text-indigo-600 font-medium">{sandboxLabel}</span>
                 </div>
 
-                <div className="relative rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 shadow-inner">
+                <div className="relative rounded-2xl overflow-hidden border border-slate-300 bg-white shadow-2xs">
                   <textarea
                     rows={10}
                     value={studentCode}
                     onChange={(e) => setStudentCode(e.target.value)}
                     spellCheck={false}
-                    className="w-full bg-slate-950 text-cyan-300 font-mono text-xs sm:text-sm p-4 focus:outline-none resize-y leading-relaxed"
+                    className="w-full bg-white text-slate-900 font-mono text-xs sm:text-sm p-4 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 resize-y leading-relaxed"
                   />
                 </div>
               </div>
@@ -722,46 +762,52 @@ export default function TopicPillarsModal({
                   <button
                     disabled={isRunning || isGrading}
                     onClick={handleRunCode}
-                    className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-100 font-bold text-xs sm:text-sm transition flex items-center gap-2 border border-slate-700 shadow-md"
+                    className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 font-bold text-xs sm:text-sm transition flex items-center gap-2 border border-slate-300 shadow-2xs"
                   >
-                    <span>{isRunning ? "Running in Sandbox..." : "▶ Run Code"}</span>
+                    <Play className="w-3.5 h-3.5 text-slate-600" />
+                    <span>{isRunning ? "Running in Sandbox..." : "Run Code"}</span>
                   </button>
 
                   <button
                     disabled={isRunning || isGrading}
                     onClick={handleGradeCode}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-lg shadow-emerald-600/30"
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs"
                   >
-                    <span>{isGrading ? "Auto-Grading..." : "★ Auto-Grade & Submit"}</span>
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{isGrading ? "Auto-Grading..." : "Auto-Grade & Submit"}</span>
                   </button>
                 </div>
 
                 {gradeResult?.passed && (
-                  <span className="px-3 py-1 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 text-xs font-bold flex items-center gap-1.5 animate-pulse">
-                    <span>✓ Passed! Score: {gradeResult.score}%</span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Passed! Score: {gradeResult.score}%</span>
                   </span>
                 )}
               </div>
 
               {/* Terminal Console Output */}
               {terminalOutput && (
-                <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 font-mono text-xs space-y-2 shadow-inner">
-                  <div className="flex items-center justify-between text-slate-500 text-[11px] uppercase tracking-wider pb-1 border-b border-slate-800">
-                    <span>Terminal Console</span>
-                    <span className={terminalOutput.status === "error" ? "text-rose-400" : "text-emerald-400"}>
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 font-mono text-xs space-y-2 shadow-2xs">
+                  <div className="flex items-center justify-between text-slate-500 text-[11px] uppercase tracking-wider pb-1 border-b border-slate-200">
+                    <span className="flex items-center gap-1.5 font-bold">
+                      <Terminal className="w-3.5 h-3.5" />
+                      <span>Terminal Console</span>
+                    </span>
+                    <span className={terminalOutput.status === "error" ? "text-rose-600 font-bold" : "text-emerald-700 font-bold"}>
                       Status: {terminalOutput.status}
                     </span>
                   </div>
                   {terminalOutput.stdout && (
                     <div>
-                      <span className="text-slate-500 block text-[10px]">STDOUT:</span>
-                      <pre className="text-slate-200 whitespace-pre-wrap">{terminalOutput.stdout}</pre>
+                      <span className="text-slate-500 block text-[10px] font-bold">STDOUT:</span>
+                      <pre className="text-slate-800 whitespace-pre-wrap">{terminalOutput.stdout}</pre>
                     </div>
                   )}
                   {terminalOutput.stderr && (
                     <div>
-                      <span className="text-rose-400 block text-[10px]">STDERR:</span>
-                      <pre className="text-rose-300 whitespace-pre-wrap">{terminalOutput.stderr}</pre>
+                      <span className="text-rose-600 block text-[10px] font-bold">STDERR:</span>
+                      <pre className="text-rose-700 whitespace-pre-wrap">{terminalOutput.stderr}</pre>
                     </div>
                   )}
                 </div>
@@ -770,24 +816,34 @@ export default function TopicPillarsModal({
               {/* Grading Feedback Results */}
               {gradeResult && (
                 <div
-                  className={`p-5 rounded-2xl border space-y-3 font-mono text-xs shadow-lg ${
+                  className={`p-5 rounded-2xl border space-y-3 font-mono text-xs shadow-xs ${
                     gradeResult.passed
-                      ? "bg-emerald-950/40 border-emerald-700/80 text-emerald-200"
-                      : "bg-rose-950/40 border-rose-800 text-rose-200"
+                      ? "bg-emerald-50 border-emerald-300 text-emerald-950"
+                      : "bg-rose-50 border-rose-300 text-rose-950"
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-sm">
-                      {gradeResult.passed ? "✓ Test Passed!" : "✗ Test Failed"}
+                    <span className="font-bold text-sm inline-flex items-center gap-1.5">
+                      {gradeResult.passed ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                          <span>Test Passed!</span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertCircle className="w-4 h-4 text-rose-600" />
+                          <span>Test Failed</span>
+                        </>
+                      )}
                     </span>
                     <span className="font-bold text-sm">Score: {gradeResult.score}%</span>
                   </div>
-                  <p className="font-sans text-sm">{gradeResult.feedback}</p>
+                  <p className="font-sans text-sm leading-relaxed">{gradeResult.feedback}</p>
 
                   {gradeResult.expected_output && (
-                    <div className="space-y-1 pt-1 border-t border-slate-700/60">
-                      <span className="text-slate-400 block text-[10px] uppercase">Expected Output:</span>
-                      <pre className="bg-slate-950/80 p-2.5 rounded border border-slate-800 text-cyan-300">
+                    <div className="space-y-1 pt-1 border-t border-slate-200">
+                      <span className="text-slate-600 block text-[10px] uppercase font-bold">Expected Output:</span>
+                      <pre className="bg-white p-2.5 rounded-lg border border-slate-200 text-slate-800">
                         {gradeResult.expected_output}
                       </pre>
                     </div>
@@ -795,19 +851,19 @@ export default function TopicPillarsModal({
 
                   {gradeResult.actual_output && !gradeResult.passed && (
                     <div className="space-y-1">
-                      <span className="text-rose-400 block text-[10px] uppercase">Your Output:</span>
-                      <pre className="bg-slate-950/80 p-2.5 rounded border border-rose-900/60 text-rose-300">
+                      <span className="text-rose-700 block text-[10px] uppercase font-bold">Your Output:</span>
+                      <pre className="bg-white p-2.5 rounded-lg border border-rose-200 text-rose-800">
                         {gradeResult.actual_output}
                       </pre>
                     </div>
                   )}
 
                   {gradeResult.reference_solution && (
-                    <div className="space-y-1 pt-2 border-t border-slate-700/60">
-                      <span className="text-emerald-400 font-bold block text-[10px] uppercase">
+                    <div className="space-y-1 pt-2 border-t border-slate-200">
+                      <span className="text-emerald-800 font-bold block text-[10px] uppercase">
                         Reference Solution:
                       </span>
-                      <pre className="bg-slate-950/90 p-3 rounded border border-emerald-800 text-emerald-300 overflow-x-auto">
+                      <pre className="bg-white p-3 rounded-lg border border-emerald-300 text-emerald-950 overflow-x-auto">
                         {gradeResult.reference_solution}
                       </pre>
                     </div>
@@ -818,13 +874,14 @@ export default function TopicPillarsModal({
               <div className="pt-2 flex justify-between">
                 <button
                   onClick={() => setActivePillar("example")}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs sm:text-sm transition"
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5"
                 >
-                  ← Back to Code Example
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back to Code Example</span>
                 </button>
                 <button
                   onClick={onClose}
-                  className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm transition"
+                  className="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition border border-slate-200"
                 >
                   Close &amp; Return to Syllabus
                 </button>
