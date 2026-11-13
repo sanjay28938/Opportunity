@@ -1,7 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import Link from "next/navigation";
+import {
+  Bell,
+  CheckCircle2,
+  XCircle,
+  FileText,
+  Calendar,
+  Clock,
+  Rocket,
+  ArrowRight,
+} from "lucide-react";
 import { notificationApi } from "@/lib/api";
 import { NotificationItem } from "@/types";
 
@@ -72,19 +81,19 @@ export default function NotificationBell() {
   const getTypeIcon = (type: string) => {
     switch (type) {
       case "request_approved":
-        return "✅";
+        return <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />;
       case "request_rejected":
-        return "❌";
+        return <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />;
       case "new_request":
-        return "📋";
+        return <FileText className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />;
       case "checkpoint_scheduled":
-        return "🗓️";
+        return <Calendar className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />;
       case "checkpoint_rescheduled":
-        return "⏰";
+        return <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />;
       case "checkpoint_opened":
-        return "🚀";
+        return <Rocket className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />;
       default:
-        return "🔔";
+        return <Bell className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />;
     }
   };
 
@@ -93,22 +102,10 @@ export default function NotificationBell() {
       {/* Bell Button */}
       <button
         onClick={() => setOpen(!open)}
-        className="relative p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition focus:outline-none"
+        className="relative p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
         aria-label="Notifications"
       >
-        <svg
-          className="w-5 h-5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-          />
-        </svg>
+        <Bell className="w-5 h-5 text-slate-600" />
 
         {unreadCount > 0 && (
           <span className="absolute top-1 right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-black text-white bg-rose-500 rounded-full ring-2 ring-white animate-pulse">
@@ -119,14 +116,14 @@ export default function NotificationBell() {
 
       {/* Dropdown Menu */}
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-100 py-3 z-50 text-slate-800">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200/90 py-3 z-50 text-slate-800">
           <div className="flex items-center justify-between px-4 pb-2 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="font-bold text-xs uppercase tracking-wider text-slate-700">
                 Notifications
               </span>
               {unreadCount > 0 && (
-                <span className="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                <span className="bg-indigo-50 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-200/80">
                   {unreadCount} new
                 </span>
               )}
@@ -155,7 +152,7 @@ export default function NotificationBell() {
                     !n.is_read ? "bg-indigo-50/40" : ""
                   }`}
                 >
-                  <span className="text-base shrink-0 mt-0.5">{getTypeIcon(n.type)}</span>
+                  <span className="shrink-0 mt-0.5">{getTypeIcon(n.type)}</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <p className={`font-bold truncate text-slate-900 ${!n.is_read ? "text-indigo-900" : ""}`}>
@@ -176,9 +173,10 @@ export default function NotificationBell() {
                             if (!n.is_read) handleMarkRead(n.id);
                             setOpen(false);
                           }}
-                          className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
+                          className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline inline-flex items-center gap-1"
                         >
-                          View Details &rarr;
+                          <span>View Details</span>
+                          <ArrowRight className="w-3 h-3" />
                         </a>
                       ) : <span />}
 
