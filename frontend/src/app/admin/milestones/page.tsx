@@ -6,6 +6,23 @@ import { domainApi, milestoneAdminApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { Domain, MilestoneExamResponse, MilestoneQuestionItem } from "@/types";
 import AdminNav from "@/components/AdminNav";
+import {
+  Target,
+  Sparkles,
+  Save,
+  Flag,
+  Settings,
+  Clock,
+  FileQuestion,
+  Plus,
+  Edit2,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  Check,
+  FolderOpen,
+} from "lucide-react";
 
 export default function AdminMilestonesPage() {
   const router = useRouter();
@@ -234,61 +251,68 @@ export default function AdminMilestonesPage() {
     return (
       <div className="max-w-7xl mx-auto px-4 py-8">
         <AdminNav />
-        <div className="bg-rose-950/40 border border-rose-800 rounded-xl p-6 text-rose-300">
-          <h2 className="text-xl font-bold mb-2">Access Error</h2>
-          <p>{error}</p>
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-rose-700">
+          <div className="flex items-center gap-2 mb-2 font-bold text-base">
+            <AlertCircle className="w-5 h-5 text-rose-600" />
+            <span>Access Error</span>
+          </div>
+          <p className="text-sm">{error}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 text-slate-100">
+    <div className="max-w-7xl mx-auto px-4 py-6 text-slate-900 space-y-6">
       <AdminNav />
 
-      {/* Toast */}
+      {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-xl text-sm font-semibold transition-all ${
+          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 animate-in slide-in-from-top ${
             toast.type === "success"
-              ? "bg-emerald-600 text-white border border-emerald-400"
-              : "bg-rose-600 text-white border border-rose-400"
+              ? "bg-emerald-600 text-white"
+              : "bg-rose-600 text-white"
           }`}
         >
-          {toast.text}
+          {toast.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+          <span>{toast.text}</span>
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-800 gap-4">
+      {/* Header Banner */}
+      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">🎯</span>
-            <h1 className="text-2xl font-black text-white tracking-tight">Milestone Exam Authoring</h1>
-            <span className="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded font-mono font-medium">
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-600">
               Head Admin Authority
             </span>
           </div>
-          <p className="text-sm text-slate-400 mt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            Milestone Exam Authoring
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
             Author and configure milestone exams for each engineering domain. Colleges must request approval before scheduling, and questions remain strictly locked for students until the scheduled start time.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             onClick={handleSeed}
             disabled={seeding || loadingExam}
-            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold rounded-lg transition flex items-center gap-1.5 disabled:opacity-50"
+            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-xl transition flex items-center gap-2 disabled:opacity-50 border border-slate-200"
             title="Automatically pull verified questions from syllabus domain bank"
           >
             {seeding ? (
               <>
-                <span className="w-3.5 h-3.5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
-                Seeding Bank...
+                <div className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                <span>Seeding Bank...</span>
               </>
             ) : (
               <>
-                <span>⚡</span> Seed from Domain Bank
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Seed from Domain Bank</span>
               </>
             )}
           </button>
@@ -296,16 +320,17 @@ export default function AdminMilestonesPage() {
           <button
             onClick={handleSaveExam}
             disabled={saving || loadingExam}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg shadow-md transition flex items-center gap-1.5 disabled:opacity-50"
+            className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-2 disabled:opacity-50"
           >
             {saving ? (
               <>
-                <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Saving...
+                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Saving...</span>
               </>
             ) : (
               <>
-                <span>💾</span> Save Milestone Exam
+                <Save className="w-3.5 h-3.5" />
+                <span>Save Milestone Exam</span>
               </>
             )}
           </button>
@@ -313,19 +338,19 @@ export default function AdminMilestonesPage() {
       </div>
 
       {/* Domain and Checkpoint Selectors */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Domain dropdown */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
+          <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
             1. Select Engineering Domain
           </label>
           {loadingDomains ? (
-            <div className="h-10 bg-slate-800 rounded animate-pulse" />
+            <div className="h-10 bg-slate-100 rounded-xl animate-pulse" />
           ) : (
             <select
               value={selectedDomainId || ""}
               onChange={(e) => setSelectedDomainId(Number(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 font-medium"
+              className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
             >
               {domains.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -337,8 +362,8 @@ export default function AdminMilestonesPage() {
         </div>
 
         {/* Checkpoint selector tabs */}
-        <div className="md:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+        <div className="md:col-span-2 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
+          <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
             2. Select Checkpoint Milestone
           </label>
           <div className="flex flex-wrap items-center gap-2">
@@ -348,13 +373,14 @@ export default function AdminMilestonesPage() {
                 <button
                   key={cpIdx}
                   onClick={() => setSelectedCheckpoint(cpIdx)}
-                  className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                     isSel
-                      ? "bg-indigo-600 text-white shadow"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white"
+                      ? "bg-indigo-600 text-white shadow-2xs"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
-                  <span>🚩</span> Checkpoint {cpIdx}
+                  <Flag className="w-3 h-3" />
+                  <span>Checkpoint {cpIdx}</span>
                 </button>
               );
             })}
@@ -364,33 +390,35 @@ export default function AdminMilestonesPage() {
 
       {/* Main Authoring Panel */}
       {loadingExam ? (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-12 text-center">
-          <div className="w-8 h-8 border-3 border-indigo-400 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-slate-400 font-medium">Loading milestone exam configuration...</p>
+        <div className="bg-white border border-slate-200/80 rounded-3xl p-16 text-center shadow-xs">
+          <div className="w-8 h-8 border-3 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-xs font-semibold text-slate-500">Loading milestone exam configuration...</p>
         </div>
       ) : (
         <div className="space-y-6">
           {/* Exam Details & Timing Configuration */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-            <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
-              <span>⚙️</span> Exam Specifications & Time Allocation
+          <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-4">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
+              <Settings className="w-4 h-4 text-indigo-600" />
+              <span>Exam Specifications &amp; Time Allocation</span>
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Exam Title</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Exam Title</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Full Stack Web Development - Checkpoint 1 Milestone Exam"
-                  className="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 font-medium"
+                  className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  ⏱️ Exam Time Limit (Minutes)
+                <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Exam Time Limit (Minutes)</span>
                 </label>
                 <input
                   type="number"
@@ -399,25 +427,26 @@ export default function AdminMilestonesPage() {
                   step="5"
                   value={timeLimitMinutes}
                   onChange={(e) => setTimeLimitMinutes(Number(e.target.value))}
-                  className="w-full bg-slate-800 border border-slate-700 text-emerald-400 font-mono font-bold rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white border border-slate-300 text-indigo-700 font-mono font-bold rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">Students will have exactly this duration once started.</p>
+                <p className="text-[11px] text-slate-400 mt-1">Duration students receive once test unlocks.</p>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Description / Syllabus Scope</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Description / Syllabus Scope</label>
                 <input
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Brief summary of concepts covered in this milestone"
-                  className="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  🎯 Minimum Passing Score (%)
+                <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
+                  <Target className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Minimum Passing Score (%)</span>
                 </label>
                 <input
                   type="number"
@@ -425,69 +454,73 @@ export default function AdminMilestonesPage() {
                   max="100"
                   value={passingPercentage}
                   onChange={(e) => setPassingPercentage(Number(e.target.value))}
-                  className="w-full bg-slate-800 border border-slate-700 text-amber-400 font-mono font-bold rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white border border-slate-300 text-amber-700 font-mono font-bold rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">Score required to unlock milestone badge.</p>
+                <p className="text-[11px] text-slate-400 mt-1">Score required to unlock milestone badge.</p>
               </div>
             </div>
 
-            <div className="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between">
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-800 border-slate-700"
+                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300"
                 />
-                <span className="text-xs font-medium text-slate-300">Exam is active and ready for college cohorts</span>
+                <span className="text-xs font-semibold text-slate-700">Exam is active and ready for college cohorts</span>
               </label>
 
-              <div className="text-xs text-slate-400 font-mono">
+              <div className="text-xs text-slate-500 font-mono">
                 {questions.length} Question{questions.length !== 1 ? "s" : ""} Configured
               </div>
             </div>
           </div>
 
           {/* Question Bank Header */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-white flex items-center gap-2">
-                <span>📝</span> Configured Question Bank ({questions.length})
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <FileQuestion className="w-5 h-5 text-indigo-600" />
+                <span>Configured Question Bank ({questions.length})</span>
               </h2>
-              <p className="text-xs text-slate-400">
-                These questions are served exclusively to students during this milestone exam. Students cannot view these questions until the college's scheduled date and time window unlocks.
+              <p className="text-xs text-slate-500 mt-0.5">
+                Questions are served exclusively to students during this milestone exam and remain sealed until the scheduled exam window begins.
               </p>
             </div>
 
             <button
               onClick={openAddQuestion}
-              className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1.5"
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5 self-start sm:self-auto"
             >
-              <span>➕</span> Add Custom Question
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Custom Question</span>
             </button>
           </div>
 
           {/* Question List */}
           {questions.length === 0 ? (
-            <div className="bg-slate-900 border border-dashed border-slate-800 rounded-xl p-12 text-center">
-              <span className="text-4xl">📂</span>
-              <h3 className="text-sm font-bold text-slate-300 mt-3">No Questions Configured Yet</h3>
+            <div className="bg-white border border-dashed border-slate-200 rounded-3xl p-12 text-center shadow-xs">
+              <FolderOpen className="w-10 h-10 text-slate-400 mx-auto" />
+              <h3 className="text-sm font-bold text-slate-800 mt-3">No Questions Configured Yet</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 mb-4">
-                Click <strong>"Seed from Domain Bank"</strong> above to auto-load questions from this domain's question bank, or add custom questions manually.
+                Click <strong>"Seed from Domain Bank"</strong> above to auto-load questions from this domain&apos;s question bank, or add custom questions manually.
               </p>
               <div className="flex items-center justify-center gap-3">
                 <button
                   onClick={handleSeed}
                   disabled={seeding}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-xs"
                 >
-                  ⚡ Seed from Domain Bank
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Seed from Domain Bank</span>
                 </button>
                 <button
                   onClick={openAddQuestion}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold rounded-lg transition"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold rounded-xl transition flex items-center gap-1.5"
                 >
-                  ➕ Add Question
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Question</span>
                 </button>
               </div>
             </div>
@@ -496,17 +529,17 @@ export default function AdminMilestonesPage() {
               {questions.map((q, idx) => (
                 <div
                   key={q.id || idx}
-                  className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-xl p-4 transition"
+                  className="bg-white border border-slate-200/80 hover:border-slate-300 rounded-2xl p-5 shadow-xs transition space-y-3"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
-                      <span className="w-6 h-6 rounded-full bg-slate-800 text-slate-300 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-700 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 border border-indigo-200">
                         {idx + 1}
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-slate-100">{q.question_text}</p>
+                        <p className="text-sm font-semibold text-slate-900">{q.question_text}</p>
                         {q.concept && (
-                          <span className="inline-block mt-1 text-[11px] font-mono text-indigo-400 bg-indigo-950/60 border border-indigo-900 px-2 py-0.5 rounded">
+                          <span className="inline-block mt-1.5 text-[11px] font-mono text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-md font-medium">
                             Concept: {q.concept}
                           </span>
                         )}
@@ -516,50 +549,57 @@ export default function AdminMilestonesPage() {
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         onClick={() => openEditQuestion(idx)}
-                        className="px-2.5 py-1 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded transition"
+                        className="px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg transition border border-slate-200 inline-flex items-center gap-1"
                       >
-                        ✏️ Edit
+                        <Edit2 className="w-3 h-3 text-slate-500" />
+                        <span>Edit</span>
                       </button>
                       <button
                         onClick={() => handleDeleteQuestion(idx)}
-                        className="px-2.5 py-1 text-xs font-medium text-rose-400 hover:text-rose-300 bg-rose-950/40 hover:bg-rose-900/60 rounded transition"
+                        className="px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 rounded-lg transition border border-rose-200 inline-flex items-center gap-1"
                       >
-                        🗑️ Delete
+                        <Trash2 className="w-3 h-3 text-rose-600" />
+                        <span>Delete</span>
                       </button>
                     </div>
                   </div>
 
                   {/* Options grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-800/80">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                     {q.options.map((opt, oIdx) => {
                       const isCorrect = oIdx === q.correct_index;
                       const letter = ["A", "B", "C", "D"][oIdx] || `${oIdx + 1}`;
                       return (
                         <div
                           key={oIdx}
-                          className={`text-xs px-3 py-2 rounded-lg flex items-center gap-2 ${
+                          className={`text-xs px-3 py-2.5 rounded-xl flex items-center gap-2 border ${
                             isCorrect
-                              ? "bg-emerald-950/60 border border-emerald-800 text-emerald-300 font-medium"
-                              : "bg-slate-800/60 text-slate-400 border border-slate-800"
+                              ? "bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold"
+                              : "bg-slate-50 text-slate-700 border-slate-200"
                           }`}
                         >
                           <span
-                            className={`w-4 h-4 rounded font-mono text-[10px] font-bold flex items-center justify-center ${
-                              isCorrect ? "bg-emerald-600 text-white" : "bg-slate-700 text-slate-300"
+                            className={`w-5 h-5 rounded-md font-mono text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                              isCorrect ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700"
                             }`}
                           >
                             {letter}
                           </span>
                           <span className="truncate">{opt}</span>
-                          {isCorrect && <span className="ml-auto text-[10px] font-bold text-emerald-400">✓ Correct</span>}
+                          {isCorrect && (
+                            <span className="ml-auto text-[10px] font-bold text-emerald-700 inline-flex items-center gap-0.5">
+                              <Check className="w-3 h-3" />
+                              <span>Correct</span>
+                            </span>
+                          )}
                         </div>
                       );
                     })}
                   </div>
 
                   {q.explanation && (
-                    <div className="mt-2 text-xs text-slate-400 bg-slate-950/40 p-2 rounded border border-slate-800/60">
-                      <span className="text-slate-500 font-semibold">Explanation: </span>
+                    <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                      <span className="text-slate-800 font-bold">Explanation: </span>
                       {q.explanation}
                     </div>
                   )}
@@ -572,34 +612,44 @@ export default function AdminMilestonesPage() {
 
       {/* Add / Edit Question Modal */}
       {questionModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl p-6 shadow-2xl space-y-4 my-8">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <span>{editingQuestionIdx !== null ? "✏️ Edit Question" : "➕ Add Custom Question"}</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-2xl p-6 sm:p-8 shadow-2xl space-y-4 my-8 animate-in fade-in">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                {editingQuestionIdx !== null ? (
+                  <>
+                    <Edit2 className="w-4 h-4 text-indigo-600" />
+                    <span>Edit Question</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4 text-emerald-600" />
+                    <span>Add Custom Question</span>
+                  </>
+                )}
               </h3>
               <button
                 onClick={() => setQuestionModalOpen(false)}
-                className="text-slate-400 hover:text-white text-lg font-bold"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold flex items-center justify-center transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-400 mb-1">Question Statement</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Question Statement</label>
               <textarea
                 rows={3}
                 value={qText}
                 onChange={(e) => setQText(e.target.value)}
                 placeholder="Type the full question statement..."
-                className="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-400 mb-2">
-                Options & Correct Answer Selection (Choose radio for correct option)
+              <label className="block text-xs font-semibold text-slate-700 mb-2">
+                Options &amp; Correct Answer Selection (Choose radio for correct option)
               </label>
               <div className="space-y-2">
                 {["A", "B", "C", "D"].map((letter, optIdx) => (
@@ -610,9 +660,9 @@ export default function AdminMilestonesPage() {
                         name="correctOpt"
                         checked={qCorrectIdx === optIdx}
                         onChange={() => setQCorrectIdx(optIdx)}
-                        className="w-4 h-4 text-emerald-500 focus:ring-emerald-400 bg-slate-800 border-slate-700"
+                        className="w-4 h-4 text-emerald-600 focus:ring-emerald-500 border-slate-300"
                       />
-                      <span className="w-5 h-5 rounded font-mono text-xs font-bold bg-slate-800 text-slate-300 flex items-center justify-center">
+                      <span className="w-5 h-5 rounded-md font-mono text-xs font-bold bg-slate-100 text-slate-700 flex items-center justify-center border border-slate-200">
                         {letter}
                       </span>
                     </label>
@@ -625,8 +675,8 @@ export default function AdminMilestonesPage() {
                         setQOptions(copy);
                       }}
                       placeholder={`Option ${letter} text`}
-                      className={`w-full bg-slate-800 border text-white rounded-lg px-3 py-1.5 text-xs focus:outline-none ${
-                        qCorrectIdx === optIdx ? "border-emerald-600 ring-1 ring-emerald-600/40" : "border-slate-700"
+                      className={`w-full bg-white border text-slate-900 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                        qCorrectIdx === optIdx ? "border-emerald-500 ring-1 ring-emerald-500/30" : "border-slate-300"
                       }`}
                     />
                   </div>
@@ -636,38 +686,38 @@ export default function AdminMilestonesPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Concept Tag</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Concept Tag</label>
                 <input
                   type="text"
                   value={qConcept}
                   onChange={(e) => setQConcept(e.target.value)}
                   placeholder="e.g. Asynchronous JavaScript, SQL Joins"
-                  className="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">Explanation (Optional)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Explanation (Optional)</label>
                 <input
                   type="text"
                   value={qExplanation}
                   onChange={(e) => setQExplanation(e.target.value)}
                   placeholder="Rationale shown after submission"
-                  className="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100">
               <button
                 onClick={() => setQuestionModalOpen(false)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg transition"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSaveQuestion}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition shadow-xs"
               >
                 {editingQuestionIdx !== null ? "Save Changes" : "Add to Exam"}
               </button>

@@ -15,6 +15,42 @@ import {
   PublishResult,
   ConceptInlineUpdatePayload,
 } from "@/types";
+import {
+  Rocket,
+  Zap,
+  Download,
+  Copy,
+  Plus,
+  RefreshCw,
+  Edit2,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  ChevronUp,
+  ChevronDown,
+  ChevronRight,
+  ChevronLeft,
+  Layers,
+  Search,
+  FileText,
+  Code,
+  Sparkles,
+  Clock,
+  ArrowRight,
+  ShieldCheck,
+  Check,
+  RotateCcw,
+  Info,
+  FolderOpen,
+  HelpCircle,
+  Pause,
+  Play,
+  Square,
+  AlertTriangle,
+  Eye,
+  Upload,
+} from "lucide-react";
 
 interface ConceptData {
   id: string;
@@ -311,44 +347,52 @@ function renderBlockCard(
     setBlockList((prev) => prev.map((b) => (b.id === block.id ? { ...b, [field]: value } : b)));
   };
 
-  let badgeColor = "border-blue-900/50 text-blue-400";
-  let label = "📝 Notes / Overview";
+  let accentBorder = "border-l-4 border-l-blue-600";
+  let labelText = "Notes / Overview";
+  let labelBadge = "bg-blue-50 text-blue-700 border border-blue-200";
   if (block.type === "subpoints") {
-    badgeColor = "border-indigo-900/50 text-indigo-400";
-    label = "📌 Core Sub-Points & Mechanics";
+    accentBorder = "border-l-4 border-l-indigo-600";
+    labelText = "Core Sub-Points & Mechanics";
+    labelBadge = "bg-indigo-50 text-indigo-700 border border-indigo-200";
   } else if (block.type === "code") {
-    badgeColor = "border-emerald-900/50 text-emerald-400";
-    label = "💻 Code Example & Output";
+    accentBorder = "border-l-4 border-l-emerald-600";
+    labelText = "Code Example & Output";
+    labelBadge = "bg-emerald-50 text-emerald-700 border border-emerald-200";
   } else if (block.type === "diagram") {
-    badgeColor = "border-cyan-900/50 text-cyan-400";
-    label = "🏛️ Architecture Diagram";
+    accentBorder = "border-l-4 border-l-cyan-600";
+    labelText = "Architecture Diagram";
+    labelBadge = "bg-cyan-50 text-cyan-700 border border-cyan-200";
   } else if (block.type === "problem") {
-    badgeColor = "border-amber-900/50 text-amber-400";
-    label = "💼 Worked Problem / Case Study";
+    accentBorder = "border-l-4 border-l-amber-600";
+    labelText = "Worked Problem / Case Study";
+    labelBadge = "bg-amber-50 text-amber-700 border border-amber-200";
   } else if (block.type === "failures") {
-    badgeColor = "border-rose-900/50 text-rose-400";
-    label = "⚠️ What are the Failures & Pitfalls";
+    accentBorder = "border-l-4 border-l-rose-600";
+    labelText = "Failures & Pitfalls";
+    labelBadge = "bg-rose-50 text-rose-700 border border-rose-200";
   } else if (block.type === "takeaways") {
-    badgeColor = "border-purple-900/50 text-purple-400";
-    label = "💡 Key Architectural Takeaways";
+    accentBorder = "border-l-4 border-l-purple-600";
+    labelText = "Key Architectural Takeaways";
+    labelBadge = "bg-purple-50 text-purple-700 border border-purple-200";
   } else if (block.type === "godeeper") {
-    badgeColor = "border-violet-900/50 text-violet-400";
-    label = "🔬 Go Deeper: Internals & Tradeoffs";
+    accentBorder = "border-l-4 border-l-violet-600";
+    labelText = "Go Deeper: Internals & Tradeoffs";
+    labelBadge = "bg-violet-50 text-violet-700 border border-violet-200";
   }
 
   return (
-    <div key={block.id} className={`p-4 bg-slate-950/80 border rounded-2xl space-y-3 ${badgeColor}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-900 pb-2.5">
+    <div key={block.id} className={`p-4 bg-white border border-slate-200/90 rounded-2xl shadow-xs space-y-3 ${accentBorder}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
         <div className="flex items-center gap-2">
-          <span className="font-bold text-xs uppercase tracking-wider flex items-center gap-1.5">
-            <span>{label} #{countForType}</span>
+          <span className={`font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-md ${labelBadge}`}>
+            {labelText} #{countForType}
           </span>
           <input
             type="text"
             placeholder="Optional sub-heading..."
             value={block.title || ""}
             onChange={(e) => updateField("title", e.target.value)}
-            className="bg-slate-900 border border-slate-800 text-slate-300 rounded-lg px-2 py-0.5 text-xs w-44 focus:border-indigo-500 font-sans"
+            className="bg-slate-50 border border-slate-200 text-slate-800 rounded-lg px-2 py-0.5 text-xs w-48 focus:border-indigo-500 focus:bg-white font-sans outline-none"
           />
         </div>
         <div className="flex items-center gap-1.5 text-xs">
@@ -356,34 +400,37 @@ function renderBlockCard(
             type="button"
             disabled={index === 0}
             onClick={moveUp}
-            className="px-2 py-0.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-30 rounded-lg text-slate-300 font-mono text-xs border border-slate-800"
+            className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-50 hover:bg-slate-100 disabled:opacity-30 rounded-lg text-slate-600 text-xs border border-slate-200 transition"
             title="Move block up"
           >
-            ▲ Up
+            <ChevronUp className="w-3.5 h-3.5" />
+            <span>Up</span>
           </button>
           <button
             type="button"
             disabled={index === blockList.length - 1}
             onClick={moveDown}
-            className="px-2 py-0.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-30 rounded-lg text-slate-300 font-mono text-xs border border-slate-800"
+            className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-50 hover:bg-slate-100 disabled:opacity-30 rounded-lg text-slate-600 text-xs border border-slate-200 transition"
             title="Move block down"
           >
-            ▼ Down
+            <ChevronDown className="w-3.5 h-3.5" />
+            <span>Down</span>
           </button>
           <button
             type="button"
             onClick={removeBlock}
-            className="px-2.5 py-0.5 bg-rose-950/80 hover:bg-rose-900 text-rose-300 rounded-lg text-xs font-bold border border-rose-800/80 transition"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-semibold border border-rose-200 transition"
             title="Delete this block"
           >
-            ✕ Remove
+            <Trash2 className="w-3 h-3" />
+            <span>Remove</span>
           </button>
         </div>
       </div>
 
       {block.type === "notes" && (
         <div className="space-y-1">
-          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+          <label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">
             Explanation Paragraphs (Double line-break for new paragraph)
           </label>
           <textarea
@@ -391,14 +438,14 @@ function renderBlockCard(
             placeholder="Explain the concept in clear prose..."
             value={block.notesText || ""}
             onChange={(e) => updateField("notesText", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-blue-500 text-xs leading-relaxed"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:bg-white focus:border-blue-500 text-xs leading-relaxed"
           />
         </div>
       )}
 
       {block.type === "subpoints" && (
         <div className="space-y-1">
-          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+          <label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">
             Core Sub-Points &amp; Mechanics (One item per line)
           </label>
           <textarea
@@ -406,14 +453,14 @@ function renderBlockCard(
             placeholder="Key point 1&#10;Key point 2&#10;Key point 3..."
             value={block.subpointsText || ""}
             onChange={(e) => updateField("subpointsText", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono text-xs"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:bg-white focus:border-indigo-500 font-mono text-xs"
           />
         </div>
       )}
 
       {block.type === "code" && (
         <div className="space-y-2">
-          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+          <label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">
             Code Snippet &amp; Expected Output
           </label>
           <textarea
@@ -428,14 +475,14 @@ function renderBlockCard(
             placeholder="Expected console output..."
             value={block.codeOutput || ""}
             onChange={(e) => updateField("codeOutput", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-slate-300 rounded-xl p-2 font-mono text-xs"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-2 font-mono text-xs focus:bg-white focus:border-emerald-500 outline-none"
           />
         </div>
       )}
 
       {block.type === "diagram" && (
         <div className="space-y-2">
-          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+          <label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">
             Architecture Flowchart / Diagram (Mermaid or ASCII flow)
           </label>
           <input
@@ -443,21 +490,21 @@ function renderBlockCard(
             placeholder="Diagram caption (e.g. Asynchronous Event Loop Progression)..."
             value={block.diagramCaption || ""}
             onChange={(e) => updateField("diagramCaption", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-cyan-300 rounded-xl p-2 text-xs"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-2 text-xs focus:bg-white focus:border-cyan-500 outline-none"
           />
           <textarea
             rows={4}
             placeholder="graph TD&#10;  A[Client] --> B[API Gateway]&#10;  B --> C[Microservice]"
             value={block.diagramText || ""}
             onChange={(e) => updateField("diagramText", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-cyan-200 rounded-xl p-3 focus:outline-none focus:border-cyan-500 font-mono text-xs"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:bg-white focus:border-cyan-500 font-mono text-xs"
           />
         </div>
       )}
 
       {block.type === "problem" && (
         <div className="space-y-2">
-          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+          <label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">
             Production Scenario &amp; Resolution Code
           </label>
           <textarea
@@ -465,7 +512,7 @@ function renderBlockCard(
             placeholder="Production scenario / case study description..."
             value={block.problemCase || ""}
             onChange={(e) => updateField("problemCase", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-2.5 text-xs focus:bg-white focus:border-amber-500 outline-none"
           />
           <textarea
             rows={4}
@@ -479,7 +526,7 @@ function renderBlockCard(
 
       {block.type === "failures" && (
         <div className="space-y-1">
-          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+          <label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">
             Common Mistakes &amp; Defensive Habits (One per line)
           </label>
           <textarea
@@ -487,14 +534,14 @@ function renderBlockCard(
             placeholder="Assuming inputs are always valid&#10;Ignoring network timeouts under load..."
             value={block.failuresText || ""}
             onChange={(e) => updateField("failuresText", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-rose-500 text-xs"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:bg-white focus:border-rose-500 text-xs"
           />
         </div>
       )}
 
       {block.type === "takeaways" && (
         <div className="space-y-1">
-          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+          <label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">
             Key Architectural Takeaways (One per line)
           </label>
           <textarea
@@ -502,14 +549,14 @@ function renderBlockCard(
             placeholder="Rule of thumb 1&#10;Rule of thumb 2..."
             value={block.takeawaysText || ""}
             onChange={(e) => updateField("takeawaysText", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-purple-500 text-xs"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:bg-white focus:border-purple-500 text-xs"
           />
         </div>
       )}
 
       {block.type === "godeeper" && (
         <div className="space-y-2">
-          <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider block">
+          <label className="text-[10px] font-bold uppercase text-slate-500 tracking-wider block">
             Runtime Internals &amp; Scaling Tradeoffs
           </label>
           <textarea
@@ -517,14 +564,14 @@ function renderBlockCard(
             placeholder="Under the hood execution model &amp; runtime memory layout..."
             value={block.goDeeperInternals || ""}
             onChange={(e) => updateField("goDeeperInternals", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-2.5 text-xs focus:bg-white focus:border-violet-500 outline-none"
           />
           <textarea
             rows={3}
             placeholder="Complexity &amp; scaling tradeoffs..."
             value={block.goDeeperTradeoffs || ""}
             onChange={(e) => updateField("goDeeperTradeoffs", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-xl p-2.5 text-xs"
+            className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-2.5 text-xs focus:bg-white focus:border-violet-500 outline-none"
           />
         </div>
       )}
@@ -1898,30 +1945,31 @@ export default function HeadAdminSyllabusPage() {
     });
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-slate-50/50 text-slate-900 flex flex-col">
       <AdminNav />
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2 animate-in slide-in-from-bottom duration-200">
+        <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white font-semibold text-sm px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2 animate-in slide-in-from-bottom duration-200">
+          <CheckCircle2 className="w-4 h-4" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Header Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 pb-6">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-400">
+              <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
                 Platform Roadmap &amp; Domain Studio
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Roadmap Control &amp; Domain Management
             </h1>
-            <p className="text-slate-400 text-xs sm:text-sm mt-1">
+            <p className="text-slate-500 text-xs sm:text-sm mt-1">
               Govern learning tracks, add or remove engineering domains, manage roadmap week structures, and modify daily drills with live audit logging.
             </p>
           </div>
@@ -1930,12 +1978,12 @@ export default function HeadAdminSyllabusPage() {
             {selectedDomain && (
               <button
                 onClick={() => handleOpenPublishModal("domain", selectedDomain.id, selectedDomain.name)}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/30 ring-1 ring-emerald-400/40"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-2 shadow-sm shadow-emerald-600/20"
                 title="Validate criteria and publish entire domain curriculum with version tag"
               >
-                <span>🚀</span>
+                <Rocket className="w-3.5 h-3.5" />
                 <span>Publish Domain</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-800 text-emerald-100">
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-700 text-emerald-100 font-bold">
                   {selectedDomain.version_tag || "v1.0"}
                 </span>
               </button>
@@ -1943,10 +1991,10 @@ export default function HeadAdminSyllabusPage() {
 
             <button
               onClick={() => openEstimateModal("domain")}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-amber-600/20"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition flex items-center gap-2 shadow-sm shadow-amber-600/20"
               title="Estimate & batch synthesize drafted lesson content for this entire domain"
             >
-              <span>⚡</span>
+              <Zap className="w-3.5 h-3.5" />
               <span>Batch Generate</span>
             </button>
 
@@ -1958,9 +2006,9 @@ export default function HeadAdminSyllabusPage() {
                 setBlueprintError(null);
                 setIsImportBlueprintOpen(true);
               }}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-indigo-600/20"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-2 shadow-sm shadow-indigo-600/20"
             >
-              <span>📥</span>
+              <Download className="w-3.5 h-3.5" />
               <span>Import Blueprint</span>
             </button>
 
@@ -1975,9 +2023,9 @@ export default function HeadAdminSyllabusPage() {
                 });
                 setIsCloneDomainOpen(true);
               }}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-700 hover:bg-cyan-600 text-white transition flex items-center gap-1.5 shadow-lg shadow-cyan-700/20"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-700 hover:bg-sky-800 text-white transition flex items-center gap-2 shadow-sm shadow-sky-700/20"
             >
-              <span>📋</span>
+              <Copy className="w-3.5 h-3.5" />
               <span>Clone Domain</span>
             </button>
 
@@ -1986,49 +2034,45 @@ export default function HeadAdminSyllabusPage() {
                 setCreateDomainData({ name: "", description: "", skills: "" });
                 setIsCreateDomainOpen(true);
               }}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-2 shadow-sm shadow-emerald-600/20"
             >
-              <span>+</span>
+              <Plus className="w-3.5 h-3.5" />
               <span>New Domain</span>
             </button>
 
             <button
               onClick={() => loadWeeksTree(selectedDomainId)}
               disabled={treeLoading}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700 flex items-center gap-2"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 transition border border-slate-200/90 shadow-sm flex items-center gap-2 disabled:opacity-50"
             >
-              <span>{treeLoading ? "Refreshing..." : "↻ Refresh"}</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${treeLoading ? "animate-spin text-indigo-600" : "text-slate-500"}`} />
+              <span>{treeLoading ? "Refreshing..." : "Refresh"}</span>
             </button>
           </div>
         </div>
 
         {/* Domain Switcher Tabs & Controls */}
-        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-3 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               {domains.map((d) => {
                 const isSelected = d.id === selectedDomainId;
-                const icon =
-                  d.name.includes("Java") ? "☕" :
-                  d.name.includes("Python") ? "🐍" :
-                  d.name.includes("Full Stack") ? "🌐" :
-                  d.name.includes("Data") ? "📊" : "💻";
 
                 return (
                   <button
                     key={d.id}
                     onClick={() => setSelectedDomainId(d.id)}
-                    className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition ${
+                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition ${
                       isSelected
-                        ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/30"
-                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                        ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/20"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 border border-transparent hover:border-slate-200"
                     }`}
                   >
-                    <span>{icon}</span>
+                    <Layers className="w-4 h-4 shrink-0" />
                     <span>{d.name}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
-                        isSelected ? "bg-indigo-800 text-indigo-200" : "bg-slate-800 text-slate-400"
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
+                        isSelected ? "bg-indigo-800 text-indigo-100" : "bg-slate-100 text-slate-600"
                       }`}
                     >
                       {d.total_concepts} topics
@@ -2046,9 +2090,9 @@ export default function HeadAdminSyllabusPage() {
                     setEditDomainData({ name: selectedDomain.name, description: selectedDomain.description });
                     setIsEditDomainOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200/90 transition flex items-center gap-1.5 shadow-xs"
                 >
-                  <span>✏️</span>
+                  <Edit2 className="w-3.5 h-3.5 text-slate-500" />
                   <span>Edit Domain</span>
                 </button>
 
@@ -2057,9 +2101,9 @@ export default function HeadAdminSyllabusPage() {
                     setDeleteDomainConfirmText("");
                     setIsDeleteDomainOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-rose-950/50 hover:bg-rose-900 text-rose-300 text-xs font-semibold border border-rose-800 transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 transition flex items-center gap-1.5 shadow-xs"
                 >
-                  <span>🗑</span>
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
                   <span>Delete Domain</span>
                 </button>
               </div>
@@ -2069,64 +2113,64 @@ export default function HeadAdminSyllabusPage() {
 
         {/* Selected Domain KPI Bar */}
         {selectedDomain && (
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
               <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Duration</span>
-              <span className="text-xl font-bold text-white font-mono">{selectedDomain.total_weeks} Weeks</span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">Roadmap Structure</span>
+              <span className="text-xl font-bold text-slate-900 font-mono mt-0.5 block">{selectedDomain.total_weeks} Weeks</span>
+              <span className="text-[11px] text-slate-500 block mt-0.5">Roadmap Structure</span>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
               <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Daily Drills</span>
-              <span className="text-xl font-bold text-indigo-400 font-mono">{selectedDomain.total_days} Days</span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">Structured Daily Units</span>
+              <span className="text-xl font-bold text-indigo-600 font-mono mt-0.5 block">{selectedDomain.total_days} Days</span>
+              <span className="text-[11px] text-slate-500 block mt-0.5">Structured Daily Units</span>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
               <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Master Topics</span>
-              <span className="text-xl font-bold text-emerald-400 font-mono">{selectedDomain.total_concepts} Concepts</span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">10-Part Chapters</span>
+              <span className="text-xl font-bold text-emerald-600 font-mono mt-0.5 block">{selectedDomain.total_concepts} Concepts</span>
+              <span className="text-[11px] text-slate-500 block mt-0.5">10-Part Chapters</span>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
               <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Challenges</span>
-              <span className="text-xl font-bold text-amber-400 font-mono">{selectedDomain.total_tasks} Tasks</span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">Hands-On Code Drills</span>
+              <span className="text-xl font-bold text-amber-600 font-mono mt-0.5 block">{selectedDomain.total_tasks} Tasks</span>
+              <span className="text-[11px] text-slate-500 block mt-0.5">Hands-On Code Drills</span>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 col-span-2 sm:col-span-1">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm col-span-2 sm:col-span-1">
               <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">Enrolled Students</span>
-              <span className="text-xl font-bold text-cyan-400 font-mono">{selectedDomain.enrolled_students}</span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">Active Learners</span>
+              <span className="text-xl font-bold text-sky-600 font-mono mt-0.5 block">{selectedDomain.enrolled_students}</span>
+              <span className="text-[11px] text-slate-500 block mt-0.5">Active Learners</span>
             </div>
           </div>
         )}
 
         {/* Selected Domain Content Progress Meter */}
         {selectedDomain && (
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-400">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
                     Domain Content Progress Pipeline
                   </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                     {selectedDomain.progress?.total_concepts ?? selectedDomain.total_concepts} Total Concepts
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-white mt-0.5">
+                <h3 className="text-base font-bold text-slate-900 mt-0.5">
                   Readiness by Status: {selectedDomain.name}
                 </h3>
               </div>
-              <div className="text-xs text-slate-400 font-mono">
-                Published Rate: <strong className="text-emerald-400 font-bold">{selectedDomain.progress?.pct_published ?? 0}%</strong>
+              <div className="text-xs text-slate-500 font-mono">
+                Published Rate: <strong className="text-emerald-600 font-bold">{selectedDomain.progress?.pct_published ?? 0}%</strong>
               </div>
             </div>
 
             {/* Segmented Stacked Progress Bar */}
             <div className="space-y-1.5">
-              <div className="h-3.5 w-full bg-slate-950 rounded-full overflow-hidden flex border border-slate-800">
+              <div className="h-3.5 w-full bg-slate-100 rounded-full overflow-hidden flex border border-slate-200">
                 <div
                   style={{ width: `${selectedDomain.progress?.pct_published ?? 0}%` }}
                   className="bg-emerald-500 transition-all duration-300"
@@ -2148,7 +2192,7 @@ export default function HeadAdminSyllabusPage() {
                   title={`Needs Content: ${selectedDomain.progress?.needs_content ?? 0} concepts (${selectedDomain.progress?.pct_needs_content ?? 0}%)`}
                 />
               </div>
-              <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+              <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
                 <span>0%</span>
                 <span>Pipeline Stage Distribution</span>
                 <span>100%</span>
@@ -2160,77 +2204,77 @@ export default function HeadAdminSyllabusPage() {
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter(selectedStatusFilter === "needs_content" ? "all" : "needs_content")}
-                className={`bg-amber-950/20 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-amber-950/40 ${
-                  selectedStatusFilter === "needs_content" ? "border-amber-400 ring-2 ring-amber-500/50" : "border-amber-800/40"
+                className={`bg-amber-50/70 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-amber-100/60 ${
+                  selectedStatusFilter === "needs_content" ? "border-amber-500 ring-2 ring-amber-500/20" : "border-amber-200/90"
                 }`}
                 title="Filter to concepts needing content"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-bold text-amber-400">Needs Content</span>
-                  {selectedStatusFilter === "needs_content" && <span className="text-[9px] font-mono text-amber-300 font-bold">● Active</span>}
+                  <span className="text-[10px] uppercase font-bold text-amber-800">Needs Content</span>
+                  {selectedStatusFilter === "needs_content" && <span className="text-[9px] font-mono text-amber-700 font-bold">● Active</span>}
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-xl font-bold font-mono text-amber-300">{selectedDomain.progress?.needs_content ?? 0}</span>
-                  <span className="text-xs text-amber-400/80 font-mono">({selectedDomain.progress?.pct_needs_content ?? 0}%)</span>
+                  <span className="text-xl font-bold font-mono text-amber-900">{selectedDomain.progress?.needs_content ?? 0}</span>
+                  <span className="text-xs text-amber-700/80 font-mono">({selectedDomain.progress?.pct_needs_content ?? 0}%)</span>
                 </div>
-                <span className="text-[10px] text-amber-300/70 mt-1">Empty stubs awaiting synthesis</span>
+                <span className="text-[10px] text-amber-700/80 mt-1">Empty stubs awaiting synthesis</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter(selectedStatusFilter === "drafted" ? "all" : "drafted")}
-                className={`bg-sky-950/20 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-sky-950/40 ${
-                  selectedStatusFilter === "drafted" ? "border-sky-400 ring-2 ring-sky-500/50" : "border-sky-800/40"
+                className={`bg-sky-50/70 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-sky-100/60 ${
+                  selectedStatusFilter === "drafted" ? "border-sky-500 ring-2 ring-sky-500/20" : "border-sky-200/90"
                 }`}
                 title="Filter to drafted concepts pending review"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-bold text-sky-400">Drafted</span>
-                  {selectedStatusFilter === "drafted" && <span className="text-[9px] font-mono text-sky-300 font-bold">● Active</span>}
+                  <span className="text-[10px] uppercase font-bold text-sky-800">Drafted</span>
+                  {selectedStatusFilter === "drafted" && <span className="text-[9px] font-mono text-sky-700 font-bold">● Active</span>}
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-xl font-bold font-mono text-sky-300">{selectedDomain.progress?.drafted ?? 0}</span>
-                  <span className="text-xs text-sky-400/80 font-mono">({selectedDomain.progress?.pct_drafted ?? 0}%)</span>
+                  <span className="text-xl font-bold font-mono text-sky-900">{selectedDomain.progress?.drafted ?? 0}</span>
+                  <span className="text-xs text-sky-700/80 font-mono">({selectedDomain.progress?.pct_drafted ?? 0}%)</span>
                 </div>
-                <span className="text-[10px] text-sky-300/70 mt-1">Synthesized &amp; pending review</span>
+                <span className="text-[10px] text-sky-700/80 mt-1">Synthesized &amp; pending review</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter(selectedStatusFilter === "reviewed" ? "all" : "reviewed")}
-                className={`bg-purple-950/20 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-purple-950/40 ${
-                  selectedStatusFilter === "reviewed" ? "border-purple-400 ring-2 ring-purple-500/50" : "border-purple-800/40"
+                className={`bg-purple-50/70 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-purple-100/60 ${
+                  selectedStatusFilter === "reviewed" ? "border-purple-500 ring-2 ring-purple-500/20" : "border-purple-200/90"
                 }`}
                 title="Filter to reviewed concepts ready for publish"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-bold text-purple-400">Reviewed</span>
-                  {selectedStatusFilter === "reviewed" && <span className="text-[9px] font-mono text-purple-300 font-bold">● Active</span>}
+                  <span className="text-[10px] uppercase font-bold text-purple-800">Reviewed</span>
+                  {selectedStatusFilter === "reviewed" && <span className="text-[9px] font-mono text-purple-700 font-bold">● Active</span>}
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-xl font-bold font-mono text-purple-300">{selectedDomain.progress?.reviewed ?? 0}</span>
-                  <span className="text-xs text-purple-400/80 font-mono">({selectedDomain.progress?.pct_reviewed ?? 0}%)</span>
+                  <span className="text-xl font-bold font-mono text-purple-900">{selectedDomain.progress?.reviewed ?? 0}</span>
+                  <span className="text-xs text-purple-700/80 font-mono">({selectedDomain.progress?.pct_reviewed ?? 0}%)</span>
                 </div>
-                <span className="text-[10px] text-purple-300/70 mt-1">Inspected &amp; approved</span>
+                <span className="text-[10px] text-purple-700/80 mt-1">Inspected &amp; approved</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter(selectedStatusFilter === "published" ? "all" : "published")}
-                className={`bg-emerald-950/20 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-emerald-950/40 ${
-                  selectedStatusFilter === "published" ? "border-emerald-400 ring-2 ring-emerald-500/50" : "border-emerald-800/40"
+                className={`bg-emerald-50/70 border text-left rounded-xl p-3 flex flex-col transition cursor-pointer hover:bg-emerald-100/60 ${
+                  selectedStatusFilter === "published" ? "border-emerald-500 ring-2 ring-emerald-500/20" : "border-emerald-200/90"
                 }`}
                 title="Filter to published concepts"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-bold text-emerald-400">Published</span>
-                  {selectedStatusFilter === "published" && <span className="text-[9px] font-mono text-emerald-300 font-bold">● Active</span>}
+                  <span className="text-[10px] uppercase font-bold text-emerald-800">Published</span>
+                  {selectedStatusFilter === "published" && <span className="text-[9px] font-mono text-emerald-700 font-bold">● Active</span>}
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-xl font-bold font-mono text-emerald-300">{selectedDomain.progress?.published ?? 0}</span>
-                  <span className="text-xs text-emerald-400/80 font-mono">({selectedDomain.progress?.pct_published ?? 0}%)</span>
+                  <span className="text-xl font-bold font-mono text-emerald-900">{selectedDomain.progress?.published ?? 0}</span>
+                  <span className="text-xs text-emerald-700/80 font-mono">({selectedDomain.progress?.pct_published ?? 0}%)</span>
                 </div>
-                <span className="text-[10px] text-emerald-300/70 mt-1">Active student curriculum</span>
+                <span className="text-[10px] text-emerald-700/80 mt-1">Active student curriculum</span>
               </button>
             </div>
           </div>
@@ -2238,31 +2282,32 @@ export default function HeadAdminSyllabusPage() {
 
         {/* Active Batch Generation Status Drawer */}
         {activeJob && activeJob.status !== "idle" && (
-          <div className="bg-slate-900 border-2 border-amber-500/50 rounded-2xl p-4 sm:p-5 shadow-2xl shadow-amber-500/10 space-y-3.5 animate-in fade-in duration-300">
+          <div className="bg-white border-2 border-amber-300 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5 animate-in fade-in duration-300">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className={`w-2.5 h-2.5 rounded-full ${
-                    activeJob.status === "running" ? "bg-emerald-400 animate-ping" :
-                    activeJob.status === "paused" ? "bg-amber-400" :
+                    activeJob.status === "running" ? "bg-emerald-500 animate-ping" :
+                    activeJob.status === "paused" ? "bg-amber-500" :
                     activeJob.status === "completed" ? "bg-emerald-500" : "bg-rose-500"
                   }`} />
-                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-400">
-                    ⚡ Batch Content Synthesis Engine
+                  <span className="text-xs font-bold uppercase tracking-wider text-amber-700 flex items-center gap-1">
+                    <Zap className="w-3.5 h-3.5" />
+                    Batch Content Synthesis Engine
                   </span>
                   <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-bold uppercase ${
-                    activeJob.status === "running" ? "bg-emerald-950 text-emerald-300 border border-emerald-800" :
-                    activeJob.status === "paused" ? "bg-amber-950 text-amber-300 border border-amber-800" :
-                    activeJob.status === "completed" ? "bg-emerald-950 text-emerald-300 border border-emerald-800" :
-                    "bg-rose-950 text-rose-300 border border-rose-800"
+                    activeJob.status === "running" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
+                    activeJob.status === "paused" ? "bg-amber-50 text-amber-700 border border-amber-200" :
+                    activeJob.status === "completed" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
+                    "bg-rose-50 text-rose-700 border border-rose-200"
                   }`}>
                     {activeJob.status}
                   </span>
                 </div>
-                <div className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>Scope: <strong className="text-indigo-400 uppercase font-mono">{activeJob.scope}</strong></span>
-                  <span className="text-slate-500">&bull;</span>
-                  <span>{activeJob.completed_items} of {activeJob.total_items} concepts generated ({activeJob.progress_pct}%)</span>
+                <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span>Scope: <strong className="text-indigo-600 uppercase font-mono">{activeJob.scope}</strong></span>
+                  <span className="text-slate-300">&bull;</span>
+                  <span className="text-slate-600 font-medium">{activeJob.completed_items} of {activeJob.total_items} concepts generated ({activeJob.progress_pct}%)</span>
                 </div>
               </div>
 
@@ -2272,9 +2317,9 @@ export default function HeadAdminSyllabusPage() {
                   <button
                     onClick={handlePauseBatch}
                     disabled={jobActionLoading}
-                    className="px-3 py-1.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 text-amber-300 text-xs font-bold border border-amber-800 transition flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold border border-amber-200 transition flex items-center gap-1.5 shadow-xs"
                   >
-                    <span>⏸️</span>
+                    <Pause className="w-3.5 h-3.5" />
                     <span>Pause</span>
                   </button>
                 )}
@@ -2283,9 +2328,9 @@ export default function HeadAdminSyllabusPage() {
                   <button
                     onClick={handleResumeBatch}
                     disabled={jobActionLoading}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-xs font-bold border border-emerald-800 transition flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200 transition flex items-center gap-1.5 shadow-xs"
                   >
-                    <span>▶️</span>
+                    <Play className="w-3.5 h-3.5" />
                     <span>Resume</span>
                   </button>
                 )}
@@ -2294,9 +2339,9 @@ export default function HeadAdminSyllabusPage() {
                   <button
                     onClick={handleCancelBatch}
                     disabled={jobActionLoading}
-                    className="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 text-xs font-bold border border-rose-800 transition flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 transition flex items-center gap-1.5 shadow-xs"
                   >
-                    <span>🛑</span>
+                    <Square className="w-3.5 h-3.5" />
                     <span>Cancel</span>
                   </button>
                 )}
@@ -2304,7 +2349,7 @@ export default function HeadAdminSyllabusPage() {
                 {(activeJob.status === "completed" || activeJob.status === "cancelled" || activeJob.status === "error") && (
                   <button
                     onClick={() => setActiveJob(null)}
-                    className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition"
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition shadow-xs"
                   >
                     Dismiss
                   </button>
@@ -2314,16 +2359,16 @@ export default function HeadAdminSyllabusPage() {
 
             {/* Live Progress Bar */}
             <div className="space-y-1.5">
-              <div className="h-3 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800 relative">
+              <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden border border-slate-200 relative">
                 <div
                   style={{ width: `${activeJob.progress_pct}%` }}
                   className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-300"
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-500">
                 <div className="flex items-center gap-2">
                   {activeJob.current_concept_title ? (
-                    <span className="text-amber-300 truncate max-w-sm">
+                    <span className="text-amber-800 truncate max-w-sm font-medium">
                       Synthesizing: <strong>{activeJob.current_concept_title}</strong>...
                     </span>
                   ) : (
@@ -2342,30 +2387,31 @@ export default function HeadAdminSyllabusPage() {
 
             {/* Error banner if present */}
             {activeJob.error && (
-              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs">
-                <strong>Generation Error:</strong> {activeJob.error}
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span><strong>Generation Error:</strong> {activeJob.error}</span>
               </div>
             )}
           </div>
         )}
 
         {/* Filter & Roadmap Controls Bar */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
             <button
               onClick={openAddWeekModal}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 shadow-md shadow-indigo-600/30"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1.5 shadow-sm shadow-indigo-600/20"
             >
-              <span>+</span>
+              <Plus className="w-3.5 h-3.5" />
               <span>Add Week</span>
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 font-semibold whitespace-nowrap">Week:</span>
+              <span className="text-xs text-slate-500 font-semibold whitespace-nowrap">Week:</span>
               <select
                 value={selectedWeekFilter}
                 onChange={(e) => setSelectedWeekFilter(e.target.value === "all" ? "all" : Number(e.target.value))}
-                className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl px-3 py-2 font-mono focus:outline-none focus:border-indigo-500"
+                className="bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl px-3 py-2 font-medium focus:outline-none focus:border-indigo-500 focus:bg-white cursor-pointer"
               >
                 <option value="all">All Weeks ({weeksTree.length})</option>
                 {weeksTree.map((w) => (
@@ -2377,12 +2423,12 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             {/* Review Queue Status Filters */}
-            <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-950/80 border border-slate-800 rounded-xl">
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-xl">
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter("all")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
-                  selectedStatusFilter === "all" ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                  selectedStatusFilter === "all" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 All Status
@@ -2390,42 +2436,50 @@ export default function HeadAdminSyllabusPage() {
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter("needs_content")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                  selectedStatusFilter === "needs_content" ? "bg-amber-600 text-white shadow-sm" : "text-amber-400 hover:text-amber-300"
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
+                  selectedStatusFilter === "needs_content" ? "bg-amber-600 text-white shadow-xs" : "text-amber-700 hover:text-amber-900"
                 }`}
               >
                 <span>Needs Content</span>
-                <span className="text-[10px] font-mono px-1 rounded bg-black/40">{selectedDomain?.progress?.needs_content ?? 0}</span>
+                <span className={`text-[10px] font-mono px-1 rounded ${selectedStatusFilter === "needs_content" ? "bg-amber-800 text-white" : "bg-amber-100 text-amber-800"}`}>
+                  {selectedDomain?.progress?.needs_content ?? 0}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter("drafted")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                  selectedStatusFilter === "drafted" ? "bg-sky-600 text-white shadow-sm" : "text-sky-400 hover:text-sky-300"
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
+                  selectedStatusFilter === "drafted" ? "bg-sky-600 text-white shadow-xs" : "text-sky-700 hover:text-sky-900"
                 }`}
               >
                 <span>Drafted</span>
-                <span className="text-[10px] font-mono px-1 rounded bg-black/40">{selectedDomain?.progress?.drafted ?? 0}</span>
+                <span className={`text-[10px] font-mono px-1 rounded ${selectedStatusFilter === "drafted" ? "bg-sky-800 text-white" : "bg-sky-100 text-sky-800"}`}>
+                  {selectedDomain?.progress?.drafted ?? 0}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter("reviewed")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                  selectedStatusFilter === "reviewed" ? "bg-purple-600 text-white shadow-sm" : "text-purple-400 hover:text-purple-300"
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
+                  selectedStatusFilter === "reviewed" ? "bg-purple-600 text-white shadow-xs" : "text-purple-700 hover:text-purple-900"
                 }`}
               >
                 <span>Reviewed</span>
-                <span className="text-[10px] font-mono px-1 rounded bg-black/40">{selectedDomain?.progress?.reviewed ?? 0}</span>
+                <span className={`text-[10px] font-mono px-1 rounded ${selectedStatusFilter === "reviewed" ? "bg-purple-800 text-white" : "bg-purple-100 text-purple-800"}`}>
+                  {selectedDomain?.progress?.reviewed ?? 0}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedStatusFilter("published")}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 ${
-                  selectedStatusFilter === "published" ? "bg-emerald-600 text-white shadow-sm" : "text-emerald-400 hover:text-emerald-300"
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
+                  selectedStatusFilter === "published" ? "bg-emerald-600 text-white shadow-xs" : "text-emerald-700 hover:text-emerald-900"
                 }`}
               >
                 <span>Published</span>
-                <span className="text-[10px] font-mono px-1 rounded bg-black/40">{selectedDomain?.progress?.published ?? 0}</span>
+                <span className={`text-[10px] font-mono px-1 rounded ${selectedStatusFilter === "published" ? "bg-emerald-800 text-white" : "bg-emerald-100 text-emerald-800"}`}>
+                  {selectedDomain?.progress?.published ?? 0}
+                </span>
               </button>
             </div>
           </div>
@@ -2436,7 +2490,7 @@ export default function HeadAdminSyllabusPage() {
               placeholder="Search concepts, days, or tasks..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl px-3.5 py-2 focus:outline-none focus:border-indigo-500"
+              className="w-full bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 text-xs rounded-xl px-3.5 py-2 focus:outline-none focus:border-indigo-500 focus:bg-white"
             />
           </div>
         </div>
@@ -2445,13 +2499,14 @@ export default function HeadAdminSyllabusPage() {
         {treeLoading ? (
           <div className="p-12 text-center text-slate-400 text-sm">Loading syllabus tree...</div>
         ) : filteredWeeks.length === 0 ? (
-          <div className="p-12 text-center bg-slate-900 border border-slate-800 rounded-3xl text-slate-400 text-sm space-y-3">
+          <div className="p-12 text-center bg-white border border-slate-200/80 rounded-3xl text-slate-500 text-sm space-y-3 shadow-sm">
             <p>No curriculum weeks found for this domain.</p>
             <button
               onClick={openAddWeekModal}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition inline-flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition inline-flex items-center gap-1.5 shadow-sm shadow-indigo-600/20"
             >
-              <span>+ Add Week 1</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Week 1</span>
             </button>
           </div>
         ) : (
@@ -2462,31 +2517,31 @@ export default function HeadAdminSyllabusPage() {
               return (
                 <div
                   key={week.id}
-                  className="bg-slate-900/90 border border-slate-800 rounded-3xl overflow-hidden shadow-sm transition"
+                  className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-sm transition"
                 >
                   {/* Week Header Row */}
-                  <div className="p-5 flex flex-wrap items-center justify-between gap-3 bg-slate-900/95 border-b border-slate-800/80">
+                  <div className="p-5 flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-100">
                     <div
                       onClick={() => toggleWeek(week.week_number)}
                       className="flex items-center gap-3 cursor-pointer select-none flex-1 min-w-[260px]"
                     >
-                      <span className="w-7 h-7 rounded-lg bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-xs font-bold font-mono">
+                      <span className="w-8 h-8 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center text-xs font-bold font-mono shrink-0">
                         W{week.week_number}
                       </span>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h3 className="text-base font-extrabold text-white">{week.title}</h3>
+                          <h3 className="text-base font-bold text-slate-900">{week.title}</h3>
                           <span
                             className={`text-[10px] uppercase font-mono px-2 py-0.5 rounded-full font-bold ${
                               week.status === "published"
-                                ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
-                                : "bg-amber-950 text-amber-400 border border-amber-800"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : "bg-amber-50 text-amber-700 border border-amber-200"
                             }`}
                           >
                             {week.status}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{week.goal}</p>
+                        <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{week.goal}</p>
                       </div>
                     </div>
 
@@ -2497,21 +2552,21 @@ export default function HeadAdminSyllabusPage() {
                           handleOpenPublishModal("week", week.id, `Week ${week.week_number}: ${week.title}`, week.week_number);
                         }}
                         title={`Validate gating criteria and publish Week ${week.week_number}`}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-xs ${
                           week.status === "published"
-                            ? "bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-800/80"
-                            : "bg-emerald-600 hover:bg-emerald-500 text-white ring-1 ring-emerald-400/50 shadow-emerald-600/20"
+                            ? "bg-slate-50 hover:bg-slate-100 text-emerald-700 border border-emerald-200"
+                            : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20"
                         }`}
                       >
-                        <span>🚀</span>
+                        <Rocket className="w-3.5 h-3.5" />
                         <span>{week.status === "published" ? "Re-publish Week" : "Publish Week"}</span>
                       </button>
 
                       <button
                         onClick={() => openAddDayModal(week)}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-xs font-bold border border-emerald-800/80 transition flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200 transition flex items-center gap-1 shadow-xs"
                       >
-                        <span>+</span>
+                        <Plus className="w-3.5 h-3.5" />
                         <span>Add Day</span>
                       </button>
 
@@ -2520,18 +2575,18 @@ export default function HeadAdminSyllabusPage() {
                           e.stopPropagation();
                           openEstimateModal("week", week.id);
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 text-amber-300 text-xs font-bold border border-amber-800/80 transition flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold border border-amber-200 transition flex items-center gap-1 shadow-xs"
                         title={`Batch synthesize drafted lessons for Week ${week.week_number}`}
                       >
-                        <span>⚡</span>
+                        <Zap className="w-3.5 h-3.5" />
                         <span>Generate Week</span>
                       </button>
 
                       <button
                         onClick={() => openEditor("week", week)}
-                        className="px-3 py-1.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 text-xs font-bold border border-indigo-800/80 transition flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200 transition flex items-center gap-1.5 shadow-xs"
                       >
-                        <span>✏️</span>
+                        <Edit2 className="w-3.5 h-3.5 text-slate-500" />
                         <span>Edit</span>
                       </button>
 
@@ -2543,30 +2598,30 @@ export default function HeadAdminSyllabusPage() {
                             title: `Week ${week.week_number} (${week.title})`,
                           })
                         }
-                        className="p-1.5 rounded-xl text-rose-400 hover:text-white hover:bg-rose-900/60 text-xs transition border border-rose-900/40"
+                        className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 text-xs transition border border-rose-200 shadow-xs"
                         title="Delete Week"
                       >
-                        🗑
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
 
                       <button
                         onClick={() => toggleWeek(week.week_number)}
-                        className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 text-sm transition"
+                        className="p-1.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 text-xs transition"
                       >
-                        {isExpanded ? "▲" : "▼"}
+                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>
 
                   {/* Expanded Days Content */}
                   {isExpanded && (
-                    <div className="p-4 sm:p-6 space-y-6 bg-slate-950/40">
+                    <div className="p-4 sm:p-6 space-y-6 bg-slate-50/50">
                       {week.days.length === 0 ? (
-                        <div className="p-8 text-center bg-slate-900/50 border border-slate-800 rounded-2xl text-slate-400 text-xs space-y-2">
+                        <div className="p-8 text-center bg-white border border-slate-200/80 rounded-2xl text-slate-500 text-xs space-y-2 shadow-xs">
                           <p>No days created in Week {week.week_number} yet.</p>
                           <button
                             onClick={() => openAddDayModal(week)}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
                           >
                             + Add Day 1
                           </button>
@@ -2575,19 +2630,19 @@ export default function HeadAdminSyllabusPage() {
                         week.days.map((day) => (
                           <div
                             key={day.id}
-                            className="bg-slate-900/60 border border-slate-800/90 rounded-2xl p-5 space-y-4 shadow-xs"
+                            className="bg-white border border-slate-200/80 rounded-2xl p-5 space-y-4 shadow-xs"
                           >
                             {/* Day Title Row */}
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                               <div className="flex items-center gap-2.5">
-                                <span className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">
+                                <span className="text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
                                   Day {day.day_number}
                                 </span>
-                                <h4 className="text-sm sm:text-base font-bold text-white">{day.title}</h4>
+                                <h4 className="text-sm sm:text-base font-bold text-slate-900">{day.title}</h4>
                                 <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-md ${
-                                  day.day_type === "project" ? "bg-emerald-950 text-emerald-300 border border-emerald-800" :
-                                  day.day_type === "revision" ? "bg-purple-950 text-purple-300 border border-purple-800" :
-                                  "bg-blue-950 text-blue-300 border border-blue-800"
+                                  day.day_type === "project" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
+                                  day.day_type === "revision" ? "bg-purple-50 text-purple-700 border border-purple-200" :
+                                  "bg-blue-50 text-blue-700 border border-blue-200"
                                 }`}>
                                   {day.day_type || "learn"}
                                 </span>
@@ -2599,25 +2654,25 @@ export default function HeadAdminSyllabusPage() {
                               <div className="flex items-center gap-2">
                                 <button
                                   onClick={() => openAddConceptModal(day)}
-                                  className="px-2.5 py-1 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 text-xs font-semibold border border-indigo-800 transition flex items-center gap-1"
+                                  className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold border border-indigo-200 transition flex items-center gap-1 shadow-xs"
                                 >
-                                  <span>+</span>
+                                  <Plus className="w-3.5 h-3.5" />
                                   <span>Add Topic</span>
                                 </button>
 
                                 <button
                                   onClick={() => openAddTaskModal(day)}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-xs font-semibold border border-emerald-800 transition flex items-center gap-1"
+                                  className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200 transition flex items-center gap-1 shadow-xs"
                                 >
-                                  <span>+</span>
+                                  <Plus className="w-3.5 h-3.5" />
                                   <span>Add Drill</span>
                                 </button>
 
                                 <button
                                   onClick={() => openEditor("day", day)}
-                                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition flex items-center gap-1"
+                                  className="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium border border-slate-200 transition flex items-center gap-1 shadow-xs"
                                 >
-                                  <span>✏️</span>
+                                  <Edit2 className="w-3.5 h-3.5 text-slate-500" />
                                   <span>Edit</span>
                                 </button>
 
@@ -2630,45 +2685,48 @@ export default function HeadAdminSyllabusPage() {
                                       title: `Day ${day.day_number} (${day.title})`,
                                     })
                                   }
-                                  className="p-1 rounded-lg text-rose-400 hover:text-white hover:bg-rose-900/60 text-xs transition border border-rose-900/40"
+                                  className="p-1 rounded-lg text-rose-600 hover:bg-rose-50 text-xs transition border border-rose-200 shadow-xs"
                                   title="Delete Day"
                                 >
-                                  🗑
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </div>
 
                             {/* Concepts / Topics Cards Grid */}
                             <div className="space-y-2">
-                              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                                 Core Topics (10-Part Textbook Chapters):
                               </span>
 
                               {day.concepts.length === 0 ? (
-                                <p className="text-xs text-slate-500 italic">No topics created for this day yet.</p>
+                                <p className="text-xs text-slate-400 italic">No topics created for this day yet.</p>
                               ) : (
                                 <div className="grid gap-3 sm:grid-cols-3">
                                   {day.concepts.map((concept) => (
                                     <div
                                       key={concept.id}
-                                      className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-indigo-500/80 hover:bg-slate-900 text-left transition group space-y-2.5 shadow-xs relative flex flex-col justify-between"
+                                      className="p-3.5 rounded-xl bg-slate-50/60 border border-slate-200/90 hover:border-indigo-300 hover:bg-white text-left transition group space-y-2.5 shadow-xs relative flex flex-col justify-between"
                                     >
                                       <div className="space-y-2">
                                         <div className="flex items-center justify-between text-[10px]">
                                           <div className="flex items-center gap-1.5 flex-wrap">
-                                            <span className="font-mono text-indigo-400 font-bold uppercase">
+                                            <span className="font-mono text-indigo-700 font-bold uppercase">
                                               Topic {concept.order_index}
                                             </span>
                                             <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase ${
-                                              concept.tier === "essential" ? "bg-cyan-950 text-cyan-300 border border-cyan-800/80" :
-                                              concept.tier === "deep" ? "bg-fuchsia-950 text-fuchsia-300 border border-fuchsia-800/80" :
-                                              "bg-indigo-950 text-indigo-300 border border-indigo-800/80"
+                                              concept.tier === "essential" ? "bg-cyan-50 text-cyan-700 border border-cyan-200" :
+                                              concept.tier === "deep" ? "bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200" :
+                                              "bg-indigo-50 text-indigo-700 border border-indigo-200"
                                             }`}>
                                               {concept.tier || "standard"}
                                             </span>
                                           </div>
                                           <div className="flex items-center gap-1.5">
-                                            <span className="text-slate-500 font-mono">⏱️ {concept.estimated_minutes}m</span>
+                                            <span className="text-slate-500 font-mono flex items-center gap-1">
+                                              <Clock className="w-3 h-3 text-slate-400" />
+                                              {concept.estimated_minutes}m
+                                            </span>
                                             <button
                                               type="button"
                                               onClick={(e) => {
@@ -2680,52 +2738,52 @@ export default function HeadAdminSyllabusPage() {
                                                   title: concept.title,
                                                 });
                                               }}
-                                              className="text-slate-600 hover:text-rose-400 text-xs transition p-0.5"
+                                              className="text-slate-400 hover:text-rose-600 text-xs transition p-0.5"
                                               title="Delete Topic"
                                             >
-                                              ✕
+                                              <X className="w-3.5 h-3.5" />
                                             </button>
                                           </div>
                                         </div>
 
                                         <h5
                                           onClick={() => openEditor("concept", concept)}
-                                          className="text-xs sm:text-sm font-bold text-white group-hover:text-indigo-300 transition line-clamp-2 cursor-pointer"
+                                          className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition line-clamp-2 cursor-pointer"
                                         >
                                           {concept.title}
                                         </h5>
 
                                         <div className="flex flex-wrap items-center gap-1.5 text-[9px] font-mono">
                                           <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${
-                                            concept.status === "needs_content" ? "bg-amber-950/80 text-amber-300 border border-amber-800" :
-                                            concept.status === "drafted" ? "bg-sky-950/80 text-sky-300 border border-sky-800" :
-                                            concept.status === "reviewed" ? "bg-purple-950/80 text-purple-300 border border-purple-800" :
-                                            "bg-emerald-950/80 text-emerald-300 border border-emerald-800"
+                                            concept.status === "needs_content" ? "bg-amber-50 text-amber-700 border border-amber-200" :
+                                            concept.status === "drafted" ? "bg-sky-50 text-sky-700 border border-sky-200" :
+                                            concept.status === "reviewed" ? "bg-purple-50 text-purple-700 border border-purple-200" :
+                                            "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                           }`}>
                                             {concept.status?.replace("_", " ") || "published"}
                                           </span>
 
                                           <span className={`px-1.5 py-0.5 rounded ${
-                                            concept.visual_needed !== false ? "bg-blue-950/60 text-blue-300 border border-blue-900/60" : "bg-slate-800 text-slate-400 border border-slate-700"
+                                            concept.visual_needed !== false ? "bg-blue-50 text-blue-700 border border-blue-200" : "bg-slate-100 text-slate-600 border border-slate-200"
                                           }`}>
-                                            {concept.visual_needed !== false ? "👁️ Visual" : "🚫 No Visual"}
+                                            {concept.visual_needed !== false ? "Visual" : "No Visual"}
                                           </span>
 
                                           {concept.shared_from_concept_id && (
-                                            <span className="px-1.5 py-0.5 rounded bg-violet-950 text-violet-300 border border-violet-800 truncate max-w-[130px]" title={`Shared from: ${concept.shared_from_title || concept.shared_from_concept_id}`}>
-                                              🔗 {concept.shared_from_title ? `Shared: ${concept.shared_from_title}` : "Shared"}
+                                            <span className="px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-200 truncate max-w-[130px]" title={`Shared from: ${concept.shared_from_title || concept.shared_from_concept_id}`}>
+                                              Shared: {concept.shared_from_title ? concept.shared_from_title : "Linked"}
                                             </span>
                                           )}
                                         </div>
 
                                         {concept.reviewer_note && (
-                                          <div className="p-1.5 rounded-lg bg-amber-950/40 border border-amber-800/60 text-[10px] text-amber-200 line-clamp-2" title={`Reviewer Feedback: ${concept.reviewer_note}`}>
-                                            <span className="font-bold text-amber-400">Note:</span> {concept.reviewer_note}
+                                          <div className="p-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[10px] text-amber-800 line-clamp-2" title={`Reviewer Feedback: ${concept.reviewer_note}`}>
+                                            <span className="font-bold text-amber-900">Note:</span> {concept.reviewer_note}
                                           </div>
                                         )}
                                       </div>
 
-                                      <div className="flex flex-wrap items-center justify-between pt-2 border-t border-slate-800/80 gap-1 text-[10px]">
+                                      <div className="flex flex-wrap items-center justify-between pt-2 border-t border-slate-100 gap-1 text-[10px]">
                                         <div className="flex flex-wrap items-center gap-1">
                                           <button
                                             type="button"
@@ -2735,14 +2793,14 @@ export default function HeadAdminSyllabusPage() {
                                             }}
                                             className={`px-2 py-0.5 rounded font-bold text-[10px] transition flex items-center gap-1 border ${
                                               concept.status === "reviewed"
-                                                ? "bg-purple-950/80 hover:bg-purple-900 text-purple-300 border-purple-700"
+                                                ? "bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200"
                                                 : concept.status === "drafted"
-                                                ? "bg-sky-600 hover:bg-sky-500 text-white border-sky-500 shadow-sm shadow-sky-600/30"
-                                                : "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
+                                                ? "bg-sky-600 hover:bg-sky-700 text-white border-sky-600 shadow-xs"
+                                                : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                                             }`}
                                             title="Open 10-part lesson review queue drawer & quality check inspection"
                                           >
-                                            <span>📝</span>
+                                            <FileText className="w-3 h-3" />
                                             <span>Review</span>
                                           </button>
 
@@ -2753,10 +2811,10 @@ export default function HeadAdminSyllabusPage() {
                                                 e.stopPropagation();
                                                 openEstimateModal("concept", null, [concept.id]);
                                               }}
-                                              className="px-2 py-0.5 rounded bg-amber-950/80 hover:bg-amber-900 text-amber-300 font-semibold border border-amber-800 transition flex items-center gap-1 text-[10px]"
+                                              className="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold border border-amber-200 transition flex items-center gap-1 text-[10px]"
                                               title="Synthesize 10-part lesson content for this concept"
                                             >
-                                              <span>⚡</span>
+                                              <Zap className="w-3 h-3" />
                                               <span>Generate</span>
                                             </button>
                                           ) : (
@@ -2767,10 +2825,10 @@ export default function HeadAdminSyllabusPage() {
                                                   e.stopPropagation();
                                                   handleOpenQualityChecks(concept);
                                                 }}
-                                                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 transition flex items-center gap-1 text-[10px]"
+                                                className="px-2 py-0.5 rounded bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold border border-slate-200 transition flex items-center gap-1 text-[10px]"
                                                 title="Inspect automated quality checks (required fields, URLs, reading time, uniqueness)"
                                               >
-                                                <span>🔍</span>
+                                                <Search className="w-3 h-3 text-slate-500" />
                                                 <span>Checks</span>
                                               </button>
 
@@ -2780,10 +2838,10 @@ export default function HeadAdminSyllabusPage() {
                                                   e.stopPropagation();
                                                   openEstimateModal("concept", null, [concept.id]);
                                                 }}
-                                                className="px-2 py-0.5 rounded bg-sky-950/80 hover:bg-sky-900 text-sky-300 font-semibold border border-sky-800 transition flex items-center gap-1 text-[10px]"
+                                                className="px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold border border-sky-200 transition flex items-center gap-1 text-[10px]"
                                                 title="Regenerate lesson content for this concept"
                                               >
-                                                <span>🔄</span>
+                                                <RotateCcw className="w-3 h-3" />
                                                 <span>Regen</span>
                                               </button>
                                             </>
@@ -2792,9 +2850,9 @@ export default function HeadAdminSyllabusPage() {
                                           <button
                                             type="button"
                                             onClick={() => openLinkSharedModal(concept)}
-                                            className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 transition flex items-center gap-1 text-[10px]"
+                                            className="px-2 py-0.5 rounded bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold border border-slate-200 transition flex items-center gap-1 text-[10px]"
                                           >
-                                            <span>🔗</span>
+                                            <Copy className="w-3 h-3 text-slate-500" />
                                             <span>{concept.shared_from_concept_id ? "Shared" : "Link"}</span>
                                           </button>
                                         </div>
@@ -2802,10 +2860,10 @@ export default function HeadAdminSyllabusPage() {
                                         <button
                                           type="button"
                                           onClick={() => openEditor("concept", concept)}
-                                          className="text-indigo-400 font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5"
+                                          className="text-indigo-600 hover:text-indigo-800 font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5"
                                         >
                                           <span>Edit</span>
-                                          <span>→</span>
+                                          <ArrowRight className="w-3 h-3" />
                                         </button>
                                       </div>
                                     </div>
@@ -2816,8 +2874,8 @@ export default function HeadAdminSyllabusPage() {
 
                             {/* Day Tasks Row */}
                             {day.tasks.length > 0 && (
-                              <div className="pt-2 border-t border-slate-800/80">
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
+                              <div className="pt-2 border-t border-slate-100">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-2">
                                   Day Challenges &amp; Practice Drills:
                                 </span>
                                 <div className="space-y-2">
@@ -2830,41 +2888,43 @@ export default function HeadAdminSyllabusPage() {
                                     return (
                                       <div
                                         key={task.id}
-                                        className={`p-3 rounded-xl bg-slate-950/80 border transition flex flex-wrap items-center justify-between gap-3 group ${
-                                          isNotepad ? "border-slate-800 hover:border-amber-500/80" : "border-slate-800 hover:border-emerald-500/80"
-                                        }`}
+                                        className="p-3 rounded-xl bg-slate-50/60 border border-slate-200/90 hover:border-slate-300 hover:bg-white transition flex flex-wrap items-center justify-between gap-3 group shadow-xs"
                                       >
                                         <div
                                           onClick={() => openEditor("task", task)}
                                           className="space-y-0.5 flex-1 min-w-[200px] cursor-pointer"
                                         >
                                           <div className="flex items-center gap-2">
-                                            <span className="text-xs">{isNotepad ? "📝" : "💻"}</span>
-                                            <span className="text-xs font-bold text-white group-hover:text-emerald-300 transition">
+                                            {isNotepad ? (
+                                              <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                            ) : (
+                                              <Code className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                            )}
+                                            <span className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition">
                                               {task.title}
                                             </span>
                                             <span
                                               className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border ${
                                                 isNotepad
-                                                  ? "bg-amber-950/80 border-amber-800 text-amber-300"
-                                                  : "bg-emerald-950/80 border-emerald-800 text-emerald-300"
+                                                  ? "bg-amber-50 border-amber-200 text-amber-700"
+                                                  : "bg-emerald-50 border-emerald-200 text-emerald-700"
                                               }`}
                                             >
                                               {isNotepad ? "NOTEPAD" : "CODE"}
                                             </span>
                                           </div>
-                                          <p className="text-[11px] text-slate-400 line-clamp-1">{task.statement}</p>
+                                          <p className="text-[11px] text-slate-500 line-clamp-1">{task.statement}</p>
                                         </div>
 
                                         <div className="flex items-center gap-3">
                                           <button
                                             onClick={() => openEditor("task", task)}
-                                            className={`text-xs font-bold flex items-center gap-1 transition ${
-                                              isNotepad ? "text-amber-400 hover:text-amber-300" : "text-emerald-400 hover:text-emerald-300"
+                                            className={`text-xs font-semibold flex items-center gap-1 transition ${
+                                              isNotepad ? "text-amber-700 hover:text-amber-800" : "text-emerald-700 hover:text-emerald-800"
                                             }`}
                                           >
                                             <span>{isNotepad ? "Edit Written Challenge" : "Edit Code Challenge"}</span>
-                                            <span>→</span>
+                                            <ArrowRight className="w-3 h-3" />
                                           </button>
 
                                           <button
@@ -2876,10 +2936,10 @@ export default function HeadAdminSyllabusPage() {
                                                 title: task.title,
                                               })
                                             }
-                                            className="text-slate-600 hover:text-rose-400 text-xs transition p-1"
+                                            className="text-slate-400 hover:text-rose-600 text-xs transition p-1"
                                             title="Delete Task"
                                           >
-                                            🗑
+                                            <Trash2 className="w-3.5 h-3.5" />
                                           </button>
                                         </div>
                                       </div>
@@ -2904,26 +2964,26 @@ export default function HeadAdminSyllabusPage() {
       {/* Create Domain Modal */}
       {/* ------------------------------------------------------------- */}
       {isCreateDomainOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 w-full max-w-lg rounded-3xl p-6 shadow-xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">
                   Domain Governance
                 </span>
-                <h3 className="text-lg font-bold text-white">Create New Engineering Domain</h3>
+                <h3 className="text-lg font-bold text-slate-900">Create New Engineering Domain</h3>
               </div>
               <button
                 onClick={() => setIsCreateDomainOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreateDomain} className="space-y-4 text-xs sm:text-sm">
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Domain Name
                 </label>
                 <input
@@ -2932,12 +2992,12 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="e.g. Mobile App Developer, DevOps Engineer"
                   value={createDomainData.name}
                   onChange={(e) => setCreateDomainData({ ...createDomainData, name: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white font-semibold"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Description &amp; Industry Scope
                 </label>
                 <textarea
@@ -2946,12 +3006,12 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="Comprehensive career roadmap and curriculum focus..."
                   value={createDomainData.description}
                   onChange={(e) => setCreateDomainData({ ...createDomainData, description: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white leading-relaxed"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Initial Core Skills (Comma-separated)
                 </label>
                 <input
@@ -2959,24 +3019,25 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="e.g. React Native, Flutter, Swift, Kotlin"
                   value={createDomainData.skills}
                   onChange={(e) => setCreateDomainData({ ...createDomainData, skills: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-mono text-xs"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white font-mono text-xs"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsCreateDomainOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition shadow-sm disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  {saving ? "Creating..." : "Create Domain"}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{saving ? "Creating..." : "Create Domain"}</span>
                 </button>
               </div>
             </form>
@@ -2988,26 +3049,26 @@ export default function HeadAdminSyllabusPage() {
       {/* Edit Domain Modal */}
       {/* ------------------------------------------------------------- */}
       {isEditDomainOpen && selectedDomain && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 w-full max-w-lg rounded-3xl p-6 shadow-xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-indigo-700 tracking-wider">
                   Domain Governance
                 </span>
-                <h3 className="text-lg font-bold text-white">Edit Domain Details</h3>
+                <h3 className="text-lg font-bold text-slate-900">Edit Domain Details</h3>
               </div>
               <button
                 onClick={() => setIsEditDomainOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleUpdateDomain} className="space-y-4 text-xs sm:text-sm">
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Domain Name
                 </label>
                 <input
@@ -3015,36 +3076,37 @@ export default function HeadAdminSyllabusPage() {
                   required
                   value={editDomainData.name}
                   onChange={(e) => setEditDomainData({ ...editDomainData, name: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white font-semibold"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Description
                 </label>
                 <textarea
                   rows={4}
                   value={editDomainData.description}
                   onChange={(e) => setEditDomainData({ ...editDomainData, description: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white leading-relaxed"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsEditDomainOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition shadow-sm disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  {saving ? "Updating..." : "Save Changes"}
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{saving ? "Updating..." : "Save Changes"}</span>
                 </button>
               </div>
             </form>
@@ -3056,49 +3118,50 @@ export default function HeadAdminSyllabusPage() {
       {/* Delete Domain Safety Modal */}
       {/* ------------------------------------------------------------- */}
       {isDeleteDomainOpen && selectedDomain && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-rose-900/60 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-rose-200 w-full max-w-lg rounded-3xl p-6 shadow-xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-rose-400 tracking-wider">
-                  ⚠️ Danger Zone
+                <span className="text-[10px] uppercase font-bold text-rose-700 tracking-wider flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  Danger Zone
                 </span>
-                <h3 className="text-lg font-bold text-white">Delete Domain: {selectedDomain.name}</h3>
+                <h3 className="text-lg font-bold text-slate-900">Delete Domain: {selectedDomain.name}</h3>
               </div>
               <button
                 onClick={() => setIsDeleteDomainOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="bg-rose-950/30 border border-rose-900/50 rounded-2xl p-4 space-y-2 text-xs text-rose-200">
+            <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2 text-xs text-rose-900">
               <p className="font-bold">This is an irreversible administrative action:</p>
-              <ul className="list-disc pl-4 space-y-1 text-slate-300">
+              <ul className="list-disc pl-4 space-y-1 text-rose-800">
                 <li>Permanently removes all <strong>{selectedDomain.total_weeks} weeks</strong>, <strong>{selectedDomain.total_days} days</strong>, <strong>{selectedDomain.total_concepts} topics</strong>, and <strong>{selectedDomain.total_tasks} coding tasks</strong>.</li>
                 <li>Safely detaches <strong>{selectedDomain.enrolled_students} enrolled student profile(s)</strong> without deleting student accounts.</li>
               </ul>
             </div>
 
             <div className="space-y-1.5 text-xs">
-              <label className="font-bold text-slate-300 block">
-                Type <span className="font-mono text-rose-400 font-extrabold">{selectedDomain.name}</span> to confirm deletion:
+              <label className="font-bold text-slate-700 block">
+                Type <span className="font-mono text-rose-700 font-extrabold">{selectedDomain.name}</span> to confirm deletion:
               </label>
               <input
                 type="text"
                 placeholder={selectedDomain.name}
                 value={deleteDomainConfirmText}
                 onChange={(e) => setDeleteDomainConfirmText(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-rose-500 font-mono text-sm"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-rose-500 focus:bg-white font-mono text-sm"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setIsDeleteDomainOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
               >
                 Cancel
               </button>
@@ -3106,9 +3169,10 @@ export default function HeadAdminSyllabusPage() {
                 type="button"
                 disabled={saving || deleteDomainConfirmText.trim() !== selectedDomain.name.trim()}
                 onClick={handleDeleteDomain}
-                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition disabled:opacity-40"
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition shadow-sm disabled:opacity-40 flex items-center gap-1.5"
               >
-                {saving ? "Deleting Domain..." : "Confirm Delete Domain"}
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{saving ? "Deleting Domain..." : "Confirm Delete Domain"}</span>
               </button>
             </div>
           </div>
@@ -3119,27 +3183,27 @@ export default function HeadAdminSyllabusPage() {
       {/* Add Week Modal */}
       {/* ------------------------------------------------------------- */}
       {isAddWeekOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 w-full max-w-lg rounded-3xl p-6 shadow-xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-indigo-700 tracking-wider">
                   Roadmap Structure
                 </span>
-                <h3 className="text-lg font-bold text-white">Add Curriculum Week</h3>
+                <h3 className="text-lg font-bold text-slate-900">Add Curriculum Week</h3>
               </div>
               <button
                 onClick={() => setIsAddWeekOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleAddWeek} className="space-y-4 text-xs sm:text-sm">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                     Week Number
                   </label>
                   <input
@@ -3148,18 +3212,18 @@ export default function HeadAdminSyllabusPage() {
                     required
                     value={addWeekData.week_number}
                     onChange={(e) => setAddWeekData({ ...addWeekData, week_number: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono"
+                    className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white font-mono"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                     Initial Status
                   </label>
                   <select
                     value={addWeekData.status}
                     onChange={(e) => setAddWeekData({ ...addWeekData, status: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono"
+                    className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white font-mono"
                   >
                     <option value="published">Published</option>
                     <option value="draft">Draft</option>
@@ -3168,7 +3232,7 @@ export default function HeadAdminSyllabusPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Week Title
                 </label>
                 <input
@@ -3177,12 +3241,12 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="e.g. Week 1: Foundational Architecture & Networking"
                   value={addWeekData.title}
                   onChange={(e) => setAddWeekData({ ...addWeekData, title: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white font-semibold"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Educational Goal
                 </label>
                 <textarea
@@ -3191,24 +3255,25 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="Master core algorithmic invariants, state transitions, and system trade-offs."
                   value={addWeekData.goal}
                   onChange={(e) => setAddWeekData({ ...addWeekData, goal: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white leading-relaxed"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsAddWeekOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition shadow-sm disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  {saving ? "Adding..." : "Add Week"}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{saving ? "Adding..." : "Add Week"}</span>
                 </button>
               </div>
             </form>
@@ -3220,27 +3285,27 @@ export default function HeadAdminSyllabusPage() {
       {/* Add Day Modal */}
       {/* ------------------------------------------------------------- */}
       {isAddDayOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 w-full max-w-lg rounded-3xl p-6 shadow-xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">
                   Daily Drills
                 </span>
-                <h3 className="text-lg font-bold text-white">Add Curriculum Day</h3>
+                <h3 className="text-lg font-bold text-slate-900">Add Curriculum Day</h3>
               </div>
               <button
                 onClick={() => setIsAddDayOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleAddDay} className="space-y-4 text-xs sm:text-sm">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                     Day Number (1-7)
                   </label>
                   <input
@@ -3250,12 +3315,12 @@ export default function HeadAdminSyllabusPage() {
                     required
                     value={addDayData.day_number}
                     onChange={(e) => setAddDayData({ ...addDayData, day_number: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white font-mono"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                     Estimated Time (Minutes)
                   </label>
                   <input
@@ -3265,13 +3330,13 @@ export default function HeadAdminSyllabusPage() {
                     required
                     value={addDayData.estimated_minutes}
                     onChange={(e) => setAddDayData({ ...addDayData, estimated_minutes: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white font-mono"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Day Title
                 </label>
                 <input
@@ -3280,12 +3345,12 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="e.g. Day 1: Memory Models & Execution Context"
                   value={addDayData.title}
                   onChange={(e) => setAddDayData({ ...addDayData, title: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-emerald-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white font-semibold"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Day Learning Focus
                 </label>
                 <textarea
@@ -3294,24 +3359,25 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="Focus on concrete mechanics, line-by-line code anatomy, and edge-case testing."
                   value={addDayData.goal}
                   onChange={(e) => setAddDayData({ ...addDayData, goal: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white leading-relaxed"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsAddDayOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition shadow-sm disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  {saving ? "Adding..." : "Add Day"}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{saving ? "Adding..." : "Add Day"}</span>
                 </button>
               </div>
             </form>
@@ -3323,26 +3389,26 @@ export default function HeadAdminSyllabusPage() {
       {/* Add Concept Modal */}
       {/* ------------------------------------------------------------- */}
       {isAddConceptOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 p-6 pb-4 bg-slate-900 sticky top-0 z-10">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl shadow-xl overflow-hidden animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 p-6 pb-4 bg-white sticky top-0 z-10">
               <div>
-                <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-indigo-700 tracking-wider">
                   Textbook Curriculum Builder
                 </span>
-                <h3 className="text-lg font-bold text-white">Add Master Concept Topic</h3>
+                <h3 className="text-lg font-bold text-slate-900">Add Master Concept Topic</h3>
               </div>
               <button
                 onClick={() => setIsAddConceptOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1 rounded-lg hover:bg-slate-800 transition"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleAddConcept} className="flex-1 overflow-y-auto p-6 space-y-5 text-xs sm:text-sm">
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Concept Title
                 </label>
                 <input
@@ -3351,13 +3417,13 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="e.g. Asynchronous Event Loop Invariants or Learning objectives"
                   value={addConceptData.title}
                   onChange={(e) => setAddConceptData({ ...addConceptData, title: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white font-semibold"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                     Estimated Time (Minutes)
                   </label>
                   <input
@@ -3367,18 +3433,18 @@ export default function HeadAdminSyllabusPage() {
                     required
                     value={addConceptData.estimated_minutes}
                     onChange={(e) => setAddConceptData({ ...addConceptData, estimated_minutes: Number(e.target.value) })}
-                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono"
+                    className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white font-mono"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                  <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                     Difficulty
                   </label>
                   <select
                     value={addConceptData.difficulty}
                     onChange={(e) => setAddConceptData({ ...addConceptData, difficulty: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono"
+                    className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white font-medium cursor-pointer"
                   >
                     <option value="basic">Basic</option>
                     <option value="intermediate">Intermediate</option>
@@ -3388,8 +3454,8 @@ export default function HeadAdminSyllabusPage() {
               </div>
 
               {/* Authoring Mode Switch */}
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                   Authoring Mode
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -3398,11 +3464,11 @@ export default function HeadAdminSyllabusPage() {
                     onClick={() => setAddConceptMode("modular")}
                     className={`p-2.5 rounded-xl font-bold text-xs transition border flex items-center justify-center gap-1.5 ${
                       addConceptMode === "modular"
-                        ? "bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30"
-                        : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                     }`}
                   >
-                    <span>🧩</span>
+                    <Layers className="w-3.5 h-3.5" />
                     <span>Custom Content Blocks</span>
                   </button>
 
@@ -3411,11 +3477,11 @@ export default function HeadAdminSyllabusPage() {
                     onClick={() => setAddConceptMode("ai")}
                     className={`p-2.5 rounded-xl font-bold text-xs transition border flex items-center justify-center gap-1.5 ${
                       addConceptMode === "ai"
-                        ? "bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30"
-                        : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                     }`}
                   >
-                    <span>✨</span>
+                    <Sparkles className="w-3.5 h-3.5" />
                     <span>Full AI Synthesis</span>
                   </button>
                 </div>
@@ -3424,28 +3490,28 @@ export default function HeadAdminSyllabusPage() {
               {addConceptMode === "modular" ? (
                 /* Dynamic Content Blocks Builder */
                 <div className="space-y-4">
-                  <div className="p-3.5 bg-slate-950/80 border border-indigo-900/50 rounded-2xl space-y-2.5">
+                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                        🧩 Topic Content Blocks ({addConceptBlocksList.length} Total):
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        Topic Content Blocks ({addConceptBlocksList.length} Total):
                       </span>
-                      <span className="text-[10px] text-indigo-400 font-mono font-bold">
+                      <span className="text-[10px] text-indigo-700 font-mono font-bold">
                         Add any block type multiple times in any order
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-500">
                       Click any block type below to append it. You can add multiple code blocks, notes, diagrams, etc.
                     </p>
                     <div className="flex flex-wrap gap-1.5 text-xs">
                       {[
-                        { type: "notes", label: "+ 📝 Notes / Overview" },
-                        { type: "subpoints", label: "+ 📌 Sub-Points" },
-                        { type: "code", label: "+ 💻 Code Example" },
-                        { type: "diagram", label: "+ 🏛️ Architecture Diagram" },
-                        { type: "problem", label: "+ 💼 Worked Problem" },
-                        { type: "failures", label: "+ ⚠️ Failures & Pitfalls" },
-                        { type: "takeaways", label: "+ 💡 Takeaways" },
-                        { type: "godeeper", label: "+ 🔬 Go Deeper" },
+                        { type: "notes", label: "+ Notes / Overview" },
+                        { type: "subpoints", label: "+ Sub-Points" },
+                        { type: "code", label: "+ Code Example" },
+                        { type: "diagram", label: "+ Architecture Diagram" },
+                        { type: "problem", label: "+ Worked Problem" },
+                        { type: "failures", label: "+ Failures & Pitfalls" },
+                        { type: "takeaways", label: "+ Takeaways" },
+                        { type: "godeeper", label: "+ Go Deeper" },
                       ].map((b) => (
                         <button
                           key={b.type}
@@ -3453,7 +3519,7 @@ export default function HeadAdminSyllabusPage() {
                           onClick={() =>
                             setAddConceptBlocksList((prev) => [...prev, createEmptyBlock(b.type as any)])
                           }
-                          className="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 border text-xs bg-slate-900 text-slate-300 border-slate-700 hover:border-indigo-500 hover:text-white hover:bg-slate-800"
+                          className="px-3 py-1.5 rounded-xl font-semibold transition flex items-center gap-1 border text-xs bg-white text-slate-700 border-slate-200 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/50 shadow-xs"
                         >
                           <span>{b.label}</span>
                         </button>
@@ -3464,7 +3530,7 @@ export default function HeadAdminSyllabusPage() {
                   {/* Render Dynamic Block Cards */}
                   <div className="space-y-3">
                     {addConceptBlocksList.length === 0 ? (
-                      <div className="p-6 text-center border border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
+                      <div className="p-6 text-center border border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs">
                         No content blocks added yet. Click any button above to add notes, code, diagrams, etc.
                       </div>
                     ) : (
@@ -3475,28 +3541,32 @@ export default function HeadAdminSyllabusPage() {
                   </div>
                 </div>
               ) : (
-                <div className="bg-indigo-950/40 border border-indigo-900/60 rounded-xl p-3.5 text-xs text-indigo-200 space-y-1">
-                  <span className="font-bold block">✨ Automatic 10-Part Synthesis:</span>
-                  <p className="leading-relaxed">
+                <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 text-xs text-indigo-900 space-y-1">
+                  <span className="font-bold flex items-center gap-1 text-indigo-700">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Automatic 10-Part Synthesis:
+                  </span>
+                  <p className="leading-relaxed text-indigo-800">
                     A complete textbook chapter (Invariants, Mechanics, Case Study, Line-by-Line Anatomy, Failure Modes, Tradeoffs, Q&amp;A, and Code Drills) will be automatically generated.
                   </p>
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800 sticky bottom-0 bg-slate-900 pb-1">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 sticky bottom-0 bg-white pb-1">
                 <button
                   type="button"
                   onClick={() => setIsAddConceptOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition disabled:opacity-50 shadow-lg shadow-indigo-600/30"
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition shadow-sm disabled:opacity-50 flex items-center gap-1.5"
                 >
-                  {saving ? "Creating..." : "Create Concept"}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{saving ? "Creating..." : "Create Concept"}</span>
                 </button>
               </div>
             </form>
@@ -3508,37 +3578,37 @@ export default function HeadAdminSyllabusPage() {
       {/* Add Task Modal */}
       {/* ------------------------------------------------------------- */}
       {isAddTaskOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 w-full max-w-lg rounded-3xl p-6 shadow-xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className={`text-[10px] uppercase font-bold tracking-wider ${addTaskData.task_format === "notepad" ? "text-amber-400" : "text-emerald-400"}`}>
+                <span className={`text-[10px] uppercase font-bold tracking-wider ${addTaskData.task_format === "notepad" ? "text-amber-700" : "text-emerald-700"}`}>
                   {addTaskData.task_format === "notepad" ? "Written Reasoning Challenge" : "Hands-On Coding Drill"}
                 </span>
-                <h3 className="text-lg font-bold text-white">
+                <h3 className="text-lg font-bold text-slate-900">
                   {addTaskData.task_format === "notepad" ? "Add Written Notepad Challenge" : "Add Practice Coding Drill"}
                 </h3>
               </div>
               <button
                 onClick={() => setIsAddTaskOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Challenge Format Switcher: Code vs Notepad */}
-            <div className="flex items-center gap-2 p-1 bg-slate-950 border border-slate-800 rounded-2xl">
+            <div className="flex items-center gap-2 p-1 bg-slate-100 border border-slate-200 rounded-2xl">
               <button
                 type="button"
                 onClick={() => setAddTaskData({ ...addTaskData, task_format: "code" })}
                 className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
                   addTaskData.task_format === "code"
-                    ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-emerald-600 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <span>💻</span>
+                <Code className="w-3.5 h-3.5" />
                 <span>Code Challenge</span>
               </button>
               <button
@@ -3546,18 +3616,18 @@ export default function HeadAdminSyllabusPage() {
                 onClick={() => setAddTaskData({ ...addTaskData, task_format: "notepad" })}
                 className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
                   addTaskData.task_format === "notepad"
-                    ? "bg-amber-600 text-white shadow-md shadow-amber-600/30"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-amber-600 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <span>📝</span>
+                <FileText className="w-3.5 h-3.5" />
                 <span>Notepad / Written</span>
               </button>
             </div>
 
             <form onSubmit={handleAddTask} className="space-y-4 text-xs sm:text-sm">
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Challenge Title
                 </label>
                 <input
@@ -3570,12 +3640,12 @@ export default function HeadAdminSyllabusPage() {
                   }
                   value={addTaskData.title}
                   onChange={(e) => setAddTaskData({ ...addTaskData, title: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white font-semibold"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   {addTaskData.task_format === "notepad" ? "Problem Statement / Case Study Question" : "Problem Statement"}
                 </label>
                 <textarea
@@ -3588,46 +3658,46 @@ export default function HeadAdminSyllabusPage() {
                   }
                   value={addTaskData.statement}
                   onChange={(e) => setAddTaskData({ ...addTaskData, statement: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white leading-relaxed"
                 />
               </div>
 
               {addTaskData.task_format === "code" ? (
                 <>
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                       Starter Code
                     </label>
                     <textarea
                       rows={3}
                       value={addTaskData.starter_code}
                       onChange={(e) => setAddTaskData({ ...addTaskData, starter_code: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                      className="w-full bg-slate-900 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                      <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                         Expected Output
                       </label>
                       <input
                         type="text"
                         value={addTaskData.expected_output}
                         onChange={(e) => setAddTaskData({ ...addTaskData, expected_output: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                      <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                         Verification Criteria
                       </label>
                       <input
                         type="text"
                         value={addTaskData.verification_criteria}
                         onChange={(e) => setAddTaskData({ ...addTaskData, verification_criteria: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500"
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white"
                       />
                     </div>
                   </div>
@@ -3635,7 +3705,7 @@ export default function HeadAdminSyllabusPage() {
               ) : (
                 <>
                   <div className="space-y-1">
-                    <label className="font-bold text-amber-300 uppercase text-[11px] tracking-wider block">
+                    <label className="font-bold text-amber-800 uppercase text-[11px] tracking-wider block">
                       Optional Notepad Starter Prompt / Guided Sub-questions
                     </label>
                     <textarea
@@ -3643,12 +3713,12 @@ export default function HeadAdminSyllabusPage() {
                       placeholder={"1. Primary Failure Mode:\n2. Architectural Fix:\n3. Resilience Tradeoffs:"}
                       value={addTaskData.starter_code}
                       onChange={(e) => setAddTaskData({ ...addTaskData, starter_code: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-amber-200/90 rounded-xl p-3 focus:outline-none focus:border-amber-500 leading-relaxed text-xs"
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-amber-500 focus:bg-white leading-relaxed text-xs"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                    <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                       Evaluation &amp; Self-Check Criteria
                     </label>
                     <textarea
@@ -3656,34 +3726,37 @@ export default function HeadAdminSyllabusPage() {
                       placeholder="e.g. Student response must correctly identify network partition edge cases and quorum consensus requirements."
                       value={addTaskData.verification_criteria}
                       onChange={(e) => setAddTaskData({ ...addTaskData, verification_criteria: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-xl p-3 focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-xl p-3 focus:outline-none focus:border-amber-500 focus:bg-white"
                     />
                   </div>
                 </>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsAddTaskOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className={`px-5 py-2.5 rounded-xl font-bold transition disabled:opacity-50 text-white ${
+                  className={`px-5 py-2.5 rounded-xl font-semibold text-xs transition disabled:opacity-50 text-white shadow-sm flex items-center gap-1.5 ${
                     addTaskData.task_format === "notepad"
-                      ? "bg-amber-600 hover:bg-amber-500 shadow-lg shadow-amber-600/30"
-                      : "bg-emerald-600 hover:bg-emerald-500 shadow-lg shadow-emerald-600/30"
+                      ? "bg-amber-600 hover:bg-amber-700 shadow-amber-600/20"
+                      : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
                   }`}
                 >
-                  {saving
-                    ? "Adding..."
-                    : addTaskData.task_format === "notepad"
-                    ? "Add Written Challenge"
-                    : "Add Code Drill"}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>
+                    {saving
+                      ? "Adding..."
+                      : addTaskData.task_format === "notepad"
+                      ? "Add Written Challenge"
+                      : "Add Code Drill"}
+                  </span>
                 </button>
               </div>
             </form>
@@ -3695,43 +3768,48 @@ export default function HeadAdminSyllabusPage() {
       {/* Generic Item Deletion Confirmation Modal */}
       {/* ------------------------------------------------------------- */}
       {confirmDeleteTarget && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-rose-900/60 w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-rose-200 w-full max-w-md rounded-3xl p-6 shadow-xl space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-rose-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-rose-700 tracking-wider flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5" />
                   Confirm Deletion
                 </span>
-                <h3 className="text-base font-bold text-white">Delete {confirmDeleteTarget.type.toUpperCase()}</h3>
+                <h3 className="text-base font-bold text-slate-900">Delete {confirmDeleteTarget.type.toUpperCase()}</h3>
               </div>
               <button
                 onClick={() => setConfirmDeleteTarget(null)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-300">
-              Are you sure you want to permanently delete: <br />
-              <strong className="text-white block mt-1 font-semibold">{confirmDeleteTarget.title}</strong>
+            <div className="text-xs text-slate-600 space-y-2">
+              <p>Are you sure you want to permanently delete:</p>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-900">
+                {confirmDeleteTarget.title}
+              </div>
               {confirmDeleteTarget.type === "week" && (
-                <span className="text-rose-400 block mt-2 text-[11px]">
-                  ⚠️ This will cascade-delete all days, concepts, and tasks inside this week.
-                </span>
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>This will cascade-delete all days, concepts, and tasks inside this week.</span>
+                </div>
               )}
               {confirmDeleteTarget.type === "day" && (
-                <span className="text-rose-400 block mt-2 text-[11px]">
-                  ⚠️ This will cascade-delete all concepts and tasks in this day.
-                </span>
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>This will cascade-delete all concepts and tasks in this day.</span>
+                </div>
               )}
-            </p>
+            </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteTarget(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
               >
                 Cancel
               </button>
@@ -3739,9 +3817,10 @@ export default function HeadAdminSyllabusPage() {
                 type="button"
                 disabled={saving}
                 onClick={handleConfirmDelete}
-                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition shadow-sm disabled:opacity-50 flex items-center gap-1.5"
               >
-                {saving ? "Deleting..." : `Delete ${confirmDeleteTarget.type.toUpperCase()}`}
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{saving ? "Deleting..." : `Delete ${confirmDeleteTarget.type.toUpperCase()}`}</span>
               </button>
             </div>
           </div>
@@ -3752,24 +3831,24 @@ export default function HeadAdminSyllabusPage() {
       {/* Slide-Over / Modal Editor for Weeks, Days, Concepts, Tasks */}
       {/* ------------------------------------------------------------- */}
       {editingEntity && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex justify-end p-0 sm:p-4 animate-in fade-in duration-150">
-          <div className="bg-slate-900 border-l sm:border border-slate-800 w-full max-w-3xl h-full sm:h-auto sm:max-h-[94vh] flex flex-col shadow-2xl overflow-hidden sm:rounded-3xl my-auto">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex justify-end p-0 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-white border-l sm:border border-slate-200 w-full max-w-3xl h-full sm:h-auto sm:max-h-[94vh] flex flex-col shadow-2xl overflow-hidden sm:rounded-3xl my-auto">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-800 bg-slate-900 flex items-center justify-between sticky top-0 z-10">
+            <div className="px-6 py-4 border-b border-slate-100 bg-white flex items-center justify-between sticky top-0 z-10">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">
                   Syllabus Plan Editor • {editingEntity.type.toUpperCase()}
                 </span>
-                <h3 className="text-lg sm:text-xl font-bold text-white truncate max-w-md">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 truncate max-w-md">
                   Edit {editingEntity.type}: {editingEntity.data.title}
                 </h3>
               </div>
 
               <button
                 onClick={() => setEditingEntity(null)}
-                className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 text-lg"
+                className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -3777,28 +3856,28 @@ export default function HeadAdminSyllabusPage() {
             <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs sm:text-sm">
               {/* Common: Title */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                <label className="font-bold text-slate-700 block uppercase text-[11px] tracking-wider">
                   Title
                 </label>
                 <input
                   type="text"
                   value={editFormData.title || ""}
                   onChange={(e) => setEditFormData({ ...editFormData, title: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white font-semibold"
                 />
               </div>
 
               {/* Week / Day: Goal */}
               {(editingEntity.type === "week" || editingEntity.type === "day") && (
                 <div className="space-y-1.5">
-                  <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                  <label className="font-bold text-slate-700 block uppercase text-[11px] tracking-wider">
                     Educational Focus &amp; Goals
                   </label>
                   <textarea
                     rows={4}
                     value={editFormData.goal || ""}
                     onChange={(e) => setEditFormData({ ...editFormData, goal: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                    className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white leading-relaxed"
                   />
                 </div>
               )}
@@ -3806,7 +3885,7 @@ export default function HeadAdminSyllabusPage() {
               {/* Day / Concept: Estimated Minutes */}
               {(editingEntity.type === "day" || editingEntity.type === "concept") && (
                 <div className="space-y-1.5">
-                  <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                  <label className="font-bold text-slate-700 block uppercase text-[11px] tracking-wider">
                     Estimated Time (Minutes)
                   </label>
                   <input
@@ -3815,7 +3894,7 @@ export default function HeadAdminSyllabusPage() {
                     onChange={(e) =>
                       setEditFormData({ ...editFormData, estimated_minutes: Number(e.target.value) })
                     }
-                    className="w-32 bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 focus:outline-none focus:border-indigo-500 font-mono"
+                    className="w-32 bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-2.5 focus:outline-none focus:border-indigo-500 focus:bg-white font-mono"
                   />
                 </div>
               )}
@@ -3824,74 +3903,74 @@ export default function HeadAdminSyllabusPage() {
               {editingEntity.type === "concept" && (
                 <>
                   <div className="space-y-1.5">
-                    <label className="font-bold text-blue-400 block uppercase text-[11px] tracking-wider">
-                      📖 Core Architecture Paragraphs (Separate with double line-break)
+                    <label className="font-bold text-blue-700 block uppercase text-[11px] tracking-wider">
+                      Core Architecture Paragraphs (Separate with double line-break)
                     </label>
                     <textarea
                       rows={6}
                       value={editFormData.overviewParagraphs || ""}
                       onChange={(e) => setEditFormData({ ...editFormData, overviewParagraphs: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed font-sans"
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-blue-500 focus:bg-white leading-relaxed font-sans"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-amber-400 block uppercase text-[11px] tracking-wider">
-                      💡 Intuitive Everyday Analogy &amp; Mental Model
+                    <label className="font-bold text-amber-700 block uppercase text-[11px] tracking-wider">
+                      Intuitive Everyday Analogy &amp; Mental Model
                     </label>
                     <textarea
                       rows={3}
                       value={editFormData.analogy || ""}
                       onChange={(e) => setEditFormData({ ...editFormData, analogy: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-amber-100/90 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-amber-500 focus:bg-white leading-relaxed"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-cyan-400 block uppercase text-[11px] tracking-wider">
-                      ⚙️ Internal Engine Mechanics Steps (One step per line)
+                    <label className="font-bold text-cyan-700 block uppercase text-[11px] tracking-wider">
+                      Internal Engine Mechanics Steps (One step per line)
                     </label>
                     <textarea
                       rows={4}
                       value={editFormData.mechanics || ""}
                       onChange={(e) => setEditFormData({ ...editFormData, mechanics: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-cyan-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 font-mono text-xs leading-relaxed"
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-cyan-500 focus:bg-white font-mono text-xs leading-relaxed"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
-                      🛡️ Real-World Problem Solved in Production
+                    <label className="font-bold text-emerald-700 block uppercase text-[11px] tracking-wider">
+                      Real-World Problem Solved in Production
                     </label>
                     <textarea
                       rows={3}
                       value={editFormData.problemSolved || ""}
                       onChange={(e) => setEditFormData({ ...editFormData, problemSolved: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-emerald-100/90 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white leading-relaxed"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-blue-300 block uppercase text-[11px] tracking-wider">
-                      🧠 Key Takeaway &amp; Mental Model
+                    <label className="font-bold text-indigo-700 block uppercase text-[11px] tracking-wider">
+                      Key Takeaway &amp; Mental Model
                     </label>
                     <input
                       type="text"
                       value={editFormData.takeaway || ""}
                       onChange={(e) => setEditFormData({ ...editFormData, takeaway: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-blue-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-indigo-500 focus:bg-white"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-indigo-400 block uppercase text-[11px] tracking-wider">
-                      💻 Working Code Example Snippet
+                    <label className="font-bold text-slate-700 block uppercase text-[11px] tracking-wider">
+                      Working Code Example Snippet
                     </label>
                     <textarea
                       rows={6}
                       value={editFormData.exampleCode || ""}
                       onChange={(e) => setEditFormData({ ...editFormData, exampleCode: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                      className="w-full bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
                     />
                   </div>
                 </>
@@ -3901,17 +3980,17 @@ export default function HeadAdminSyllabusPage() {
               {editingEntity.type === "task" && (
                 <>
                   {/* Challenge Format Switcher: Code vs Notepad */}
-                  <div className="flex items-center gap-2 p-1 bg-slate-950 border border-slate-800 rounded-2xl mb-2">
+                  <div className="flex items-center gap-2 p-1 bg-slate-100 border border-slate-200 rounded-2xl mb-2">
                     <button
                       type="button"
                       onClick={() => setEditFormData({ ...editFormData, task_format: "code" })}
                       className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
                         editFormData.task_format !== "notepad"
-                          ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30"
-                          : "text-slate-400 hover:text-slate-200"
+                          ? "bg-emerald-600 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
-                      <span>💻</span>
+                      <Code className="w-3.5 h-3.5" />
                       <span>Code Challenge Format</span>
                     </button>
                     <button
@@ -3919,11 +3998,11 @@ export default function HeadAdminSyllabusPage() {
                       onClick={() => setEditFormData({ ...editFormData, task_format: "notepad" })}
                       className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-1.5 ${
                         editFormData.task_format === "notepad"
-                          ? "bg-amber-600 text-white shadow-md shadow-amber-600/30"
-                          : "text-slate-400 hover:text-slate-200"
+                          ? "bg-amber-600 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
-                      <span>📝</span>
+                      <FileText className="w-3.5 h-3.5" />
                       <span>Notepad / Written Format</span>
                     </button>
                   </div>
@@ -3931,7 +4010,7 @@ export default function HeadAdminSyllabusPage() {
                   {editFormData.task_format === "notepad" ? (
                     <>
                       <div className="space-y-1.5">
-                        <label className="font-bold text-amber-400 block uppercase text-[11px] tracking-wider">
+                        <label className="font-bold text-amber-700 block uppercase text-[11px] tracking-wider">
                           Problem Statement / Case Study Question
                         </label>
                         <textarea
@@ -3939,12 +4018,12 @@ export default function HeadAdminSyllabusPage() {
                           value={editFormData.statement || ""}
                           onChange={(e) => setEditFormData({ ...editFormData, statement: e.target.value })}
                           placeholder="Describe the production dilemma, design question, or failure scenario for students to solve in their notepad..."
-                          className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-amber-500 leading-relaxed font-sans"
+                          className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-amber-500 focus:bg-white leading-relaxed font-sans"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="font-bold text-amber-300 block uppercase text-[11px] tracking-wider">
+                        <label className="font-bold text-amber-700 block uppercase text-[11px] tracking-wider">
                           Optional Notepad Starter Prompt / Scaffold
                         </label>
                         <textarea
@@ -3952,12 +4031,12 @@ export default function HeadAdminSyllabusPage() {
                           value={editFormData.starter_code || ""}
                           onChange={(e) => setEditFormData({ ...editFormData, starter_code: e.target.value })}
                           placeholder={"1. Primary Failure Mode:\n2. Architectural Fix:\n3. Resilience Tradeoffs:"}
-                          className="w-full bg-slate-950 border border-slate-800 text-amber-100/90 rounded-xl p-3 focus:outline-none focus:border-amber-500 leading-relaxed text-xs"
+                          className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-amber-500 focus:bg-white leading-relaxed text-xs"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                        <label className="font-bold text-slate-700 block uppercase text-[11px] tracking-wider">
                           Evaluation &amp; Self-Check Criteria
                         </label>
                         <textarea
@@ -3965,50 +4044,50 @@ export default function HeadAdminSyllabusPage() {
                           value={editFormData.verification_criteria || ""}
                           onChange={(e) => setEditFormData({ ...editFormData, verification_criteria: e.target.value })}
                           placeholder="Points or key considerations students will self-check after submission..."
-                          className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-amber-500 text-xs"
+                          className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-amber-500 focus:bg-white text-xs"
                         />
                       </div>
                     </>
                   ) : (
                     <>
                       <div className="space-y-1.5">
-                        <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
+                        <label className="font-bold text-emerald-700 block uppercase text-[11px] tracking-wider">
                           Problem Statement &amp; Requirements
                         </label>
                         <textarea
                           rows={4}
                           value={editFormData.statement || ""}
                           onChange={(e) => setEditFormData({ ...editFormData, statement: e.target.value })}
-                          className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed font-sans"
+                          className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white leading-relaxed font-sans"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="font-bold text-cyan-400 block uppercase text-[11px] tracking-wider">
+                        <label className="font-bold text-slate-700 block uppercase text-[11px] tracking-wider">
                           Starter Code Scaffold
                         </label>
                         <textarea
                           rows={5}
                           value={editFormData.starter_code || ""}
                           onChange={(e) => setEditFormData({ ...editFormData, starter_code: e.target.value })}
-                          className="w-full bg-slate-950 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                          className="w-full bg-slate-900 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="font-bold text-emerald-400 block uppercase text-[11px] tracking-wider">
+                        <label className="font-bold text-emerald-700 block uppercase text-[11px] tracking-wider">
                           Expected Output
                         </label>
                         <input
                           type="text"
                           value={editFormData.expected_output || ""}
                           onChange={(e) => setEditFormData({ ...editFormData, expected_output: e.target.value })}
-                          className="w-full bg-slate-950 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-indigo-500"
+                          className="w-full bg-slate-50 border border-slate-200 text-slate-800 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white"
                         />
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="font-bold text-slate-300 block uppercase text-[11px] tracking-wider">
+                        <label className="font-bold text-slate-700 block uppercase text-[11px] tracking-wider">
                           Verification Criteria
                         </label>
                         <input
@@ -4016,7 +4095,7 @@ export default function HeadAdminSyllabusPage() {
                           value={editFormData.verification_criteria || ""}
                           onChange={(e) => setEditFormData({ ...editFormData, verification_criteria: e.target.value })}
                           placeholder="e.g. Must handle edge cases without throwing exceptions"
-                          className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-indigo-500 text-xs"
+                          className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 focus:outline-none focus:border-emerald-500 focus:bg-white text-xs"
                         />
                       </div>
                     </>
@@ -4026,11 +4105,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             {/* Modal Action Bar */}
-            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900 flex items-center justify-between sticky bottom-0 z-10">
+            <div className="px-6 py-4 border-t border-slate-100 bg-white flex items-center justify-between sticky bottom-0 z-10">
               <button
                 type="button"
                 onClick={() => setEditingEntity(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
               >
                 Cancel
               </button>
@@ -4039,9 +4118,10 @@ export default function HeadAdminSyllabusPage() {
                 type="button"
                 disabled={saving}
                 onClick={handleSave}
-                className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/30"
+                className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-sm shadow-indigo-600/20"
               >
-                <span>{saving ? "Saving Changes..." : "✓ Save Syllabus Changes"}</span>
+                <Check className="w-3.5 h-3.5" />
+                <span>{saving ? "Saving Changes..." : "Save Syllabus Changes"}</span>
               </button>
             </div>
           </div>
@@ -4052,63 +4132,65 @@ export default function HeadAdminSyllabusPage() {
       {/* Domain Builder Phase 1: Import Blueprint Modal */}
       {/* ------------------------------------------------------------- */}
       {isImportBlueprintOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200/80 w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-slate-100 bg-white flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-indigo-600 tracking-wider">
                   Bulk Curriculum Blueprint
                 </span>
-                <h3 className="text-lg font-bold text-white">
+                <h3 className="text-lg font-bold text-slate-900">
                   Import Blueprint • {selectedDomain?.name}
                 </h3>
               </div>
               <button
                 onClick={() => setIsImportBlueprintOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Body */}
             <div className="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm">
-              <div className="bg-slate-950 border border-slate-800/80 rounded-2xl p-4 space-y-2">
-                <span className="text-[11px] font-bold uppercase text-slate-300">Expected CSV Columns</span>
-                <p className="text-slate-400 font-mono text-xs">
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-2">
+                <span className="text-[11px] font-bold uppercase text-slate-700">Expected CSV Columns</span>
+                <p className="text-slate-700 font-mono text-xs">
                   week, week_title, day, day_title, day_type, concept_title, tier, visual_needed
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  <strong className="text-slate-400">day_type:</strong> learn | project | revision &bull;{" "}
-                  <strong className="text-slate-400">tier:</strong> essential | standard | deep &bull;{" "}
-                  <strong className="text-slate-400">visual_needed:</strong> yes | no
+                  <strong className="text-slate-700">day_type:</strong> learn | project | revision &bull;{" "}
+                  <strong className="text-slate-700">tier:</strong> essential | standard | deep &bull;{" "}
+                  <strong className="text-slate-700">visual_needed:</strong> yes | no
                 </p>
               </div>
 
               {/* Input Mode Selector */}
-              <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                 <button
                   type="button"
                   onClick={() => setBlueprintMode("paste")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
                     blueprintMode === "paste"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-800 text-slate-400 hover:text-white"
+                      ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/20"
+                      : "bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200"
                   }`}
                 >
-                  📝 Paste CSV Text
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Paste CSV Text</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setBlueprintMode("upload")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
                     blueprintMode === "upload"
-                      ? "bg-indigo-600 text-white"
-                      : "bg-slate-800 text-slate-400 hover:text-white"
+                      ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/20"
+                      : "bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200"
                   }`}
                 >
-                  📂 Upload CSV File
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload CSV File</span>
                 </button>
               </div>
 
@@ -4116,14 +4198,14 @@ export default function HeadAdminSyllabusPage() {
               {blueprintMode === "paste" && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold uppercase text-slate-300">
+                    <label className="text-[11px] font-bold uppercase text-slate-700">
                       Paste Blueprint CSV Content
                     </label>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setBlueprintCsvText(sampleCsvTemplate)}
-                        className="text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold"
+                        className="text-[11px] text-indigo-600 hover:text-indigo-700 font-semibold"
                       >
                         Load Sample Template
                       </button>
@@ -4133,7 +4215,7 @@ export default function HeadAdminSyllabusPage() {
                           setBlueprintCsvText("");
                           setBlueprintPreview(null);
                         }}
-                        className="text-[11px] text-slate-500 hover:text-slate-300"
+                        className="text-[11px] text-slate-400 hover:text-slate-600"
                       >
                         Clear
                       </button>
@@ -4144,7 +4226,7 @@ export default function HeadAdminSyllabusPage() {
                     value={blueprintCsvText}
                     onChange={(e) => setBlueprintCsvText(e.target.value)}
                     placeholder="week,week_title,day,day_title,day_type,concept_title,tier,visual_needed..."
-                    className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 font-mono text-xs focus:outline-none focus:border-indigo-500 leading-relaxed"
+                    className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 font-mono text-xs focus:bg-white focus:outline-none focus:border-indigo-500 leading-relaxed placeholder:text-slate-400"
                   />
                 </div>
               )}
@@ -4152,7 +4234,7 @@ export default function HeadAdminSyllabusPage() {
               {/* Upload Mode Input */}
               {blueprintMode === "upload" && (
                 <div className="space-y-2">
-                  <label className="text-[11px] font-bold uppercase text-slate-300 block">
+                  <label className="text-[11px] font-bold uppercase text-slate-700 block">
                     Choose .CSV File
                   </label>
                   <input
@@ -4163,10 +4245,10 @@ export default function HeadAdminSyllabusPage() {
                         setBlueprintFile(e.target.files[0]);
                       }
                     }}
-                    className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500"
+                    className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl p-3 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700"
                   />
                   {blueprintFile && (
-                    <p className="text-xs text-emerald-400">
+                    <p className="text-xs text-emerald-600 font-medium">
                       Selected file: <strong>{blueprintFile.name}</strong> ({(blueprintFile.size / 1024).toFixed(1)} KB)
                     </p>
                   )}
@@ -4179,39 +4261,41 @@ export default function HeadAdminSyllabusPage() {
                   type="button"
                   disabled={validatingBlueprint}
                   onClick={handlePreviewBlueprint}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white transition flex items-center gap-1.5 shadow-md shadow-indigo-600/20"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white transition flex items-center gap-1.5 shadow-sm shadow-indigo-600/20"
                 >
-                  <span>{validatingBlueprint ? "Validating Blueprint..." : "🔍 Validate & Preview"}</span>
+                  <Search className="w-3.5 h-3.5" />
+                  <span>{validatingBlueprint ? "Validating Blueprint..." : "Validate & Preview"}</span>
                 </button>
               </div>
 
               {/* Validation Error Banner */}
               {blueprintError && (
-                <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-800 text-rose-300 text-xs">
-                  {blueprintError}
+                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                  <span>{blueprintError}</span>
                 </div>
               )}
 
               {/* Preview Results */}
               {blueprintPreview && (
-                <div className="space-y-4 pt-3 border-t border-slate-800">
+                <div className="space-y-4 pt-3 border-t border-slate-100">
                   {/* Summary Bar */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Rows</span>
-                      <span className="text-lg font-bold font-mono text-white">{blueprintPreview.total_rows}</span>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Total Rows</span>
+                      <span className="text-lg font-bold font-mono text-slate-900">{blueprintPreview.total_rows}</span>
                     </div>
-                    <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-800/50">
-                      <span className="text-[10px] uppercase font-bold text-emerald-400 block">Valid Rows</span>
-                      <span className="text-lg font-bold font-mono text-emerald-300">{blueprintPreview.valid_rows_count}</span>
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <span className="text-[10px] uppercase font-bold text-emerald-700 block">Valid Rows</span>
+                      <span className="text-lg font-bold font-mono text-emerald-700">{blueprintPreview.valid_rows_count}</span>
                     </div>
-                    <div className="p-3 rounded-xl bg-rose-950/30 border border-rose-800/50">
-                      <span className="text-[10px] uppercase font-bold text-rose-400 block">Row Errors</span>
-                      <span className="text-lg font-bold font-mono text-rose-300">{blueprintPreview.error_count}</span>
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                      <span className="text-[10px] uppercase font-bold text-rose-700 block">Row Errors</span>
+                      <span className="text-lg font-bold font-mono text-rose-700">{blueprintPreview.error_count}</span>
                     </div>
-                    <div className="p-3 rounded-xl bg-indigo-950/30 border border-indigo-800/50">
-                      <span className="text-[10px] uppercase font-bold text-indigo-400 block">Stubs To Create</span>
-                      <span className="text-lg font-bold font-mono text-indigo-300">
+                    <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+                      <span className="text-[10px] uppercase font-bold text-indigo-700 block">Stubs To Create</span>
+                      <span className="text-lg font-bold font-mono text-indigo-700">
                         {blueprintPreview.summary.weeks_count}W / {blueprintPreview.summary.days_count}D / {blueprintPreview.summary.concepts_count}C
                       </span>
                     </div>
@@ -4220,12 +4304,12 @@ export default function HeadAdminSyllabusPage() {
                   {/* Errors Table if any */}
                   {blueprintPreview.errors.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-xs font-bold text-rose-400 uppercase tracking-wider block">
+                      <span className="text-xs font-bold text-rose-600 uppercase tracking-wider block">
                         Errors by Row ({blueprintPreview.errors.length})
                       </span>
-                      <div className="max-h-40 overflow-y-auto border border-rose-900/50 rounded-xl">
+                      <div className="max-h-40 overflow-y-auto border border-rose-200 rounded-xl">
                         <table className="w-full text-left text-xs">
-                          <thead className="bg-rose-950/60 text-rose-300 font-mono text-[10px] uppercase sticky top-0">
+                          <thead className="bg-rose-50 text-rose-700 font-mono text-[10px] uppercase sticky top-0">
                             <tr>
                               <th className="p-2">Row</th>
                               <th className="p-2">Column</th>
@@ -4233,13 +4317,13 @@ export default function HeadAdminSyllabusPage() {
                               <th className="p-2">Message</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-rose-900/30 font-mono text-[11px] text-rose-200">
+                          <tbody className="divide-y divide-rose-100 font-mono text-[11px] text-rose-800">
                             {blueprintPreview.errors.map((err, i) => (
-                              <tr key={i} className="hover:bg-rose-950/30">
+                              <tr key={i} className="hover:bg-rose-50/50">
                                 <td className="p-2 font-bold">{err.row}</td>
-                                <td className="p-2 text-rose-400">{err.column}</td>
+                                <td className="p-2 text-rose-600">{err.column}</td>
                                 <td className="p-2 truncate max-w-[120px]">{err.value || "(empty)"}</td>
-                                <td className="p-2 text-rose-300 font-sans">{err.message}</td>
+                                <td className="p-2 text-rose-700 font-sans">{err.message}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -4251,12 +4335,12 @@ export default function HeadAdminSyllabusPage() {
                   {/* Preview Rows Table */}
                   {blueprintPreview.rows.length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
+                      <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
                         Preview Parsed Rows ({blueprintPreview.rows.length})
                       </span>
-                      <div className="max-h-56 overflow-y-auto border border-slate-800 rounded-xl">
+                      <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-xl">
                         <table className="w-full text-left text-xs">
-                          <thead className="bg-slate-950 text-slate-400 font-mono text-[10px] uppercase sticky top-0">
+                          <thead className="bg-slate-50 text-slate-600 font-mono text-[10px] uppercase sticky top-0">
                             <tr>
                               <th className="p-2">Week</th>
                               <th className="p-2">Day</th>
@@ -4266,15 +4350,15 @@ export default function HeadAdminSyllabusPage() {
                               <th className="p-2">Visual</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-800/60 font-mono text-[11px] text-slate-200">
+                          <tbody className="divide-y divide-slate-100 font-mono text-[11px] text-slate-700">
                             {blueprintPreview.rows.slice(0, 30).map((r, i) => (
-                              <tr key={i} className="hover:bg-slate-800/30">
-                                <td className="p-2">W{r.week}</td>
+                              <tr key={i} className="hover:bg-slate-50">
+                                <td className="p-2 font-bold">W{r.week}</td>
                                 <td className="p-2">D{r.day}</td>
-                                <td className="p-2 uppercase text-indigo-400">{r.day_type}</td>
-                                <td className="p-2 font-sans font-medium text-white">{r.concept_title}</td>
-                                <td className="p-2 uppercase text-cyan-400">{r.tier}</td>
-                                <td className="p-2">{r.visual_needed ? "👁️ Yes" : "🚫 No"}</td>
+                                <td className="p-2 uppercase text-indigo-600 font-semibold">{r.day_type}</td>
+                                <td className="p-2 font-sans font-medium text-slate-900">{r.concept_title}</td>
+                                <td className="p-2 uppercase text-cyan-600 font-semibold">{r.tier}</td>
+                                <td className="p-2">{r.visual_needed ? "Yes" : "No"}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -4292,11 +4376,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900 flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-slate-100 bg-white flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setIsImportBlueprintOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition text-xs"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition text-xs"
               >
                 Cancel
               </button>
@@ -4305,8 +4389,9 @@ export default function HeadAdminSyllabusPage() {
                 type="button"
                 disabled={importingBlueprint || !blueprintPreview || blueprintPreview.rows.length === 0}
                 onClick={handleImportBlueprint}
-                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-emerald-600/30 text-xs sm:text-sm"
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold transition flex items-center gap-2 shadow-sm shadow-emerald-600/20 text-xs sm:text-sm"
               >
+                <Check className="w-4 h-4" />
                 <span>
                   {importingBlueprint
                     ? "Creating Draft Stubs..."
@@ -4322,32 +4407,32 @@ export default function HeadAdminSyllabusPage() {
       {/* Domain Builder Phase 1: Clone Domain Modal */}
       {/* ------------------------------------------------------------- */}
       {isCloneDomainOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200/80 w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-cyan-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-cyan-600 tracking-wider">
                   Domain Duplication
                 </span>
-                <h3 className="text-lg font-bold text-white">Clone Engineering Domain</h3>
+                <h3 className="text-lg font-bold text-slate-900">Clone Engineering Domain</h3>
               </div>
               <button
                 onClick={() => setIsCloneDomainOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCloneDomain} className="space-y-4 text-xs sm:text-sm">
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Source Domain To Clone
                 </label>
                 <select
                   value={cloneSourceDomainId}
                   onChange={(e) => setCloneSourceDomainId(Number(e.target.value))}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-cyan-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:bg-white focus:outline-none focus:border-cyan-500 font-semibold text-xs"
                 >
                   {domains.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -4361,7 +4446,7 @@ export default function HeadAdminSyllabusPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   New Domain Name
                 </label>
                 <input
@@ -4370,12 +4455,12 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="e.g. AI-Assisted Full Stack Engineer"
                   value={cloneDomainData.name}
                   onChange={(e) => setCloneDomainData({ ...cloneDomainData, name: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-3 focus:outline-none focus:border-cyan-500 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:bg-white focus:outline-none focus:border-cyan-500 font-semibold text-xs"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   New Domain Description
                 </label>
                 <textarea
@@ -4384,12 +4469,12 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="Specialization track scope and curriculum objectives..."
                   value={cloneDomainData.description}
                   onChange={(e) => setCloneDomainData({ ...cloneDomainData, description: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-cyan-500 leading-relaxed"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:bg-white focus:outline-none focus:border-cyan-500 leading-relaxed text-xs"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-slate-300 uppercase text-[11px] tracking-wider block">
+                <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Skills (Comma-separated)
                 </label>
                 <input
@@ -4397,24 +4482,25 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="e.g. React, TypeScript, FastAPI, Docker"
                   value={cloneDomainData.skills}
                   onChange={(e) => setCloneDomainData({ ...cloneDomainData, skills: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-cyan-500 font-mono text-xs"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:bg-white focus:outline-none focus:border-cyan-500 font-mono text-xs"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsCloneDomainOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={cloningDomain}
-                  className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-bold transition shadow-lg shadow-cyan-600/30"
+                  className="px-6 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 text-white font-semibold transition shadow-sm shadow-cyan-600/20 text-xs sm:text-sm flex items-center gap-1.5"
                 >
-                  {cloningDomain ? "Cloning Domain..." : "✓ Clone Domain"}
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>{cloningDomain ? "Cloning Domain..." : "Clone Domain"}</span>
                 </button>
               </div>
             </form>
@@ -4426,43 +4512,43 @@ export default function HeadAdminSyllabusPage() {
       {/* Domain Builder Phase 1: Link Shared Concept Modal */}
       {/* ------------------------------------------------------------- */}
       {linkingConcept && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200/80 w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-slate-100 bg-white flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase font-bold text-violet-400 tracking-wider">
+                <span className="text-[10px] uppercase font-bold text-violet-600 tracking-wider">
                   Shared Curriculum Asset
                 </span>
-                <h3 className="text-lg font-bold text-white">Link Shared Concept</h3>
+                <h3 className="text-lg font-bold text-slate-900">Link Shared Concept</h3>
               </div>
               <button
                 onClick={() => setLinkingConcept(null)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Body */}
             <div className="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm">
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-slate-400">Target Concept</span>
-                <p className="text-sm font-bold text-white">{linkingConcept.title}</p>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-500">Target Concept</span>
+                <p className="text-sm font-bold text-slate-900">{linkingConcept.title}</p>
                 <p className="text-[11px] font-mono text-slate-500">ID: {linkingConcept.id}</p>
               </div>
 
               {/* Current Shared Link Info */}
               {linkingConcept.shared_from_concept_id && (
-                <div className="p-3.5 rounded-xl bg-violet-950/40 border border-violet-800/80 flex items-center justify-between gap-3">
+                <div className="p-3.5 rounded-xl bg-violet-50 border border-violet-200 flex items-center justify-between gap-3">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-violet-300 block">
+                    <span className="text-[10px] uppercase font-bold text-violet-700 block">
                       Currently Linked To Concept
                     </span>
-                    <p className="text-xs font-semibold text-white">
+                    <p className="text-xs font-semibold text-slate-900">
                       {linkingConcept.shared_from_title || linkingConcept.shared_from_concept_id}
                     </p>
-                    <span className="text-[10px] font-mono text-violet-300/80">
+                    <span className="text-[10px] font-mono text-violet-600">
                       ID: {linkingConcept.shared_from_concept_id}
                     </span>
                   </div>
@@ -4470,7 +4556,7 @@ export default function HeadAdminSyllabusPage() {
                     type="button"
                     disabled={savingConceptLink}
                     onClick={handleUnlinkConcept}
-                    className="px-3 py-1.5 rounded-lg bg-rose-950 hover:bg-rose-900 text-rose-300 font-bold border border-rose-800 text-xs transition"
+                    className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold border border-rose-200 text-xs transition"
                   >
                     Unlink
                   </button>
@@ -4479,7 +4565,7 @@ export default function HeadAdminSyllabusPage() {
 
               {/* Source Domain Selection */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase text-slate-300 block">
+                <label className="text-[11px] font-bold uppercase text-slate-700 block">
                   Borrow Content From Domain:
                 </label>
                 <select
@@ -4489,7 +4575,7 @@ export default function HeadAdminSyllabusPage() {
                     setLinkSourceDomainId(domId);
                     loadSourceDomainConcepts(domId);
                   }}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 font-semibold text-xs focus:outline-none focus:border-violet-500"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-2.5 font-semibold text-xs focus:bg-white focus:outline-none focus:border-violet-500"
                 >
                   {domains.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -4501,7 +4587,7 @@ export default function HeadAdminSyllabusPage() {
 
               {/* Concept Search Filter */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase text-slate-300 block">
+                <label className="text-[11px] font-bold uppercase text-slate-700 block">
                   Search &amp; Select Concept To Share
                 </label>
                 <input
@@ -4509,7 +4595,7 @@ export default function HeadAdminSyllabusPage() {
                   placeholder="Filter concepts by keyword..."
                   value={conceptSearchFilter}
                   onChange={(e) => setConceptSearchFilter(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 text-xs focus:outline-none focus:border-violet-500"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-2.5 text-xs focus:bg-white focus:outline-none focus:border-violet-500"
                 />
               </div>
 
@@ -4518,7 +4604,7 @@ export default function HeadAdminSyllabusPage() {
                 <span className="text-[10px] uppercase font-bold text-slate-500">
                   Available Source Concepts ({availableSourceConcepts.length})
                 </span>
-                <div className="max-h-56 overflow-y-auto border border-slate-800 rounded-xl divide-y divide-slate-800/80">
+                <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
                   {loadingSourceConcepts ? (
                     <div className="p-4 text-center text-xs text-slate-400">Loading domain concepts...</div>
                   ) : availableSourceConcepts.length === 0 ? (
@@ -4539,8 +4625,8 @@ export default function HeadAdminSyllabusPage() {
                             onClick={() => setSelectedSourceConceptId(c.id)}
                             className={`p-2.5 text-xs flex items-center justify-between cursor-pointer transition ${
                               isSelected
-                                ? "bg-violet-950/60 text-white border-l-4 border-violet-500"
-                                : "hover:bg-slate-800/40 text-slate-300"
+                                ? "bg-violet-50 text-slate-900 border-l-4 border-violet-600 font-medium"
+                                : "hover:bg-slate-50 text-slate-700"
                             }`}
                           >
                             <div className="space-y-0.5">
@@ -4549,8 +4635,8 @@ export default function HeadAdminSyllabusPage() {
                                 W{c.week_number}D{c.day_number} &bull; ID: {c.id}
                               </span>
                             </div>
-                            <span className={`text-xs font-bold ${isSelected ? "text-violet-400" : "text-slate-600"}`}>
-                              {isSelected ? "● Selected" : "○"}
+                            <span className={`text-xs font-semibold ${isSelected ? "text-violet-600" : "text-slate-400"}`}>
+                              {isSelected ? "Selected" : ""}
                             </span>
                           </div>
                         );
@@ -4561,11 +4647,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900 flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-slate-100 bg-white flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setLinkingConcept(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition text-xs"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition text-xs"
               >
                 Cancel
               </button>
@@ -4574,9 +4660,10 @@ export default function HeadAdminSyllabusPage() {
                 type="button"
                 disabled={savingConceptLink || !selectedSourceConceptId}
                 onClick={handleConfirmLinkConcept}
-                className="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-violet-600/30 text-xs sm:text-sm"
+                className="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-semibold transition flex items-center gap-2 shadow-sm shadow-violet-600/20 text-xs sm:text-sm"
               >
-                <span>{savingConceptLink ? "Linking..." : "✓ Link & Reuse Content"}</span>
+                <Check className="w-4 h-4" />
+                <span>{savingConceptLink ? "Linking..." : "Link & Reuse Content"}</span>
               </button>
             </div>
           </div>
@@ -4587,87 +4674,89 @@ export default function HeadAdminSyllabusPage() {
       {/* Domain Builder Phase 2: Estimate & Confirmation Modal */}
       {/* ------------------------------------------------------------- */}
       {isEstimateModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200/80 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="p-6 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between">
+            <div className="p-6 border-b border-slate-100 bg-white flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-400">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-600">
                     AI Content Synthesis Pipeline
                   </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase font-bold">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 uppercase font-bold">
                     Scope: {estimateScope}
                   </span>
                 </div>
-                <h3 className="text-lg font-extrabold text-white mt-1">
+                <h3 className="text-lg font-bold text-slate-900 mt-1">
                   Batch Generation Estimate &amp; Usage Preview
                 </h3>
               </div>
               <button
                 onClick={() => setIsEstimateModalOpen(false)}
-                className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-slate-800 transition"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Content */}
             <div className="p-6 space-y-5 overflow-y-auto flex-1">
               {loadingEstimate ? (
-                <div className="py-12 text-center text-slate-400 text-sm space-y-3">
+                <div className="py-12 text-center text-slate-500 text-sm space-y-3">
                   <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
                   <p>Calculating generation scope, token projection, and multi-week guardrails...</p>
                 </div>
               ) : estimateError ? (
-                <div className="p-4 rounded-2xl bg-rose-950/50 border border-rose-800 text-rose-300 text-xs">
+                <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
                   <strong>Estimate Error:</strong> {estimateError}
                 </div>
               ) : estimateData ? (
                 <div className="space-y-5">
                   {/* Scope & Cost Preview Cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Concepts</span>
-                      <span className="text-xl font-bold font-mono text-white mt-0.5 block">
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Total Concepts</span>
+                      <span className="text-xl font-bold font-mono text-slate-900 mt-0.5 block">
                         {estimateData.concept_count}
                       </span>
                       <span className="text-[10px] text-slate-500">Short lessons</span>
                     </div>
 
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Weeks Spanned</span>
-                      <span className="text-xl font-bold font-mono text-indigo-400 mt-0.5 block">
+                    <div className="bg-indigo-50/50 border border-indigo-200 rounded-2xl p-3">
+                      <span className="text-[10px] uppercase font-bold text-indigo-700 block">Weeks Spanned</span>
+                      <span className="text-xl font-bold font-mono text-indigo-700 mt-0.5 block">
                         {estimateData.weeks_count}
                       </span>
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[10px] text-indigo-600/80">
                         {estimateData.weeks_count > 1 ? "Multi-Week" : "Single Week"}
                       </span>
                     </div>
 
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Projected Tokens</span>
-                      <span className="text-xl font-bold font-mono text-amber-400 mt-0.5 block">
+                    <div className="bg-amber-50/50 border border-amber-200 rounded-2xl p-3">
+                      <span className="text-[10px] uppercase font-bold text-amber-700 block">Projected Tokens</span>
+                      <span className="text-xl font-bold font-mono text-amber-700 mt-0.5 block">
                         {estimateData.total_estimated_tokens.toLocaleString()}
                       </span>
-                      <span className="text-[10px] text-slate-500">In + Out estimate</span>
+                      <span className="text-[10px] text-amber-600/80">In + Out estimate</span>
                     </div>
 
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Est. Duration</span>
-                      <span className="text-xl font-bold font-mono text-emerald-400 mt-0.5 block">
+                    <div className="bg-emerald-50/50 border border-emerald-200 rounded-2xl p-3">
+                      <span className="text-[10px] uppercase font-bold text-emerald-700 block">Est. Duration</span>
+                      <span className="text-xl font-bold font-mono text-emerald-700 mt-0.5 block">
                         ~{estimateData.estimated_duration_seconds}s
                       </span>
-                      <span className="text-[10px] text-slate-500">Rate-limited</span>
+                      <span className="text-[10px] text-emerald-600/80">Rate-limited</span>
                     </div>
                   </div>
 
                   {/* Mock Mode Pill / Offline Notice */}
-                  <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">{estimateData.is_mock_mode ? "🧪" : "🤖"}</span>
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-sm">
+                        {estimateData.is_mock_mode ? <FileText className="w-4 h-4 text-emerald-600" /> : <Sparkles className="w-4 h-4 text-indigo-600" />}
+                      </div>
                       <div>
-                        <span className="font-bold text-slate-200">
+                        <span className="font-bold text-slate-900 block">
                           {estimateData.is_mock_mode ? "AI Mock Mode Active" : "Live Google Gemini Production Mode"}
                         </span>
                         <span className="text-[11px] text-slate-500 block">
@@ -4679,8 +4768,8 @@ export default function HeadAdminSyllabusPage() {
                     </div>
                     <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
                       estimateData.is_mock_mode
-                        ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
-                        : "bg-blue-950 text-blue-300 border border-blue-800"
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-blue-50 text-blue-700 border border-blue-200"
                     }`}>
                       {estimateData.is_mock_mode ? "Offline Mock" : "Production AI"}
                     </span>
@@ -4688,14 +4777,14 @@ export default function HeadAdminSyllabusPage() {
 
                   {/* Multi-Week Guardrail Confirmation Box */}
                   {estimateData.requires_multi_week_confirmation && (
-                    <div className="p-4 rounded-2xl bg-amber-950/30 border border-amber-600/50 space-y-3">
+                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
                       <div className="flex items-start gap-2.5">
-                        <span className="text-lg">⚠️</span>
+                        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                         <div className="space-y-1">
-                          <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wide">
+                          <h4 className="text-xs font-bold text-amber-900 uppercase tracking-wide">
                             Multi-Week Batch Generation Guardrail
                           </h4>
-                          <p className="text-xs text-amber-200/90 leading-relaxed">
+                          <p className="text-xs text-amber-800 leading-relaxed">
                             This generation job spans <strong>{estimateData.weeks_count} weeks</strong> ({estimateData.concept_count} concepts across Weeks {estimateData.distinct_week_numbers?.join(", ")}).
                             Generating high-volume curriculum offline requires explicit confirmation before initiating the background worker.
                           </p>
@@ -4707,9 +4796,9 @@ export default function HeadAdminSyllabusPage() {
                           type="checkbox"
                           checked={confirmedMultiWeek}
                           onChange={(e) => setConfirmedMultiWeek(e.target.checked)}
-                          className="w-4 h-4 rounded text-amber-500 bg-slate-900 border-amber-600 focus:ring-amber-500"
+                          className="w-4 h-4 rounded text-amber-600 bg-white border-slate-300 focus:ring-amber-500"
                         />
-                        <span className="text-xs font-bold text-amber-200">
+                        <span className="text-xs font-semibold text-amber-900">
                           I confirm starting batch generation across multiple weeks ({estimateData.weeks_count} weeks).
                         </span>
                       </label>
@@ -4718,26 +4807,26 @@ export default function HeadAdminSyllabusPage() {
 
                   {/* Concepts Preview List */}
                   <div className="space-y-2">
-                    <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
+                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
                       Target Concepts to Synthesize ({estimateData.concepts_preview.length})
                     </span>
-                    <div className="max-h-52 overflow-y-auto border border-slate-800 rounded-xl divide-y divide-slate-800/80">
+                    <div className="max-h-52 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
                       {estimateData.concepts_preview.map((c) => (
-                        <div key={c.id} className="p-2.5 text-xs flex items-center justify-between hover:bg-slate-800/40">
+                        <div key={c.id} className="p-2.5 text-xs flex items-center justify-between hover:bg-slate-50">
                           <div className="space-y-0.5">
-                            <span className="font-semibold text-slate-200 block">{c.title}</span>
+                            <span className="font-semibold text-slate-900 block">{c.title}</span>
                             <span className="text-[10px] font-mono text-slate-500">ID: {c.id}</span>
                           </div>
                           <div className="flex items-center gap-1.5 font-mono text-[9px]">
-                            <span className="px-1.5 py-0.5 rounded uppercase font-bold bg-indigo-950 text-indigo-300 border border-indigo-800">
+                            <span className="px-1.5 py-0.5 rounded uppercase font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
                               {c.tier}
                             </span>
                             <span className={`px-1.5 py-0.5 rounded ${
-                              c.visual_needed ? "bg-blue-950 text-blue-300 border border-blue-900" : "bg-slate-800 text-slate-400"
+                              c.visual_needed ? "bg-blue-50 text-blue-700 border border-blue-200 font-medium" : "bg-slate-100 text-slate-600"
                             }`}>
-                              {c.visual_needed ? "👁️ Visual" : "🚫 No Vis"}
+                              {c.visual_needed ? "Visual" : "No Vis"}
                             </span>
-                            <span className="px-1.5 py-0.5 rounded uppercase font-bold bg-amber-950 text-amber-300 border border-amber-800">
+                            <span className="px-1.5 py-0.5 rounded uppercase font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                               {c.status}
                             </span>
                           </div>
@@ -4750,11 +4839,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900/95 flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-slate-100 bg-white flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setIsEstimateModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition text-xs"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition text-xs"
               >
                 Cancel
               </button>
@@ -4767,9 +4856,10 @@ export default function HeadAdminSyllabusPage() {
                   (estimateData.requires_multi_week_confirmation && !confirmedMultiWeek)
                 }
                 onClick={handleStartBatchGeneration}
-                className="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-amber-600/30 text-xs sm:text-sm"
+                className="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-semibold transition flex items-center gap-2 shadow-sm shadow-amber-600/20 text-xs sm:text-sm"
               >
-                <span>{startingBatch ? "Starting Worker..." : "⚡ Start Batch Generation"}</span>
+                <Zap className="w-4 h-4" />
+                <span>{startingBatch ? "Starting Worker..." : "Start Batch Generation"}</span>
               </button>
             </div>
           </div>
@@ -4780,35 +4870,35 @@ export default function HeadAdminSyllabusPage() {
       {/* Domain Builder Phase 2: Concept Quality Checks Modal */}
       {/* ------------------------------------------------------------- */}
       {isChecksModalOpen && checksConcept && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200/80 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="p-6 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between">
+            <div className="p-6 border-b border-slate-100 bg-white flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-400">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-600">
                     Automated Quality Assurance
                   </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase font-bold">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 uppercase font-bold">
                     Tier: {checksConcept.tier || "standard"}
                   </span>
                 </div>
-                <h3 className="text-lg font-extrabold text-white mt-1">
+                <h3 className="text-lg font-bold text-slate-900 mt-1">
                   Quality Inspection: {checksConcept.title}
                 </h3>
               </div>
               <button
                 onClick={() => setIsChecksModalOpen(false)}
-                className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-slate-800 transition"
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Body */}
             <div className="p-6 space-y-5 overflow-y-auto flex-1">
               {loadingChecks ? (
-                <div className="py-12 text-center text-slate-400 text-sm space-y-3">
+                <div className="py-12 text-center text-slate-500 text-sm space-y-3">
                   <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
                   <p>Running automated post-generation checks...</p>
                 </div>
@@ -4817,10 +4907,14 @@ export default function HeadAdminSyllabusPage() {
                   {/* Pass / Fail Banner */}
                   <div className={`p-4 rounded-2xl border flex items-center gap-3 ${
                     checksResult.passed
-                      ? "bg-emerald-950/40 border-emerald-600/60 text-emerald-300"
-                      : "bg-rose-950/40 border-rose-600/60 text-rose-300"
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      : "bg-rose-50 border-rose-200 text-rose-800"
                   }`}>
-                    <span className="text-2xl">{checksResult.passed ? "✓" : "⚠️"}</span>
+                    {checksResult.passed ? (
+                      <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-6 h-6 text-rose-600 shrink-0" />
+                    )}
                     <div>
                       <h4 className="text-sm font-bold uppercase tracking-wide">
                         {checksResult.passed ? "All Quality Checks Passed" : "Quality Inspection Warnings / Failures Detected"}
@@ -4836,86 +4930,86 @@ export default function HeadAdminSyllabusPage() {
                   {/* 5 Automated Check Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Check 1: Required Fields */}
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+                    <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white">1. Required Fields</span>
+                        <span className="text-xs font-bold text-slate-900">1. Required Fields</span>
                         <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
-                          checksResult.checks?.required_fields ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-rose-950 text-rose-300 border border-rose-800"
+                          checksResult.checks?.required_fields ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"
                         }`}>
-                          {checksResult.checks?.required_fields ? "✓ Pass" : "✕ Fail"}
+                          {checksResult.checks?.required_fields ? "Pass" : "Fail"}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-slate-500">
                         10-part short lesson format, definition, examples, practice drills, quick checks.
                       </p>
                     </div>
 
                     {/* Check 2: No External URLs */}
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+                    <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white">2. Zero External URLs</span>
+                        <span className="text-xs font-bold text-slate-900">2. Zero External URLs</span>
                         <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
-                          checksResult.checks?.no_urls ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-rose-950 text-rose-300 border border-rose-800"
+                          checksResult.checks?.no_urls ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"
                         }`}>
-                          {checksResult.checks?.no_urls ? "✓ Pass" : "✕ Fail"}
+                          {checksResult.checks?.no_urls ? "Pass" : "Fail"}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-slate-500">
                         Self-contained textbook chapter without external links or promotional URLs.
                       </p>
                     </div>
 
                     {/* Check 3: Reading Time */}
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+                    <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white">3. Reading Duration</span>
+                        <span className="text-xs font-bold text-slate-900">3. Reading Duration</span>
                         <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
-                          checksResult.checks?.reading_time_ok ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-amber-950 text-amber-300 border border-amber-800"
+                          checksResult.checks?.reading_time_ok ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200"
                         }`}>
-                          {checksResult.checks?.reading_time_ok ? "✓ Pass" : "⚠️ Warning"}
+                          {checksResult.checks?.reading_time_ok ? "Pass" : "Warning"}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400">
-                        Target ~8-12m. Calculated: <strong className="text-slate-200">{checksResult.reading_time_minutes} min</strong> ({checksResult.word_count} words).
+                      <p className="text-[11px] text-slate-500">
+                        Target ~8-12m. Calculated: <strong className="text-slate-700">{checksResult.reading_time_minutes} min</strong> ({checksResult.word_count} words).
                       </p>
                     </div>
 
                     {/* Check 4: Visual Uniqueness */}
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1">
+                    <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white">4. Visual Uniqueness</span>
+                        <span className="text-xs font-bold text-slate-900">4. Visual Uniqueness</span>
                         <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
-                          checksResult.checks?.visual_unique ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-rose-950 text-rose-300 border border-rose-800"
+                          checksResult.checks?.visual_unique ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"
                         }`}>
-                          {checksResult.checks?.visual_unique ? "✓ Unique" : "✕ Duplicate"}
+                          {checksResult.checks?.visual_unique ? "Unique" : "Duplicate"}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400">
-                        Diagram hash: {checksResult.visual_hash ? <code className="text-indigo-300 font-mono text-[10px]">{checksResult.visual_hash.slice(0, 12)}...</code> : "None (visual omitted)"}.
+                      <p className="text-[11px] text-slate-500">
+                        Diagram hash: {checksResult.visual_hash ? <code className="text-indigo-600 font-mono text-[10px]">{checksResult.visual_hash.slice(0, 12)}...</code> : "None (visual omitted)"}.
                       </p>
                     </div>
 
                     {/* Check 5: Code Execution Check */}
-                    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-1 sm:col-span-2">
+                    <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-1 sm:col-span-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white">5. Code Block Execution Flags</span>
+                        <span className="text-xs font-bold text-slate-900">5. Code Block Execution Flags</span>
                         <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase ${
-                          checksResult.checks?.code_execution_flagged ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-slate-800 text-slate-400"
+                          checksResult.checks?.code_execution_flagged ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600 border border-slate-200"
                         }`}>
-                          {checksResult.checks?.code_execution_flagged ? "✓ Flagged" : "ℹ️ No code blocks"}
+                          {checksResult.checks?.code_execution_flagged ? "Flagged" : "No code blocks"}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400">
-                        Executable code snippets are flagged with <code className="text-amber-300 font-mono text-[10px]">needs_execution_check: true</code> for verification.
+                      <p className="text-[11px] text-slate-500">
+                        Executable code snippets are flagged with <code className="text-amber-700 font-mono text-[10px]">needs_execution_check: true</code> for verification.
                       </p>
                     </div>
                   </div>
 
                   {/* Errors & Warnings Lists */}
                   {checksResult.errors?.length > 0 && (
-                    <div className="p-3.5 rounded-2xl bg-rose-950/30 border border-rose-800 space-y-1 text-xs">
-                      <span className="font-bold text-rose-300 uppercase tracking-wide block">Validation Errors:</span>
-                      <ul className="list-disc list-inside text-rose-200/90 space-y-0.5">
+                    <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-1 text-xs">
+                      <span className="font-bold text-rose-700 uppercase tracking-wide block">Validation Errors:</span>
+                      <ul className="list-disc list-inside text-rose-800 space-y-0.5">
                         {checksResult.errors.map((e, idx) => (
                           <li key={idx}>{e}</li>
                         ))}
@@ -4924,9 +5018,9 @@ export default function HeadAdminSyllabusPage() {
                   )}
 
                   {checksResult.warnings?.length > 0 && (
-                    <div className="p-3.5 rounded-2xl bg-amber-950/30 border border-amber-800 space-y-1 text-xs">
-                      <span className="font-bold text-amber-300 uppercase tracking-wide block">Warnings:</span>
-                      <ul className="list-disc list-inside text-amber-200/90 space-y-0.5">
+                    <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-1 text-xs">
+                      <span className="font-bold text-amber-700 uppercase tracking-wide block">Warnings:</span>
+                      <ul className="list-disc list-inside text-amber-800 space-y-0.5">
                         {checksResult.warnings.map((w, idx) => (
                           <li key={idx}>{w}</li>
                         ))}
@@ -4938,11 +5032,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900/95 flex items-center justify-between">
+            <div className="px-6 py-4 border-t border-slate-100 bg-white flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setIsChecksModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition text-xs"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition text-xs"
               >
                 Close
               </button>
@@ -4951,9 +5045,10 @@ export default function HeadAdminSyllabusPage() {
                 type="button"
                 disabled={regeneratingSingle}
                 onClick={() => handleRegenerateSingleConcept(checksConcept.id)}
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-600/30 text-xs sm:text-sm"
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold transition flex items-center gap-2 shadow-sm shadow-indigo-600/20 text-xs sm:text-sm"
               >
-                <span>{regeneratingSingle ? "Regenerating..." : "🔄 Regenerate Concept Now"}</span>
+                <RefreshCw className="w-4 h-4" />
+                <span>{regeneratingSingle ? "Regenerating..." : "Regenerate Concept Now"}</span>
               </button>
             </div>
           </div>
@@ -4964,28 +5059,28 @@ export default function HeadAdminSyllabusPage() {
       {/* Domain Builder Phase 3: Concept Review & Inline Edit Drawer */}
       {/* ------------------------------------------------------------- */}
       {reviewConcept && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex justify-end p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-slate-900 border-l sm:border border-slate-800 w-full max-w-4xl h-full sm:h-auto sm:max-h-[96vh] flex flex-col shadow-2xl overflow-hidden sm:rounded-3xl my-auto">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex justify-end p-0 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-white border-l sm:border border-slate-200/80 w-full max-w-4xl h-full sm:h-auto sm:max-h-[96vh] flex flex-col shadow-2xl overflow-hidden sm:rounded-3xl my-auto">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-800 bg-slate-900/95 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3">
+            <div className="px-6 py-4 border-b border-slate-100 bg-white sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-400">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-600">
                     Curriculum Review Queue • 10-Part Lesson Format
                   </span>
                   <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full ${
-                    reviewConcept.status === "reviewed" ? "bg-purple-950 text-purple-300 border border-purple-800" :
-                    reviewConcept.status === "drafted" ? "bg-sky-950 text-sky-300 border border-sky-800" :
-                    reviewConcept.status === "needs_content" ? "bg-amber-950 text-amber-300 border border-amber-800" :
-                    "bg-emerald-950 text-emerald-300 border border-emerald-800"
+                    reviewConcept.status === "reviewed" ? "bg-purple-50 text-purple-700 border border-purple-200" :
+                    reviewConcept.status === "drafted" ? "bg-sky-50 text-sky-700 border border-sky-200" :
+                    reviewConcept.status === "needs_content" ? "bg-amber-50 text-amber-700 border border-amber-200" :
+                    "bg-emerald-50 text-emerald-700 border border-emerald-200"
                   }`}>
                     {reviewConcept.status?.replace("_", " ") || "published"}
                   </span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
                     Tier: {reviewConcept.tier || "standard"}
                   </span>
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-white truncate max-w-xl">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 truncate max-w-xl">
                   {reviewConcept.title}
                 </h3>
               </div>
@@ -4994,53 +5089,54 @@ export default function HeadAdminSyllabusPage() {
                 <button
                   type="button"
                   onClick={() => setIsInlineEditing(!isInlineEditing)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 border ${
                     isInlineEditing
-                      ? "bg-amber-600 hover:bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-600/30"
-                      : "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700"
+                      ? "bg-amber-600 hover:bg-amber-700 text-white border-amber-600 shadow-sm shadow-amber-600/20"
+                      : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
                   }`}
                 >
-                  <span>{isInlineEditing ? "👁️ Preview Mode" : "✏️ Inline Edit"}</span>
+                  {isInlineEditing ? <Eye className="w-3.5 h-3.5" /> : <Edit2 className="w-3.5 h-3.5" />}
+                  <span>{isInlineEditing ? "Preview Mode" : "Inline Edit"}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setReviewConcept(null)}
-                  className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 text-lg transition"
+                  className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition"
                 >
-                  ✕
+                  <X className="w-5 h-5" />
                 </button>
               </div>
             </div>
 
             {/* Quality Summary Bar */}
             {reviewQualityReport && (
-              <div className="px-6 py-2.5 bg-slate-950/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="px-6 py-2.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2">
                   <span className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] uppercase ${
-                    reviewQualityReport.passed ? "bg-emerald-950 text-emerald-300 border border-emerald-800" : "bg-rose-950 text-rose-300 border border-rose-800"
+                    reviewQualityReport.passed ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"
                   }`}>
-                    {reviewQualityReport.passed ? "✓ All Checks Passed" : "✕ Quality Issues Detected"}
+                    {reviewQualityReport.passed ? "All Checks Passed" : "Quality Issues Detected"}
                   </span>
-                  <span className="text-slate-400 text-[11px] font-mono">
+                  <span className="text-slate-500 text-[11px] font-mono">
                     ~{reviewQualityReport.reading_time_minutes} min read ({reviewQualityReport.word_count} words)
                   </span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.required_fields ? "bg-emerald-950/80 text-emerald-300" : "bg-rose-950 text-rose-300"}`}>
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.required_fields ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
                     Req Fields {reviewQualityReport.checks?.required_fields ? "✓" : "✕"}
                   </span>
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.no_urls ? "bg-emerald-950/80 text-emerald-300" : "bg-rose-950 text-rose-300"}`}>
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.no_urls ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
                     Zero URLs {reviewQualityReport.checks?.no_urls ? "✓" : "✕"}
                   </span>
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.reading_time_ok ? "bg-emerald-950/80 text-emerald-300" : "bg-amber-950 text-amber-300"}`}>
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.reading_time_ok ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
                     8-12m Time {reviewQualityReport.checks?.reading_time_ok ? "✓" : "⚠️"}
                   </span>
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.visual_unique ? "bg-emerald-950/80 text-emerald-300" : "bg-rose-950 text-rose-300"}`}>
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.visual_unique ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
                     Visual Unique {reviewQualityReport.checks?.visual_unique ? "✓" : "✕"}
                   </span>
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.code_execution_flagged ? "bg-emerald-950/80 text-emerald-300" : "bg-slate-800 text-slate-400"}`}>
+                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.code_execution_flagged ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
                     Exec Flagged {reviewQualityReport.checks?.code_execution_flagged ? "✓" : "—"}
                   </span>
                 </div>
@@ -5050,72 +5146,72 @@ export default function HeadAdminSyllabusPage() {
             {/* Modal Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6 text-xs sm:text-sm">
               {reviewConcept.reviewer_note && (
-                <div className="p-3.5 rounded-2xl bg-amber-950/30 border border-amber-800/80 space-y-1">
-                  <span className="font-bold text-amber-400 uppercase text-[10px] tracking-wider block">
+                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-1">
+                  <span className="font-bold text-amber-800 uppercase text-[10px] tracking-wider block">
                     Previous Reviewer Note:
                   </span>
-                  <p className="text-amber-200/90 italic">{reviewConcept.reviewer_note}</p>
+                  <p className="text-amber-900/90 italic">{reviewConcept.reviewer_note}</p>
                 </div>
               )}
 
               {isInlineEditing ? (
                 /* Dynamic Inline Editing Form */
                 <div className="space-y-4">
-                  <div className="p-3 bg-amber-950/20 border border-amber-800/40 rounded-xl text-xs text-amber-300 flex items-center gap-2">
-                    <span>✏️</span>
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
+                    <Edit2 className="w-4 h-4 text-amber-600 shrink-0" />
                     <span>Editing lesson content inline. You can add, reorder, or remove any block multiple times. Changes are re-evaluated against automated quality checks upon saving.</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-2 space-y-1">
-                      <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Title</label>
+                      <label className="text-[11px] font-bold uppercase text-slate-700 tracking-wider">Title</label>
                       <input
                         type="text"
                         value={inlineFormMeta.title || ""}
                         onChange={(e) => setInlineFormMeta({ ...inlineFormMeta, title: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 focus:border-indigo-500 font-semibold text-xs"
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-2.5 focus:bg-white focus:border-indigo-500 font-semibold text-xs"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Estimated Minutes</label>
+                      <label className="text-[11px] font-bold uppercase text-slate-700 tracking-wider">Estimated Minutes</label>
                       <input
                         type="number"
                         value={inlineFormMeta.estimated_minutes || 10}
                         onChange={(e) => setInlineFormMeta({ ...inlineFormMeta, estimated_minutes: Number(e.target.value) })}
-                        className="w-full bg-slate-950 border border-slate-800 text-white rounded-xl p-2.5 focus:border-indigo-500 font-mono text-xs"
+                        className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-2.5 focus:bg-white focus:border-indigo-500 font-mono text-xs"
                       />
                     </div>
                   </div>
 
                   {/* Add Content Block Action Bar */}
-                  <div className="p-4 bg-slate-950/90 border border-indigo-900/50 rounded-2xl space-y-2.5">
+                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                        🧩 Topic Content Blocks ({inlineBlocks.length} Total):
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        Topic Content Blocks ({inlineBlocks.length} Total):
                       </span>
-                      <span className="text-[10px] text-indigo-400 font-mono font-bold">
+                      <span className="text-[10px] text-indigo-600 font-mono font-bold">
                         Add any block type multiple times in any order
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-500">
                       Click any block below to append it to this topic. You can add multiple code blocks, notes, diagrams, etc.
                     </p>
                     <div className="flex flex-wrap gap-1.5 text-xs">
                       {[
-                        { type: "notes", label: "+ 📝 Notes / Overview" },
-                        { type: "subpoints", label: "+ 📌 Sub-Points" },
-                        { type: "code", label: "+ 💻 Code Example" },
-                        { type: "diagram", label: "+ 🏛️ Architecture Diagram" },
-                        { type: "problem", label: "+ 💼 Worked Problem" },
-                        { type: "failures", label: "+ ⚠️ Failures & Pitfalls" },
-                        { type: "takeaways", label: "+ 💡 Takeaways" },
-                        { type: "godeeper", label: "+ 🔬 Go Deeper" },
+                        { type: "notes", label: "+ Notes / Overview" },
+                        { type: "subpoints", label: "+ Sub-Points" },
+                        { type: "code", label: "+ Code Example" },
+                        { type: "diagram", label: "+ Architecture Diagram" },
+                        { type: "problem", label: "+ Worked Problem" },
+                        { type: "failures", label: "+ Failures & Pitfalls" },
+                        { type: "takeaways", label: "+ Takeaways" },
+                        { type: "godeeper", label: "+ Go Deeper" },
                       ].map((b) => (
                         <button
                           key={b.type}
                           type="button"
                           onClick={() => setInlineBlocks((prev) => [...prev, createEmptyBlock(b.type as any)])}
-                          className="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1 border text-xs bg-slate-900 text-slate-300 border-slate-700 hover:border-indigo-500 hover:text-white hover:bg-slate-800"
+                          className="px-3 py-1.5 rounded-xl font-semibold transition flex items-center gap-1 border text-xs bg-white text-slate-700 border-slate-200 hover:border-indigo-500 hover:text-indigo-600 hover:bg-indigo-50/30"
                         >
                           <span>{b.label}</span>
                         </button>
@@ -5126,7 +5222,7 @@ export default function HeadAdminSyllabusPage() {
                   {/* Render Dynamic Block Cards */}
                   <div className="space-y-3">
                     {inlineBlocks.length === 0 ? (
-                      <div className="p-6 text-center border border-dashed border-slate-800 rounded-2xl text-slate-500 text-xs">
+                      <div className="p-6 text-center border border-dashed border-slate-200 rounded-2xl text-slate-500 text-xs">
                         No content blocks. Click any button above to add notes, code, diagrams, etc.
                       </div>
                     ) : (
@@ -5140,7 +5236,7 @@ export default function HeadAdminSyllabusPage() {
                     <button
                       type="button"
                       onClick={() => setIsInlineEditing(false)}
-                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                      className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs"
                     >
                       Cancel
                     </button>
@@ -5148,9 +5244,10 @@ export default function HeadAdminSyllabusPage() {
                       type="button"
                       disabled={savingInlineEdit}
                       onClick={handleSaveInlineEdit}
-                      className="px-6 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs transition shadow-lg shadow-emerald-600/30"
+                      className="px-6 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-xs transition shadow-sm shadow-emerald-600/20 flex items-center gap-1.5"
                     >
-                      {savingInlineEdit ? "Saving..." : "✓ Save Inline Edits"}
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{savingInlineEdit ? "Saving..." : "Save Inline Edits"}</span>
                     </button>
                   </div>
                 </div>
@@ -5158,10 +5255,10 @@ export default function HeadAdminSyllabusPage() {
                 /* Dynamic Textbook Lesson Preview */
                 <div className="space-y-6">
                   {inlineBlocks.length === 0 ? (
-                    <div className="p-6 rounded-2xl bg-slate-950/60 border border-dashed border-slate-800 text-center space-y-2">
-                      <p className="text-sm font-semibold text-slate-300">No content blocks defined for this topic yet.</p>
+                    <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-2">
+                      <p className="text-sm font-semibold text-slate-800">No content blocks defined for this topic yet.</p>
                       <p className="text-xs text-slate-500">
-                        Click <span className="text-amber-400 font-semibold">&quot;✏️ Inline Edit&quot;</span> above to add blocks (Notes, Sub-Points, Code, Diagrams, etc.) and save content.
+                        Click <span className="text-amber-700 font-semibold">&quot;Inline Edit&quot;</span> above to add blocks (Notes, Sub-Points, Code, Diagrams, etc.) and save content.
                       </p>
                     </div>
                   ) : (
@@ -5173,14 +5270,14 @@ export default function HeadAdminSyllabusPage() {
                         return (
                           <section key={block.id || idx} className="space-y-2">
                             <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-blue-950 border border-blue-700 text-blue-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                              <span className="w-5 h-5 rounded-full bg-blue-100 border border-blue-200 text-blue-700 flex items-center justify-center text-[10px] font-bold font-mono">
                                 {blockNum}
                               </span>
-                              <h4 className="text-sm font-bold uppercase tracking-wider text-blue-400">
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-blue-700">
                                 {block.title || "Formal Definition & Conceptual Foundation"}
                               </h4>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-3 leading-relaxed text-slate-200 text-xs sm:text-sm">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 leading-relaxed text-slate-800 text-xs sm:text-sm">
                               {text.split("\n\n").map((para, pIdx) => (
                                 <p key={pIdx}>{para}</p>
                               ))}
@@ -5195,15 +5292,15 @@ export default function HeadAdminSyllabusPage() {
                         return (
                           <section key={block.id || idx} className="space-y-2">
                             <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                              <span className="w-5 h-5 rounded-full bg-indigo-100 border border-indigo-200 text-indigo-700 flex items-center justify-center text-[10px] font-bold font-mono">
                                 {blockNum}
                               </span>
-                              <h4 className="text-sm font-bold uppercase tracking-wider text-indigo-400">
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-indigo-700">
                                 {block.title || "Core Sub-Points & Execution Mechanics"}
                               </h4>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800/80 text-xs sm:text-sm">
-                              <ul className="list-disc list-inside space-y-1.5 text-slate-300">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm">
+                              <ul className="list-disc list-inside space-y-1.5 text-slate-700">
                                 {text.split("\n").filter(Boolean).map((pt, pIdx) => (
                                   <li key={pIdx}>{pt}</li>
                                 ))}
@@ -5219,20 +5316,20 @@ export default function HeadAdminSyllabusPage() {
                         return (
                           <section key={block.id || idx} className="space-y-2">
                             <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                              <span className="w-5 h-5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 flex items-center justify-center text-[10px] font-bold font-mono">
                                 {blockNum}
                               </span>
-                              <h4 className="text-sm font-bold uppercase tracking-wider text-emerald-400">
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-emerald-700">
                                 {block.title || "Code Example & Expected Output"}
                               </h4>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
                               <pre className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
                                 {snippet}
                               </pre>
                               {block.codeOutput && (
-                                <div className="text-[11px] font-mono text-slate-400">
-                                  Output: <code className="text-slate-200">{block.codeOutput}</code>
+                                <div className="text-[11px] font-mono text-slate-600">
+                                  Output: <code className="text-slate-900 font-semibold">{block.codeOutput}</code>
                                 </div>
                               )}
                             </div>
@@ -5246,14 +5343,14 @@ export default function HeadAdminSyllabusPage() {
                         return (
                           <section key={block.id || idx} className="space-y-2">
                             <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-cyan-950 border border-cyan-700 text-cyan-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                              <span className="w-5 h-5 rounded-full bg-cyan-100 border border-cyan-200 text-cyan-700 flex items-center justify-center text-[10px] font-bold font-mono">
                                 {blockNum}
                               </span>
-                              <h4 className="text-sm font-bold uppercase tracking-wider text-cyan-400">
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-cyan-700">
                                 {block.title || block.diagramCaption || "Architectural Diagram & Dataflow"}
                               </h4>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 font-mono text-xs text-cyan-200 overflow-x-auto">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-800 overflow-x-auto">
                               <pre className="whitespace-pre-wrap">{diagram}</pre>
                             </div>
                           </section>
@@ -5267,16 +5364,16 @@ export default function HeadAdminSyllabusPage() {
                         return (
                           <section key={block.id || idx} className="space-y-2">
                             <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-amber-950 border border-amber-700 text-amber-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                              <span className="w-5 h-5 rounded-full bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center text-[10px] font-bold font-mono">
                                 {blockNum}
                               </span>
-                              <h4 className="text-sm font-bold uppercase tracking-wider text-amber-400">
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-amber-700">
                                 {block.title || "Worked Real-World Problem / Production Case Study"}
                               </h4>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3 text-xs sm:text-sm">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs sm:text-sm">
                               {probCase && probCase !== "No case study provided" && (
-                                <p className="text-slate-300 leading-relaxed">{probCase}</p>
+                                <p className="text-slate-700 leading-relaxed">{probCase}</p>
                               )}
                               {probCode && (
                                 <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-amber-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
@@ -5294,15 +5391,15 @@ export default function HeadAdminSyllabusPage() {
                         return (
                           <section key={block.id || idx} className="space-y-2">
                             <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-rose-950 border border-rose-700 text-rose-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                              <span className="w-5 h-5 rounded-full bg-rose-100 border border-rose-200 text-rose-700 flex items-center justify-center text-[10px] font-bold font-mono">
                                 {blockNum}
                               </span>
-                              <h4 className="text-sm font-bold uppercase tracking-wider text-rose-400">
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-rose-700">
                                 {block.title || "Common Failure Modes & Defensive Habits"}
                               </h4>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm">
-                              <ul className="list-disc list-inside space-y-1 text-slate-300">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm">
+                              <ul className="list-disc list-inside space-y-1 text-slate-700">
                                 {failures.split("\n").filter(Boolean).map((m, mIdx) => (
                                   <li key={mIdx}>{m}</li>
                                 ))}
@@ -5318,15 +5415,15 @@ export default function HeadAdminSyllabusPage() {
                         return (
                           <section key={block.id || idx} className="space-y-2">
                             <div className="flex items-center gap-2">
-                              <span className="w-5 h-5 rounded-full bg-purple-950 border border-purple-700 text-purple-300 flex items-center justify-center text-[10px] font-bold font-mono">
+                              <span className="w-5 h-5 rounded-full bg-purple-100 border border-purple-200 text-purple-700 flex items-center justify-center text-[10px] font-bold font-mono">
                                 {blockNum}
                               </span>
-                              <h4 className="text-sm font-bold uppercase tracking-wider text-purple-400">
+                              <h4 className="text-sm font-bold uppercase tracking-wider text-purple-700">
                                 {block.title || "Key Architectural Principles & Takeaways"}
                               </h4>
                             </div>
-                            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm">
-                              <ul className="list-disc list-inside space-y-1 text-slate-300">
+                            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm">
+                              <ul className="list-disc list-inside space-y-1 text-slate-700">
                                 {takeaways.split("\n").filter(Boolean).map((t, tIdx) => (
                                   <li key={tIdx}>{t}</li>
                                 ))}
@@ -5341,42 +5438,52 @@ export default function HeadAdminSyllabusPage() {
                         const tradeoffs = block.goDeeperTradeoffs || "";
                         if (!internals.trim() && !tradeoffs.trim()) return null;
                         return (
-                          <section key={block.id || idx} className="border border-indigo-900/40 rounded-2xl overflow-hidden bg-slate-950/80">
+                          <section key={block.id || idx} className="border border-indigo-200 rounded-2xl overflow-hidden bg-indigo-50/30">
                             <button
                               type="button"
                               onClick={() => setExpandedGoDeeper(!expandedGoDeeper)}
-                              className="w-full p-4 flex items-center justify-between text-left hover:bg-indigo-950/20 transition cursor-pointer"
+                              className="w-full p-4 flex items-center justify-between text-left hover:bg-indigo-50/60 transition cursor-pointer"
                             >
                               <div className="flex items-center gap-2.5">
-                                <span className="w-6 h-6 rounded-lg bg-indigo-950 border border-indigo-700 text-indigo-300 flex items-center justify-center text-xs font-bold font-mono">
+                                <span className="w-6 h-6 rounded-lg bg-indigo-100 border border-indigo-200 text-indigo-700 flex items-center justify-center text-xs font-bold font-mono">
                                   {blockNum}
                                 </span>
                                 <div>
-                                  <span className="text-xs font-bold uppercase text-indigo-300 block tracking-wider">
-                                    🔬 {block.title || "Go Deeper: Under The Hood, Performance & Tradeoffs"}
+                                  <span className="text-xs font-bold uppercase text-indigo-700 block tracking-wider">
+                                    {block.title || "Go Deeper: Under The Hood, Performance & Tradeoffs"}
                                   </span>
-                                  <span className="text-[11px] text-slate-400">
+                                  <span className="text-[11px] text-slate-500">
                                     {expandedGoDeeper ? "Click to collapse deep architectural internals" : "Collapsed by default • Click to inspect runtime internals"}
                                   </span>
                                 </div>
                               </div>
-                              <span className="text-indigo-400 font-bold text-sm">
-                                {expandedGoDeeper ? "▲ Collapse" : "▼ Expand (Go Deeper)"}
+                              <span className="text-indigo-600 font-semibold text-xs flex items-center gap-1">
+                                {expandedGoDeeper ? (
+                                  <>
+                                    <span>Collapse</span>
+                                    <ChevronUp className="w-3.5 h-3.5" />
+                                  </>
+                                ) : (
+                                  <>
+                                    <span>Expand</span>
+                                    <ChevronDown className="w-3.5 h-3.5" />
+                                  </>
+                                )}
                               </span>
                             </button>
 
                             {expandedGoDeeper && (
-                              <div className="p-4 border-t border-indigo-900/30 space-y-3 bg-slate-950 animate-in fade-in duration-200 text-xs sm:text-sm">
+                              <div className="p-4 border-t border-indigo-100 space-y-3 bg-white animate-in fade-in duration-200 text-xs sm:text-sm">
                                 {Boolean(internals.trim()) && (
                                   <div className="space-y-1">
-                                    <span className="text-[10px] font-mono font-bold uppercase text-indigo-400 block">Runtime Internals &amp; Memory Layout:</span>
-                                    <p className="text-slate-300 leading-relaxed">{internals}</p>
+                                    <span className="text-[10px] font-mono font-bold uppercase text-indigo-600 block">Runtime Internals &amp; Memory Layout:</span>
+                                    <p className="text-slate-700 leading-relaxed">{internals}</p>
                                   </div>
                                 )}
                                 {Boolean(tradeoffs.trim()) && (
-                                  <div className="space-y-1 pt-2 border-t border-slate-900">
-                                    <span className="text-[10px] font-mono font-bold uppercase text-indigo-400 block">Time &amp; Space Complexity Tradeoffs:</span>
-                                    <p className="text-slate-300 leading-relaxed">{tradeoffs}</p>
+                                  <div className="space-y-1 pt-2 border-t border-slate-100">
+                                    <span className="text-[10px] font-mono font-bold uppercase text-indigo-600 block">Time &amp; Space Complexity Tradeoffs:</span>
+                                    <p className="text-slate-700 leading-relaxed">{tradeoffs}</p>
                                   </div>
                                 )}
                               </div>
@@ -5393,14 +5500,14 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             {/* Modal Footer Review Actions */}
-            <div className="px-6 py-4 border-t border-slate-800 bg-slate-900/95 sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3">
+            <div className="px-6 py-4 border-t border-slate-100 bg-white sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   placeholder="Optional review note..."
                   value={reviewApproveNote}
                   onChange={(e) => setReviewApproveNote(e.target.value)}
-                  className="bg-slate-950 border border-slate-800 text-white rounded-xl px-3 py-2 text-xs w-64 focus:border-indigo-500 font-sans"
+                  className="bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-3 py-2 text-xs w-64 focus:bg-white focus:border-indigo-500 font-sans"
                 />
               </div>
 
@@ -5408,9 +5515,9 @@ export default function HeadAdminSyllabusPage() {
                 <button
                   type="button"
                   onClick={handleOpenRejectModal}
-                  className="px-4 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 text-rose-300 font-bold transition flex items-center gap-1.5 border border-rose-800 text-xs"
+                  className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition flex items-center gap-1.5 border border-rose-200 text-xs"
                 >
-                  <span>✕</span>
+                  <X className="w-3.5 h-3.5" />
                   <span>Reject with note</span>
                 </button>
 
@@ -5418,9 +5525,9 @@ export default function HeadAdminSyllabusPage() {
                   type="button"
                   disabled={approvingConcept}
                   onClick={handleApproveConcept}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold transition flex items-center gap-2 shadow-lg shadow-emerald-600/30 text-xs sm:text-sm"
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold transition flex items-center gap-2 shadow-sm shadow-emerald-600/20 text-xs sm:text-sm"
                 >
-                  <span>✓</span>
+                  <Check className="w-4 h-4" />
                   <span>{approvingConcept ? "Approving..." : "Approve (Mark Reviewed)"}</span>
                 </button>
               </div>
@@ -5433,19 +5540,21 @@ export default function HeadAdminSyllabusPage() {
       {/* Domain Builder Phase 3: Rejection with Note Modal */}
       {/* ------------------------------------------------------------- */}
       {isRejectModalOpen && reviewConcept && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-rose-800/80 rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-rose-950 text-rose-400 flex items-center justify-center font-bold text-sm">✕</span>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white border border-rose-200 rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-150">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-sm border border-rose-200 shrink-0">
+                <X className="w-5 h-5" />
+              </span>
               <div>
-                <h3 className="text-base font-bold text-white">Reject Concept</h3>
-                <p className="text-xs text-rose-300 font-mono">Requires revision: "{reviewConcept.title}"</p>
+                <h3 className="text-base font-bold text-slate-900">Reject Concept</h3>
+                <p className="text-xs text-rose-600 font-medium">Requires revision: &quot;{reviewConcept.title}&quot;</p>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-slate-300 tracking-wider">
-                Defect or Revision Note <span className="text-rose-400">*</span>
+              <label className="text-xs font-bold uppercase text-slate-700 tracking-wider">
+                Defect or Revision Note <span className="text-rose-600">*</span>
               </label>
               <textarea
                 rows={4}
@@ -5453,9 +5562,9 @@ export default function HeadAdminSyllabusPage() {
                 placeholder="Explain what must be improved (e.g. 'Add 2 realistic database deadlock code examples; remove excessive theory')..."
                 value={rejectNoteInput}
                 onChange={(e) => setRejectNoteInput(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-xl p-3 focus:outline-none focus:border-rose-500 text-xs leading-relaxed"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl p-3 focus:bg-white focus:outline-none focus:border-rose-500 text-xs leading-relaxed placeholder:text-slate-400"
               />
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-500">
                 This note will be recorded in the audit log and stored on the concept as feedback for the author or generator.
               </p>
             </div>
@@ -5464,7 +5573,7 @@ export default function HeadAdminSyllabusPage() {
               <button
                 type="button"
                 onClick={() => setIsRejectModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs"
               >
                 Cancel
               </button>
@@ -5472,7 +5581,7 @@ export default function HeadAdminSyllabusPage() {
                 type="button"
                 disabled={rejectingConcept || !rejectNoteInput.trim()}
                 onClick={handleConfirmReject}
-                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-xs transition shadow-lg shadow-rose-600/30"
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold text-xs transition shadow-sm shadow-rose-600/20"
               >
                 {rejectingConcept ? "Rejecting..." : "Confirm Reject to Needs Content"}
               </button>
@@ -5485,19 +5594,19 @@ export default function HeadAdminSyllabusPage() {
       {/* Domain Builder Phase 3: Publish Validation Gating Modal */}
       {/* ------------------------------------------------------------- */}
       {isPublishModalOpen && publishTarget && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl p-6 space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+          <div className="bg-white border border-slate-200/80 rounded-3xl w-full max-w-2xl p-6 space-y-5 shadow-2xl animate-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl bg-emerald-950 text-emerald-400 flex items-center justify-center font-bold text-sm">
-                  🚀
+                <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm border border-emerald-200 shrink-0">
+                  <Rocket className="w-5 h-5" />
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-white">
+                  <h3 className="text-base font-bold text-slate-900">
                     Publish Curriculum: {publishTarget.title}
                   </h3>
-                  <span className="text-xs text-slate-400 font-mono">
+                  <span className="text-xs text-slate-500 font-mono">
                     Target: {publishTarget.type === "week" ? "Curriculum Week" : "Whole Domain"}
                   </span>
                 </div>
@@ -5505,17 +5614,17 @@ export default function HeadAdminSyllabusPage() {
               <button
                 type="button"
                 onClick={() => setIsPublishModalOpen(false)}
-                className="text-slate-400 hover:text-white text-lg p-1"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Validation State Display */}
             {loadingValidation ? (
               <div className="p-8 text-center space-y-3">
-                <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto" />
-                <p className="text-xs text-slate-300 font-mono">
+                <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs text-slate-600 font-mono">
                   Evaluating publish validation gates (quality checks, status review, practice tasks)...
                 </p>
               </div>
@@ -5523,40 +5632,40 @@ export default function HeadAdminSyllabusPage() {
               <div className="space-y-4">
                 {/* Status Callout Banner */}
                 {publishValidation.can_publish ? (
-                  <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-800/80 space-y-1">
-                    <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
-                      <span>✓</span>
+                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
+                    <div className="flex items-center gap-2 text-emerald-700 font-bold text-sm">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>Ready to Publish! All Validation Gates Passed</span>
                     </div>
-                    <p className="text-xs text-emerald-200/90">
+                    <p className="text-xs text-emerald-800">
                       All concepts are reviewed, meet automated quality checks, and satisfy practice problem requirements.
                     </p>
                   </div>
                 ) : (
-                  <div className="p-4 rounded-2xl bg-rose-950/40 border border-rose-800/80 space-y-1">
-                    <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
-                      <span>✕</span>
+                  <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-1">
+                    <div className="flex items-center gap-2 text-rose-700 font-bold text-sm">
+                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                       <span>Publishing Blocked: {publishValidation.blocking_errors.length} Gate Violations Found</span>
                     </div>
-                    <p className="text-xs text-rose-200/90">
+                    <p className="text-xs text-rose-800">
                       Curriculum cannot be published until all gating criteria are satisfied. Click any item below to jump directly to it.
                     </p>
                   </div>
                 )}
 
                 {/* Progress Summary */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-slate-950/60 border border-slate-800 rounded-2xl text-xs font-mono">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-mono">
                   <div>
                     <span className="text-slate-500 block text-[10px] uppercase">Total Concepts</span>
-                    <span className="text-white font-bold">{publishValidation.total_concepts ?? 0}</span>
+                    <span className="text-slate-900 font-bold">{publishValidation.total_concepts ?? 0}</span>
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[10px] uppercase">Reviewed Concepts</span>
-                    <span className="text-purple-400 font-bold">{publishValidation.reviewed_concepts ?? 0}</span>
+                    <span className="text-purple-700 font-bold">{publishValidation.reviewed_concepts ?? 0}</span>
                   </div>
                   <div>
                     <span className="text-slate-500 block text-[10px] uppercase">Review Rate</span>
-                    <span className="text-emerald-400 font-bold">
+                    <span className="text-emerald-700 font-bold">
                       {(publishValidation.total_concepts || 0) > 0
                         ? `${Math.round(((publishValidation.reviewed_concepts || 0) / (publishValidation.total_concepts || 1)) * 100)}%`
                         : "0%"}
@@ -5567,41 +5676,42 @@ export default function HeadAdminSyllabusPage() {
                 {/* Blocking Errors List with Jump Links */}
                 {!publishValidation.can_publish && publishValidation.blocking_errors.length > 0 && (
                   <div className="space-y-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400 block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700 block">
                       Blocking Defect List ({publishValidation.blocking_errors.length})
                     </span>
                     <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
                       {publishValidation.blocking_errors.map((err, idx) => (
                         <div
                           key={idx}
-                          className="p-3 rounded-xl bg-slate-950 border border-rose-900/60 flex items-start justify-between gap-3 text-xs"
+                          className="p-3 rounded-xl bg-rose-50/50 border border-rose-200 flex items-start justify-between gap-3 text-xs"
                         >
                           <div className="space-y-0.5 flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold bg-rose-950 text-rose-300 border border-rose-800 uppercase">
+                              <span className="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold bg-rose-100 text-rose-700 border border-rose-200 uppercase">
                                 {err.code}
                               </span>
                               {err.concept_title && (
-                                <span className="font-bold text-white truncate max-w-xs">
+                                <span className="font-bold text-slate-900 truncate max-w-xs">
                                   {err.concept_title}
                                 </span>
                               )}
                               {err.week_number && (
-                                <span className="text-[10px] font-mono text-slate-400">
+                                <span className="text-[10px] font-mono text-slate-500">
                                   (Week {err.week_number})
                                 </span>
                               )}
                             </div>
-                            <p className="text-slate-300 text-[11px] mt-1">{err.message}</p>
+                            <p className="text-rose-900 text-[11px] mt-1">{err.message}</p>
                           </div>
 
                           {err.concept_id && (
                             <button
                               type="button"
                               onClick={() => handleJumpToBlockingConcept(err.concept_id, err.week_number)}
-                              className="px-2.5 py-1 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-800 text-[10px] font-bold whitespace-nowrap transition"
+                              className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-semibold whitespace-nowrap transition flex items-center gap-1"
                             >
-                              Jump to Review →
+                              <span>Jump to Review</span>
+                              <ArrowRight className="w-3 h-3" />
                             </button>
                           )}
                         </div>
@@ -5612,8 +5722,8 @@ export default function HeadAdminSyllabusPage() {
 
                 {/* Domain Version Tag Input (only when can_publish for Domain) */}
                 {publishValidation.can_publish && publishTarget.type === "domain" && (
-                  <div className="space-y-1.5 p-3.5 bg-slate-950 border border-slate-800 rounded-2xl">
-                    <label className="text-xs font-bold uppercase text-slate-300 tracking-wider block">
+                  <div className="space-y-1.5 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl">
+                    <label className="text-xs font-bold uppercase text-slate-700 tracking-wider block">
                       Syllabus Version Tag
                     </label>
                     <input
@@ -5621,9 +5731,9 @@ export default function HeadAdminSyllabusPage() {
                       value={domainVersionTagInput}
                       onChange={(e) => setDomainVersionTagInput(e.target.value)}
                       placeholder="e.g. v1.0, v1.1"
-                      className="w-48 bg-slate-900 border border-slate-800 text-white font-mono rounded-xl p-2.5 text-xs focus:border-indigo-500 font-bold"
+                      className="w-48 bg-white border border-slate-200 text-slate-900 font-mono rounded-xl p-2.5 text-xs focus:border-indigo-500 font-bold"
                     />
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-500">
                       Tagging this syllabus version locks in curriculum snapshot for student cohort progress.
                     </p>
                   </div>
@@ -5632,11 +5742,11 @@ export default function HeadAdminSyllabusPage() {
             ) : null}
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-slate-800 pt-3">
+            <div className="flex items-center justify-between border-t border-slate-100 pt-3">
               <button
                 type="button"
                 onClick={() => setIsPublishModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs"
               >
                 Close
               </button>
@@ -5645,9 +5755,9 @@ export default function HeadAdminSyllabusPage() {
                 type="button"
                 disabled={!publishValidation?.can_publish || publishingAction}
                 onClick={handleExecutePublish}
-                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-lg shadow-emerald-600/30"
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm transition flex items-center gap-2 shadow-sm shadow-emerald-600/20"
               >
-                <span>🚀</span>
+                <Rocket className="w-4 h-4" />
                 <span>
                   {publishingAction
                     ? "Publishing..."
