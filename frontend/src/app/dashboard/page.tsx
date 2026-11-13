@@ -254,8 +254,8 @@ export default function DashboardPage() {
       <div className="max-w-xl mx-auto my-16 bg-white p-10 rounded-2xl border border-indigo-100 shadow-lg text-center">
         <div className="relative w-16 h-16 mx-auto mb-6">
           <div className="absolute inset-0 rounded-full bg-indigo-100 animate-ping opacity-75" />
-          <div className="relative w-16 h-16 rounded-full bg-indigo-600 flex items-center justify-center text-white text-2xl shadow-md">
-            ✨
+          <div className="relative w-16 h-16 rounded-full bg-indigo-600 flex items-center justify-center text-white shadow-md">
+            <Sparkles className="w-8 h-8 text-white" />
           </div>
         </div>
 
@@ -557,9 +557,10 @@ export default function DashboardPage() {
                   </Link>
                   <Link
                     href="/curriculum"
-                    className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg transition text-center border border-slate-200 shadow-2xs"
+                    className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg transition text-center border border-slate-200 shadow-2xs inline-flex items-center justify-center gap-1.5"
                   >
-                    View Full Curriculum Roadmap &rarr;
+                    <span>View Full Curriculum Roadmap</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -580,7 +581,7 @@ export default function DashboardPage() {
                 className="shrink-0 font-semibold underline hover:text-amber-950 disabled:opacity-50 flex items-center gap-1"
               >
                 <span>Regenerate</span>
-                <span>&rarr;</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
@@ -800,7 +801,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-indigo-600 group-hover:translate-x-1 transition-transform">
                   <span>Open Phases Timeline</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
 
@@ -822,7 +823,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-purple-600 group-hover:translate-x-1 transition-transform">
                   <span>View Full Syllabus</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
 
@@ -849,7 +850,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-emerald-600 group-hover:translate-x-1 transition-transform">
                   <span>Explore Problem Hub</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
 
@@ -871,7 +872,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-amber-600 group-hover:translate-x-1 transition-transform">
                   <span>Milestone Exams</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
 
@@ -898,7 +899,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform">
                   <span>Open Portfolio Builder</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
             </div>
@@ -1123,9 +1124,10 @@ export default function DashboardPage() {
 
               <Link
                 href={`/plan/${latestPlan.id}`}
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm text-center"
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm text-center inline-flex items-center justify-center gap-1.5"
               >
-                Open Full Plan &rarr;
+                <span>Open Full Plan</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
 
