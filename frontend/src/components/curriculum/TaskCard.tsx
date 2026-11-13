@@ -131,7 +131,7 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
       setActiveConsoleTab("feedback");
 
       if (res.passed) {
-        setSuccessMessage("🎉 Drill Passed! 100% Score awarded. Reference solution is unlocked below.");
+        setSuccessMessage("Drill Passed! 100% Score awarded. Reference solution is unlocked below.");
       } else {
         setErrorMessage("Test assertions did not pass. Check the feedback below for details.");
       }
@@ -376,8 +376,13 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
               </button>
             )}
           </div>
-          <span className={`font-mono font-medium ${charCount >= 30 ? "text-emerald-700" : "text-amber-700"}`}>
-            {charCount}/30 chars {charCount < 30 ? "(needed to unlock Hint 1)" : "✓"}
+          <span className={`font-mono font-medium inline-flex items-center gap-1 ${charCount >= 30 ? "text-emerald-700" : "text-amber-700"}`}>
+            <span>{charCount}/30 chars</span>
+            {charCount < 30 ? (
+              <span>(needed to unlock Hint 1)</span>
+            ) : (
+              <Check className="w-3.5 h-3.5 text-emerald-600 inline" />
+            )}
           </span>
         </div>
 

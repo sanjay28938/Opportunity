@@ -3,6 +3,18 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import {
+  Check,
+  Lock,
+  Clock,
+  AlertCircle,
+  AlertTriangle,
+  Brain,
+  Zap,
+  Microscope,
+  ArrowRight,
+  CheckCircle2,
+} from "lucide-react";
 import { curriculumApi } from "@/lib/api";
 import { CurriculumDay, Concept, TodaysDrillResponse } from "@/types/curriculum";
 import ConceptReader from "@/components/curriculum/ConceptReader";
@@ -18,6 +30,7 @@ export default function CurriculumDayRunnerPage() {
   const [dayData, setDayData] = useState<CurriculumDay | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [completeError, setCompleteError] = useState<string | null>(null);
 
   // Active reading concept modal state
   const [activeConcept, setActiveConcept] = useState<Concept | null>(null);
@@ -81,6 +94,7 @@ export default function CurriculumDayRunnerPage() {
     if (!dayData) return;
     try {
       setSubmittingReflection(true);
+      setCompleteError(null);
       if (whatLearned.trim() || whatConfused.trim()) {
         await curriculumApi.submitReflection(
           dayData.id,
@@ -92,7 +106,7 @@ export default function CurriculumDayRunnerPage() {
       setDayCompleted(true);
       await loadDay();
     } catch (err: any) {
-      alert(err.message || "Could not complete day.");
+      setCompleteError(err.message || "Could not complete day. Please try again.");
     } finally {
       setSubmittingReflection(false);
     }
@@ -110,19 +124,19 @@ export default function CurriculumDayRunnerPage() {
   if (error || !dayData) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div className="p-6 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800">
+        <div className="p-6 bg-rose-50 border border-rose-200/80 rounded-2xl text-rose-800">
           <h2 className="text-base font-bold mb-2">Error Loading Drill</h2>
           <p className="text-sm mb-4">{error || "Day data not found."}</p>
           <div className="flex items-center justify-center gap-3">
             <Link
               href={`/curriculum/week/${weekNum}`}
-              className="px-4 py-2 bg-rose-600 text-white rounded-lg text-xs font-semibold"
+              className="px-4 py-2 bg-rose-600 text-white rounded-lg text-xs font-semibold hover:bg-rose-700 transition"
             >
               Back to Week {weekNum}
             </Link>
             <Link
               href="/dashboard"
-              className="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold"
+              className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-200 transition"
             >
               Dashboard
             </Link>
@@ -135,8 +149,10 @@ export default function CurriculumDayRunnerPage() {
   if (dayData.user_status === "locked") {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
-          <div className="text-4xl mb-3">🔒</div>
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto mb-3 text-slate-500">
+            <Lock className="w-6 h-6" />
+          </div>
           <h2 className="text-xl font-bold text-slate-900 mb-2">This Day is Locked</h2>
           <p className="text-sm text-slate-600 mb-6 max-w-md mx-auto">
             You must complete the previous days in order before unlocking Week {weekNum}, Day {dayNum}.
@@ -144,13 +160,13 @@ export default function CurriculumDayRunnerPage() {
           <div className="flex items-center justify-center gap-3">
             <Link
               href={`/curriculum/week/${weekNum}`}
-              className="px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-sm"
+              className="px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-indigo-700 transition"
             >
               View Week {weekNum} Drills
             </Link>
             <Link
               href="/today"
-              className="px-4 py-2.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-xs font-semibold"
+              className="px-4 py-2.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-xs font-semibold transition"
             >
               Go to Today&apos;s Drill
             </Link>
@@ -189,7 +205,7 @@ export default function CurriculumDayRunnerPage() {
       </div>
 
       {/* Header & Pacing Card */}
-      <div className="bg-white rounded-2xl border border-indigo-100 p-6 sm:p-7 shadow-sm space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5 flex-wrap">
@@ -197,16 +213,16 @@ export default function CurriculumDayRunnerPage() {
                 Week {weekNum} · Day {dayNum}
               </span>
               {drillSummary?.status === "on_track" ? (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
-                  <span>●</span> On Track
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" /> On Track
                 </span>
               ) : drillSummary?.days_behind ? (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 flex items-center gap-1">
-                  <span>⚠️</span> {drillSummary.days_behind} Days Behind
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" /> {drillSummary.days_behind} Days Behind
                 </span>
               ) : null}
-              <span className="text-xs text-slate-500 flex items-center gap-1">
-                <span>⏱️</span> ~{dayData.estimated_minutes} mins
+              <span className="text-xs text-slate-500 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-slate-400" /> ~{dayData.estimated_minutes} mins
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -216,7 +232,7 @@ export default function CurriculumDayRunnerPage() {
 
           {dayCompleted && (
             <div className="px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5 self-start sm:self-auto">
-              <span>✓</span> Day Complete
+              <Check className="w-3.5 h-3.5 text-emerald-600" /> Day Complete
             </div>
           )}
         </div>
@@ -227,7 +243,7 @@ export default function CurriculumDayRunnerPage() {
       </div>
 
       {/* SECTION 1: PREPARE */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-xs">
@@ -275,7 +291,7 @@ export default function CurriculumDayRunnerPage() {
         {dayNum > 1 && recapQuestions.length > 0 && (
           <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-3 mt-4">
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-              <span>🧠</span> Day {dayNum - 1} Recap Warm-Up
+              <Brain className="w-3.5 h-3.5 text-indigo-600" /> Day {dayNum - 1} Recap Warm-Up
             </h3>
             <div className="space-y-2">
               {recapQuestions.map((q: any, idx: number) => (
@@ -292,7 +308,7 @@ export default function CurriculumDayRunnerPage() {
       </div>
 
       {/* SECTION 2: LEARN */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-xs">
@@ -339,11 +355,11 @@ export default function CurriculumDayRunnerPage() {
                         Core
                       </span>
                     )}
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
-                      ⚡ Short Lesson
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 text-slate-600 flex items-center gap-1">
+                      <Zap className="w-3 h-3 text-slate-500" /> Short Lesson
                     </span>
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-indigo-50 text-indigo-600">
-                      🔬 Go Deeper
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-indigo-50 text-indigo-600 flex items-center gap-1">
+                      <Microscope className="w-3 h-3 text-indigo-600" /> Go Deeper
                     </span>
                     <span className="text-[10px] font-semibold text-slate-400">
                       ~{concept.estimated_minutes}m
@@ -352,19 +368,19 @@ export default function CurriculumDayRunnerPage() {
                   <h3 className="text-sm font-bold text-slate-900">{concept.title}</h3>
                 </div>
 
-
                 <div className="flex items-center gap-2.5 shrink-0">
                   {isDone ? (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1">
-                      <span>✓</span> Passed
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-600" /> Passed
                     </span>
                   ) : needsRev ? (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 flex items-center gap-1">
-                      <span>⚠️</span> Review
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600" /> Review
                     </span>
                   ) : (
-                    <span className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition">
-                      Study &rarr;
+                    <span className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-xs">
+                      <span>Study</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   )}
                 </div>
@@ -375,7 +391,7 @@ export default function CurriculumDayRunnerPage() {
       </div>
 
       {/* SECTION 3: PRACTICE */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-xs">
@@ -391,15 +407,17 @@ export default function CurriculumDayRunnerPage() {
             </div>
           </div>
           {!practiceUnlocked && (
-            <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full flex items-center gap-1 border border-amber-200">
-              <span>🔒</span> Complete Learn First
+            <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full flex items-center gap-1.5 border border-amber-200">
+              <Lock className="w-3.5 h-3.5 text-amber-600" /> Complete Learn First
             </span>
           )}
         </div>
 
         {!practiceUnlocked ? (
           <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300">
-            <span className="text-3xl block mb-2">🔒</span>
+            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto mb-2 text-slate-500">
+              <Lock className="w-5 h-5" />
+            </div>
             <h3 className="text-sm font-bold text-slate-800">Practice Tasks are Gated</h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
               Please complete all {concepts.length} concepts and pass the quick checks above to unlock your hands-on coding tasks.
@@ -415,7 +433,7 @@ export default function CurriculumDayRunnerPage() {
       </div>
 
       {/* SECTION 4: WRAP-UP */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
         <div className="flex items-center gap-2.5">
           <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-xs">
             4
@@ -431,6 +449,13 @@ export default function CurriculumDayRunnerPage() {
         </div>
 
         <div className="space-y-4">
+          {completeError && (
+            <div className="p-3.5 bg-rose-50 border border-rose-200/80 rounded-xl text-xs text-rose-800 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <span>{completeError}</span>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
               What I learned today:
@@ -458,8 +483,8 @@ export default function CurriculumDayRunnerPage() {
           </div>
 
           {reflectionSaved && (
-            <div className="p-3 bg-emerald-50 text-emerald-800 text-xs font-semibold rounded-lg flex items-center gap-1.5">
-              <span>✓</span> Reflection recorded privately.
+            <div className="p-3 bg-emerald-50 text-emerald-800 text-xs font-semibold rounded-lg flex items-center gap-1.5 border border-emerald-200/80">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Reflection recorded privately.
             </div>
           )}
 
@@ -470,7 +495,7 @@ export default function CurriculumDayRunnerPage() {
             <button
               onClick={handleCompleteDay}
               disabled={submittingReflection}
-              className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-md transition disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-xs transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {submittingReflection ? (
                 <>
@@ -479,8 +504,9 @@ export default function CurriculumDayRunnerPage() {
                 </>
               ) : (
                 <>
-                  <span>✓ Complete Day {dayNum} Drill</span>
-                  <span>&rarr;</span>
+                  <Check className="w-4 h-4" />
+                  <span>Complete Day {dayNum} Drill</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
                 </>
               )}
             </button>

@@ -48,6 +48,7 @@ export default function TodayDrillPage() {
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [gradingResults, setGradingResults] = useState<Record<number, QuickCheckQuestionGradedResult>>({});
   const [gradingQId, setGradingQId] = useState<number | null>(null);
+  const [quizGradeError, setQuizGradeError] = useState<{ qId: number; message: string } | null>(null);
 
   // Section 4: Wrap-up Reflection state
   const [whatLearned, setWhatLearned] = useState("");
@@ -92,6 +93,9 @@ export default function TodayDrillPage() {
   const handleSelectQuizOption = (qId: number, optIdx: number) => {
     if (gradingResults[qId]) return; // already graded
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optIdx }));
+    if (quizGradeError?.qId === qId) {
+      setQuizGradeError(null);
+    }
   };
 
   const handleGradeQuizQuestion = async (q: QuickCheckQuestion) => {
@@ -100,10 +104,11 @@ export default function TodayDrillPage() {
 
     try {
       setGradingQId(q.id);
+      setQuizGradeError(null);
       const res: QuickCheckQuestionGradedResult = await curriculumApi.gradeQuickCheck(q.id, selectedIdx);
       setGradingResults((prev) => ({ ...prev, [q.id]: res }));
     } catch (err: any) {
-      alert(err.message || "Failed to grade question.");
+      setQuizGradeError({ qId: q.id, message: err.message || "Failed to grade question. Please try again." });
     } finally {
       setGradingQId(null);
     }
@@ -479,6 +484,14 @@ export default function TodayDrillPage() {
                         );
                       })}
                     </div>
+
+                    {/* In-app Quiz Grade Error Banner */}
+                    {quizGradeError && quizGradeError.qId === q.id && (
+                      <div className="p-3 bg-rose-50 border border-rose-200/80 rounded-xl text-xs text-rose-800 flex items-start gap-2">
+                        <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                        <span>{quizGradeError.message}</span>
+                      </div>
+                    )}
 
                     {/* Submit / Grade button */}
                     {!graded && selectedIdx !== undefined && (
