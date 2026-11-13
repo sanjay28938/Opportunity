@@ -4,6 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
 import { getUser, setUser } from "@/lib/auth";
+import Card from "@/components/ui/Card";
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
+import AlertBanner from "@/components/ui/AlertBanner";
+import { KeyRound, Lock, ArrowRight } from "lucide-react";
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -58,88 +63,88 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto mt-12 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
-      <div className="text-center mb-6">
-        <div className="inline-flex items-center justify-center w-12 h-12 bg-amber-50 rounded-full mb-3 text-amber-600">
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
+    <div className="max-w-md mx-auto my-8 sm:my-12 px-4">
+      <Card className="border-slate-200/90 shadow-xs" padding="lg">
+        <div className="text-center mb-6">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center mx-auto mb-3 shadow-2xs">
+            <KeyRound className="w-6 h-6 text-amber-600" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+            Change Password
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Please update your temporary or current password to continue.
+          </p>
         </div>
-        <h1 className="text-2xl font-bold text-slate-900">Change Password</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Please update your temporary or current password to continue.
-        </p>
-      </div>
 
-      {error && (
-        <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg">
-          {error}
-        </div>
-      )}
+        {error && (
+          <div className="mb-4">
+            <AlertBanner variant="error" onDismiss={() => setError(null)}>
+              {error}
+            </AlertBanner>
+          </div>
+        )}
 
-      {success && (
-        <div className="mb-4 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-lg flex items-center gap-2">
-          <svg className="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-          </svg>
-          Password updated successfully! Redirecting...
-        </div>
-      )}
+        {success && (
+          <div className="mb-4">
+            <AlertBanner variant="success">
+              Password updated successfully! Redirecting...
+            </AlertBanner>
+          </div>
+        )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Current / Temporary Password
-          </label>
-          <input
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
             type="password"
+            label="Current / Temporary Password"
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 text-sm"
+            leftIcon={<Lock className="w-4 h-4 text-slate-400" />}
+            autoComplete="current-password"
           />
-        </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            New Password
-          </label>
-          <input
+          <Input
             type="password"
+            label="New Password"
             required
             minLength={8}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 text-sm"
+            leftIcon={<Lock className="w-4 h-4 text-slate-400" />}
+            helperText="Minimum 8 characters"
+            autoComplete="new-password"
           />
-          <p className="text-xs text-slate-400 mt-1">Minimum 8 characters</p>
-        </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Confirm New Password
-          </label>
-          <input
+          <Input
             type="password"
+            label="Confirm New Password"
             required
             minLength={8}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900 text-sm"
+            leftIcon={<Lock className="w-4 h-4 text-slate-400" />}
+            autoComplete="new-password"
           />
-        </div>
 
-        <button
-          type="submit"
-          disabled={loading || success}
-          className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-sm transition-colors shadow-sm disabled:opacity-60"
-        >
-          {loading ? "Updating..." : "Set New Password"}
-        </button>
-      </form>
+          <div className="pt-2">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              isLoading={loading}
+              disabled={loading || success}
+              className="w-full"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+            >
+              {loading ? "Updating..." : "Set New Password"}
+            </Button>
+          </div>
+        </form>
+      </Card>
     </div>
   );
 }

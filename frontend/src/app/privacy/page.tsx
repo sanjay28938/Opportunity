@@ -1,30 +1,33 @@
 "use client";
 
 import Link from "next/link";
+import Card from "@/components/ui/Card";
+import AlertBanner from "@/components/ui/AlertBanner";
+import { ArrowLeft } from "lucide-react";
 
 export default function PrivacyPage() {
   const contactEmail =
     process.env.NEXT_PUBLIC_CONTACT_EMAIL || "contact@opportunityai.org";
 
   return (
-    <div className="max-w-3xl mx-auto py-12 px-4 pb-24">
+    <div className="max-w-3xl mx-auto py-8 sm:py-12 px-4 pb-24">
       {/* Back button */}
       <div className="mb-6">
         <Link
           href="/"
           className="text-xs font-semibold text-slate-500 hover:text-indigo-600 transition-colors inline-flex items-center gap-1.5"
         >
-          &larr; Back to Home
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to Home</span>
         </Link>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 shadow-sm">
+      <Card className="border-slate-200/90 shadow-xs" padding="lg">
         {/* Draft Notice Banner */}
-        <div className="mb-8 p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed">
-          <strong className="block font-bold mb-1">
-            ⚠️ MVP Legal Notice (Draft Policy):
-          </strong>
-          This document is a plain-language draft privacy policy for the OpportunityAI Minimum Viable Product (MVP). It outlines our actual data handling and retention practices, but must be formally reviewed by qualified legal counsel prior to full public and commercial deployment.
+        <div className="mb-8">
+          <AlertBanner variant="warning" title="MVP Legal Notice (Draft Policy)">
+            This document is a plain-language draft privacy policy for the OpportunityAI Minimum Viable Product (MVP). It outlines our actual data handling and retention practices, but must be formally reviewed by qualified legal counsel prior to full public and commercial deployment.
+          </AlertBanner>
         </div>
 
         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
@@ -82,7 +85,7 @@ export default function PrivacyPage() {
                 <strong>No Data Selling:</strong> We <strong>never</strong> sell, rent, or trade your personal or academic data to third parties, data brokers, or advertisers.
               </li>
               <li>
-                <strong>Recruiters & Companies:</strong> We never share your profile, skills, or contact information with recruiters, placement agencies, or hiring managers without your explicit, opt-in consent.
+                <strong>Recruiters &amp; Companies:</strong> We never share your profile, skills, or contact information with recruiters, placement agencies, or hiring managers without your explicit, opt-in consent.
               </li>
             </ul>
           </section>
@@ -90,12 +93,12 @@ export default function PrivacyPage() {
           {/* Section 4 */}
           <section>
             <h2 className="text-lg font-bold text-slate-900 mb-2">
-              4. Complete Account Deletion & Right to Erasure
+              4. Complete Account Deletion &amp; Right to Erasure
             </h2>
             <p className="mb-3">
               You own your data. You may permanently erase your entire digital footprint at any time:
             </p>
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-2">
+            <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-2xl text-xs space-y-2">
               <p>
                 <strong>How to delete:</strong> Navigate to your{" "}
                 <Link href="/settings" className="text-indigo-600 underline font-semibold">
@@ -126,7 +129,7 @@ export default function PrivacyPage() {
             </p>
           </section>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

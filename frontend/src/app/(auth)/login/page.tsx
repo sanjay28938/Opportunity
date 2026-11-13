@@ -5,6 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authApi, profileApi } from "@/lib/api";
 import { setToken, setUser } from "@/lib/auth";
+import Card from "@/components/ui/Card";
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
+import AlertBanner from "@/components/ui/AlertBanner";
+import { Mail, Lock, ArrowRight, LogIn } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -62,64 +67,75 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto mt-10 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
-      <div className="text-center mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Welcome back</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Sign in to access your roadmaps and profile
-        </p>
-      </div>
-
-      {error && (
-        <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg">
-          {error}
+    <div className="max-w-md mx-auto mt-8 sm:mt-12 px-4">
+      <Card className="border-slate-200/90 shadow-xs" padding="lg">
+        <div className="text-center mb-6">
+          <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mx-auto mb-3 shadow-2xs">
+            <LogIn className="w-6 h-6 text-indigo-600" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+            Welcome back
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Sign in to access your roadmaps and profile
+          </p>
         </div>
-      )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Email
-          </label>
-          <input
+        {error && (
+          <div className="mb-4">
+            <AlertBanner variant="error" onDismiss={() => setError(null)}>
+              {error}
+            </AlertBanner>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
             type="email"
+            label="Email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="student@college.edu.in"
-            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-900 text-sm"
+            leftIcon={<Mail className="w-4 h-4 text-slate-400" />}
+            autoComplete="email"
           />
-        </div>
 
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
-            Password
-          </label>
-          <input
+          <Input
             type="password"
+            label="Password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-900 text-sm"
+            leftIcon={<Lock className="w-4 h-4 text-slate-400" />}
+            autoComplete="current-password"
           />
+
+          <div className="pt-2">
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              isLoading={loading}
+              className="w-full"
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+            >
+              {loading ? "Signing in..." : "Log In"}
+            </Button>
+          </div>
+        </form>
+
+        <div className="mt-6 pt-4 border-t border-slate-100 text-center text-xs sm:text-sm text-slate-500">
+          Don&apos;t have an account yet?{" "}
+          <Link
+            href="/signup"
+            className="text-indigo-600 hover:text-indigo-700 hover:underline font-semibold"
+          >
+            Create one now
+          </Link>
         </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-sm transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {loading ? "Signing in..." : "Log In"}
-        </button>
-      </form>
-
-      <div className="mt-6 text-center text-sm text-slate-500">
-        Don&apos;t have an account yet?{" "}
-        <Link href="/signup" className="text-indigo-600 hover:underline font-medium">
-          Create one now
-        </Link>
-      </div>
+      </Card>
     </div>
   );
 }
