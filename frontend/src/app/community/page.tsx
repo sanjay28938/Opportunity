@@ -12,6 +12,20 @@ import {
   User,
   Profile,
 } from "@/types";
+import {
+  AlertCircle,
+  GraduationCap,
+  Plus,
+  Users,
+  CheckCircle2,
+  MessageSquare,
+  ChevronUp,
+  ChevronDown,
+  Lightbulb,
+  Send,
+  X,
+  ArrowLeft,
+} from "lucide-react";
 
 export default function CampusCommunityPage() {
   const router = useRouter();
@@ -19,6 +33,8 @@ export default function CampusCommunityPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   // Problem list state
   const [problems, setProblems] = useState<CommunityProblemItem[]>([]);
@@ -89,10 +105,11 @@ export default function CampusCommunityPage() {
     try {
       setActiveProblemId(problemId);
       setLoadingDetail(true);
+      setActionError(null);
       const detail = await communityApi.getProblem(problemId);
       setProblemDetail(detail);
     } catch (err: any) {
-      alert(err.message || "Could not load problem discussion.");
+      setActionError(err.message || "Could not load problem discussion.");
     } finally {
       setLoadingDetail(false);
     }
@@ -105,6 +122,7 @@ export default function CampusCommunityPage() {
 
     try {
       setIsSubmittingProblem(true);
+      setActionError(null);
       const payload: CommunityProblemPayload = {
         title: newTitle.trim(),
         domain: newDomain,
@@ -120,8 +138,9 @@ export default function CampusCommunityPage() {
       setActiveProblemId(created.id);
       const detail = await communityApi.getProblem(created.id);
       setProblemDetail(detail);
+      setActionSuccess("Your problem was posted successfully.");
     } catch (err: any) {
-      alert(err.message || "Failed to post problem.");
+      setActionError(err.message || "Failed to post problem.");
     } finally {
       setIsSubmittingProblem(false);
     }
@@ -134,6 +153,7 @@ export default function CampusCommunityPage() {
 
     try {
       setIsSubmittingSolution(true);
+      setActionError(null);
       await communityApi.createSolution(activeProblemId, {
         solution_text: solutionText.trim(),
         code_snippet: solutionCode.trim() || undefined,
@@ -150,8 +170,9 @@ export default function CampusCommunityPage() {
       );
       setSolutionText("");
       setSolutionCode("");
+      setActionSuccess("Solution posted successfully.");
     } catch (err: any) {
-      alert(err.message || "Failed to post solution.");
+      setActionError(err.message || "Failed to post solution.");
     } finally {
       setIsSubmittingSolution(false);
     }
@@ -161,6 +182,7 @@ export default function CampusCommunityPage() {
   const handleAcceptSolution = async (solutionId: number) => {
     if (!activeProblemId) return;
     try {
+      setActionError(null);
       await communityApi.acceptSolution(solutionId);
       const updated = await communityApi.getProblem(activeProblemId);
       setProblemDetail(updated);
@@ -171,8 +193,9 @@ export default function CampusCommunityPage() {
             : p
         )
       );
+      setActionSuccess("Marked solution as verified.");
     } catch (err: any) {
-      alert(err.message || "Failed to accept solution.");
+      setActionError(err.message || "Failed to accept solution.");
     }
   };
 
@@ -205,17 +228,18 @@ export default function CampusCommunityPage() {
 
   if (error) {
     return (
-      <div className="max-w-xl mx-auto my-12 bg-white p-8 rounded-2xl border border-slate-200 text-center shadow-sm">
-        <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
-          ⚠️
+      <div className="max-w-xl mx-auto my-12 bg-white p-8 rounded-2xl border border-slate-200 text-center shadow-xs">
+        <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
+          <AlertCircle className="w-6 h-6 text-rose-600" />
         </div>
         <h2 className="text-xl font-bold text-slate-900 mb-2">Campus Hub Unavailable</h2>
         <p className="text-sm text-slate-600 mb-6">{error}</p>
         <Link
           href="/dashboard"
-          className="px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors inline-block text-sm"
+          className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors inline-flex items-center gap-2 text-sm shadow-xs"
         >
-          &larr; Back to Dashboard
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Dashboard</span>
         </Link>
       </div>
     );
@@ -224,14 +248,15 @@ export default function CampusCommunityPage() {
   return (
     <div className="max-w-6xl mx-auto pb-20 px-4 sm:px-6 space-y-8">
       {/* Top Banner */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+      <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
-                🏛️ {currentUser?.college_name || profile?.college_name || "Campus Community"}
+              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1.5">
+                <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
+                <span>{currentUser?.college_name || profile?.college_name || "Campus Community"}</span>
               </span>
-              <span className="px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 Peer &amp; Faculty Problem Solving
               </span>
             </div>
@@ -245,16 +270,16 @@ export default function CampusCommunityPage() {
 
           <button
             onClick={() => setShowPostModal(true)}
-            className="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition shadow-md flex items-center gap-2 self-start md:self-auto shrink-0"
+            className="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition shadow-xs flex items-center gap-2 self-start md:self-auto shrink-0"
           >
-            <span>➕</span>
+            <Plus className="w-4 h-4" />
             <span>Post Problem / Ask Question</span>
           </button>
         </div>
 
         {/* Quick Stats Badges */}
         <div className="grid grid-cols-3 gap-3 mt-8 pt-6 border-t border-slate-100">
-          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
+          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Campus Problems
             </span>
@@ -274,6 +299,38 @@ export default function CampusCommunityPage() {
           </div>
         </div>
       </div>
+
+      {/* In-app action alert banners */}
+      {actionError && (
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center justify-between gap-3 text-xs sm:text-sm text-rose-900">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button
+            onClick={() => setActionError(null)}
+            className="p-1 rounded-lg hover:bg-rose-100 text-rose-700"
+            aria-label="Dismiss error"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+      {actionSuccess && (
+        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-900">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{actionSuccess}</span>
+          </div>
+          <button
+            onClick={() => setActionSuccess(null)}
+            className="p-1 rounded-lg hover:bg-emerald-100 text-emerald-700"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Filter & Search Bar */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -325,17 +382,18 @@ export default function CampusCommunityPage() {
       {/* Problems Feed & Discussion */}
       <div className="space-y-4">
         {filteredProblems.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center text-slate-400 space-y-3">
-            <span className="text-4xl block">🤝</span>
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center text-slate-400 space-y-3 shadow-xs">
+            <Users className="w-12 h-12 text-slate-300 mx-auto" />
             <p className="font-semibold text-slate-700">No problems found</p>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               Be the first in your college to post a bug, programming question, or architecture challenge!
             </p>
             <button
               onClick={() => setShowPostModal(true)}
-              className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold transition shadow-2xs"
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs inline-flex items-center gap-1.5"
             >
-              Post First Problem
+              <Plus className="w-3.5 h-3.5" />
+              <span>Post First Problem</span>
             </button>
           </div>
         ) : (
@@ -348,7 +406,7 @@ export default function CampusCommunityPage() {
                 className={`bg-white rounded-3xl border transition-all overflow-hidden ${
                   isExpanded
                     ? "border-indigo-400 ring-2 ring-indigo-500/20 shadow-md"
-                    : "border-slate-200 hover:border-slate-300 shadow-sm"
+                    : "border-slate-200/80 hover:border-slate-300 shadow-xs"
                 }`}
               >
                 {/* Problem Summary Card Header */}
@@ -369,7 +427,17 @@ export default function CampusCommunityPage() {
                               : "bg-amber-50 text-amber-800 border-amber-300"
                           }`}
                         >
-                          {p.status === "resolved" ? "✓ Resolved" : "🟢 Open"}
+                          {p.status === "resolved" ? (
+                            <span className="inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <span>Resolved</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1">
+                              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                              <span>Open</span>
+                            </span>
+                          )}
                         </span>
                       </div>
                       <h3 className="text-base sm:text-lg font-bold text-slate-900 hover:text-indigo-600 transition">
@@ -378,11 +446,22 @@ export default function CampusCommunityPage() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
-                        💬 {p.solution_count} {p.solution_count === 1 ? "Solution" : "Solutions"}
+                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 inline-flex items-center gap-1.5">
+                        <MessageSquare className="w-3.5 h-3.5 text-slate-500" />
+                        <span>{p.solution_count} {p.solution_count === 1 ? "Solution" : "Solutions"}</span>
                       </span>
-                      <span className="text-xs text-indigo-600 font-bold">
-                        {isExpanded ? "▲ Collapse" : "▼ Discuss"}
+                      <span className="text-xs text-indigo-600 font-bold inline-flex items-center gap-1">
+                        {isExpanded ? (
+                          <>
+                            <ChevronUp className="w-3.5 h-3.5" />
+                            <span>Collapse</span>
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown className="w-3.5 h-3.5" />
+                            <span>Discuss</span>
+                          </>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -403,7 +482,7 @@ export default function CampusCommunityPage() {
                 {isExpanded && (
                   <div className="border-t border-slate-100 p-6 sm:p-7 bg-slate-50/50 space-y-6 animate-in fade-in">
                     {/* Full Description & Buggy Code Snippet */}
-                    <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-3">
+                    <div className="p-4 bg-white rounded-2xl border border-slate-200/80 space-y-3 shadow-xs">
                       <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                         Full Problem Statement:
                       </h4>
@@ -416,7 +495,7 @@ export default function CampusCommunityPage() {
                           <span className="text-[10px] font-mono font-bold text-slate-400 block mb-1">
                             Attached Code Snippet:
                           </span>
-                          <pre className="p-3 bg-slate-950 text-emerald-300 rounded-xl font-mono text-xs overflow-x-auto whitespace-pre-wrap">
+                          <pre className="p-4 bg-slate-50 border border-slate-200/80 text-slate-800 rounded-xl font-mono text-xs overflow-x-auto whitespace-pre-wrap">
                             {p.code_snippet}
                           </pre>
                         </div>
@@ -426,7 +505,7 @@ export default function CampusCommunityPage() {
                     {/* Solutions Thread */}
                     <div className="space-y-4">
                       <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                        <span>💡</span>
+                        <Lightbulb className="w-4 h-4 text-indigo-600" />
                         <span>Solutions &amp; Explanations ({problemDetail?.solutions.length || 0})</span>
                       </h4>
 
@@ -456,7 +535,8 @@ export default function CampusCommunityPage() {
                                 </span>
                                 {sol.is_accepted && (
                                   <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white flex items-center gap-1 shadow-2xs">
-                                    ✓ Verified Solution
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    <span>Verified Solution</span>
                                   </span>
                                 )}
                               </div>
@@ -470,7 +550,7 @@ export default function CampusCommunityPage() {
                             </p>
 
                             {sol.code_snippet && (
-                              <pre className="p-3 bg-slate-950 text-emerald-300 rounded-xl font-mono text-xs overflow-x-auto whitespace-pre-wrap">
+                              <pre className="p-4 bg-slate-50 border border-slate-200/80 text-slate-800 rounded-xl font-mono text-xs overflow-x-auto whitespace-pre-wrap">
                                 {sol.code_snippet}
                               </pre>
                             )}
@@ -480,9 +560,10 @@ export default function CampusCommunityPage() {
                               <div className="pt-2">
                                 <button
                                   onClick={() => handleAcceptSolution(sol.id)}
-                                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs flex items-center gap-1"
+                                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs flex items-center gap-1.5"
                                 >
-                                  <span>✓ Mark as Accepted Solution</span>
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Mark as Accepted Solution</span>
                                 </button>
                               </div>
                             )}
@@ -492,7 +573,7 @@ export default function CampusCommunityPage() {
                     </div>
 
                     {/* Submit Solution Form */}
-                    <form onSubmit={handlePostSolution} className="p-5 bg-white rounded-2xl border border-slate-200 space-y-3">
+                    <form onSubmit={handlePostSolution} className="p-5 bg-white rounded-2xl border border-slate-200/80 space-y-3 shadow-xs">
                       <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                         Post Your Solution or Code Fix:
                       </h4>
@@ -501,22 +582,29 @@ export default function CampusCommunityPage() {
                         value={solutionText}
                         onChange={(e) => setSolutionText(e.target.value)}
                         placeholder="Explain the fix, cause of the bug, or architectural approach..."
-                        className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-800"
+                        className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-800 placeholder-slate-400"
                       />
                       <textarea
                         rows={2}
                         value={solutionCode}
                         onChange={(e) => setSolutionCode(e.target.value)}
                         placeholder="// Optional corrected code snippet..."
-                        className="w-full text-xs font-mono p-3 rounded-xl border border-slate-200 bg-slate-950 text-emerald-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none placeholder-slate-500"
+                        className="w-full text-xs font-mono p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none placeholder-slate-400"
                       />
                       <div className="flex items-center justify-end">
                         <button
                           type="submit"
                           disabled={!solutionText.trim() || isSubmittingSolution}
-                          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-2xs"
+                          className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-xs"
                         >
-                          {isSubmittingSolution ? "Posting..." : "Submit Solution 🚀"}
+                          {isSubmittingSolution ? (
+                            "Posting..."
+                          ) : (
+                            <span className="flex items-center gap-1.5">
+                              <Send className="w-3.5 h-3.5" />
+                              <span>Submit Solution</span>
+                            </span>
+                          )}
                         </button>
                       </div>
                     </form>
@@ -538,9 +626,10 @@ export default function CampusCommunityPage() {
               </h3>
               <button
                 onClick={() => setShowPostModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm font-bold"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition"
+                aria-label="Close modal"
               >
-                &times;
+                <X className="w-4 h-4 text-slate-500" />
               </button>
             </div>
 
@@ -600,7 +689,7 @@ export default function CampusCommunityPage() {
                   placeholder="// Paste the problematic code or error log here..."
                   value={newCode}
                   onChange={(e) => setNewCode(e.target.value)}
-                  className="w-full text-xs font-mono p-3 rounded-xl border border-slate-800 bg-slate-950 text-emerald-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  className="w-full text-xs font-mono p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none placeholder-slate-400"
                 />
               </div>
 
@@ -615,9 +704,16 @@ export default function CampusCommunityPage() {
                 <button
                   type="submit"
                   disabled={isSubmittingProblem || !newTitle.trim() || !newDesc.trim()}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-2xs"
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-xs"
                 >
-                  {isSubmittingProblem ? "Publishing..." : "Publish to College Hub 🚀"}
+                  {isSubmittingProblem ? (
+                    "Publishing..."
+                  ) : (
+                    <span className="flex items-center gap-1.5">
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Publish to College Hub</span>
+                    </span>
+                  )}
                 </button>
               </div>
             </form>

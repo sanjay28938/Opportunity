@@ -22,6 +22,14 @@ import {
   Lightbulb,
   ShieldCheck,
   Award,
+  Landmark,
+  Compass,
+  Settings,
+  Microscope,
+  AlertTriangle,
+  Scale,
+  Briefcase,
+  XCircle,
 } from "lucide-react";
 
 function renderCleanText(text: string) {
@@ -373,7 +381,7 @@ export default function TopicPillarsModal({
               {/* 1. Core Architectural Overview (Comprehensive Paragraphs) */}
               <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
                 <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
-                  <span className="text-blue-600 text-lg">🏛️</span>
+                  <Landmark className="w-5 h-5 text-blue-600" />
                   <span>Core Architecture &amp; Fundamental Principles</span>
                 </div>
                 <div className="space-y-3.5 text-slate-700 text-sm sm:text-base leading-relaxed">
@@ -389,7 +397,7 @@ export default function TopicPillarsModal({
               {formalFoundations.length > 0 && (
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
                   <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
-                    <span className="text-purple-600 text-lg">📐</span>
+                    <Compass className="w-5 h-5 text-purple-600" />
                     <span>Formal Invariants &amp; Algorithmic Principles</span>
                   </div>
                   <div className="space-y-3.5 text-slate-700 text-sm sm:text-base leading-relaxed">
@@ -406,7 +414,7 @@ export default function TopicPillarsModal({
               {analogyText && (
                 <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-6 space-y-3">
                   <div className="flex items-center gap-2.5 text-amber-950 font-bold text-base border-b border-amber-200/70 pb-3">
-                    <span className="text-amber-600 text-lg">💡</span>
+                    <Lightbulb className="w-5 h-5 text-amber-600" />
                     <span>Everyday Analogy &amp; Intuitive Mental Model</span>
                   </div>
                   <p className="text-amber-950 text-sm sm:text-base leading-relaxed">
@@ -419,7 +427,7 @@ export default function TopicPillarsModal({
               {(mechanicsSteps.length > 0 || mechanicsExp) && (
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
                   <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
-                    <span className="text-cyan-600 text-lg">⚙️</span>
+                    <Settings className="w-5 h-5 text-cyan-600" />
                     <span>Internal Engine Mechanics &amp; Execution Lifecycle</span>
                   </div>
                   {mechanicsExp && (
@@ -449,7 +457,7 @@ export default function TopicPillarsModal({
               {problemSolvedText && (
                 <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-6 space-y-3">
                   <div className="flex items-center gap-2.5 text-emerald-950 font-bold text-base border-b border-emerald-200/70 pb-3">
-                    <span className="text-emerald-600 text-lg">🛡️</span>
+                    <ShieldCheck className="w-5 h-5 text-emerald-600" />
                     <span>Enterprise Problem Solved &amp; Production Reliability</span>
                   </div>
                   <p className="text-emerald-950 text-sm sm:text-base leading-relaxed">
@@ -462,7 +470,7 @@ export default function TopicPillarsModal({
               {codeAnatomy.length > 0 && (
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
                   <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
-                    <span className="text-indigo-600 text-lg">🔬</span>
+                    <Microscope className="w-5 h-5 text-indigo-600" />
                     <span>Line-by-Line Code Anatomy &amp; Design Decisions</span>
                   </div>
                   <div className="space-y-2.5">
@@ -483,7 +491,7 @@ export default function TopicPillarsModal({
               {failureModes.length > 0 && (
                 <div className="bg-rose-50/50 border border-rose-200 rounded-2xl p-6 space-y-4">
                   <div className="flex items-center gap-2.5 text-rose-950 font-bold text-base border-b border-rose-200/70 pb-3">
-                    <span className="text-rose-600 text-lg">⚠️</span>
+                    <AlertTriangle className="w-5 h-5 text-rose-600" />
                     <span>Common Failure Modes, Anti-Patterns &amp; Defensive Coding</span>
                   </div>
                   <div className="space-y-2.5">
@@ -492,7 +500,7 @@ export default function TopicPillarsModal({
                         key={fIdx}
                         className="bg-white border border-rose-200 rounded-xl p-3.5 flex items-start gap-3 text-rose-950 text-xs sm:text-sm"
                       >
-                        <span className="text-rose-600 font-bold shrink-0 mt-0.5">✕</span>
+                        <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                         <span className="leading-relaxed">{renderCleanText(item)}</span>
                       </div>
                     ))}
@@ -504,7 +512,7 @@ export default function TopicPillarsModal({
               {tradeoffs && (
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
                   <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
-                    <span className="text-cyan-600 text-lg">⚖️</span>
+                    <Scale className="w-5 h-5 text-cyan-600" />
                     <span>Architectural Trade-offs &amp; Complexity Matrix</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
@@ -532,7 +540,7 @@ export default function TopicPillarsModal({
               {interviewQA.length > 0 && (
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
                   <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
-                    <span className="text-amber-600 text-lg">💼</span>
+                    <Briefcase className="w-5 h-5 text-amber-600" />
                     <span>Senior Engineer &amp; Architect Interview Deep-Dive</span>
                   </div>
                   <div className="space-y-3">
