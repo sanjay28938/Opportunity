@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import AdminNav from "@/components/AdminNav";
 import { getUser } from "@/lib/auth";
@@ -50,7 +50,16 @@ import {
   AlertTriangle,
   Eye,
   Upload,
+  Minus,
+  XCircle,
 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { Input } from "@/components/ui/Input";
+import { AlertBanner } from "@/components/ui/AlertBanner";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { CodeContainer } from "@/components/ui/CodeContainer";
 
 interface ConceptData {
   id: string;
@@ -602,7 +611,22 @@ export default function HeadAdminSyllabusPage() {
 
   const [editFormData, setEditFormData] = useState<any>({});
   const [saving, setSaving] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null);
+  const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Inline Validation & Error States for Modals
+  const [createDomainError, setCreateDomainError] = useState<string | null>(null);
+  const [editDomainError, setEditDomainError] = useState<string | null>(null);
+  const [deleteDomainError, setDeleteDomainError] = useState<string | null>(null);
+  const [addWeekError, setAddWeekError] = useState<string | null>(null);
+  const [addDayError, setAddDayError] = useState<string | null>(null);
+  const [addConceptError, setAddConceptError] = useState<string | null>(null);
+  const [addTaskError, setAddTaskError] = useState<string | null>(null);
+  const [cloneDomainError, setCloneDomainError] = useState<string | null>(null);
+  const [linkConceptError, setLinkConceptError] = useState<string | null>(null);
+  const [rejectError, setRejectError] = useState<string | null>(null);
+  const [editEntityError, setEditEntityError] = useState<string | null>(null);
+  const [isCancelBatchConfirmOpen, setIsCancelBatchConfirmOpen] = useState(false);
 
   // Domain Management Modals
   const [isCreateDomainOpen, setIsCreateDomainOpen] = useState(false);
@@ -754,9 +778,15 @@ export default function HeadAdminSyllabusPage() {
     }
   }, [selectedDomainId]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
+  const showToast = (message: string, type: "success" | "error" | "info" = "success") => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast({ message, type });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 4000);
   };
 
   // -------------------------------------------------------------
@@ -800,7 +830,7 @@ export default function HeadAdminSyllabusPage() {
 
   const handleImportBlueprint = async () => {
     if (!blueprintPreview || blueprintPreview.rows.length === 0) {
-      alert("No valid blueprint rows to import.");
+      setBlueprintError("No valid blueprint rows to import.");
       return;
     }
     try {
@@ -808,7 +838,7 @@ export default function HeadAdminSyllabusPage() {
       const res = await syllabusAdminApi.importBlueprint(selectedDomainId, {
         rows: blueprintPreview.rows,
       });
-      showToast(`✓ Blueprint imported: ${res.weeks_created} weeks, ${res.days_created} days, ${res.concepts_created} concept stubs created.`);
+      showToast(`Blueprint imported: ${res.weeks_created} weeks, ${res.days_created} days, ${res.concepts_created} concept stubs created.`, "success");
       setIsImportBlueprintOpen(false);
       setBlueprintPreview(null);
       setBlueprintCsvText("");
@@ -816,7 +846,7 @@ export default function HeadAdminSyllabusPage() {
       await loadDomains();
       await loadWeeksTree(selectedDomainId);
     } catch (err: any) {
-      alert(err.message || "Failed to import blueprint.");
+      setBlueprintError(err.message || "Failed to import blueprint.");
     } finally {
       setImportingBlueprint(false);
     }
@@ -825,7 +855,7 @@ export default function HeadAdminSyllabusPage() {
   const handleCloneDomain = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cloneDomainData.name.trim() || !cloneDomainData.description.trim()) {
-      alert("Please provide both a name and description for the cloned domain.");
+      setCloneDomainError("Please provide both a name and description for the cloned domain.");
       return;
     }
     try {
@@ -845,10 +875,10 @@ export default function HeadAdminSyllabusPage() {
       setSelectedDomainId(cloned.id);
       setIsCloneDomainOpen(false);
       setCloneDomainData({ name: "", description: "", skills: "" });
-      showToast(`✓ Domain successfully cloned as "${cloned.name}" with draft curriculum!`);
+      showToast(`Domain successfully cloned as "${cloned.name}" with draft curriculum!`, "success");
       await loadWeeksTree(cloned.id);
     } catch (err: any) {
-      alert(err.message || "Failed to clone domain.");
+      setCloneDomainError(err.message || "Failed to clone domain.");
     } finally {
       setCloningDomain(false);
     }
@@ -895,17 +925,17 @@ export default function HeadAdminSyllabusPage() {
 
   const handleConfirmLinkConcept = async () => {
     if (!linkingConcept || !selectedSourceConceptId) {
-      alert("Please select a concept to link.");
+      setLinkConceptError("Please select a concept to link.");
       return;
     }
     try {
       setSavingConceptLink(true);
       const res = await syllabusAdminApi.linkSharedConcept(linkingConcept.id, selectedSourceConceptId);
-      showToast(`✓ Concept "${linkingConcept.title}" now shares content from "${res.shared_from_title || selectedSourceConceptId}".`);
+      showToast(`Concept "${linkingConcept.title}" now shares content from "${res.shared_from_title || selectedSourceConceptId}".`, "success");
       setLinkingConcept(null);
       await loadWeeksTree(selectedDomainId);
     } catch (err: any) {
-      alert(err.message || "Failed to link shared concept.");
+      setLinkConceptError(err.message || "Failed to link shared concept.");
     } finally {
       setSavingConceptLink(false);
     }
@@ -916,11 +946,11 @@ export default function HeadAdminSyllabusPage() {
     try {
       setSavingConceptLink(true);
       await syllabusAdminApi.unlinkSharedConcept(linkingConcept.id);
-      showToast(`✓ Removed shared link from "${linkingConcept.title}".`);
+      showToast(`Removed shared link from "${linkingConcept.title}".`, "info");
       setLinkingConcept(null);
       await loadWeeksTree(selectedDomainId);
     } catch (err: any) {
-      alert(err.message || "Failed to unlink shared concept.");
+      showToast(err.message || "Failed to unlink shared concept.", "error");
     } finally {
       setSavingConceptLink(false);
     }
@@ -954,7 +984,7 @@ export default function HeadAdminSyllabusPage() {
           if (status.status === "completed") {
             await loadDomains();
             await loadWeeksTree(selectedDomainId);
-            showToast("✓ Batch generation completed successfully!");
+            showToast("Batch generation completed successfully!", "success");
           }
         } catch (e) {
           // ignore
@@ -997,7 +1027,7 @@ export default function HeadAdminSyllabusPage() {
   const handleStartBatchGeneration = async () => {
     if (!estimateData) return;
     if (estimateData.requires_multi_week_confirmation && !confirmedMultiWeek) {
-      alert("Please confirm the multi-week batch generation guardrail to proceed.");
+      setEstimateError("Please confirm the multi-week batch generation guardrail to proceed.");
       return;
     }
 
@@ -1011,9 +1041,9 @@ export default function HeadAdminSyllabusPage() {
       });
       setActiveJob(res);
       setIsEstimateModalOpen(false);
-      showToast(`⚡ Batch generation started for ${res.total_items} concept(s)!`);
+      showToast(`Batch generation started for ${res.total_items} concept(s)!`, "info");
     } catch (err: any) {
-      alert(err.message || "Failed to start batch generation.");
+      setEstimateError(err.message || "Failed to start batch generation.");
     } finally {
       setStartingBatch(false);
     }
@@ -1024,9 +1054,9 @@ export default function HeadAdminSyllabusPage() {
       setJobActionLoading(true);
       const res = await syllabusAdminApi.pauseBatchGeneration(selectedDomainId);
       setActiveJob(res);
-      showToast("⏸️ Batch generation paused.");
+      showToast("Batch generation paused.", "info");
     } catch (err: any) {
-      alert(err.message || "Failed to pause batch job.");
+      showToast(err.message || "Failed to pause batch job.", "error");
     } finally {
       setJobActionLoading(false);
     }
@@ -1037,27 +1067,29 @@ export default function HeadAdminSyllabusPage() {
       setJobActionLoading(true);
       const res = await syllabusAdminApi.resumeBatchGeneration(selectedDomainId);
       setActiveJob(res);
-      showToast("▶️ Batch generation resumed.");
+      showToast("Batch generation resumed.", "info");
     } catch (err: any) {
-      alert(err.message || "Failed to resume batch job.");
+      showToast(err.message || "Failed to resume batch job.", "error");
     } finally {
       setJobActionLoading(false);
     }
   };
 
-  const handleCancelBatch = async () => {
-    if (!confirm("Are you sure you want to cancel the active batch generation? Progress completed so far is preserved.")) {
-      return;
-    }
+  const handleCancelBatch = () => {
+    setIsCancelBatchConfirmOpen(true);
+  };
+
+  const handleConfirmCancelBatch = async () => {
     try {
       setJobActionLoading(true);
       const res = await syllabusAdminApi.cancelBatchGeneration(selectedDomainId);
       setActiveJob(res);
-      showToast("🛑 Batch generation cancelled.");
+      setIsCancelBatchConfirmOpen(false);
+      showToast("Batch generation cancelled.", "info");
       await loadDomains();
       await loadWeeksTree(selectedDomainId);
     } catch (err: any) {
-      alert(err.message || "Failed to cancel batch job.");
+      showToast(err.message || "Failed to cancel batch job.", "error");
     } finally {
       setJobActionLoading(false);
     }
@@ -1072,7 +1104,7 @@ export default function HeadAdminSyllabusPage() {
       const res = await syllabusAdminApi.getConceptQualityChecks(concept.id);
       setChecksResult(res);
     } catch (err: any) {
-      alert(err.message || "Failed to load concept quality checks.");
+      showToast(err.message || "Failed to load concept quality checks.", "error");
     } finally {
       setLoadingChecks(false);
     }
@@ -1085,9 +1117,9 @@ export default function HeadAdminSyllabusPage() {
       setChecksResult(res);
       await loadDomains();
       await loadWeeksTree(selectedDomainId);
-      showToast(`✓ Concept "${res.title}" successfully regenerated! Quality checks passed.`);
+      showToast(`Concept "${res.title}" successfully regenerated! Quality checks passed.`, "success");
     } catch (err: any) {
-      alert(err.message || "Failed to regenerate concept.");
+      showToast(err.message || "Failed to regenerate concept.", "error");
     } finally {
       setRegeneratingSingle(false);
     }
@@ -1132,9 +1164,9 @@ export default function HeadAdminSyllabusPage() {
       setReviewConcept({ ...reviewConcept, status: "reviewed", reviewer_note: reviewApproveNote || reviewConcept.reviewer_note });
       await loadDomains();
       await loadWeeksTree(selectedDomainId);
-      showToast(`✓ Concept "${reviewConcept.title}" approved! Status set to Reviewed.`);
+      showToast(`Concept "${reviewConcept.title}" approved! Status set to Reviewed.`, "success");
     } catch (err: any) {
-      alert(err.message || "Failed to approve concept.");
+      showToast(err.message || "Failed to approve concept.", "error");
     } finally {
       setApprovingConcept(false);
     }
@@ -1142,13 +1174,14 @@ export default function HeadAdminSyllabusPage() {
 
   const handleOpenRejectModal = () => {
     setRejectNoteInput("");
+    setRejectError(null);
     setIsRejectModalOpen(true);
   };
 
   const handleConfirmReject = async () => {
     if (!reviewConcept) return;
     if (!rejectNoteInput.trim()) {
-      alert("A feedback note explaining the required changes is strictly required.");
+      setRejectError("A feedback note explaining the required changes is strictly required.");
       return;
     }
     try {
@@ -1158,9 +1191,9 @@ export default function HeadAdminSyllabusPage() {
       setReviewConcept(null);
       await loadDomains();
       await loadWeeksTree(selectedDomainId);
-      showToast(`✕ Concept rejected back to Needs Content with note.`);
+      showToast("Concept rejected back to Needs Content with feedback note.", "info");
     } catch (err: any) {
-      alert(err.message || "Failed to reject concept.");
+      setRejectError(err.message || "Failed to reject concept.");
     } finally {
       setRejectingConcept(false);
     }
@@ -1211,9 +1244,9 @@ export default function HeadAdminSyllabusPage() {
 
       setIsInlineEditing(false);
       await loadWeeksTree(selectedDomainId);
-      showToast(`✓ Concept updated with ${finalBlocks.length} content block(s) & quality checks re-evaluated!`);
+      showToast(`Concept updated with ${finalBlocks.length} content block(s) & quality checks re-evaluated!`, "success");
     } catch (err: any) {
-      alert(err.message || "Failed to save inline content edits.");
+      showToast(err.message || "Failed to save inline content edits.", "error");
     } finally {
       setSavingInlineEdit(false);
     }
@@ -1236,7 +1269,7 @@ export default function HeadAdminSyllabusPage() {
         : await syllabusAdminApi.validateDomainPublish(id);
       setPublishValidation(val);
     } catch (err: any) {
-      alert(err.message || "Failed to validate publish readiness.");
+      showToast(err.message || "Failed to validate publish readiness.", "error");
       setIsPublishModalOpen(false);
     } finally {
       setLoadingValidation(false);
@@ -1269,16 +1302,16 @@ export default function HeadAdminSyllabusPage() {
       setPublishingAction(true);
       if (publishTarget.type === "week") {
         const res = await syllabusAdminApi.publishWeek(publishTarget.id);
-        showToast(`🚀 ${res.message}`);
+        showToast(res.message, "success");
       } else {
         const res = await syllabusAdminApi.publishDomain(publishTarget.id, domainVersionTagInput);
-        showToast(`🚀 ${res.message}`);
+        showToast(res.message, "success");
       }
       setIsPublishModalOpen(false);
       await loadDomains();
       await loadWeeksTree(selectedDomainId);
     } catch (err: any) {
-      alert(err.message || "Failed to publish curriculum.");
+      showToast(err.message || "Failed to publish curriculum.", "error");
     } finally {
       setPublishingAction(false);
     }
@@ -1329,7 +1362,7 @@ export default function HeadAdminSyllabusPage() {
   const handleCreateDomain = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createDomainData.name.trim() || !createDomainData.description.trim()) {
-      alert("Please provide both name and description for the new domain.");
+      setCreateDomainError("Please provide both name and description for the new domain.");
       return;
     }
 
@@ -1350,9 +1383,10 @@ export default function HeadAdminSyllabusPage() {
       setSelectedDomainId(created.id);
       setIsCreateDomainOpen(false);
       setCreateDomainData({ name: "", description: "", skills: "" });
-      showToast(`✓ Domain "${created.name}" created successfully!`);
+      setCreateDomainError(null);
+      showToast(`Domain "${created.name}" created successfully!`, "success");
     } catch (err: any) {
-      alert(err.message || "Failed to create domain.");
+      setCreateDomainError(err.message || "Failed to create domain.");
     } finally {
       setSaving(false);
     }
@@ -1371,9 +1405,10 @@ export default function HeadAdminSyllabusPage() {
 
       setDomains((prev) => prev.map((d) => (d.id === selectedDomainId ? updated : d)));
       setIsEditDomainOpen(false);
-      showToast(`✓ Domain details updated successfully!`);
+      setEditDomainError(null);
+      showToast("Domain details updated successfully!", "success");
     } catch (err: any) {
-      alert(err.message || "Failed to update domain.");
+      setEditDomainError(err.message || "Failed to update domain.");
     } finally {
       setSaving(false);
     }
@@ -1384,7 +1419,7 @@ export default function HeadAdminSyllabusPage() {
     if (!curDomain) return;
 
     if (deleteDomainConfirmText.trim() !== curDomain.name.trim()) {
-      alert(`Please type "${curDomain.name}" exactly to confirm deletion.`);
+      setDeleteDomainError(`Please type "${curDomain.name}" exactly to confirm deletion.`);
       return;
     }
 
@@ -1398,9 +1433,10 @@ export default function HeadAdminSyllabusPage() {
       }
       setIsDeleteDomainOpen(false);
       setDeleteDomainConfirmText("");
-      showToast(`✓ Domain "${curDomain.name}" and all roadmap assets deleted.`);
+      setDeleteDomainError(null);
+      showToast(`Domain "${curDomain.name}" and all roadmap assets deleted.`, "success");
     } catch (err: any) {
-      alert(err.message || "Failed to delete domain.");
+      setDeleteDomainError(err.message || "Failed to delete domain.");
     } finally {
       setSaving(false);
     }
@@ -1417,6 +1453,7 @@ export default function HeadAdminSyllabusPage() {
       goal: "Systematically master fundamentals, code architectures, and production best practices.",
       status: "published",
     });
+    setAddWeekError(null);
     setIsAddWeekOpen(true);
   };
 
@@ -1437,9 +1474,10 @@ export default function HeadAdminSyllabusPage() {
         prev.map((d) => (d.id === selectedDomainId ? { ...d, total_weeks: d.total_weeks + 1 } : d))
       );
       setIsAddWeekOpen(false);
-      showToast(`✓ Week ${newWeek.week_number} added to roadmap!`);
+      setAddWeekError(null);
+      showToast(`Week ${newWeek.week_number} added to roadmap!`, "success");
     } catch (err: any) {
-      alert(err.message || "Failed to add week.");
+      setAddWeekError(err.message || "Failed to add week.");
     } finally {
       setSaving(false);
     }
@@ -1452,9 +1490,9 @@ export default function HeadAdminSyllabusPage() {
       setWeeksTree((prev) =>
         prev.map((w) => (w.id === week.id ? { ...w, status: nextStatus } : w))
       );
-      showToast(`✓ Week ${week.week_number} marked as ${nextStatus.toUpperCase()}`);
+      showToast(`Week ${week.week_number} marked as ${nextStatus.toUpperCase()}`, "info");
     } catch (err: any) {
-      alert(err.message || "Failed to update week status.");
+      showToast(err.message || "Failed to update week status.", "error");
     }
   };
 
@@ -1464,7 +1502,7 @@ export default function HeadAdminSyllabusPage() {
   const openAddDayModal = (week: WeekData) => {
     const nextDayNum = week.days.length > 0 ? Math.max(...week.days.map((d) => d.day_number)) + 1 : 1;
     if (nextDayNum > 7) {
-      alert("This week already has the maximum of 7 days.");
+      showToast("This week already has the maximum of 7 days.", "error");
       return;
     }
     setTargetWeekForNewDay(week.id);
@@ -1474,6 +1512,7 @@ export default function HeadAdminSyllabusPage() {
       goal: "Deep-dive into mental models, code mechanics, and verified problem solving.",
       estimated_minutes: 150,
     });
+    setAddDayError(null);
     setIsAddDayOpen(true);
   };
 
@@ -1501,9 +1540,10 @@ export default function HeadAdminSyllabusPage() {
         prev.map((d) => (d.id === selectedDomainId ? { ...d, total_days: d.total_days + 1 } : d))
       );
       setIsAddDayOpen(false);
-      showToast(`✓ Day ${newDay.day_number} added to week!`);
+      setAddDayError(null);
+      showToast(`Day ${newDay.day_number} added to week!`, "success");
     } catch (err: any) {
-      alert(err.message || "Failed to add day.");
+      setAddDayError(err.message || "Failed to add day.");
     } finally {
       setSaving(false);
     }
@@ -1525,6 +1565,7 @@ export default function HeadAdminSyllabusPage() {
       { id: `init_${Date.now()}_1`, type: "notes", notesText: "" },
       { id: `init_${Date.now()}_2`, type: "subpoints", subpointsText: "" },
     ]);
+    setAddConceptError(null);
     setIsAddConceptOpen(true);
   };
 
@@ -1571,9 +1612,10 @@ export default function HeadAdminSyllabusPage() {
         prev.map((d) => (d.id === selectedDomainId ? { ...d, total_concepts: d.total_concepts + 1 } : d))
       );
       setIsAddConceptOpen(false);
-      showToast(`✓ Topic "${newConcept.title}" created with ${customBlocks ? customBlocks.length : "AI"} content block(s)!`);
+      setAddConceptError(null);
+      showToast(`Topic "${newConcept.title}" created with ${customBlocks ? customBlocks.length : "AI"} content block(s)!`, "success");
     } catch (err: any) {
-      alert(err.message || "Failed to add concept.");
+      setAddConceptError(err.message || "Failed to add concept.");
     } finally {
       setSaving(false);
     }
@@ -1592,6 +1634,7 @@ export default function HeadAdminSyllabusPage() {
       expected_output: "verified",
       verification_criteria: "Must return 'verified' without unhandled runtime exceptions.",
     });
+    setAddTaskError(null);
     setIsAddTaskOpen(true);
   };
 
@@ -1627,9 +1670,10 @@ export default function HeadAdminSyllabusPage() {
         prev.map((d) => (d.id === selectedDomainId ? { ...d, total_tasks: d.total_tasks + 1 } : d))
       );
       setIsAddTaskOpen(false);
-      showToast(`✓ ${isNotepad ? "Notepad written challenge" : "Coding challenge"} "${newTask.title}" added to day!`);
+      setAddTaskError(null);
+      showToast(`${isNotepad ? "Notepad written challenge" : "Coding challenge"} "${newTask.title}" added to day!`, "success");
     } catch (err: any) {
-      alert(err.message || "Failed to add task.");
+      setAddTaskError(err.message || "Failed to add task.");
     } finally {
       setSaving(false);
     }
@@ -1651,7 +1695,7 @@ export default function HeadAdminSyllabusPage() {
         setDomains((prev) =>
           prev.map((d) => (d.id === selectedDomainId ? { ...d, total_weeks: Math.max(0, d.total_weeks - 1) } : d))
         );
-        showToast(`✓ ${title} successfully deleted.`);
+        showToast(`${title} successfully deleted.`, "success");
       } else if (type === "day") {
         await syllabusAdminApi.deleteDay(Number(id));
         setWeeksTree((prev) =>
@@ -1662,7 +1706,7 @@ export default function HeadAdminSyllabusPage() {
         setDomains((prev) =>
           prev.map((d) => (d.id === selectedDomainId ? { ...d, total_days: Math.max(0, d.total_days - 1) } : d))
         );
-        showToast(`✓ ${title} successfully deleted.`);
+        showToast(`${title} successfully deleted.`, "success");
       } else if (type === "concept") {
         await syllabusAdminApi.deleteConcept(String(id));
         setWeeksTree((prev) =>
@@ -1676,7 +1720,7 @@ export default function HeadAdminSyllabusPage() {
         setDomains((prev) =>
           prev.map((d) => (d.id === selectedDomainId ? { ...d, total_concepts: Math.max(0, d.total_concepts - 1) } : d))
         );
-        showToast(`✓ Topic "${title}" successfully deleted.`);
+        showToast(`Topic "${title}" successfully deleted.`, "success");
       } else if (type === "task") {
         await syllabusAdminApi.deleteTask(Number(id));
         setWeeksTree((prev) =>
@@ -1690,12 +1734,12 @@ export default function HeadAdminSyllabusPage() {
         setDomains((prev) =>
           prev.map((d) => (d.id === selectedDomainId ? { ...d, total_tasks: Math.max(0, d.total_tasks - 1) } : d))
         );
-        showToast(`✓ Task "${title}" successfully deleted.`);
+        showToast(`Task "${title}" successfully deleted.`, "success");
       }
 
       setConfirmDeleteTarget(null);
     } catch (err: any) {
-      alert(err.message || "Failed to delete item.");
+      showToast(err.message || "Failed to delete item.", "error");
     } finally {
       setSaving(false);
     }
@@ -1706,6 +1750,7 @@ export default function HeadAdminSyllabusPage() {
   // -------------------------------------------------------------
   const openEditor = (type: "week" | "day" | "concept" | "task", data: any) => {
     setEditingEntity({ type, data });
+    setEditEntityError(null);
     if (type === "week") {
       setEditFormData({ title: data.title, goal: data.goal });
     } else if (type === "day") {
@@ -1897,10 +1942,11 @@ export default function HeadAdminSyllabusPage() {
         );
       }
 
-      showToast(`✓ ${type.toUpperCase()} successfully updated and recorded in audit log!`);
+      showToast(`${type.toUpperCase()} successfully updated and recorded in audit log!`, "success");
       setEditingEntity(null);
+      setEditEntityError(null);
     } catch (err: any) {
-      alert(err.message || "Failed to save syllabus update.");
+      setEditEntityError(err.message || "Failed to save syllabus update.");
     } finally {
       setSaving(false);
     }
@@ -1949,10 +1995,37 @@ export default function HeadAdminSyllabusPage() {
       <AdminNav />
 
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white font-semibold text-sm px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2 animate-in slide-in-from-bottom duration-200">
-          <CheckCircle2 className="w-4 h-4" />
-          <span>{toastMessage}</span>
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-6 right-6 z-50 font-semibold text-xs sm:text-sm px-4 sm:px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 animate-in slide-in-from-bottom duration-200 border ${
+            toast.type === "error"
+              ? "bg-rose-600 text-white border-rose-700 shadow-rose-600/20"
+              : toast.type === "info"
+              ? "bg-indigo-600 text-white border-indigo-700 shadow-indigo-600/20"
+              : "bg-emerald-600 text-white border-emerald-700 shadow-emerald-600/20"
+          }`}
+        >
+          {toast.type === "error" ? (
+            <AlertCircle className="w-4 h-4 shrink-0 text-white" />
+          ) : toast.type === "info" ? (
+            <Info className="w-4 h-4 shrink-0 text-white" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-white" />
+          )}
+          <span>{toast.message}</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+              setToast(null);
+            }}
+            className="ml-2 hover:opacity-75 transition-opacity p-0.5 rounded focus:outline-none"
+            aria-label="Dismiss notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -2211,7 +2284,7 @@ export default function HeadAdminSyllabusPage() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] uppercase font-bold text-amber-800">Needs Content</span>
-                  {selectedStatusFilter === "needs_content" && <span className="text-[9px] font-mono text-amber-700 font-bold">● Active</span>}
+                  {selectedStatusFilter === "needs_content" && <span className="text-[9px] font-mono text-amber-800 font-bold uppercase tracking-wider bg-amber-100/90 px-1.5 py-0.5 rounded">Active</span>}
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-xl font-bold font-mono text-amber-900">{selectedDomain.progress?.needs_content ?? 0}</span>
@@ -2230,7 +2303,7 @@ export default function HeadAdminSyllabusPage() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] uppercase font-bold text-sky-800">Drafted</span>
-                  {selectedStatusFilter === "drafted" && <span className="text-[9px] font-mono text-sky-700 font-bold">● Active</span>}
+                  {selectedStatusFilter === "drafted" && <span className="text-[9px] font-mono text-sky-800 font-bold uppercase tracking-wider bg-sky-100/90 px-1.5 py-0.5 rounded">Active</span>}
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-xl font-bold font-mono text-sky-900">{selectedDomain.progress?.drafted ?? 0}</span>
@@ -2249,7 +2322,7 @@ export default function HeadAdminSyllabusPage() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] uppercase font-bold text-purple-800">Reviewed</span>
-                  {selectedStatusFilter === "reviewed" && <span className="text-[9px] font-mono text-purple-700 font-bold">● Active</span>}
+                  {selectedStatusFilter === "reviewed" && <span className="text-[9px] font-mono text-purple-800 font-bold uppercase tracking-wider bg-purple-100/90 px-1.5 py-0.5 rounded">Active</span>}
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-xl font-bold font-mono text-purple-900">{selectedDomain.progress?.reviewed ?? 0}</span>
@@ -2268,7 +2341,7 @@ export default function HeadAdminSyllabusPage() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] uppercase font-bold text-emerald-800">Published</span>
-                  {selectedStatusFilter === "published" && <span className="text-[9px] font-mono text-emerald-700 font-bold">● Active</span>}
+                  {selectedStatusFilter === "published" && <span className="text-[9px] font-mono text-emerald-800 font-bold uppercase tracking-wider bg-emerald-100/90 px-1.5 py-0.5 rounded">Active</span>}
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-xl font-bold font-mono text-emerald-900">{selectedDomain.progress?.published ?? 0}</span>
@@ -2982,6 +3055,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             <form onSubmit={handleCreateDomain} className="space-y-4 text-xs sm:text-sm">
+              {createDomainError && (
+                <AlertBanner variant="error" onDismiss={() => setCreateDomainError(null)}>
+                  {createDomainError}
+                </AlertBanner>
+              )}
               <div className="space-y-1">
                 <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Domain Name
@@ -3067,6 +3145,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             <form onSubmit={handleUpdateDomain} className="space-y-4 text-xs sm:text-sm">
+              {editDomainError && (
+                <AlertBanner variant="error" onDismiss={() => setEditDomainError(null)}>
+                  {editDomainError}
+                </AlertBanner>
+              )}
               <div className="space-y-1">
                 <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Domain Name
@@ -3144,6 +3227,12 @@ export default function HeadAdminSyllabusPage() {
               </ul>
             </div>
 
+            {deleteDomainError && (
+              <AlertBanner variant="error" onDismiss={() => setDeleteDomainError(null)}>
+                {deleteDomainError}
+              </AlertBanner>
+            )}
+
             <div className="space-y-1.5 text-xs">
               <label className="font-bold text-slate-700 block">
                 Type <span className="font-mono text-rose-700 font-extrabold">{selectedDomain.name}</span> to confirm deletion:
@@ -3201,6 +3290,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             <form onSubmit={handleAddWeek} className="space-y-4 text-xs sm:text-sm">
+              {addWeekError && (
+                <AlertBanner variant="error" onDismiss={() => setAddWeekError(null)}>
+                  {addWeekError}
+                </AlertBanner>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
@@ -3303,6 +3397,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             <form onSubmit={handleAddDay} className="space-y-4 text-xs sm:text-sm">
+              {addDayError && (
+                <AlertBanner variant="error" onDismiss={() => setAddDayError(null)}>
+                  {addDayError}
+                </AlertBanner>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
@@ -3407,6 +3506,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             <form onSubmit={handleAddConcept} className="flex-1 overflow-y-auto p-6 space-y-5 text-xs sm:text-sm">
+              {addConceptError && (
+                <AlertBanner variant="error" onDismiss={() => setAddConceptError(null)}>
+                  {addConceptError}
+                </AlertBanner>
+              )}
               <div className="space-y-1">
                 <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Concept Title
@@ -3626,6 +3730,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             <form onSubmit={handleAddTask} className="space-y-4 text-xs sm:text-sm">
+              {addTaskError && (
+                <AlertBanner variant="error" onDismiss={() => setAddTaskError(null)}>
+                  {addTaskError}
+                </AlertBanner>
+              )}
               <div className="space-y-1">
                 <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Challenge Title
@@ -3837,7 +3946,7 @@ export default function HeadAdminSyllabusPage() {
             <div className="px-6 py-4 border-b border-slate-100 bg-white flex items-center justify-between sticky top-0 z-10">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700">
-                  Syllabus Plan Editor • {editingEntity.type.toUpperCase()}
+                  Syllabus Plan Editor &bull; {editingEntity.type.toUpperCase()}
                 </span>
                 <h3 className="text-lg sm:text-xl font-bold text-slate-900 truncate max-w-md">
                   Edit {editingEntity.type}: {editingEntity.data.title}
@@ -3854,6 +3963,11 @@ export default function HeadAdminSyllabusPage() {
 
             {/* Modal Form Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs sm:text-sm">
+              {editEntityError && (
+                <AlertBanner variant="error" onDismiss={() => setEditEntityError(null)}>
+                  {editEntityError}
+                </AlertBanner>
+              )}
               {/* Common: Title */}
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-700 block uppercase text-[11px] tracking-wider">
@@ -4141,7 +4255,7 @@ export default function HeadAdminSyllabusPage() {
                   Bulk Curriculum Blueprint
                 </span>
                 <h3 className="text-lg font-bold text-slate-900">
-                  Import Blueprint • {selectedDomain?.name}
+                  Import Blueprint &bull; {selectedDomain?.name}
                 </h3>
               </div>
               <button
@@ -4425,6 +4539,11 @@ export default function HeadAdminSyllabusPage() {
             </div>
 
             <form onSubmit={handleCloneDomain} className="space-y-4 text-xs sm:text-sm">
+              {cloneDomainError && (
+                <AlertBanner variant="error" onDismiss={() => setCloneDomainError(null)}>
+                  {cloneDomainError}
+                </AlertBanner>
+              )}
               <div className="space-y-1">
                 <label className="font-bold text-slate-700 uppercase text-[11px] tracking-wider block">
                   Source Domain To Clone
@@ -4532,6 +4651,11 @@ export default function HeadAdminSyllabusPage() {
 
             {/* Body */}
             <div className="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm">
+              {linkConceptError && (
+                <AlertBanner variant="error" onDismiss={() => setLinkConceptError(null)}>
+                  {linkConceptError}
+                </AlertBanner>
+              )}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1">
                 <span className="text-[10px] uppercase font-bold text-slate-500">Target Concept</span>
                 <p className="text-sm font-bold text-slate-900">{linkingConcept.title}</p>
@@ -5066,7 +5190,7 @@ export default function HeadAdminSyllabusPage() {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-600">
-                    Curriculum Review Queue • 10-Part Lesson Format
+                    Curriculum Review Queue &bull; 10-Part Lesson Format
                   </span>
                   <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full ${
                     reviewConcept.status === "reviewed" ? "bg-purple-50 text-purple-700 border border-purple-200" :
@@ -5124,20 +5248,25 @@ export default function HeadAdminSyllabusPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.required_fields ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
-                    Req Fields {reviewQualityReport.checks?.required_fields ? "✓" : "✕"}
+                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.required_fields ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+                    <span>Req Fields</span>
+                    {reviewQualityReport.checks?.required_fields ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
                   </span>
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.no_urls ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
-                    Zero URLs {reviewQualityReport.checks?.no_urls ? "✓" : "✕"}
+                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.no_urls ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+                    <span>Zero URLs</span>
+                    {reviewQualityReport.checks?.no_urls ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
                   </span>
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.reading_time_ok ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                    8-12m Time {reviewQualityReport.checks?.reading_time_ok ? "✓" : "⚠️"}
+                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.reading_time_ok ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}>
+                    <span>8-12m Time</span>
+                    {reviewQualityReport.checks?.reading_time_ok ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <AlertTriangle className="w-3 h-3 text-amber-600 inline" />}
                   </span>
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.visual_unique ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
-                    Visual Unique {reviewQualityReport.checks?.visual_unique ? "✓" : "✕"}
+                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.visual_unique ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+                    <span>Visual Unique</span>
+                    {reviewQualityReport.checks?.visual_unique ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
                   </span>
-                  <span className={`px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.code_execution_flagged ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-                    Exec Flagged {reviewQualityReport.checks?.code_execution_flagged ? "✓" : "—"}
+                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.code_execution_flagged ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600 border border-slate-200"}`}>
+                    <span>Exec Flagged</span>
+                    {reviewQualityReport.checks?.code_execution_flagged ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <Minus className="w-3 h-3 text-slate-400 inline" />}
                   </span>
                 </div>
               </div>
@@ -5453,7 +5582,7 @@ export default function HeadAdminSyllabusPage() {
                                     {block.title || "Go Deeper: Under The Hood, Performance & Tradeoffs"}
                                   </span>
                                   <span className="text-[11px] text-slate-500">
-                                    {expandedGoDeeper ? "Click to collapse deep architectural internals" : "Collapsed by default • Click to inspect runtime internals"}
+                                    {expandedGoDeeper ? "Click to collapse deep architectural internals" : "Collapsed by default &bull; Click to inspect runtime internals"}
                                   </span>
                                 </div>
                               </div>
@@ -5551,6 +5680,12 @@ export default function HeadAdminSyllabusPage() {
                 <p className="text-xs text-rose-600 font-medium">Requires revision: &quot;{reviewConcept.title}&quot;</p>
               </div>
             </div>
+
+            {rejectError && (
+              <AlertBanner variant="error" onDismiss={() => setRejectError(null)}>
+                {rejectError}
+              </AlertBanner>
+            )}
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold uppercase text-slate-700 tracking-wider">
@@ -5770,6 +5905,19 @@ export default function HeadAdminSyllabusPage() {
           </div>
         </div>
       )}
+
+      {/* Batch Generation Cancellation Confirmation Modal */}
+      <ConfirmModal
+        isOpen={isCancelBatchConfirmOpen}
+        onClose={() => setIsCancelBatchConfirmOpen(false)}
+        onConfirm={handleConfirmCancelBatch}
+        title="Cancel Active Batch Generation"
+        intent="danger"
+        isLoading={jobActionLoading}
+        confirmLabel="Cancel Batch Job"
+        cancelLabel="Continue Generation"
+        description="Are you sure you want to cancel active batch generation? Progress completed up to this point has already been saved."
+      />
     </div>
   );
 }
