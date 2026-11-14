@@ -3,6 +3,19 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  Briefcase,
+  Copy,
+  Check,
+  Layers,
+  Award,
+  FileText,
+  Code2,
+  Download,
+  Target,
+  ArrowLeft,
+  AlertCircle,
+} from "lucide-react";
 import { portfolioApi } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
 import { PortfolioResponse, ProjectPortfolioItem } from "@/types";
@@ -103,17 +116,18 @@ export default function PortfolioResumePage() {
 
   if (error || !portfolio) {
     return (
-      <div className="max-w-xl mx-auto my-12 bg-white p-8 rounded-2xl border border-slate-200 text-center shadow-sm">
-        <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
-          ⚠️
+      <div className="max-w-xl mx-auto my-12 bg-white p-8 rounded-2xl border border-slate-200/80 text-center shadow-xs">
+        <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4 text-xl border border-rose-100">
+          <AlertCircle className="w-6 h-6 text-rose-600" />
         </div>
         <h2 className="text-xl font-bold text-slate-900 mb-2">Portfolio Unavailable</h2>
         <p className="text-sm text-slate-600 mb-6">{error || "Could not load portfolio data."}</p>
         <Link
           href={`/plan/${planId}`}
-          className="px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors inline-block text-sm"
+          className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition inline-flex items-center gap-1.5 text-sm shadow-xs"
         >
-          &larr; Back to Roadmap
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Roadmap</span>
         </Link>
       </div>
     );
@@ -127,31 +141,33 @@ export default function PortfolioResumePage() {
       <div className="mb-6 flex items-center justify-between">
         <Link
           href={`/plan/${planId}`}
-          className="text-sm font-medium text-slate-500 hover:text-indigo-600 transition-colors inline-flex items-center gap-1.5"
+          className="text-sm font-medium text-slate-500 hover:text-indigo-600 transition inline-flex items-center gap-1.5"
         >
-          &larr; Back to Roadmap
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Roadmap</span>
         </Link>
-        <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-          💼 Placement Accelerator
+        <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 flex items-center gap-1.5">
+          <Briefcase className="w-3.5 h-3.5 text-indigo-600" />
+          <span>Placement Accelerator</span>
         </span>
       </div>
 
       {/* Header Banner */}
-      <div className="bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl mb-8">
+      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-xs mb-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <span className="px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-700/80 text-indigo-200 border border-indigo-500">
+              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200/80">
                 {portfolio.target_role}
               </span>
-              <span className="text-xs text-indigo-200 font-medium">
+              <span className="text-xs text-slate-500 font-medium">
                 3 Production Projects • ATS Optimized
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
               Project Portfolio &amp; Resume Builder
             </h1>
-            <p className="text-xs sm:text-sm text-indigo-100 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
               Export ready-to-commit GitHub documentation and recruiter-differentiating Google XYZ bullet points calibrated to your career roadmap.
             </p>
           </div>
@@ -159,7 +175,7 @@ export default function PortfolioResumePage() {
           <div className="shrink-0 flex items-center gap-3">
             <Link
               href={`/plan/${planId}`}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold transition"
+              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition"
             >
               View Plan Checklist
             </Link>
@@ -168,27 +184,27 @@ export default function PortfolioResumePage() {
 
         {/* Recruiter Summary Pitch Card */}
         {portfolio.summary_pitch && (
-          <div className="mt-6 pt-6 border-t border-indigo-700/60 flex flex-col sm:flex-row sm:items-start justify-between gap-4 bg-indigo-950/40 p-4 rounded-2xl border border-indigo-800/80">
+          <div className="mt-6 pt-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-start justify-between gap-4 bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100">
             <div className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-300 block">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 block">
                 ATS Professional Summary Pitch (Ready for LinkedIn &amp; Resume Header)
               </span>
-              <p className="text-xs text-indigo-100 leading-relaxed font-mono">
+              <p className="text-xs text-indigo-950 leading-relaxed font-mono font-medium">
                 &ldquo;{portfolio.summary_pitch}&rdquo;
               </p>
             </div>
             <button
               onClick={handleCopyPitch}
-              className="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1.5 self-start"
+              className="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center gap-1.5 self-start shadow-xs"
             >
               {copiedPitch ? (
                 <>
-                  <span>✓</span>
+                  <Check className="w-3.5 h-3.5" />
                   <span>Copied!</span>
                 </>
               ) : (
                 <>
-                  <span>📋</span>
+                  <Copy className="w-3.5 h-3.5" />
                   <span>Copy Pitch</span>
                 </>
               )}
@@ -204,7 +220,8 @@ export default function PortfolioResumePage() {
         <section className="mb-10">
           <div className="mb-4">
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span>🧩</span> Categorized Technical Skill Matrix
+              <Layers className="w-5 h-5 text-indigo-600" />
+              <span>Categorized Technical Skill Matrix</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Copy-ready skill groupings tailored for your ATS resume technical skills section.
@@ -215,7 +232,7 @@ export default function PortfolioResumePage() {
             {portfolio.skill_matrix.map((group, gIdx) => (
               <div
                 key={gIdx}
-                className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs hover:border-indigo-200 transition"
+                className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs hover:border-indigo-200 transition"
               >
                 <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-100">
                   <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
@@ -248,7 +265,8 @@ export default function PortfolioResumePage() {
         <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span>🚀</span> Production Capstone Projects ({portfolio.projects.length})
+              <Award className="w-5 h-5 text-indigo-600" />
+              <span>Production Capstone Projects ({portfolio.projects.length})</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Select a project to inspect architecture specs, ATS resume bullets, and full GitHub README.
@@ -259,23 +277,25 @@ export default function PortfolioResumePage() {
           <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 self-start">
             <button
               onClick={() => setViewMode("resume")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
                 viewMode === "resume"
-                  ? "bg-white text-indigo-700 shadow-2xs"
+                  ? "bg-white text-indigo-700 shadow-2xs font-bold"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              📄 ATS Resume Bullets
+              <FileText className="w-3.5 h-3.5" />
+              <span>ATS Resume Bullets</span>
             </button>
             <button
               onClick={() => setViewMode("readme")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
                 viewMode === "readme"
-                  ? "bg-white text-indigo-700 shadow-2xs"
+                  ? "bg-white text-indigo-700 shadow-2xs font-bold"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              💻 GitHub README.md
+              <Code2 className="w-3.5 h-3.5" />
+              <span>GitHub README.md</span>
             </button>
           </div>
         </div>
@@ -305,12 +325,12 @@ export default function PortfolioResumePage() {
 
         {/* Active Project Card */}
         {currentProject && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             {/* Project Header Bar */}
             <div className="p-6 sm:p-7 border-b border-slate-100 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-200">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-200/80">
                     Capstone Project #{activeProjectIdx + 1}
                   </span>
                   <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-2">
@@ -328,7 +348,7 @@ export default function PortfolioResumePage() {
                     className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition border border-slate-200 flex items-center gap-1.5"
                     title="Download complete README markdown file"
                   >
-                    <span>⬇️</span>
+                    <Download className="w-3.5 h-3.5 text-slate-600" />
                     <span>Download README</span>
                   </button>
                   <button
@@ -337,12 +357,12 @@ export default function PortfolioResumePage() {
                   >
                     {copiedReadme ? (
                       <>
-                        <span>✓</span>
+                        <Check className="w-3.5 h-3.5" />
                         <span>Copied README!</span>
                       </>
                     ) : (
                       <>
-                        <span>📋</span>
+                        <Copy className="w-3.5 h-3.5" />
                         <span>Copy README</span>
                       </>
                     )}
@@ -386,7 +406,8 @@ export default function PortfolioResumePage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                      <span>🎯</span> Google XYZ Resume Bullet Points
+                      <Target className="w-4 h-4 text-emerald-600" />
+                      <span>Google XYZ Resume Bullet Points</span>
                     </h4>
                     <p className="text-xs text-slate-500 mt-0.5">
                       Structured as: <em>&ldquo;Accomplished [X] as measured by [Y], by doing [Z]&rdquo;</em>
@@ -398,12 +419,12 @@ export default function PortfolioResumePage() {
                   >
                     {copiedBullets ? (
                       <>
-                        <span>✓</span>
+                        <Check className="w-3.5 h-3.5" />
                         <span>Copied Bullets!</span>
                       </>
                     ) : (
                       <>
-                        <span>📋</span>
+                        <Copy className="w-3.5 h-3.5" />
                         <span>Copy All Bullets</span>
                       </>
                     )}
@@ -428,7 +449,7 @@ export default function PortfolioResumePage() {
 
                 {/* Recruiter Appeal Callout */}
                 <div className="p-4 bg-indigo-50/80 border border-indigo-200/80 rounded-xl text-xs text-indigo-950 flex items-start gap-3">
-                  <span className="text-xl">💼</span>
+                  <Briefcase className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
                   <div>
                     <strong className="block font-bold mb-1 text-indigo-950">
                       Why Recruiters Value This Project:
@@ -452,20 +473,22 @@ export default function PortfolioResumePage() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleCopyReadme(currentProject.readme_markdown)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
+                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
                     >
-                      Copy Markdown
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy Markdown</span>
                     </button>
                     <button
                       onClick={() => handleDownloadReadme(currentProject)}
-                      className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
+                      className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs"
                     >
-                      Download .md
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download .md</span>
                     </button>
                   </div>
                 </div>
 
-                <div className="p-5 bg-slate-950 rounded-xl border border-slate-800 text-slate-200 font-mono text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap max-h-[500px]">
+                <div className="p-5 bg-slate-50 rounded-xl border border-slate-200 text-slate-800 font-mono text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap max-h-[500px]">
                   {currentProject.readme_markdown}
                 </div>
               </div>

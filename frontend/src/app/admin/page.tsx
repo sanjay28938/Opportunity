@@ -11,6 +11,18 @@ import {
   HeadAdminHealthResponse,
   CollegeAnalyticsResponse,
 } from "@/types";
+import {
+  Building2,
+  Users,
+  CheckCircle2,
+  Clock,
+  Download,
+  ArrowRight,
+  X,
+  ShieldCheck,
+  AlertCircle,
+  Activity,
+} from "lucide-react";
 
 export default function HeadAdminDashboardPage() {
   const router = useRouter();
@@ -59,9 +71,10 @@ export default function HeadAdminDashboardPage() {
   const handleExportAll = async () => {
     try {
       setExporting(true);
+      setError(null);
       await adminApi.downloadAllCollegesCsv();
     } catch (err: any) {
-      alert(err.message || "Failed to export cross-college roster.");
+      setError(err.message || "Failed to export cross-college roster.");
     } finally {
       setExporting(false);
     }
@@ -71,10 +84,11 @@ export default function HeadAdminDashboardPage() {
     try {
       setInspectingCollegeId(collegeId);
       setInspectLoading(true);
+      setError(null);
       const res = await adminApi.inspectCollegeDashboard(collegeId);
       setInspectData(res);
     } catch (err: any) {
-      alert(err.message || "Failed to inspect college dashboard.");
+      setError(err.message || "Failed to inspect college dashboard.");
       setInspectingCollegeId(null);
     } finally {
       setInspectLoading(false);
@@ -100,7 +114,7 @@ export default function HeadAdminDashboardPage() {
       <AdminNav />
 
       {/* TOP HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
@@ -125,50 +139,72 @@ export default function HeadAdminDashboardPage() {
             {exporting ? (
               <>
                 <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                Generating CSV...
+                <span>Generating CSV...</span>
               </>
             ) : (
-              <>📥 Export All Colleges (CSV)</>
+              <>
+                <Download className="w-4 h-4" />
+                <span>Export All Colleges (CSV)</span>
+              </>
             )}
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium">
-          {error}
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{error}</span>
+          </div>
+          <button onClick={() => setError(null)} className="text-xs font-bold text-rose-700 hover:underline">
+            Dismiss
+          </button>
         </div>
       )}
 
       {/* 4 HIGH-LEVEL METRIC TILES */}
       {overview && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Partner Colleges</span>
-            <div className="text-3xl font-extrabold text-slate-900 mt-2">{overview.total_colleges}</div>
+          <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Partner Colleges</span>
+              <Building2 className="w-4 h-4 text-slate-400" />
+            </div>
+            <div className="text-3xl font-extrabold text-slate-900 mt-3">{overview.total_colleges}</div>
             <p className="text-xs text-slate-400 mt-1">Active institutional campuses</p>
           </div>
 
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">Total Enrolled Students</span>
-            <div className="text-3xl font-extrabold text-indigo-700 mt-2">{overview.total_students}</div>
-            <p className="text-xs text-slate-400 mt-1">Registered across all partner colleges</p>
+          <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">Total Enrolled</span>
+              <Users className="w-4 h-4 text-indigo-500" />
+            </div>
+            <div className="text-3xl font-extrabold text-indigo-700 mt-3">{overview.total_students}</div>
+            <p className="text-xs text-slate-400 mt-1">Registered across all colleges</p>
           </div>
 
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">Active Cohorts</span>
-            <div className="text-3xl font-extrabold text-emerald-700 mt-2">{overview.total_active_cohorts}</div>
+          <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">Active Cohorts</span>
+              <Activity className="w-4 h-4 text-emerald-500" />
+            </div>
+            <div className="text-3xl font-extrabold text-emerald-700 mt-3">{overview.total_active_cohorts}</div>
             <p className="text-xs text-slate-400 mt-1">Programs actively in training</p>
           </div>
 
-          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-600">Pending Approvals</span>
-            <div className="text-3xl font-extrabold text-amber-700 mt-2">{overview.total_pending_requests}</div>
+          <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-600">Pending Approvals</span>
+              <Clock className="w-4 h-4 text-amber-500" />
+            </div>
+            <div className="text-3xl font-extrabold text-amber-700 mt-3">{overview.total_pending_requests}</div>
             <Link
               href="/admin/approvals"
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition inline-block mt-1"
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition inline-flex items-center gap-1 mt-1"
             >
-              Review launch requests &rarr;
+              <span>Review launch requests</span>
+              <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
         </div>
@@ -176,7 +212,7 @@ export default function HeadAdminDashboardPage() {
 
       {/* ALL COLLEGES OVERVIEW TABLE */}
       {overview && (
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Partner Institutions Roster</h2>
@@ -184,14 +220,14 @@ export default function HeadAdminDashboardPage() {
                 Overview across all institutions. Click any college to inspect its live analytics dashboard (writes an audit log).
               </p>
             </div>
-            <span className="text-xs font-mono font-semibold text-slate-400 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+            <span className="text-xs font-mono font-semibold text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
               {overview.colleges.length} Institutions Registered
             </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50/80 text-slate-500 text-xs uppercase font-semibold border-b border-slate-200">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-b border-slate-200">
                 <tr>
                   <th className="py-3.5 px-6">College / Campus</th>
                   <th className="py-3.5 px-6">Invite Code</th>
@@ -206,7 +242,7 @@ export default function HeadAdminDashboardPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {overview.colleges.map((col) => (
-                  <tr key={col.id} className="hover:bg-slate-50/50 transition">
+                  <tr key={col.id} className="hover:bg-slate-50/70 transition">
                     <td className="py-4 px-6 font-semibold text-slate-900">{col.name}</td>
                     <td className="py-4 px-6 font-mono text-xs text-indigo-700 font-bold">{col.college_code}</td>
                     <td className="py-4 px-6 text-slate-600">{col.city}</td>
@@ -228,7 +264,7 @@ export default function HeadAdminDashboardPage() {
                     </td>
                     <td className="py-4 px-6 text-center">
                       {col.pending_requests_count > 0 ? (
-                        <span className="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-xs">
                           {col.pending_requests_count} pending
                         </span>
                       ) : (
@@ -238,9 +274,10 @@ export default function HeadAdminDashboardPage() {
                     <td className="py-4 px-6 text-right">
                       <button
                         onClick={() => handleInspectCollege(col.id)}
-                        className="px-3.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition"
+                        className="px-3.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition inline-flex items-center gap-1 shadow-2xs"
                       >
-                        Inspect Dashboard &rarr;
+                        <span>Inspect Dashboard</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -255,7 +292,7 @@ export default function HeadAdminDashboardPage() {
       {health && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* QUESTION BANK HEALTH */}
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 space-y-4">
+          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-bold text-slate-900">Question Bank Health</h3>
@@ -263,9 +300,10 @@ export default function HeadAdminDashboardPage() {
               </div>
               <Link
                 href="/admin/test-sets"
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition inline-flex items-center gap-1"
               >
-                Manage Question Bank &rarr;
+                <span>Manage Sets</span>
+                <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
 
@@ -298,19 +336,20 @@ export default function HeadAdminDashboardPage() {
           </div>
 
           {/* AI ENGINE TELEMETRY */}
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 space-y-4">
+          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-bold text-slate-900">AI Engine Telemetry &amp; Reliability</h3>
                 <p className="text-xs text-slate-500">Plan generation metrics (Zero personal data recorded)</p>
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                100% Privacy Compliant
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                <span>100% Privacy Compliant</span>
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-4 pt-2">
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                   Total Roadmaps Generated
                 </span>
@@ -319,8 +358,8 @@ export default function HeadAdminDashboardPage() {
                 </span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200">
-                <span className="text-[11px] font-semibold text-indigo-600 uppercase tracking-wider block">
+              <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/80">
+                <span className="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">
                   AI Model Generations
                 </span>
                 <span className="text-2xl font-black text-indigo-900 mt-1 block">
@@ -328,7 +367,7 @@ export default function HeadAdminDashboardPage() {
                 </span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
                 <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block">
                   Deterministic Fallbacks
                 </span>
@@ -337,7 +376,7 @@ export default function HeadAdminDashboardPage() {
                 </span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                   Fallback Rate
                 </span>
@@ -356,17 +395,21 @@ export default function HeadAdminDashboardPage() {
 
       {/* RECENT AUDIT ACTIVITY STREAM */}
       {health && health.recent_audit_logs && (
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-6 space-y-4">
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Recent Platform Audit Trail</h3>
-              <p className="text-xs text-slate-500">Live feed of administrative actions, inspections, and exports</p>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-indigo-600" />
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Recent Platform Audit Trail</h3>
+                <p className="text-xs text-slate-500">Live feed of administrative actions, inspections, and exports</p>
+              </div>
             </div>
             <Link
               href="/admin/audit"
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition"
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition inline-flex items-center gap-1"
             >
-              Full Audit Trail &rarr;
+              <span>Full Audit Trail</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -394,8 +437,8 @@ export default function HeadAdminDashboardPage() {
 
       {/* READ-ONLY COLLEGE INSPECTION MODAL (Audited) */}
       {inspectingCollegeId !== null && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 animate-in fade-in">
             <div className="flex items-center justify-between pb-4 border-b border-slate-200">
               <div>
                 <span className="text-xs font-mono font-bold uppercase text-indigo-600 block">
@@ -408,8 +451,9 @@ export default function HeadAdminDashboardPage() {
               <button
                 onClick={closeInspection}
                 className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-sm transition"
+                aria-label="Close Inspection Modal"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -422,15 +466,15 @@ export default function HeadAdminDashboardPage() {
               <div className="space-y-6">
                 {/* 3 Summary metrics */}
                 <div className="grid grid-cols-3 gap-4">
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
                     <span className="text-xs text-slate-500 uppercase font-bold block">Enrolled Students</span>
                     <span className="text-2xl font-black text-slate-900 mt-1 block">{inspectData.total_students}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
                     <span className="text-xs text-emerald-700 uppercase font-bold block">Campus Ready</span>
                     <span className="text-2xl font-black text-emerald-900 mt-1 block">{inspectData.campus_ready_count}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
+                  <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-center">
                     <span className="text-xs text-indigo-700 uppercase font-bold block">Average PRI</span>
                     <span className="text-2xl font-black text-indigo-900 mt-1 block">{inspectData.average_pri}</span>
                   </div>
@@ -443,7 +487,7 @@ export default function HeadAdminDashboardPage() {
                   </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {inspectData.domain_breakdown.map((d, i) => (
-                      <div key={i} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                      <div key={i} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
                         <span className="font-semibold text-slate-800 block truncate">{d.domain_name}</span>
                         <span className="text-slate-500 mt-0.5 block">
                           {d.count} students ({d.percentage}%)

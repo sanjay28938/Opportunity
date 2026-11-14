@@ -13,6 +13,28 @@ import {
   StudentEnrichedDetailResponse,
 } from "@/types";
 import CollegeNav from "@/components/CollegeNav";
+import {
+  GraduationCap,
+  MapPin,
+  Copy,
+  Check,
+  Calendar,
+  MessageSquare,
+  Target,
+  BarChart3,
+  Clock,
+  AlertTriangle,
+  Download,
+  Info,
+  Lock,
+  X,
+  ArrowRight,
+  Search,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Users,
+} from "lucide-react";
 
 export default function CollegeDashboardPage() {
   const router = useRouter();
@@ -21,6 +43,7 @@ export default function CollegeDashboardPage() {
   const [weakConcepts, setWeakConcepts] = useState<CollegeWeakConceptsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Student Detail Modal state (writes audit log on inspection)
   const [selectedStudentDetail, setSelectedStudentDetail] = useState<StudentEnrichedDetailResponse | null>(null);
@@ -111,9 +134,10 @@ export default function CollegeDashboardPage() {
   const handleExportCSV = async () => {
     try {
       setExportingCsv(true);
+      setActionError(null);
       await adminApi.downloadCollegeStudentsCsv();
     } catch (err: any) {
-      alert(err.message || "Failed to download student placement roster CSV.");
+      setActionError(err.message || "Failed to download student placement roster CSV.");
     } finally {
       setExportingCsv(false);
     }
@@ -122,10 +146,11 @@ export default function CollegeDashboardPage() {
   const handleOpenStudentDetail = async (studentId: number) => {
     try {
       setLoadingStudentDetail(true);
+      setActionError(null);
       const detail = await adminApi.getStudentDetail(studentId);
       setSelectedStudentDetail(detail);
     } catch (err: any) {
-      alert(err.message || "Failed to load student details");
+      setActionError(err.message || "Failed to load student details");
     } finally {
       setLoadingStudentDetail(false);
     }
@@ -192,14 +217,15 @@ export default function CollegeDashboardPage() {
       {/* ========================================================
           TOP INSTITUTIONAL BANNER
           ======================================================== */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200">
+      <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="inline-block px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 uppercase tracking-wider border border-indigo-200">
-                🎓 Campus Placement &amp; TPO Portal
+              <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 uppercase tracking-wider border border-indigo-200">
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Campus Placement &amp; TPO Portal</span>
               </span>
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 capitalize">
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 capitalize">
                 Status: {data.college.status}
               </span>
             </div>
@@ -207,7 +233,7 @@ export default function CollegeDashboardPage() {
               {data.college.name}
             </h1>
             <p className="text-sm text-slate-500 mt-1 flex items-center gap-1.5">
-              <span>📍</span>
+              <MapPin className="w-3.5 h-3.5 text-slate-400" />
               <span>{data.college.city}</span>
               <span className="text-slate-300">•</span>
               <span>Registered Code: {data.college.college_code}</span>
@@ -215,7 +241,7 @@ export default function CollegeDashboardPage() {
           </div>
 
           {/* Student Invite Code Card */}
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col items-start md:items-end">
+          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 flex flex-col items-start md:items-end">
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Student Registration Code
             </span>
@@ -225,9 +251,10 @@ export default function CollegeDashboardPage() {
               </span>
               <button
                 onClick={copyCode}
-                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-2xs flex items-center gap-1.5"
+                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition shadow-sm shadow-indigo-600/20 flex items-center gap-1.5"
               >
-                {copied ? "✓ Copied" : "📋 Copy Code"}
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? "Copied" : "Copy Code"}</span>
               </button>
             </div>
             <p className="text-[11px] text-slate-400 mt-1">
@@ -245,7 +272,9 @@ export default function CollegeDashboardPage() {
             className="flex items-center justify-between p-3.5 bg-indigo-50/60 hover:bg-indigo-50 rounded-2xl border border-indigo-100 transition group"
           >
             <div className="flex items-center gap-3">
-              <span className="text-xl">📅</span>
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                <Calendar className="w-5 h-5" />
+              </div>
               <div>
                 <p className="text-xs font-bold text-indigo-950">Cohort Test Calendars &amp; Windows</p>
                 <p className="text-[11px] text-indigo-600">
@@ -253,8 +282,9 @@ export default function CollegeDashboardPage() {
                 </p>
               </div>
             </div>
-            <span className="text-xs font-bold text-indigo-600 group-hover:translate-x-1 transition-transform">
-              Manage →
+            <span className="text-xs font-bold text-indigo-600 group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
+              <span>Manage</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>
 
@@ -263,7 +293,9 @@ export default function CollegeDashboardPage() {
             className="flex items-center justify-between p-3.5 bg-emerald-50/60 hover:bg-emerald-50 rounded-2xl border border-emerald-100 transition group"
           >
             <div className="flex items-center gap-3">
-              <span className="text-xl">💬</span>
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                <MessageSquare className="w-5 h-5" />
+              </div>
               <div>
                 <p className="text-xs font-bold text-emerald-950">Campus Problem Board</p>
                 <p className="text-[11px] text-emerald-700">
@@ -271,8 +303,9 @@ export default function CollegeDashboardPage() {
                 </p>
               </div>
             </div>
-            <span className="text-xs font-bold text-emerald-700 group-hover:translate-x-1 transition-transform">
-              View Board →
+            <span className="text-xs font-bold text-emerald-700 group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
+              <span>View Board</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </Link>
         </div>
@@ -357,9 +390,10 @@ export default function CollegeDashboardPage() {
       {analytics && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Starting-Level Distribution */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
-              <span>🎯</span> Starting-Level Distribution
+              <Target className="w-4 h-4 text-indigo-600" />
+              <span>Starting-Level Distribution</span>
             </h3>
             <p className="text-xs text-slate-500 mb-4">
               Baseline placement assessment outcomes across enrolled students.
@@ -405,9 +439,10 @@ export default function CollegeDashboardPage() {
           </div>
 
           {/* Domain Track Distribution */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
-              <span>📊</span> Domain Track Distribution
+              <BarChart3 className="w-4 h-4 text-indigo-600" />
+              <span>Domain Track Distribution</span>
             </h3>
             <p className="text-xs text-slate-500 mb-4">
               Career specialization tracks chosen by students in your institution.
@@ -438,9 +473,10 @@ export default function CollegeDashboardPage() {
           </div>
 
           {/* 20-Day Milestone Funnel */}
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+          <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
-              <span>⏱️</span> 20-Day Milestone Funnel
+              <Clock className="w-4 h-4 text-indigo-600" />
+              <span>20-Day Milestone Funnel</span>
             </h3>
             <p className="text-xs text-slate-500 mb-4">
               Pass funnel tracking student progression across sequential milestone exams.
@@ -480,17 +516,18 @@ export default function CollegeDashboardPage() {
       {/* ========================================================
           WEAK / STRUGGLING CONCEPTS SECTION
           ======================================================== */}
-      <div className="bg-white rounded-3xl p-6 sm:p-7 shadow-sm border border-slate-200">
+      <div className="bg-white rounded-3xl p-6 sm:p-7 shadow-sm border border-slate-200/80">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span>⚠️</span> Struggling Concepts (Formative Signals)
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              <span>Struggling Concepts (Formative Signals)</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Identifies checkpoint questions where students repeatedly struggled. Use this formative signal to organize targeted campus workshops or mentor sessions.
             </p>
           </div>
-          <span className="text-[11px] font-semibold text-slate-400 px-2.5 py-1 bg-slate-50 rounded-lg border border-slate-200 self-start">
+          <span className="text-[11px] font-semibold text-slate-500 px-2.5 py-1 bg-slate-50 rounded-lg border border-slate-200 self-start">
             Aggregates Only • Answer Keys Hidden
           </span>
         </div>
@@ -500,7 +537,7 @@ export default function CollegeDashboardPage() {
             {weakConcepts.weak_concepts.map((wc, idx) => (
               <div
                 key={idx}
-                className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 hover:border-indigo-200 transition"
+                className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-2 hover:border-indigo-200 transition"
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded border border-indigo-200">
@@ -530,9 +567,9 @@ export default function CollegeDashboardPage() {
       {/* ========================================================
           STUDENT PLACEMENT READINESS ROSTER TABLE
           ======================================================== */}
-      <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
         {/* Table Filter & Export Header */}
-        <div className="p-6 border-b border-slate-200 space-y-4">
+        <div className="p-6 border-b border-slate-100 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900">
@@ -547,23 +584,44 @@ export default function CollegeDashboardPage() {
             <button
               onClick={handleExportCSV}
               disabled={exportingCsv || filteredStudents.length === 0}
-              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-2xs flex items-center gap-2 self-start"
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold transition shadow-sm shadow-emerald-600/20 flex items-center gap-2 self-start"
             >
-              <span>{exportingCsv ? "⏳" : "📥"}</span>
+              {exportingCsv ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
               <span>{exportingCsv ? "Exporting Audited CSV..." : "Export Placement Report (CSV)"}</span>
             </button>
           </div>
 
+          {/* Action error banner if any */}
+          {actionError && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{actionError}</span>
+              </div>
+              <button
+                onClick={() => setActionError(null)}
+                className="p-1 text-rose-400 hover:text-rose-600 rounded-lg hover:bg-rose-100 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           {/* Filter Bar */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2">
             {/* Search Input */}
-            <div className="w-full lg:w-72">
+            <div className="w-full lg:w-72 relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search student, email, or domain..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-slate-400 bg-slate-50"
+                className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-slate-400 bg-slate-50 transition"
               />
             </div>
 
@@ -620,18 +678,18 @@ export default function CollegeDashboardPage() {
 
         {/* Formative Indicator Notice Banner */}
         <div className="bg-amber-50/70 border-b border-amber-200/60 px-6 py-2.5 text-[11px] text-amber-900 flex items-center gap-2">
-          <span>ℹ️</span>
+          <Info className="w-4 h-4 text-amber-600 shrink-0" />
           <span>
             <strong>Formative Progress Indicator:</strong> Scores, statuses (<em>On Track</em> / <em>Behind</em> / <em>Needs Support</em>), and milestone percentages represent formative diagnostic checkpoints along student learning paths, not absolute skill ratings.
           </span>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
+        {/* Table with horizontal scroll affordance and sticky student info column */}
+        <div className="overflow-x-auto relative scrollbar-thin scrollbar-thumb-slate-200">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
-                <th className="py-3.5 px-6">Student Info</th>
+                <th className="py-3.5 px-6 sticky left-0 bg-slate-50 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]">Student Info</th>
                 <th className="py-3.5 px-6">Target Track</th>
                 <th className="py-3.5 px-6 text-center">Starting Level</th>
                 <th className="py-3.5 px-6 text-center">Curriculum Drill</th>
@@ -654,9 +712,9 @@ export default function CollegeDashboardPage() {
                 </tr>
               ) : (
                 filteredStudents.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
-                    {/* Student Info */}
-                    <td className="py-4 px-6">
+                  <tr key={s.id} className="group hover:bg-slate-50/70 transition-colors">
+                    {/* Student Info (Sticky Column) */}
+                    <td className="py-4 px-6 sticky left-0 bg-white group-hover:bg-slate-50/90 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)] transition-colors">
                       <div className="font-bold text-slate-900 text-xs">{s.full_name}</div>
                       <div className="text-[11px] text-slate-500 mt-0.5">{s.email}</div>
                       {(s.course || s.year_of_study) && (
@@ -788,10 +846,10 @@ export default function CollegeDashboardPage() {
                       <button
                         onClick={() => handleOpenStudentDetail(s.id)}
                         disabled={loadingStudentDetail}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 text-indigo-700 font-bold text-xs transition border border-indigo-200 inline-flex items-center gap-1 shadow-2xs"
+                        className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 text-indigo-700 font-semibold text-xs transition border border-indigo-200 inline-flex items-center gap-1 shadow-2xs"
                       >
                         <span>Inspect</span>
-                        <span>→</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -806,12 +864,12 @@ export default function CollegeDashboardPage() {
           STUDENT DETAIL AUDITED INSPECTION MODAL
           ======================================================== */}
       {selectedStudentDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-3xl rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-white w-full max-w-3xl rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200/80 max-h-[90vh] overflow-y-auto space-y-6 animate-in zoom-in-95 duration-150">
             <div className="flex items-start justify-between pb-4 border-b border-slate-100">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full uppercase tracking-wider border border-indigo-200">
+                  <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full uppercase tracking-wider border border-indigo-200">
                     Student Profile Detail
                   </span>
                   <span className="text-xs text-slate-400">
@@ -827,15 +885,15 @@ export default function CollegeDashboardPage() {
               </div>
               <button
                 onClick={() => setSelectedStudentDetail(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold flex items-center justify-center transition"
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Audited Event Notice */}
-            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
-              <span>🔒</span>
+            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-800 text-xs flex items-center gap-2.5">
+              <Lock className="w-4 h-4 text-amber-700 shrink-0" />
               <span>
                 <strong>Audited View:</strong> This inspection event was recorded in the institutional audit log with your administrator ID and timestamp.
               </span>
@@ -935,14 +993,26 @@ export default function CollegeDashboardPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className={`inline-block px-2.5 py-0.5 rounded text-[11px] font-bold ${
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-bold ${
                           sc.passed === true
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : sc.passed === false
                             ? "bg-rose-50 text-rose-700 border border-rose-200"
                             : "bg-slate-100 text-slate-700"
                         }`}>
-                          {sc.score}/{sc.total_questions} ({sc.percentage}%) {sc.passed === true ? "✓ Passed" : sc.passed === false ? "✗ Failed" : ""}
+                          <span>{sc.score}/{sc.total_questions} ({sc.percentage}%)</span>
+                          {sc.passed === true && (
+                            <span className="flex items-center gap-0.5 text-emerald-700">
+                              <Check className="w-3 h-3" />
+                              <span>Passed</span>
+                            </span>
+                          )}
+                          {sc.passed === false && (
+                            <span className="flex items-center gap-0.5 text-rose-700">
+                              <X className="w-3 h-3" />
+                              <span>Failed</span>
+                            </span>
+                          )}
                         </span>
                       </div>
                     </div>
@@ -980,7 +1050,7 @@ export default function CollegeDashboardPage() {
             <div className="pt-2 flex justify-end">
               <button
                 onClick={() => setSelectedStudentDetail(null)}
-                className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+                className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition"
               >
                 Close Window
               </button>

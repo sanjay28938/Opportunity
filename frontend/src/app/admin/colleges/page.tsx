@@ -7,6 +7,25 @@ import { adminApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { College, CollegeAdmin, CollegeProgramSetting } from "@/types";
 import AdminNav from "@/components/AdminNav";
+import {
+  Building2,
+  Plus,
+  Edit2,
+  UserPlus,
+  Sliders,
+  RefreshCw,
+  Search,
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Copy,
+  Check,
+  Power,
+  ShieldAlert,
+} from "lucide-react";
 
 export default function AdminCollegesPage() {
   const router = useRouter();
@@ -21,6 +40,16 @@ export default function AdminCollegesPage() {
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+
+  // In-app Confirmation Modal (replaces browser confirm)
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    type: "toggle_status" | "regenerate_code";
+    college: College;
+    title: string;
+    description: string;
+    confirmLabel: string;
+    isDestructive?: boolean;
+  } | null>(null);
 
   // New college modal
   const [showAddCollege, setShowAddCollege] = useState(false);
@@ -41,6 +70,7 @@ export default function AdminCollegesPage() {
   const [adminFullName, setAdminFullName] = useState("");
   const [creatingAdmin, setCreatingAdmin] = useState(false);
   const [provisionedAdmin, setProvisionedAdmin] = useState<CollegeAdmin | null>(null);
+  const [copiedAdminPass, setCopiedAdminPass] = useState(false);
 
   // Regenerate code state
   const [regeneratingId, setRegeneratingId] = useState<number | null>(null);
@@ -139,43 +169,58 @@ export default function AdminCollegesPage() {
     }
   };
 
-  const handleToggleStatus = async (college: College) => {
+  const handlePromptToggleStatus = (college: College) => {
     const nextStatus = college.status === "active" ? "inactive" : "active";
-    const confirmMsg =
-      nextStatus === "inactive"
-        ? `Are you sure you want to deactivate "${college.name}"? Students will not be able to sign up with its invite code.`
-        : `Reactivate "${college.name}"?`;
-    if (!confirm(confirmMsg)) return;
-
-    try {
-      setError(null);
-      await adminApi.toggleCollegeStatus(college.id, nextStatus as "active" | "inactive");
-      setSuccessMsg(`College status updated to ${nextStatus}.`);
-      await loadColleges();
-    } catch (err: any) {
-      setError(err.message || "Failed to change college status");
-    }
+    setPendingConfirm({
+      type: "toggle_status",
+      college,
+      title: nextStatus === "inactive" ? `Deactivate "${college.name}"?` : `Reactivate "${college.name}"?`,
+      description: nextStatus === "inactive"
+        ? `Students will no longer be able to sign up or join cohorts using this college's invite code (${college.college_code}). Existing enrolled students will remain in the database.`
+        : `Reactivate campus status for "${college.name}". Students can resume onboarding using code ${college.college_code}.`,
+      confirmLabel: nextStatus === "inactive" ? "Deactivate Campus" : "Reactivate Campus",
+      isDestructive: nextStatus === "inactive",
+    });
   };
 
-  const handleRegenerateCode = async (college: College) => {
-    if (
-      !confirm(
-        `Regenerate invite code for "${college.name}"? Existing enrolled students remain active, but new students must use the new code.`
-      )
-    ) {
-      return;
-    }
+  const handlePromptRegenerateCode = (college: College) => {
+    setPendingConfirm({
+      type: "regenerate_code",
+      college,
+      title: `Regenerate Invite Code for ${college.name}?`,
+      description: `Existing students remain enrolled, but any new students must use the new generated code. The current code (${college.college_code}) will be immediately revoked.`,
+      confirmLabel: "Generate New Code",
+      isDestructive: false,
+    });
+  };
 
-    try {
-      setRegeneratingId(college.id);
-      setError(null);
-      const res = await adminApi.regenerateCollegeCode(college.id);
-      setSuccessMsg(`New invite code generated for ${college.name}: ${res.college_code}`);
-      await loadColleges();
-    } catch (err: any) {
-      setError(err.message || "Failed to regenerate code");
-    } finally {
-      setRegeneratingId(null);
+  const handleExecuteConfirmedAction = async () => {
+    if (!pendingConfirm) return;
+    const { type, college } = pendingConfirm;
+    setPendingConfirm(null);
+
+    if (type === "toggle_status") {
+      const nextStatus = college.status === "active" ? "inactive" : "active";
+      try {
+        setError(null);
+        await adminApi.toggleCollegeStatus(college.id, nextStatus as "active" | "inactive");
+        setSuccessMsg(`College status updated to ${nextStatus}.`);
+        await loadColleges();
+      } catch (err: any) {
+        setError(err.message || "Failed to change college status");
+      }
+    } else if (type === "regenerate_code") {
+      try {
+        setRegeneratingId(college.id);
+        setError(null);
+        const res = await adminApi.regenerateCollegeCode(college.id);
+        setSuccessMsg(`New invite code generated for ${college.name}: ${res.college_code}`);
+        await loadColleges();
+      } catch (err: any) {
+        setError(err.message || "Failed to regenerate code");
+      } finally {
+        setRegeneratingId(null);
+      }
     }
   };
 
@@ -190,6 +235,7 @@ export default function AdminCollegesPage() {
         full_name: adminFullName.trim(),
       });
       setProvisionedAdmin(result);
+      setCopiedAdminPass(false);
       setAdminEmail("");
       setAdminFullName("");
       await loadColleges();
@@ -279,7 +325,6 @@ export default function AdminCollegesPage() {
 
   return (
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6">
-      {/* Subnav */}
       <AdminNav />
 
       {/* Header */}
@@ -296,37 +341,47 @@ export default function AdminCollegesPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setShowAddCollege(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition shadow-xs"
           >
-            <span>+ Add Partner College</span>
+            <Plus className="w-4 h-4" />
+            <span>Add Partner College</span>
           </button>
         </div>
       </div>
 
       {/* Notifications */}
       {error && (
-        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-xl flex items-center justify-between">
-          <span>{error}</span>
+        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-2xl flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{error}</span>
+          </div>
           <button onClick={() => setError(null)} className="text-xs font-bold underline">Dismiss</button>
         </div>
       )}
       {successMsg && (
-        <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-xl flex items-center justify-between">
-          <span>✓ {successMsg}</span>
+        <div className="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-2xl flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
           <button onClick={() => setSuccessMsg(null)} className="text-xs font-bold underline">Dismiss</button>
         </div>
       )}
 
       {/* Search & Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs mb-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs mb-6 flex flex-col sm:flex-row items-center justify-between gap-3">
         <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full sm:w-auto flex-1">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by college name, city, or invite code..."
-            className="w-full sm:max-w-md px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
+          <div className="relative w-full sm:max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by college name, city, or invite code..."
+              className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+            />
+          </div>
           <button
             type="submit"
             className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition"
@@ -337,7 +392,7 @@ export default function AdminCollegesPage() {
             <button
               type="button"
               onClick={() => { setSearch(""); setPage(1); loadColleges(); }}
-              className="text-xs text-slate-500 hover:underline"
+              className="text-xs text-slate-500 hover:underline px-1"
             >
               Clear
             </button>
@@ -359,7 +414,7 @@ export default function AdminCollegesPage() {
       </div>
 
       {/* College Roster Table */}
-      <div className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <h2 className="text-sm font-bold text-slate-900">
             Institutions ({total})
@@ -412,10 +467,11 @@ export default function AdminCollegesPage() {
                             <button
                               title="Regenerate Invite Code"
                               disabled={regeneratingId === college.id}
-                              onClick={() => handleRegenerateCode(college)}
-                              className="px-2 py-1 text-[11px] text-indigo-600 hover:bg-indigo-50 rounded border border-indigo-200 transition font-medium"
+                              onClick={() => handlePromptRegenerateCode(college)}
+                              className="px-2 py-1 text-[11px] text-indigo-600 hover:bg-indigo-50 rounded-lg border border-indigo-200 transition font-medium inline-flex items-center gap-1"
                             >
-                              {regeneratingId === college.id ? "..." : "🔄 Regenerate"}
+                              <RefreshCw className={`w-3 h-3 ${regeneratingId === college.id ? "animate-spin" : ""}`} />
+                              <span>{regeneratingId === college.id ? "..." : "Regenerate"}</span>
                             </button>
                           </div>
                         </td>
@@ -442,28 +498,31 @@ export default function AdminCollegesPage() {
                                 setEditName(college.name);
                                 setEditCity(college.city);
                               }}
-                              className="px-2.5 py-1 text-slate-700 hover:bg-slate-100 border border-slate-200 rounded-lg font-medium transition"
+                              className="px-2.5 py-1 text-slate-700 hover:bg-slate-100 border border-slate-200 rounded-lg font-medium transition inline-flex items-center gap-1"
                             >
-                              Edit
+                              <Edit2 className="w-3 h-3" />
+                              <span>Edit</span>
                             </button>
                             <button
                               onClick={() => {
                                 setSelectedCollegeForAdmin(college);
                                 setProvisionedAdmin(null);
                               }}
-                              className="px-2.5 py-1 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg font-semibold transition"
+                              className="px-2.5 py-1 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg font-semibold transition inline-flex items-center gap-1"
                             >
-                              + Admin
+                              <UserPlus className="w-3 h-3" />
+                              <span>Admin</span>
                             </button>
                             <button
                               onClick={() => handleOpenProgramSettings(college)}
-                              className="px-2.5 py-1 text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg font-semibold transition"
+                              className="px-2.5 py-1 text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg font-semibold transition inline-flex items-center gap-1"
                               title="Configure BCA / MCA Multi-Semester Curriculum Engine"
                             >
-                              ⚙️ Curriculum
+                              <Sliders className="w-3 h-3" />
+                              <span>Curriculum</span>
                             </button>
                             <button
-                              onClick={() => handleToggleStatus(college)}
+                              onClick={() => handlePromptToggleStatus(college)}
                               className={`px-2.5 py-1 rounded-lg font-medium transition border ${
                                 isActive
                                   ? "text-rose-700 hover:bg-rose-50 border-rose-200"
@@ -493,30 +552,88 @@ export default function AdminCollegesPage() {
               <button
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50 transition"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50 transition inline-flex items-center gap-1"
               >
-                &larr; Previous
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Previous</span>
               </button>
               <button
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50 transition"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-50 transition inline-flex items-center gap-1"
               >
-                Next &rarr;
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
         )}
       </div>
 
+      {/* Confirmation Modal (Replaces browser confirm) */}
+      {pendingConfirm && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in space-y-4">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-2">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center ${pendingConfirm.isDestructive ? "bg-rose-100 text-rose-600" : "bg-indigo-100 text-indigo-600"}`}>
+                  {pendingConfirm.isDestructive ? <ShieldAlert className="w-5 h-5" /> : <RefreshCw className="w-5 h-5" />}
+                </div>
+                <h3 className="text-base font-bold text-slate-900">{pendingConfirm.title}</h3>
+              </div>
+              <button
+                onClick={() => setPendingConfirm(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {pendingConfirm.description}
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                onClick={() => setPendingConfirm(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleExecuteConfirmedAction}
+                className={`px-4 py-2 text-xs font-bold text-white rounded-xl transition ${
+                  pendingConfirm.isDestructive
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : "bg-indigo-600 hover:bg-indigo-700"
+                }`}
+              >
+                {pendingConfirm.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Add College Modal */}
       {showAddCollege && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-in fade-in">
-            <h3 className="text-base font-bold text-slate-900 mb-1">Add Partner College</h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Register a college institution and specify its initial student enrollment code.
-            </p>
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100 mb-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Add Partner College</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Register a college institution and specify its initial student enrollment code.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAddCollege(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
             <form onSubmit={handleCreateCollege} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">College Name</label>
@@ -576,12 +693,23 @@ export default function AdminCollegesPage() {
 
       {/* Edit College Modal */}
       {editingCollege && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-in fade-in">
-            <h3 className="text-base font-bold text-slate-900 mb-1">Edit Institution Details</h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Update legal name or campus location for {editingCollege.name}.
-            </p>
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100 mb-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Edit Institution Details</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Update legal name or campus location for {editingCollege.name}.
+                </p>
+              </div>
+              <button
+                onClick={() => setEditingCollege(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
             <form onSubmit={handleEditCollege} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">College Name</label>
@@ -626,35 +754,63 @@ export default function AdminCollegesPage() {
 
       {/* Provision Admin Modal */}
       {selectedCollegeForAdmin && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-in fade-in">
-            <h3 className="text-base font-bold text-slate-900 mb-1">
-              Provision College Administrator
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">
-              Assign an admin to <strong>{selectedCollegeForAdmin.name}</strong>. A one-time temporary password will be generated.
-            </p>
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-in fade-in">
+            <div className="flex items-start justify-between pb-3 border-b border-slate-100 mb-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Provision College Administrator
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Assign an admin to <strong>{selectedCollegeForAdmin.name}</strong>.
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedCollegeForAdmin(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
             {provisionedAdmin ? (
               <div className="space-y-4">
-                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
-                  <span className="text-xs font-bold text-emerald-800 block mb-1">
-                    ✓ Administrator Provisioned Successfully
-                  </span>
+                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 mb-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>Administrator Provisioned Successfully</span>
+                  </div>
                   <div className="text-xs text-slate-700 space-y-1">
                     <p><strong>Admin Name:</strong> {provisionedAdmin.full_name}</p>
                     <p><strong>Login Email:</strong> {provisionedAdmin.email}</p>
-                    <div className="mt-3 p-3 bg-white rounded-lg border border-emerald-300">
-                      <span className="text-[10px] text-slate-500 font-bold uppercase block">
+                    <div className="mt-3 p-3 bg-white rounded-xl border border-emerald-300">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase block mb-1">
                         One-Time Temporary Password:
                       </span>
-                      <span className="font-mono text-sm font-bold text-emerald-900 select-all">
-                        {provisionedAdmin.temporary_password}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm font-bold text-emerald-900 select-all flex-1">
+                          {provisionedAdmin.temporary_password}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (provisionedAdmin.temporary_password) {
+                              navigator.clipboard.writeText(provisionedAdmin.temporary_password);
+                              setCopiedAdminPass(true);
+                              setTimeout(() => setCopiedAdminPass(false), 2000);
+                            }
+                          }}
+                          className="px-2.5 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded-lg text-xs font-semibold flex items-center gap-1 transition"
+                        >
+                          {copiedAdminPass ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                          <span>{copiedAdminPass ? "Copied" : "Copy"}</span>
+                        </button>
+                      </div>
                     </div>
-                    <p className="text-[11px] text-amber-700 mt-2">
-                      ⚠️ Copy this password now. It will not be shown again. The admin is forced to update it at first login.
-                    </p>
+                    <div className="flex items-start gap-1.5 text-[11px] text-amber-800 mt-2">
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                      <p>Copy this password now. It will not be shown again.</p>
+                    </div>
                   </div>
                 </div>
                 <button
@@ -713,11 +869,11 @@ export default function AdminCollegesPage() {
 
       {/* College Program Settings Modal (BCA / MCA Multi-Semester Engine) */}
       {selectedCollegeForPrograms && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-slate-200 animate-in fade-in max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 animate-in fade-in max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between mb-4 pb-3 border-b border-slate-100">
               <div>
-                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 uppercase tracking-wider mb-1">
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 uppercase tracking-wider mb-1 border border-purple-200">
                   Multi-Semester Engine Control
                 </span>
                 <h3 className="text-base font-bold text-slate-900">
@@ -730,21 +886,23 @@ export default function AdminCollegesPage() {
               <button
                 type="button"
                 onClick={() => setSelectedCollegeForPrograms(null)}
-                className="text-slate-400 hover:text-slate-600 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {programErrorMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
-                ⚠️ {programErrorMsg}
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                <span>{programErrorMsg}</span>
               </div>
             )}
 
             {programSuccessMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
-                ✓ {programSuccessMsg}
+              <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>{programSuccessMsg}</span>
               </div>
             )}
 
@@ -794,17 +952,17 @@ export default function AdminCollegesPage() {
                     return (
                       <div
                         key={yearKey}
-                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3"
+                        className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 space-y-3"
                       >
                         <div className="flex items-center justify-between">
                           <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-purple-500 inline-block" />
-                            Year {yearNum}{" "}
+                            <span>Year {yearNum}</span>
                             <span className="text-slate-400 font-normal">
                               ({yearNum === 1 ? "First Year" : yearNum === 2 ? "Second Year" : "Final Year"})
                             </span>
                           </h4>
-                          <span className="text-[11px] font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                          <span className="text-[11px] font-mono text-purple-700 bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-200">
                             {setsVal} {setsVal === 1 ? "Set" : "Sets"} (~{Math.round(26 / setsVal)} wks/set)
                           </span>
                         </div>
@@ -817,7 +975,7 @@ export default function AdminCollegesPage() {
                             <select
                               value={setsVal}
                               onChange={(e) => handleSetSetsForYear(yearKey, parseInt(e.target.value))}
-                              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
+                              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white focus:ring-2 focus:ring-purple-500 focus:outline-none"
                             >
                               <option value={1}>1 Set (Full 26 Weeks)</option>
                               <option value={2}>2 Sets (13 Weeks / Sem - Recommended)</option>
@@ -834,7 +992,7 @@ export default function AdminCollegesPage() {
                             <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                               Included Depth Tiers
                             </label>
-                            <div className="space-y-1.5 bg-white p-2.5 rounded-lg border border-slate-200">
+                            <div className="space-y-1.5 bg-white p-2.5 rounded-xl border border-slate-200">
                               <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                                 <input
                                   type="checkbox"
@@ -883,7 +1041,7 @@ export default function AdminCollegesPage() {
                     <button
                       type="submit"
                       disabled={savingProgramSettings}
-                      className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold transition disabled:opacity-50 flex items-center gap-2"
+                      className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-semibold transition disabled:opacity-50 flex items-center gap-2 shadow-2xs"
                     >
                       {savingProgramSettings ? "Saving Settings..." : `Save ${activeProgramTab} Configuration`}
                     </button>
@@ -897,4 +1055,3 @@ export default function AdminCollegesPage() {
     </div>
   );
 }
-

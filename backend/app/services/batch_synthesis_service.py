@@ -22,8 +22,9 @@ import re
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Generator
 
 from sqlalchemy import select, func, delete
 from sqlalchemy.orm import Session
@@ -825,11 +826,16 @@ class BatchGenerationManager:
         self.threads: dict[str, threading.Thread] = {}
         self.domain_concept_visual_hashes: dict[int, dict[str, str]] = {}
         self.session_factory: Any | None = None
+        self._db_lock = threading.RLock()
 
-    def get_session(self) -> Session:
-        if self.session_factory is not None:
-            return self.session_factory()
-        return SessionLocal()
+    @contextmanager
+    def get_session(self) -> Generator[Session, None, None]:
+        with self._db_lock:
+            session = self.session_factory() if self.session_factory is not None else SessionLocal()
+            try:
+                yield session
+            finally:
+                session.close()
 
     def get_other_visual_hashes(self, domain_id: int, concept_id: str | None = None) -> set[str]:
         concept_map = self.domain_concept_visual_hashes.setdefault(domain_id, {})
@@ -985,10 +991,6 @@ class BatchGenerationManager:
         if job["status"] != "paused":
             raise ValueError(f"Cannot resume job in status '{job['status']}'.")
 
-        pause_event = self.pause_events.get(job_id)
-        if pause_event:
-            pause_event.set()
-
         job["status"] = "running"
         job["updated_at"] = datetime.now(timezone.utc).isoformat()
 
@@ -999,6 +1001,10 @@ class BatchGenerationManager:
                 actor_user=actor_user,
                 details={"job_id": job_id, "domain_id": domain_id, "completed_items": job["completed_items"]},
             )
+
+        pause_event = self.pause_events.get(job_id)
+        if pause_event:
+            pause_event.set()
 
         return copy.deepcopy(job)
 
@@ -1016,11 +1022,6 @@ class BatchGenerationManager:
         if cancel_event:
             cancel_event.set()
 
-        # Also unpause if paused so thread can exit immediately
-        pause_event = self.pause_events.get(job_id)
-        if pause_event:
-            pause_event.set()
-
         job["status"] = "cancelled"
         job["completed_at"] = datetime.now(timezone.utc).isoformat()
         job["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -1037,6 +1038,11 @@ class BatchGenerationManager:
                     "total_items": job["total_items"],
                 },
             )
+
+        # Unpause if paused so thread can exit immediately
+        pause_event = self.pause_events.get(job_id)
+        if pause_event:
+            pause_event.set()
 
         return copy.deepcopy(job)
 

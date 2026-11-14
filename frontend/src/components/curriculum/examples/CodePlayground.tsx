@@ -88,26 +88,26 @@ export default function CodePlayground({
   };
 
   return (
-    <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-xl p-4 text-slate-200">
+    <div className="space-y-3 bg-white border border-slate-200 rounded-xl p-4 text-slate-800 shadow-2xs">
       {/* Action Header */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-cyan-400 font-mono uppercase tracking-wider">
+          <span className="text-xs font-bold text-indigo-700 font-mono uppercase tracking-wider">
             Interactive Code Editor
           </span>
-          <span className="text-[10px] text-slate-400">Editable live</span>
+          <span className="text-[10px] text-slate-500 font-medium">Editable live</span>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={handleReset}
-            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs rounded border border-slate-700 transition"
+            className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 text-xs rounded-lg border border-slate-200 transition shadow-2xs font-medium"
           >
             Reset Code
           </button>
           <button
             onClick={handleRun}
             disabled={isRunning}
-            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold rounded shadow transition flex items-center gap-1.5"
+            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-2xs transition flex items-center gap-1.5"
           >
             {isRunning ? "Running..." : "▶ Run Code"}
           </button>
@@ -120,7 +120,7 @@ export default function CodePlayground({
           value={code}
           onChange={(e) => setCode(e.target.value)}
           rows={Math.max(4, code.split("\n").length + 1)}
-          className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-cyan-300 font-mono text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-cyan-500 leading-relaxed resize-y"
+          className="w-full bg-white border border-slate-300 rounded-lg p-3 text-slate-900 font-mono text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 leading-relaxed resize-y"
           spellCheck={false}
         />
       </div>
@@ -128,11 +128,11 @@ export default function CodePlayground({
       {/* Output Console */}
       {output !== null && (
         <div className="space-y-1.5 pt-1">
-          <div className="flex justify-between text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+          <div className="flex justify-between text-[10px] font-mono text-slate-500 uppercase tracking-wider">
             <span>Standard Output (stdout):</span>
-            <span className="text-emerald-400">Exit Code: 0</span>
+            <span className="text-emerald-700 font-semibold">Exit Code: 0</span>
           </div>
-          <pre className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs font-mono text-emerald-300 overflow-x-auto">
+          <pre className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs font-mono text-slate-800 overflow-x-auto whitespace-pre-wrap">
             {output}
           </pre>
         </div>
@@ -141,16 +141,16 @@ export default function CodePlayground({
       {/* Automated Checks Pass/Fail Badges */}
       {checkResults.length > 0 && (
         <div className="space-y-1 pt-1">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
             Verification Checks:
           </span>
           {checkResults.map((r, idx) => (
             <div
               key={idx}
-              className={`p-2 rounded text-xs font-mono border flex items-center gap-2 ${
+              className={`p-2 rounded-lg text-xs font-mono border flex items-center gap-2 ${
                 r.passed
-                  ? "bg-emerald-950/40 border-emerald-700 text-emerald-300"
-                  : "bg-rose-950/40 border-rose-700 text-rose-300"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-rose-50 border-rose-200 text-rose-800"
               }`}
             >
               <span>{r.passed ? "✓" : "✗"}</span>

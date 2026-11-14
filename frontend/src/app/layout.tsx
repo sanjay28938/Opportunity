@@ -14,13 +14,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-slate-50 antialiased text-slate-800">
+      <body className="min-h-screen flex flex-col bg-slate-50 antialiased text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
         <Navbar />
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {children}
         </main>
         <footer className="border-t border-slate-200 bg-white py-6 mt-auto">
-          <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
             <span>&copy; {new Date().getFullYear()} OpportunityAI. Built for college students in India.</span>
             <div className="flex items-center gap-4">
               <a href="/privacy" className="hover:text-indigo-600 transition-colors underline">

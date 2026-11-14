@@ -11,6 +11,26 @@ import {
   CohortCheckpointItem,
 } from "@/types";
 import CollegeNav from "@/components/CollegeNav";
+import {
+  Users,
+  Target,
+  Calendar,
+  Clock,
+  Lock,
+  Globe,
+  Copy,
+  Check,
+  Rocket,
+  AlertCircle,
+  X,
+  Play,
+  CheckCircle2,
+  XCircle,
+  Send,
+  AlertTriangle,
+  Bell,
+  ShieldCheck,
+} from "lucide-react";
 
 interface CheckpointWithTrack extends CohortCheckpointItem {
   domain_name?: string | null;
@@ -24,6 +44,7 @@ export default function CollegeCohortsPage() {
   const [collegeName, setCollegeName] = useState<string>("My College");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Request Program Start Modal state
   const [requestModalOpen, setRequestModalOpen] = useState<boolean>(false);
@@ -32,13 +53,13 @@ export default function CollegeCohortsPage() {
   const [requestNote, setRequestNote] = useState<string>("");
   const [submittingRequest, setSubmittingRequest] = useState<boolean>(false);
 
-  // Request Checkpoint Approval Modal state (NEW)
+  // Request Checkpoint Approval Modal state
   const [requestCpModalOpen, setRequestCpModalOpen] = useState<boolean>(false);
   const [selectedCpForApproval, setSelectedCpForApproval] = useState<CheckpointWithTrack | null>(null);
   const [cpRequestNote, setCpRequestNote] = useState<string>("");
   const [submittingCpRequest, setSubmittingCpRequest] = useState<boolean>(false);
 
-  // Schedule Checkpoint Exam Modal state (NEW - Unlocked upon Head Admin Approval)
+  // Schedule Checkpoint Exam Modal state
   const [scheduleCpModalOpen, setScheduleCpModalOpen] = useState<boolean>(false);
   const [selectedCpForSchedule, setSelectedCpForSchedule] = useState<CheckpointWithTrack | null>(null);
   const [schedDate, setSchedDate] = useState<string>("");
@@ -52,6 +73,13 @@ export default function CollegeCohortsPage() {
   const [newSchedDate, setNewSchedDate] = useState<string>("");
   const [rescheduleReason, setRescheduleReason] = useState<string>("");
   const [submittingReschedule, setSubmittingReschedule] = useState<boolean>(false);
+
+  // Early open confirmation modal state
+  const [earlyOpenCp, setEarlyOpenCp] = useState<CohortCheckpointItem | null>(null);
+  const [submittingEarlyOpen, setSubmittingEarlyOpen] = useState<boolean>(false);
+
+  // Copied indicator
+  const [copiedCpId, setCopiedCpId] = useState<number | string | null>(null);
 
   // Success toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -110,6 +138,7 @@ export default function CollegeCohortsPage() {
     if (!selectedCohort || !proposedDate) return;
     try {
       setSubmittingRequest(true);
+      setActionError(null);
       await cohortApi.requestProgramStart({
         domain_id: selectedCohort.domain_id,
         duration_months: selectedCohort.duration_months,
@@ -120,7 +149,7 @@ export default function CollegeCohortsPage() {
       showToast("Program start request submitted successfully! Head Admin notified.");
       await loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to submit request.");
+      setActionError(err.message || "Failed to submit request.");
     } finally {
       setSubmittingRequest(false);
     }
@@ -138,12 +167,13 @@ export default function CollegeCohortsPage() {
     if (!selectedCpForApproval) return;
     try {
       setSubmittingCpRequest(true);
+      setActionError(null);
       await cohortApi.requestCheckpointApproval(selectedCpForApproval.id, cpRequestNote || undefined);
       setRequestCpModalOpen(false);
       showToast(`Milestone approval request sent to Head Admin for Checkpoint ${selectedCpForApproval.checkpoint_index}!`);
       await loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to submit checkpoint approval request.");
+      setActionError(err.message || "Failed to submit checkpoint approval request.");
     } finally {
       setSubmittingCpRequest(false);
     }
@@ -167,11 +197,12 @@ export default function CollegeCohortsPage() {
   const handleSubmitCpSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCpForSchedule || !schedDate) {
-      alert("Please select a valid scheduled date and start time.");
+      setActionError("Please select a valid scheduled date and start time.");
       return;
     }
     try {
       setSubmittingCpSchedule(true);
+      setActionError(null);
       await cohortApi.scheduleCheckpoint(selectedCpForSchedule.id, {
         scheduled_date: new Date(schedDate).toISOString(),
         mode: schedMode,
@@ -183,7 +214,7 @@ export default function CollegeCohortsPage() {
       );
       await loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to schedule checkpoint.");
+      setActionError(err.message || "Failed to schedule checkpoint.");
     } finally {
       setSubmittingCpSchedule(false);
     }
@@ -199,11 +230,12 @@ export default function CollegeCohortsPage() {
   const handleSubmitReschedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCheckpoint || !newSchedDate || !rescheduleReason.trim()) {
-      alert("A mandatory reason of at least 3 characters is required to reschedule.");
+      setActionError("A mandatory reason of at least 3 characters is required to reschedule.");
       return;
     }
     try {
       setSubmittingReschedule(true);
+      setActionError(null);
       await cohortApi.rescheduleCheckpoint(selectedCheckpoint.id, {
         new_scheduled_date: new Date(newSchedDate).toISOString(),
         reason: rescheduleReason.trim(),
@@ -212,7 +244,7 @@ export default function CollegeCohortsPage() {
       showToast("Checkpoint rescheduled successfully. Enrolled students notified.");
       await loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to reschedule checkpoint.");
+      setActionError(err.message || "Failed to reschedule checkpoint.");
     } finally {
       setSubmittingReschedule(false);
     }
@@ -221,6 +253,7 @@ export default function CollegeCohortsPage() {
   const handleToggleMode = async (cp: CohortCheckpointItem) => {
     const nextMode = cp.mode === "open_window" ? "supervised" : "open_window";
     try {
+      setActionError(null);
       await cohortApi.setCheckpointMode(cp.id, nextMode);
       showToast(
         nextMode === "supervised"
@@ -229,24 +262,31 @@ export default function CollegeCohortsPage() {
       );
       await loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to change checkpoint mode.");
+      setActionError(err.message || "Failed to change checkpoint mode.");
     }
   };
 
-  const handleOpenEarly = async (cp: CohortCheckpointItem) => {
-    if (!confirm(`Open Checkpoint #${cp.checkpoint_index} early for immediate student testing?`)) return;
+  const handleConfirmOpenEarly = async () => {
+    if (!earlyOpenCp) return;
     try {
-      await cohortApi.openCheckpointEarly(cp.id);
-      showToast(`Checkpoint #${cp.checkpoint_index} opened! Students alerted.`);
+      setSubmittingEarlyOpen(true);
+      setActionError(null);
+      await cohortApi.openCheckpointEarly(earlyOpenCp.id);
+      showToast(`Checkpoint #${earlyOpenCp.checkpoint_index} opened! Students alerted.`);
+      setEarlyOpenCp(null);
       await loadData();
     } catch (err: any) {
-      alert(err.message || "Failed to open checkpoint.");
+      setActionError(err.message || "Failed to open checkpoint.");
+    } finally {
+      setSubmittingEarlyOpen(false);
     }
   };
 
-  const copySessionCode = (code: string) => {
+  const copySessionCode = (code: string, id: number | string) => {
     navigator.clipboard.writeText(code);
+    setCopiedCpId(id);
     showToast("Session code copied to clipboard!");
+    setTimeout(() => setCopiedCpId(null), 2500);
   };
 
   // Collect all checkpoints from approved requests
@@ -276,30 +316,47 @@ export default function CollegeCohortsPage() {
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-bounce">
-          <span>🔔</span>
+          <Bell className="w-4 h-4 text-indigo-400" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-2xl">
-          {error}
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-2xl flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {actionError && (
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-2xl flex items-center justify-between shadow-xs">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{actionError}</span>
+          </div>
+          <button
+            onClick={() => setActionError(null)}
+            className="text-rose-500 hover:text-rose-700 p-1 rounded-lg transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
       {/* Header Banner */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200">
+      <div className="bg-white rounded-2xl p-6 sm:p-7 shadow-xs border border-slate-200/80">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 uppercase tracking-wider border border-indigo-200">
-                👥 Cohorts &amp; Milestone Exam Governance
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 uppercase tracking-wider border border-indigo-200/80">
+                <Users className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Cohorts &amp; Milestone Exam Governance</span>
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
               Cohort Management &amp; Milestone Schedules
             </h1>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1 max-w-3xl leading-relaxed">
               Group campus students by track, monitor cohort sizes, request milestone approvals from the Head Admin, and schedule invigilated lab exam dates. Student questions remain securely sealed until scheduled exam sessions begin.
             </p>
           </div>
@@ -325,7 +382,7 @@ export default function CollegeCohortsPage() {
           {groupings?.items.map((cohort, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-4 flex flex-col justify-between"
+              className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4 flex flex-col justify-between hover:border-slate-300 transition"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -364,32 +421,41 @@ export default function CollegeCohortsPage() {
 
                 {/* Level Distribution breakdown */}
                 <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600">
-                  <span title="Beginner Level">🐣 Beg: {cohort.level_distribution.beginner}</span>
-                  <span title="Intermediate Level">⚡ Int: {cohort.level_distribution.intermediate}</span>
-                  <span title="Advanced Level">🚀 Adv: {cohort.level_distribution.advanced}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 font-medium text-slate-700" title="Beginner Level">
+                    Beg: <strong className="font-bold">{cohort.level_distribution.beginner}</strong>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-medium border border-sky-100" title="Intermediate Level">
+                    Int: <strong className="font-bold">{cohort.level_distribution.intermediate}</strong>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-medium border border-indigo-100" title="Advanced Level">
+                    Adv: <strong className="font-bold">{cohort.level_distribution.advanced}</strong>
+                  </span>
                 </div>
               </div>
 
-              <div>
+              <div className="pt-2">
                 {cohort.active_request_status === "approved" ? (
-                  <div className="w-full py-2 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-xs text-center border border-emerald-200">
-                    ✓ Track Approved &amp; Active
+                  <div className="w-full py-2 rounded-xl bg-emerald-50 text-emerald-700 font-semibold text-xs text-center border border-emerald-200 flex items-center justify-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Track Approved &amp; Active</span>
                   </div>
                 ) : cohort.active_request_status === "requested" ? (
-                  <div className="w-full py-2 rounded-xl bg-amber-50 text-amber-700 font-bold text-xs text-center border border-amber-200">
-                    ⏳ Approval Pending Review
+                  <div className="w-full py-2 rounded-xl bg-amber-50 text-amber-700 font-semibold text-xs text-center border border-amber-200 flex items-center justify-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 animate-pulse" />
+                    <span>Approval Pending Review</span>
                   </div>
                 ) : cohort.is_eligible ? (
                   <button
                     onClick={() => handleOpenRequestModal(cohort)}
-                    className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition shadow-2xs"
+                    className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    🚀 Request Program Launch
+                    <Rocket className="w-3.5 h-3.5" />
+                    <span>Request Program Launch</span>
                   </button>
                 ) : (
                   <button
                     disabled
-                    className="w-full py-2 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs cursor-not-allowed"
+                    className="w-full py-2 rounded-xl bg-slate-100 text-slate-400 font-semibold text-xs cursor-not-allowed"
                   >
                     Waiting for More Students ({5 - cohort.student_count} needed)
                   </button>
@@ -403,12 +469,13 @@ export default function CollegeCohortsPage() {
       {/* ========================================================
           SECTION 2: 20-DAY CHECKPOINT TEST CALENDAR & MILESTONE EXAMS
           ======================================================== */}
-      <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-6 border-b border-slate-200">
+      <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+        <div className="p-6 border-b border-slate-200/80">
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <span>🎯</span> Milestone Checkpoint Governance &amp; Test Calendar ({allCheckpoints.length})
+            <Target className="w-5 h-5 text-indigo-600" />
+            <span>Milestone Checkpoint Governance &amp; Test Calendar ({allCheckpoints.length})</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-1">
             Milestones require Head Admin authorization. Once approved, the College Admin unlocks full scheduling control. Student exam questions are strictly sealed until the scheduled start time.
           </p>
         </div>
@@ -416,7 +483,7 @@ export default function CollegeCohortsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
+              <tr className="bg-slate-50/80 text-slate-500 font-semibold text-[11px] uppercase tracking-wider border-b border-slate-200/80">
                 <th className="py-3.5 px-6">Milestone</th>
                 <th className="py-3.5 px-6">Cohort Track</th>
                 <th className="py-3.5 px-6">Head Admin Approval</th>
@@ -444,7 +511,7 @@ export default function CollegeCohortsPage() {
                       {/* Milestone */}
                       <td className="py-4 px-6">
                         <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                          <span className="w-6 h-6 rounded-md bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-[10px]">
+                          <span className="w-6 h-6 rounded-md bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-[10px] border border-indigo-100">
                             CP{cp.checkpoint_index}
                           </span>
                           <span>Checkpoint #{cp.checkpoint_index}</span>
@@ -462,8 +529,9 @@ export default function CollegeCohortsPage() {
                       <td className="py-4 px-6">
                         {isApproved ? (
                           <div>
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              ✓ Approved by Head Admin
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <span>Approved by Head Admin</span>
                             </span>
                             {cp.head_admin_approval_note && (
                               <p className="text-[10px] text-slate-500 mt-0.5 italic max-w-xs truncate" title={cp.head_admin_approval_note}>
@@ -473,8 +541,9 @@ export default function CollegeCohortsPage() {
                           </div>
                         ) : isRequested ? (
                           <div>
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
-                              ⏳ Awaiting Head Admin Approval
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
+                              <Clock className="w-3 h-3 text-amber-600" />
+                              <span>Awaiting Head Admin Approval</span>
                             </span>
                             <div className="text-[10px] text-slate-400 mt-0.5">
                               Requested {cp.requested_at ? new Date(cp.requested_at).toLocaleDateString() : ""}
@@ -482,8 +551,9 @@ export default function CollegeCohortsPage() {
                           </div>
                         ) : isRejected ? (
                           <div>
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                              ✕ Rejected
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                              <XCircle className="w-3 h-3 text-rose-600" />
+                              <span>Rejected</span>
                             </span>
                             {cp.head_admin_approval_note && (
                               <p className="text-[10px] text-rose-600 mt-0.5 italic max-w-xs truncate" title={cp.head_admin_approval_note}>
@@ -493,8 +563,9 @@ export default function CollegeCohortsPage() {
                           </div>
                         ) : (
                           <div>
-                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
-                              ⚠️ Not Requested Yet
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                              <AlertCircle className="w-3 h-3 text-slate-400" />
+                              <span>Not Requested Yet</span>
                             </span>
                             <div className="text-[10px] text-slate-400 mt-0.5">Approval required before scheduling</div>
                           </div>
@@ -503,7 +574,7 @@ export default function CollegeCohortsPage() {
 
                       {/* Scheduled Date */}
                       <td className="py-4 px-6">
-                        <div className="font-mono font-bold text-slate-800">
+                        <div className="font-mono font-semibold text-slate-800">
                           {new Date(cp.scheduled_date).toLocaleDateString(undefined, {
                             month: "short",
                             day: "numeric",
@@ -517,12 +588,12 @@ export default function CollegeCohortsPage() {
                             Rescheduled: {cp.reschedule_reason}
                           </div>
                         )}
-                        <span className={`inline-block mt-1 px-2 py-0.2 rounded text-[10px] font-bold ${
+                        <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           cp.status === "open"
                             ? "bg-emerald-100 text-emerald-800 animate-pulse"
                             : cp.status === "closed"
                             ? "bg-slate-100 text-slate-600"
-                            : "bg-blue-50 text-blue-700"
+                            : "bg-blue-50 text-blue-700 border border-blue-200"
                         }`}>
                           {cp.status.toUpperCase()}
                         </span>
@@ -533,7 +604,7 @@ export default function CollegeCohortsPage() {
                         <button
                           disabled={!isApproved}
                           onClick={() => handleToggleMode(cp)}
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition border ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold uppercase transition border ${
                             !isApproved
                               ? "bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed opacity-60"
                               : cp.mode === "supervised"
@@ -542,7 +613,17 @@ export default function CollegeCohortsPage() {
                           }`}
                           title={!isApproved ? "Unlock by getting Head Admin approval" : "Click to toggle between Open Window and Supervised Lab Mode"}
                         >
-                          {cp.mode === "supervised" ? "🔒 Supervised Lab" : "🌐 Open Window"}
+                          {cp.mode === "supervised" ? (
+                            <>
+                              <Lock className="w-3 h-3 text-purple-600" />
+                              <span>Supervised Lab</span>
+                            </>
+                          ) : (
+                            <>
+                              <Globe className="w-3 h-3 text-slate-500" />
+                              <span>Open Window</span>
+                            </>
+                          )}
                         </button>
                       </td>
 
@@ -550,15 +631,19 @@ export default function CollegeCohortsPage() {
                       <td className="py-4 px-6">
                         {cp.mode === "supervised" && cp.supervised_session_code ? (
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 text-xs">
+                            <span className="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-200 text-xs">
                               {cp.supervised_session_code}
                             </span>
                             <button
-                              onClick={() => copySessionCode(cp.supervised_session_code!)}
-                              className="text-slate-400 hover:text-slate-600 text-xs"
+                              onClick={() => copySessionCode(cp.supervised_session_code!, cp.id)}
+                              className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
                               title="Copy Code"
                             >
-                              📋
+                              {copiedCpId === cp.id ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
                             </button>
                           </div>
                         ) : (
@@ -573,40 +658,44 @@ export default function CollegeCohortsPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => handleOpenScheduleCpModal(cp)}
-                              className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] transition shadow-2xs flex items-center gap-1"
+                              className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px] transition shadow-xs flex items-center gap-1 cursor-pointer"
                               title="Set exact exam date and time window"
                             >
-                              <span>📅</span> Schedule Exam
+                              <Calendar className="w-3 h-3" />
+                              <span>Schedule</span>
                             </button>
 
                             <button
                               onClick={() => handleOpenRescheduleModal(cp)}
-                              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition"
+                              className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition cursor-pointer"
                             >
                               Reschedule
                             </button>
 
                             {cp.status === "scheduled" && (
                               <button
-                                onClick={() => handleOpenEarly(cp)}
-                                className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] border border-emerald-200 transition"
+                                onClick={() => setEarlyOpenCp(cp)}
+                                className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-[11px] border border-emerald-200 transition flex items-center gap-1 cursor-pointer"
                               >
-                                Open Early
+                                <Play className="w-3 h-3" />
+                                <span>Open Early</span>
                               </button>
                             )}
                           </div>
                         ) : isRequested ? (
                           /* Requested: Awaiting Head Admin */
-                          <span className="text-[11px] text-amber-600 font-semibold italic">
-                            ⏳ Under Head Admin Review
+                          <span className="text-[11px] text-amber-600 font-semibold italic flex items-center justify-end gap-1">
+                            <Clock className="w-3 h-3" />
+                            <span>Under Head Admin Review</span>
                           </span>
                         ) : (
                           /* Not requested or Rejected: Request button */
                           <button
                             onClick={() => handleOpenRequestCpModal(cp)}
-                            className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition flex items-center gap-1.5 ml-auto"
+                            className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs border border-indigo-200 transition flex items-center gap-1.5 ml-auto cursor-pointer"
                           >
-                            <span>📤</span> {isRejected ? "Re-request Approval" : "Request Milestone Exam"}
+                            <Send className="w-3 h-3" />
+                            <span>{isRejected ? "Re-request Approval" : "Request Milestone Exam"}</span>
                           </button>
                         )}
                       </td>
@@ -620,11 +709,61 @@ export default function CollegeCohortsPage() {
       </div>
 
       {/* ========================================================
-          MODAL: REQUEST CHECKPOINT APPROVAL FROM HEAD ADMIN (NEW)
+          MODAL: CONFIRM OPEN EARLY
+          ======================================================== */}
+      {earlyOpenCp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-200/80 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-base font-bold text-slate-900">
+                  Open Checkpoint #{earlyOpenCp.checkpoint_index} Early?
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  This will immediately unlock test questions for enrolled students ahead of schedule and notify them. Are you sure you want to proceed?
+                </p>
+              </div>
+            </div>
+            <div className="pt-2 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setEarlyOpenCp(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={submittingEarlyOpen}
+                onClick={handleConfirmOpenEarly}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                {submittingEarlyOpen ? (
+                  <>
+                    <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>Opening...</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Confirm &amp; Open Early</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          MODAL: REQUEST CHECKPOINT APPROVAL FROM HEAD ADMIN
           ======================================================== */}
       {requestCpModalOpen && selectedCpForApproval && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">
@@ -639,23 +778,22 @@ export default function CollegeCohortsPage() {
               </div>
               <button
                 onClick={() => setRequestCpModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-xs text-indigo-900 space-y-1">
-              <p className="font-bold">Governance Policy:</p>
-              <p className="text-indigo-800">
-                • Head Admin must review and approve this milestone assessment request.
+            <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-4 text-xs text-indigo-950 space-y-1.5">
+              <p className="font-bold flex items-center gap-1.5 text-indigo-900">
+                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                <span>Governance Policy:</span>
               </p>
-              <p className="text-indigo-800">
-                • Once approved, your College Admin console unlocks scheduling control.
-              </p>
-              <p className="text-indigo-800">
-                • Student questions remain strictly sealed and confidential until your scheduled date and time session.
-              </p>
+              <ul className="list-disc list-inside space-y-1 text-indigo-900/80 pl-1">
+                <li>Head Admin must review and approve this milestone assessment request.</li>
+                <li>Once approved, your College Admin console unlocks scheduling control.</li>
+                <li>Student questions remain strictly sealed and confidential until your scheduled date and time session.</li>
+              </ul>
             </div>
 
             <form onSubmit={handleSubmitCpRequest} className="space-y-4">
@@ -668,7 +806,7 @@ export default function CollegeCohortsPage() {
                   value={cpRequestNote}
                   onChange={(e) => setCpRequestNote(e.target.value)}
                   placeholder="e.g. Students have completed syllabus week 4; ready for Checkpoint 1 exam in our campus lab."
-                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition"
                 />
               </div>
 
@@ -676,14 +814,14 @@ export default function CollegeCohortsPage() {
                 <button
                   type="button"
                   onClick={() => setRequestCpModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingCpRequest}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-2xs"
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-xs cursor-pointer"
                 >
                   {submittingCpRequest ? "Submitting..." : "Send Request to Head Admin"}
                 </button>
@@ -694,15 +832,16 @@ export default function CollegeCohortsPage() {
       )}
 
       {/* ========================================================
-          MODAL: SCHEDULE CHECKPOINT EXAM (NEW - UNLOCKED AFTER APPROVAL)
+          MODAL: SCHEDULE CHECKPOINT EXAM (UNLOCKED AFTER APPROVAL)
           ======================================================== */}
       {scheduleCpModalOpen && selectedCpForSchedule && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
-                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
-                  ✓ Head Admin Approved • Schedule Exam
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 uppercase tracking-wider">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Head Admin Approved • Schedule Exam</span>
                 </span>
                 <h3 className="text-xl font-black text-slate-900 mt-1">
                   Schedule Checkpoint #{selectedCpForSchedule.checkpoint_index} Exam
@@ -713,15 +852,18 @@ export default function CollegeCohortsPage() {
               </div>
               <button
                 onClick={() => setScheduleCpModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1">
-              <span className="font-bold text-slate-800">🔒 Student Lockout Guarantee:</span>
-              <p>
+            <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1">
+              <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                <span>Student Lockout Guarantee:</span>
+              </span>
+              <p className="leading-relaxed">
                 Students can only view questions and begin the exam when the scheduled date and start time arrives. Before that, an encrypted countdown lock is displayed with zero leaked questions.
               </p>
             </div>
@@ -736,7 +878,7 @@ export default function CollegeCohortsPage() {
                   required
                   value={schedDate}
                   onChange={(e) => setSchedDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono transition"
                 />
               </div>
 
@@ -748,10 +890,10 @@ export default function CollegeCohortsPage() {
                   <select
                     value={schedMode}
                     onChange={(e) => setSchedMode(e.target.value as "open_window" | "supervised")}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition"
                   >
-                    <option value="open_window">🌐 Open Window (Remote/Self-paced)</option>
-                    <option value="supervised">🔒 Supervised Lab (6-Digit Code)</option>
+                    <option value="open_window">Open Window (Remote/Self-paced)</option>
+                    <option value="supervised">Supervised Lab (6-Digit Code)</option>
                   </select>
                 </div>
 
@@ -765,7 +907,7 @@ export default function CollegeCohortsPage() {
                     max="72"
                     value={schedWindowHours}
                     onChange={(e) => setSchedWindowHours(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono"
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono transition"
                   />
                 </div>
               </div>
@@ -774,14 +916,14 @@ export default function CollegeCohortsPage() {
                 <button
                   type="button"
                   onClick={() => setScheduleCpModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingCpSchedule}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-2xs"
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-xs cursor-pointer"
                 >
                   {submittingCpSchedule ? "Scheduling..." : "Confirm & Lock Exam Window"}
                 </button>
@@ -795,8 +937,8 @@ export default function CollegeCohortsPage() {
           MODAL: REQUEST PROGRAM START
           ======================================================== */}
       {requestModalOpen && selectedCohort && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">
@@ -811,9 +953,9 @@ export default function CollegeCohortsPage() {
               </div>
               <button
                 onClick={() => setRequestModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -827,7 +969,7 @@ export default function CollegeCohortsPage() {
                   required
                   value={proposedDate}
                   onChange={(e) => setProposedDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono transition"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
                   Once approved, 20-day milestone checkpoints will automatically be scheduled from this date.
@@ -843,7 +985,7 @@ export default function CollegeCohortsPage() {
                   value={requestNote}
                   onChange={(e) => setRequestNote(e.target.value)}
                   placeholder="e.g. Aligned with semester schedule, laboratory sessions confirmed on Fridays."
-                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition"
                 />
               </div>
 
@@ -851,14 +993,14 @@ export default function CollegeCohortsPage() {
                 <button
                   type="button"
                   onClick={() => setRequestModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingRequest}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-2xs"
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-xs cursor-pointer"
                 >
                   {submittingRequest ? "Submitting..." : "Submit to Head Admin"}
                 </button>
@@ -872,8 +1014,8 @@ export default function CollegeCohortsPage() {
           MODAL: RESCHEDULE CHECKPOINT WITH MANDATORY REASON
           ======================================================== */}
       {rescheduleModalOpen && selectedCheckpoint && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 space-y-5">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">
@@ -888,9 +1030,9 @@ export default function CollegeCohortsPage() {
               </div>
               <button
                 onClick={() => setRescheduleModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -904,7 +1046,7 @@ export default function CollegeCohortsPage() {
                   required
                   value={newSchedDate}
                   onChange={(e) => setNewSchedDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono transition"
                 />
               </div>
 
@@ -919,7 +1061,7 @@ export default function CollegeCohortsPage() {
                   value={rescheduleReason}
                   onChange={(e) => setRescheduleReason(e.target.value)}
                   placeholder="e.g. University midterm examination conflict, campus power maintenance, or lab holiday."
-                  className="w-full px-3.5 py-2.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
                   This reason is permanently logged in the audit trail and broadcast to all enrolled students.
@@ -930,14 +1072,14 @@ export default function CollegeCohortsPage() {
                 <button
                   type="button"
                   onClick={() => setRescheduleModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingReschedule}
-                  className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-2xs"
+                  className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-xs cursor-pointer"
                 >
                   {submittingReschedule ? "Updating..." : "Confirm Reschedule"}
                 </button>

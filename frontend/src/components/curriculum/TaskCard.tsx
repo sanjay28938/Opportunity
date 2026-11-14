@@ -3,6 +3,24 @@
 import { useState, useMemo } from "react";
 import { DayTask, TaskAttemptResponse, CodeRunResult, TaskGradeResult } from "@/types/curriculum";
 import { curriculumApi } from "@/lib/api";
+import {
+  FileText,
+  CheckCircle2,
+  Check,
+  X,
+  Lightbulb,
+  Play,
+  Send,
+  RotateCcw,
+  Code2,
+  FileCode2,
+  Database,
+  Terminal,
+  AlertCircle,
+  Clock,
+  Unlock,
+  ShieldCheck,
+} from "lucide-react";
 
 interface TaskCardProps {
   task: DayTask;
@@ -113,7 +131,7 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
       setActiveConsoleTab("feedback");
 
       if (res.passed) {
-        setSuccessMessage("🎉 Drill Passed! 100% Score awarded. Reference solution is unlocked below.");
+        setSuccessMessage("Drill Passed! 100% Score awarded. Reference solution is unlocked below.");
       } else {
         setErrorMessage("Test assertions did not pass. Check the feedback below for details.");
       }
@@ -182,21 +200,21 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
   const getTaskBadgeStyle = (type: string) => {
     switch (type) {
       case "predict_output":
-        return "bg-purple-950/80 border-purple-800 text-purple-300";
+        return "bg-purple-50 border-purple-200 text-purple-700";
       case "debug":
-        return "bg-rose-950/80 border-rose-800 text-rose-300";
+        return "bg-rose-50 border-rose-200 text-rose-700";
       case "write_code":
-        return "bg-blue-950/80 border-blue-800 text-blue-300";
+        return "bg-blue-50 border-blue-200 text-blue-700";
       case "mini_build":
-        return "bg-emerald-950/80 border-emerald-800 text-emerald-300";
+        return "bg-emerald-50 border-emerald-200 text-emerald-700";
       case "short_explanation":
       case "notepad":
       case "written":
-        return "bg-amber-950/80 border-amber-800 text-amber-300";
+        return "bg-amber-50 border-amber-200 text-amber-800";
       default:
         return isNotepad
-          ? "bg-amber-950/80 border-amber-800 text-amber-300"
-          : "bg-slate-800 border-slate-700 text-slate-300";
+          ? "bg-amber-50 border-amber-200 text-amber-800"
+          : "bg-slate-100 border-slate-200 text-slate-700";
     }
   };
 
@@ -204,59 +222,72 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
     <div
       className={`border rounded-2xl p-5 sm:p-6 transition-all duration-200 ${
         isUnlocked
-          ? "bg-slate-900 border-slate-800 shadow-lg"
-          : "bg-slate-950/40 border-slate-800/50 opacity-60 pointer-events-none"
+          ? "bg-white border-slate-200/90 shadow-2xs hover:shadow-xs"
+          : "bg-slate-50 border-slate-200 opacity-60 pointer-events-none"
       }`}
     >
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
           <span
-            className={`text-[11px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full border ${getTaskBadgeStyle(
+            className={`text-[11px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1.5 ${getTaskBadgeStyle(
               task.task_type
             )}`}
           >
-            {isNotepad ? "📝 Written Notepad Challenge" : task.task_type.replace("_", " ")}
+            {isNotepad ? (
+              <>
+                <FileText className="w-3.5 h-3.5 text-amber-600" />
+                <span>Written Notepad Challenge</span>
+              </>
+            ) : (
+              <>
+                <Code2 className="w-3.5 h-3.5 text-indigo-600" />
+                <span>{task.task_type.replace("_", " ")}</span>
+              </>
+            )}
           </span>
-          <span className="text-xs text-slate-400 font-mono">#{task.task_key}</span>
+          <span className="text-xs text-slate-500 font-mono">#{task.task_key}</span>
         </div>
         <div className="flex items-center gap-2">
           {gradeResult?.passed && (
-            <span className="text-xs font-semibold text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-              ✓ Auto-Grade: 100%
+            <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Auto-Grade: 100%</span>
             </span>
           )}
           {referenceSolution && (
-            <span className="text-xs font-semibold text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1">
-              ✓ Solved & Unlocked
+            <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+              <Check className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Solved &amp; Unlocked</span>
             </span>
           )}
         </div>
       </div>
 
       {/* Title & Statement */}
-      <h3 className="text-lg font-bold text-white mb-2">{task.title}</h3>
-      <p className="text-slate-300 text-sm leading-relaxed mb-4 whitespace-pre-line">{task.statement}</p>
+      <h3 className="text-lg font-bold text-slate-900 mb-2">{task.title}</h3>
+      <p className="text-slate-600 text-sm leading-relaxed mb-4 whitespace-pre-line">{task.statement}</p>
 
       {/* Verification Criteria & Expected Output */}
       <div className={`grid grid-cols-1 ${task.expected_output ? "md:grid-cols-2" : "md:grid-cols-1"} gap-3 mb-5`}>
-        <div className="bg-blue-950/20 border border-blue-900/40 rounded-xl p-3.5 space-y-1 text-xs">
-          <div className="font-semibold text-blue-300 flex items-center gap-1.5">
-            <span>🎯</span>
+        <div className="bg-blue-50/60 border border-blue-200/80 rounded-xl p-3.5 space-y-1 text-xs text-slate-700">
+          <div className="font-semibold text-blue-900 flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
             <span>{isNotepad ? "Evaluation & Self-Check Criteria:" : "Verification Criteria:"}</span>
           </div>
-          <p className="text-slate-300 leading-normal">{task.verification_criteria}</p>
+          <p className="text-slate-600 leading-normal">{task.verification_criteria}</p>
         </div>
 
         {task.expected_output && (
-          <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-1 text-xs">
-            <div className="font-semibold text-slate-300 flex items-center justify-between">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1 text-xs text-slate-700">
+            <div className="font-semibold text-slate-800 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <span>📋</span> Expected Output:
+                <FileText className="w-3.5 h-3.5 text-slate-500" />
+                <span>Expected Output:</span>
               </span>
               <span className="text-[10px] uppercase font-mono text-slate-500">Exact Match</span>
             </div>
-            <pre className="text-emerald-400 font-mono text-[11px] bg-slate-900/60 p-2 rounded border border-slate-800/80 overflow-x-auto">
+            <pre className="text-emerald-700 font-mono text-[11px] bg-white p-2 rounded-lg border border-slate-200 shadow-2xs overflow-x-auto">
               {task.expected_output}
             </pre>
           </div>
@@ -265,77 +296,97 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
 
       {/* Error / Success Alerts */}
       {errorMessage && (
-        <div className="bg-rose-950/50 border border-rose-800 text-rose-300 text-xs p-3 rounded-lg mb-4 flex items-start gap-2">
-          <span>⚠️</span>
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3 rounded-xl mb-4 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
           <span className="whitespace-pre-line">{errorMessage}</span>
         </div>
       )}
       {successMessage && (
-        <div className="bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-xs p-3 rounded-lg mb-4 flex items-start gap-2">
-          <span>✅</span>
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs p-3 rounded-xl mb-4 flex items-start gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           <span>{successMessage}</span>
         </div>
       )}
 
-      {/* Student Work Area / Code Editor or Written Notepad */}
+      {/* Student Work Area / Bright Light Code Editor or Written Notepad */}
       <div className="space-y-3 mb-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="font-semibold text-slate-300">
-              {isNotepad ? "📝 Notepad Response / Written Solution:" : "💻 Code Solution / Editor:"}
+            <label className="font-semibold text-slate-800 flex items-center gap-1.5">
+              {isNotepad ? (
+                <>
+                  <FileText className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Notepad Response / Written Solution:</span>
+                </>
+              ) : (
+                <>
+                  <Code2 className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Code Solution / Editor:</span>
+                </>
+              )}
             </label>
             {!isNotepad && (
-              <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-[11px]">
+              <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setActiveLanguage("python")}
-                  className={`px-2 py-0.5 rounded transition font-medium ${
+                  className={`px-2.5 py-0.5 rounded transition font-medium inline-flex items-center gap-1 ${
                     activeLanguage === "python"
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "bg-white text-indigo-700 shadow-2xs border border-slate-200/80 font-bold"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  🐍 Python
+                  <Code2 className="w-3 h-3 text-blue-600" />
+                  <span>Python</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveLanguage("javascript")}
-                  className={`px-2 py-0.5 rounded transition font-medium ${
+                  className={`px-2.5 py-0.5 rounded transition font-medium inline-flex items-center gap-1 ${
                     activeLanguage === "javascript"
-                      ? "bg-amber-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "bg-white text-indigo-700 shadow-2xs border border-slate-200/80 font-bold"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  ⚡ JavaScript
+                  <FileCode2 className="w-3 h-3 text-amber-600" />
+                  <span>JavaScript</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveLanguage("sql")}
-                  className={`px-2 py-0.5 rounded transition font-medium ${
+                  className={`px-2.5 py-0.5 rounded transition font-medium inline-flex items-center gap-1 ${
                     activeLanguage === "sql"
-                      ? "bg-emerald-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "bg-white text-indigo-700 shadow-2xs border border-slate-200/80 font-bold"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  🗄️ SQL
+                  <Database className="w-3 h-3 text-teal-600" />
+                  <span>SQL</span>
                 </button>
               </div>
             )}
             {task.starter_code && (
               <button
                 onClick={handleResetStarter}
-                className="text-[10px] text-slate-400 hover:text-slate-200 underline"
+                className="text-[10px] text-slate-500 hover:text-slate-800 underline inline-flex items-center gap-1"
                 title={isNotepad ? "Reset notepad to starter prompt" : "Reset editor to starter template"}
               >
-                {isNotepad ? "Reset Prompt" : "Reset Starter Code"}
+                <RotateCcw className="w-2.5 h-2.5 text-slate-400" />
+                <span>{isNotepad ? "Reset Prompt" : "Reset Starter Code"}</span>
               </button>
             )}
           </div>
-          <span className={`font-mono ${charCount >= 30 ? "text-emerald-400" : "text-amber-400"}`}>
-            {charCount}/30 chars {charCount < 30 ? "(needed to unlock Hint 1)" : "✓"}
+          <span className={`font-mono font-medium inline-flex items-center gap-1 ${charCount >= 30 ? "text-emerald-700" : "text-amber-700"}`}>
+            <span>{charCount}/30 chars</span>
+            {charCount < 30 ? (
+              <span>(needed to unlock Hint 1)</span>
+            ) : (
+              <Check className="w-3.5 h-3.5 text-emerald-600 inline" />
+            )}
           </span>
         </div>
 
+        {/* Universal Bright Light Code Editor Textarea */}
         <div className="relative">
           <textarea
             rows={isNotepad ? 8 : 7}
@@ -350,10 +401,10 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
                 ? "// Write your JavaScript solution here (e.g. console.log(...))"
                 : "# Write your Python solution code here..."
             }
-            className={`w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm text-slate-200 placeholder-slate-600 transition ${
+            className={`w-full bg-white border border-slate-300 rounded-xl p-3.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 shadow-2xs transition ${
               isNotepad
                 ? "font-sans leading-relaxed focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-                : "font-mono focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                : "font-mono focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             }`}
           />
         </div>
@@ -366,15 +417,15 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
               <button
                 disabled={!canUnlockHint1 || loadingHintLevel !== null}
                 onClick={handleUnlockNextHint}
-                className="px-3.5 py-1.5 rounded-lg border border-amber-600/60 bg-amber-950/30 hover:bg-amber-950/60 disabled:opacity-40 text-amber-300 text-xs font-semibold transition flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 disabled:opacity-40 text-amber-800 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs"
               >
-                <span>💡</span>
+                <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
                 <span>
                   {loadingHintLevel ? "Unlocking..." : `Unlock Hint ${currentHintLevel + 1}`}
                 </span>
               </button>
             ) : (
-              <span className="text-xs text-slate-400 font-medium">All 3 hints unlocked</span>
+              <span className="text-xs text-slate-500 font-medium">All 3 hints unlocked</span>
             )}
           </div>
 
@@ -384,9 +435,9 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
               <button
                 disabled={charCount === 0 || submittingAttempt}
                 onClick={handleSubmitManualAttempt}
-                className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-amber-600/30"
+                className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
               >
-                <span>📝</span>
+                <FileText className="w-3.5 h-3.5 text-white" />
                 <span>{submittingAttempt ? "Submitting Solution..." : "Submit Written Solution"}</span>
               </button>
             </div>
@@ -395,18 +446,18 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
               <button
                 disabled={charCount === 0 || runningCode || gradingCode}
                 onClick={handleRunCode}
-                className="px-4 py-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5"
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs"
               >
-                <span>▶</span>
+                <Play className="w-3.5 h-3.5 text-slate-600" />
                 <span>{runningCode ? "Running..." : "Run Code"}</span>
               </button>
 
               <button
                 disabled={charCount === 0 || runningCode || gradingCode}
                 onClick={handleGradeTask}
-                className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
               >
-                <span>⚡</span>
+                <Send className="w-3.5 h-3.5 text-white" />
                 <span>{gradingCode ? "Grading..." : "Auto-Grade & Submit"}</span>
               </button>
             </div>
@@ -414,13 +465,14 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
         </div>
       </div>
 
-      {/* Live Sandbox Terminal Console (Coding Drills Only) */}
+      {/* Live Bright Light Sandbox Terminal Console (Coding Drills Only) */}
       {!isNotepad && (runResult || gradeResult) && (
-        <div className="mb-5 bg-slate-950 border border-slate-800 rounded-xl overflow-hidden text-xs font-mono">
+        <div className="mb-5 bg-slate-50 border border-slate-200/90 rounded-xl overflow-hidden text-xs font-mono shadow-2xs">
           {/* Console Header Bar */}
-          <div className="bg-slate-900/90 border-b border-slate-800 px-3.5 py-2 flex items-center justify-between">
+          <div className="bg-slate-100/90 border-b border-slate-200 px-3.5 py-2 flex items-center justify-between text-slate-700">
             <div className="flex items-center gap-2">
-              <span className="text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+              <Terminal className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-slate-600 font-bold uppercase tracking-wider text-[10px]">
                 {activeLanguage === "sql"
                   ? "SQLite In-Memory Sandbox"
                   : activeLanguage === "javascript"
@@ -431,20 +483,20 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                     gradeResult.passed
-                      ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
-                      : "bg-rose-950 text-rose-300 border border-rose-800"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-300"
+                      : "bg-rose-50 text-rose-800 border border-rose-300"
                   }`}
                 >
-                  {gradeResult.passed ? "✓ PASSED (100%)" : "✗ FAILED (0%)"}
+                  {gradeResult.passed ? "PASSED (100%)" : "FAILED (0%)"}
                 </span>
               ) : runResult ? (
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                     runResult.status === "success"
-                      ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
+                      ? "bg-emerald-50 text-emerald-800 border border-emerald-300"
                       : runResult.status === "timeout"
-                      ? "bg-purple-950 text-purple-300 border border-purple-800"
-                      : "bg-rose-950 text-rose-300 border border-rose-800"
+                      ? "bg-purple-50 text-purple-800 border border-purple-300"
+                      : "bg-rose-50 text-rose-800 border border-rose-300"
                   }`}
                 >
                   {runResult.status.toUpperCase()} (Exit {runResult.exit_code})
@@ -453,31 +505,32 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="text-[10px] text-slate-500 font-mono">
-                {gradeResult?.execution_time_ms ?? runResult?.execution_time_ms ?? 0}ms
+              <span className="text-[10px] text-slate-500 font-mono flex items-center gap-1">
+                <Clock className="w-3 h-3 text-slate-400" />
+                <span>{gradeResult?.execution_time_ms ?? runResult?.execution_time_ms ?? 0}ms</span>
               </span>
               <button
                 onClick={() => {
                   setRunResult(null);
                   setGradeResult(null);
                 }}
-                className="text-slate-500 hover:text-slate-300 text-[11px]"
+                className="text-slate-400 hover:text-slate-700 text-[11px] p-0.5"
                 title="Dismiss Console"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
           {/* Console Navigation Tabs */}
-          <div className="flex border-b border-slate-800/80 bg-slate-950 px-2 pt-1 text-[11px]">
+          <div className="flex border-b border-slate-200 bg-slate-50 px-2 pt-1 text-[11px]">
             {gradeResult && (
               <button
                 onClick={() => setActiveConsoleTab("feedback")}
                 className={`px-3 py-1.5 border-b-2 font-semibold transition ${
                   activeConsoleTab === "feedback"
-                    ? "border-blue-500 text-blue-400"
-                    : "border-transparent text-slate-400 hover:text-slate-200"
+                    ? "border-indigo-600 text-indigo-700 font-bold bg-white rounded-t-md shadow-2xs"
+                    : "border-transparent text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Auto-Grader Feedback
@@ -487,45 +540,45 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
               onClick={() => setActiveConsoleTab("stdout")}
               className={`px-3 py-1.5 border-b-2 font-semibold transition ${
                 activeConsoleTab === "stdout"
-                  ? "border-blue-500 text-blue-400"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
+                  ? "border-indigo-600 text-indigo-700 font-bold bg-white rounded-t-md shadow-2xs"
+                  : "border-transparent text-slate-600 hover:text-slate-900"
               }`}
             >
               Standard Output (stdout)
             </button>
             <button
               onClick={() => setActiveConsoleTab("stderr")}
-              className={`px-3 py-1.5 border-b-2 font-semibold transition ${
+              className={`px-3 py-1.5 border-b-2 font-semibold transition flex items-center gap-1.5 ${
                 activeConsoleTab === "stderr"
-                  ? "border-blue-500 text-blue-400"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
+                  ? "border-indigo-600 text-indigo-700 font-bold bg-white rounded-t-md shadow-2xs"
+                  : "border-transparent text-slate-600 hover:text-slate-900"
               }`}
             >
-              Error Output (stderr)
+              <span>Error Output (stderr)</span>
               {(runResult?.stderr || gradeResult?.stderr) ? (
-                <span className="ml-1.5 w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 inline-block"></span>
               ) : null}
             </button>
           </div>
 
           {/* Console Body Content */}
-          <div className="p-3.5 max-h-56 overflow-y-auto leading-relaxed">
+          <div className="p-3.5 max-h-56 overflow-y-auto leading-relaxed bg-white border-t border-slate-100 font-mono">
             {activeConsoleTab === "feedback" && gradeResult && (
               <div className="space-y-2">
-                <p className={`font-semibold ${gradeResult.passed ? "text-emerald-300" : "text-amber-300"}`}>
+                <p className={`font-semibold ${gradeResult.passed ? "text-emerald-800" : "text-amber-900"}`}>
                   {gradeResult.feedback}
                 </p>
                 {gradeResult.expected_output && !gradeResult.passed && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
-                    <div className="bg-slate-900 p-2 rounded border border-slate-800">
-                      <span className="text-[10px] text-slate-400 font-bold block mb-1">Your Output:</span>
-                      <pre className="text-slate-200 text-[11px] whitespace-pre-wrap">
+                    <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                      <span className="text-[10px] text-slate-500 font-bold block mb-1">Your Output:</span>
+                      <pre className="text-slate-900 text-[11px] whitespace-pre-wrap">
                         {gradeResult.actual_output || "(no output)"}
                       </pre>
                     </div>
-                    <div className="bg-slate-900 p-2 rounded border border-slate-800">
-                      <span className="text-[10px] text-emerald-400 font-bold block mb-1">Expected Output:</span>
-                      <pre className="text-emerald-300 text-[11px] whitespace-pre-wrap">
+                    <div className="bg-emerald-50/70 p-2.5 rounded-lg border border-emerald-200">
+                      <span className="text-[10px] text-emerald-800 font-bold block mb-1">Expected Output:</span>
+                      <pre className="text-emerald-900 text-[11px] whitespace-pre-wrap">
                         {gradeResult.expected_output}
                       </pre>
                     </div>
@@ -535,14 +588,20 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
             )}
 
             {activeConsoleTab === "stdout" && (
-              <pre className="text-slate-200 whitespace-pre-wrap">
-                {(gradeResult?.stdout ?? runResult?.stdout) || <span className="text-slate-600">(no output produced)</span>}
+              <pre className="text-slate-900 whitespace-pre-wrap">
+                {(gradeResult?.stdout ?? runResult?.stdout) || <span className="text-slate-400 italic">(no output produced)</span>}
               </pre>
             )}
 
             {activeConsoleTab === "stderr" && (
-              <pre className="text-rose-400 whitespace-pre-wrap">
-                {(gradeResult?.stderr ?? runResult?.stderr) || <span className="text-slate-600">(clean run, no errors)</span>}
+              <pre className="text-rose-700 whitespace-pre-wrap">
+                {(gradeResult?.stderr ?? runResult?.stderr) ? (
+                  <span className="bg-rose-50 p-2 rounded block border border-rose-200">
+                    {gradeResult?.stderr ?? runResult?.stderr}
+                  </span>
+                ) : (
+                  <span className="text-slate-400 italic">(clean run, no errors)</span>
+                )}
               </pre>
             )}
           </div>
@@ -552,20 +611,21 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
       {/* Progressive Hints Display */}
       {unlockedHints.length > 0 && (
         <div className="space-y-2 mb-5">
-          <span className="text-xs font-bold text-amber-400 uppercase tracking-wider block">
-            Unlocked Progressive Hints:
+          <span className="text-xs font-bold text-amber-800 uppercase tracking-wider block flex items-center gap-1.5">
+            <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
+            <span>Unlocked Progressive Hints:</span>
           </span>
           <div className="space-y-2">
             {unlockedHints.map((h) => (
               <div
                 key={h.hint_level}
-                className="bg-amber-950/20 border border-amber-800/40 rounded-lg p-3 text-xs space-y-1"
+                className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-xs space-y-1"
               >
-                <span className="font-bold text-amber-300 uppercase tracking-wider text-[10px]">
+                <span className="font-bold text-amber-900 uppercase tracking-wider text-[10px]">
                   Hint {h.hint_level}{" "}
                   {h.hint_level === 1 ? "(Nudge)" : h.hint_level === 2 ? "(Approach)" : "(Near-Solution)"}:
                 </span>
-                <p className="text-slate-200">{h.content}</p>
+                <p className="text-slate-700 leading-relaxed">{h.content}</p>
               </div>
             ))}
           </div>
@@ -574,14 +634,15 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
 
       {/* Reference Solution (Revealed Only After Attempt Submitted) */}
       {referenceSolution && (
-        <div className="border border-emerald-800/80 bg-emerald-950/20 rounded-xl p-4 space-y-3 mb-4 animate-in fade-in duration-300">
+        <div className="border border-emerald-200 bg-emerald-50/60 rounded-xl p-4 space-y-3 mb-4 animate-in fade-in duration-300">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-1">
-              <span>🔓</span> Reference Solution &amp; Model Rubric:
+            <span className="text-xs font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
+              <Unlock className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Reference Solution &amp; Model Rubric:</span>
             </span>
           </div>
-          <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs sm:text-sm text-emerald-300 overflow-x-auto">
-            <pre className={isNotepad ? "font-sans whitespace-pre-wrap leading-relaxed" : "font-mono"}>
+          <div className="bg-white border border-emerald-200 rounded-lg p-3.5 text-xs sm:text-sm text-slate-900 overflow-x-auto shadow-2xs">
+            <pre className={isNotepad ? "font-sans whitespace-pre-wrap leading-relaxed text-slate-800" : "font-mono text-slate-900"}>
               {referenceSolution}
             </pre>
           </div>
@@ -591,9 +652,9 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
               id={`self-check-${task.id}`}
               checked={selfChecked}
               onChange={(e) => setSelfChecked(e.target.checked)}
-              className="rounded bg-slate-900 border-slate-700 text-emerald-600 focus:ring-emerald-500"
+              className="rounded bg-white border-slate-300 text-emerald-600 focus:ring-emerald-500"
             />
-            <label htmlFor={`self-check-${task.id}`} className="text-xs text-slate-300 cursor-pointer">
+            <label htmlFor={`self-check-${task.id}`} className="text-xs text-slate-700 cursor-pointer">
               I have reviewed my solution against the reference solution and verification criteria.
             </label>
           </div>
@@ -602,15 +663,17 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
 
       {/* Footer Status & Fallback Submission */}
       {!referenceSolution && (
-        <div className="border-t border-slate-800/80 pt-3 flex items-center justify-between text-[11px] text-slate-500">
-          <span className="flex items-center gap-1">
+        <div className="border-t border-slate-100 pt-3 flex items-center justify-between text-[11px] text-slate-500">
+          <span className="flex items-center gap-1.5">
             {isNotepad ? (
               <>
-                <span>📝</span> Written Analysis &amp; Reasoning Drill • Self-Check against verified reference criteria
+                <FileText className="w-3 h-3 text-slate-400" />
+                <span>Written Analysis &amp; Reasoning Drill • Self-Check against verified reference criteria</span>
               </>
             ) : (
               <>
-                <span>⚙️</span> Sandboxed Python Runner: 3.0s Timeout &amp; AST Security Shield
+                <ShieldCheck className="w-3 h-3 text-indigo-500" />
+                <span>Sandboxed Execution Engine (Python, Node.js, SQLite) • AST Security Shield &amp; Timeout</span>
               </>
             )}
           </span>
@@ -618,7 +681,7 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
             <button
               onClick={handleSubmitManualAttempt}
               disabled={submittingAttempt || charCount === 0}
-              className="text-slate-400 hover:text-slate-200 underline disabled:opacity-40"
+              className="text-slate-500 hover:text-slate-800 underline disabled:opacity-40"
             >
               {submittingAttempt ? "Submitting..." : "Manual Self-Check Submit"}
             </button>

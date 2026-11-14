@@ -20,6 +20,26 @@ import {
 import { TodaysDrillResponse } from "@/types/curriculum";
 import PlanCard from "@/components/PlanCard";
 import DomainDiscoveryModal from "@/components/DomainDiscoveryModal";
+import {
+  RotateCw,
+  Layers,
+  Award,
+  Lock,
+  Zap,
+  Clock,
+  AlertCircle,
+  Compass,
+  BookOpen,
+  Users,
+  Briefcase,
+  Flame,
+  CheckCircle2,
+  Lightbulb,
+  Check,
+  BarChart3,
+  Sparkles,
+  ArrowRight,
+} from "lucide-react";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -234,8 +254,8 @@ export default function DashboardPage() {
       <div className="max-w-xl mx-auto my-16 bg-white p-10 rounded-2xl border border-indigo-100 shadow-lg text-center">
         <div className="relative w-16 h-16 mx-auto mb-6">
           <div className="absolute inset-0 rounded-full bg-indigo-100 animate-ping opacity-75" />
-          <div className="relative w-16 h-16 rounded-full bg-indigo-600 flex items-center justify-center text-white text-2xl shadow-md">
-            ✨
+          <div className="relative w-16 h-16 rounded-full bg-indigo-600 flex items-center justify-center text-white shadow-md">
+            <Sparkles className="w-8 h-8 text-white" />
           </div>
         </div>
 
@@ -307,7 +327,7 @@ export default function DashboardPage() {
   return (
     <div className="max-w-5xl mx-auto pb-16">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
             Career Dashboard
@@ -320,21 +340,21 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <button
             onClick={() => {
               const other = domains.find((d) => d.id !== profile?.domain_id);
               if (other) setNewDomainId(other.id);
               setShowChangeDomainModal(true);
             }}
-            className="text-xs font-semibold px-3.5 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-xs flex items-center gap-1.5"
+            className="text-xs font-semibold px-3.5 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors shadow-2xs flex items-center gap-1.5"
           >
-            <span>🔄</span>
+            <Layers className="w-3.5 h-3.5 text-indigo-600" />
             <span>Change Domain</span>
           </button>
           <Link
             href="/onboarding"
-            className="text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
+            className="text-xs font-semibold px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
           >
             Edit Profile
           </Link>
@@ -342,7 +362,7 @@ export default function DashboardPage() {
             <button
               onClick={handleGeneratePlan}
               disabled={generating || (quota !== null && quota.remaining <= 0)}
-              className="text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="text-xs font-semibold px-4 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-xs disabled:opacity-50 inline-flex items-center gap-1.5"
             >
               {generating ? (
                 <>
@@ -351,7 +371,7 @@ export default function DashboardPage() {
                 </>
               ) : (
                 <>
-                  <span>🔄</span>
+                  <RotateCw className="w-3.5 h-3.5 text-white" />
                   <span>
                     Regenerate Plan
                     {quota ? ` (${quota.remaining} of ${quota.max_per_day} left today)` : ""}
@@ -365,24 +385,25 @@ export default function DashboardPage() {
 
       {/* Active Checkpoint Open Banner */}
       {activeOpenCheckpoint && plans.length > 0 && (
-        <div className="mb-8 p-5 bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl shadow-md text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mb-8 p-5 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-200/90 rounded-2xl shadow-2xs text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <span className="text-3xl shrink-0">🚀</span>
+            <Award className="w-8 h-8 text-emerald-600 shrink-0" />
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-100/90 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                   Milestone Evaluation Active
                 </span>
                 {activeOpenCheckpoint.mode === "supervised" && (
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full">
-                    🔒 Supervised Lab Mode
+                  <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <Lock className="w-3 h-3 text-amber-700" />
+                    <span>Supervised Lab Mode</span>
                   </span>
                 )}
               </div>
-              <h3 className="text-base font-extrabold mt-1">
+              <h3 className="text-base font-extrabold text-slate-900 mt-1">
                 Checkpoint #{activeOpenCheckpoint.checkpoint_index} Exam is Now Open!
               </h3>
-              <p className="text-xs text-emerald-100 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 {activeOpenCheckpoint.mode === "supervised"
                   ? "Invigilated Lab Session: Please request the 6-character lab code from your instructor to launch the exam."
                   : "Open Window: Complete this 10-question evaluation to unlock your next phase."}
@@ -391,10 +412,10 @@ export default function DashboardPage() {
           </div>
           <Link
             href={`/plan/${plans[0].id}/checkpoint/${activeOpenCheckpoint.checkpoint_index}`}
-            className="px-5 py-2.5 bg-white hover:bg-emerald-50 text-emerald-900 font-extrabold text-xs rounded-xl transition shadow-sm self-start sm:self-auto shrink-0 flex items-center gap-1.5"
+            className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl transition shadow-xs self-start sm:self-auto shrink-0 flex items-center gap-1.5"
           >
             <span>Start Test</span>
-            <span>&rarr;</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       )}
@@ -414,9 +435,9 @@ export default function DashboardPage() {
 
       {/* Error Banner with Retry */}
       {error && (
-        <div className="mb-8 p-4 bg-rose-50 border border-rose-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-800 text-sm">
+        <div className="mb-8 p-4 bg-rose-50 border border-rose-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-rose-800 text-sm shadow-2xs">
           <div className="flex items-center gap-2">
-            <span className="text-lg">⚠️</span>
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
             <span>{error}</span>
           </div>
           <button
@@ -430,9 +451,9 @@ export default function DashboardPage() {
 
       {/* Empty State: No Plan Yet */}
       {!latestPlan ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center shadow-sm max-w-2xl mx-auto my-6">
-          <div className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-3xl mx-auto mb-5 shadow-sm">
-            🎯
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center shadow-xs max-w-2xl mx-auto my-6">
+          <div className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-3xl mx-auto mb-5 shadow-2xs">
+            <Compass className="w-8 h-8 text-indigo-600" />
           </div>
           <h2 className="text-2xl font-bold text-slate-900 mb-2">
             Ready to generate your personalized career plan?
@@ -457,7 +478,7 @@ export default function DashboardPage() {
               </>
             ) : (
               <>
-                <span>✨</span>
+                <Sparkles className="w-4 h-4 text-white" />
                 <span>Generate my plan</span>
               </>
             )}
@@ -465,58 +486,62 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-8">
-          {/* Today's Curriculum Drill Card */}
+          {/* Today's Curriculum Drill Card (Universal Bright Light Theme) */}
           {todayDrill && todayDrill.has_active_plan && (
-            <div className="bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 rounded-2xl p-6 sm:p-7 text-white shadow-xl relative overflow-hidden border border-indigo-700/50">
-              <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="bg-gradient-to-br from-indigo-50/80 via-white to-blue-50/60 rounded-2xl p-6 sm:p-7 text-slate-900 shadow-2xs relative overflow-hidden border-2 border-indigo-200/90">
               <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="space-y-3 max-w-xl">
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/15 text-indigo-100 border border-white/10 backdrop-blur-xs">
-                      ⚡ Day-by-Day Drill
+                    <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-100/80 text-indigo-800 border border-indigo-200/90 inline-flex items-center gap-1.5 shadow-2xs">
+                      <Zap className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Day-by-Day Drill</span>
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/30 text-indigo-200">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
                       Week {todayDrill.week_number} · Day {todayDrill.day_number}
                     </span>
                     {todayDrill.status === "on_track" ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                        <span>●</span> On Track
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                        <span>On Track</span>
                       </span>
                     ) : (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                        <span>⚠️</span> {todayDrill.days_behind} {todayDrill.days_behind === 1 ? "day" : "days"} behind
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                        <span>{todayDrill.days_behind} {todayDrill.days_behind === 1 ? "day" : "days"} behind</span>
                       </span>
                     )}
                     {todayDrill.estimated_minutes && (
-                      <span className="text-xs text-indigo-300 flex items-center gap-1">
-                        <span>⏱️</span> ~{todayDrill.estimated_minutes} mins
+                      <span className="text-xs text-slate-500 inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <span>~{todayDrill.estimated_minutes} mins</span>
                       </span>
                     )}
                   </div>
 
                   <div>
-                    <h2 className="text-2xl font-black text-white tracking-tight">
+                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">
                       {todayDrill.day_title || `Day ${todayDrill.day_number} Drill`}
                     </h2>
                     {todayDrill.day_goal && (
-                      <p className="text-sm text-indigo-200/90 mt-1 line-clamp-2">
+                      <p className="text-sm text-slate-600 mt-1 line-clamp-2">
                         {todayDrill.day_goal}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-4 text-xs text-indigo-200 pt-1">
+                  <div className="flex items-center gap-4 text-xs text-slate-600 pt-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                      <span>Concepts: <strong className="text-white">{todayDrill.completed_concepts_count}/{todayDrill.concepts_count}</strong></span>
+                      <span className="w-2 h-2 rounded-full bg-indigo-500" />
+                      <span>Concepts: <strong className="text-slate-900">{todayDrill.completed_concepts_count}/{todayDrill.concepts_count}</strong></span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      <span>Tasks: <strong className="text-white">{todayDrill.completed_tasks_count}/{todayDrill.tasks_count}</strong></span>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      <span>Tasks: <strong className="text-slate-900">{todayDrill.completed_tasks_count}/{todayDrill.tasks_count}</strong></span>
                     </div>
                     {todayDrill.day_status === "completed" && (
-                      <span className="text-emerald-400 font-bold flex items-center gap-1">
-                        ✓ Completed
+                      <span className="text-emerald-700 font-bold inline-flex items-center gap-1">
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Completed</span>
                       </span>
                     )}
                   </div>
@@ -525,27 +550,27 @@ export default function DashboardPage() {
                 <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
                   <Link
                     href="/today"
-                    className="px-6 py-3.5 bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm rounded-xl transition-all shadow-lg hover:shadow-indigo-500/25 text-center flex items-center justify-center gap-2 group"
+                    className="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl transition-all shadow-xs text-center flex items-center justify-center gap-2 group"
                   >
                     <span>{todayDrill.day_status === "completed" ? "Review Today's Drill" : "Start Today's Drill"}</span>
-                    <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </Link>
                   <Link
                     href="/curriculum"
-                    className="px-4 py-2 bg-white/10 hover:bg-white/15 text-indigo-100 font-semibold text-xs rounded-lg transition text-center border border-white/10"
+                    className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs rounded-lg transition text-center border border-slate-200 shadow-2xs inline-flex items-center justify-center gap-1.5"
                   >
-                    View Full Curriculum Roadmap &rarr;
+                    <span>View Full Curriculum Roadmap</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
             </div>
           )}
-
           {/* Subtle Banner if Latest Plan was Generated from Template */}
           {latestPlan.source === "template" && (
-            <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-xl flex items-center justify-between gap-3 text-xs text-amber-900 shadow-sm">
+            <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-xl flex items-center justify-between gap-3 text-xs text-amber-900 shadow-2xs">
               <div className="flex items-center gap-2.5">
-                <span className="text-base">🎯</span>
+                <Compass className="w-4 h-4 text-amber-700 shrink-0" />
                 <p>
                   <strong>Curated Expert Roadmap ({latestPlan.roadmap_pattern === "pattern_1" ? "Pattern 1 · Mastery Track" : "Pattern 2 · Foundation Builder"}):</strong> Professionally designed based on your diagnostic score. You can regenerate whenever you&apos;d like.
                 </p>
@@ -553,19 +578,20 @@ export default function DashboardPage() {
               <button
                 onClick={handleGeneratePlan}
                 disabled={generating || (quota !== null && quota.remaining <= 0)}
-                className="shrink-0 font-semibold underline hover:text-amber-950 disabled:opacity-50"
+                className="shrink-0 font-semibold underline hover:text-amber-950 disabled:opacity-50 flex items-center gap-1"
               >
-                Regenerate &rarr;
+                <span>Regenerate</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
           {/* Diagnostic Benchmark & Track Summary Card */}
-          <div className="bg-white rounded-2xl border border-indigo-100 p-6 sm:p-7 shadow-sm">
+          <div className="bg-white rounded-2xl border border-indigo-100 p-6 sm:p-7 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center text-2xl shrink-0">
-                  📊
+                <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center text-2xl shrink-0 shadow-2xs">
+                  <BarChart3 className="w-6 h-6 text-indigo-600" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -611,20 +637,20 @@ export default function DashboardPage() {
                 <div className="shrink-0 sm:self-center">
                   <Link
                     href={`/diagnostic/result/${diagnosticResult.test_id}`}
-                    className="text-xs font-bold px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors inline-flex items-center gap-1.5"
+                    className="text-xs font-bold px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors inline-flex items-center gap-1.5 shadow-2xs"
                   >
                     <span>View Benchmark Scorecard</span>
-                    <span>&rarr;</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               ) : (
                 <div className="shrink-0 sm:self-center">
                   <Link
                     href="/diagnostic"
-                    className="text-xs font-bold px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors inline-flex items-center gap-1.5"
+                    className="text-xs font-bold px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors inline-flex items-center gap-1.5 shadow-2xs"
                   >
                     <span>Attend Diagnostic Test</span>
-                    <span>&rarr;</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               )}
@@ -634,25 +660,30 @@ export default function DashboardPage() {
           {/* Today's Recommended Step & Task Drill */}
           {nextStep ? (
             isNextStepLocked ? (
-              <div className="bg-gradient-to-r from-amber-950 via-amber-900 to-amber-800 text-white rounded-2xl p-6 sm:p-7 shadow-md border border-amber-700/60">
+              <div className="bg-amber-50/80 border border-amber-200/90 text-amber-950 rounded-2xl p-6 sm:p-7 shadow-2xs">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="space-y-2 max-w-2xl">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-700/90 text-amber-100 border border-amber-600">
-                        🎯 Milestone Checkpoint Gate Required
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center gap-1">
+                        <Lock className="w-3 h-3 text-amber-700" />
+                        <span>Milestone Checkpoint Gate Required</span>
                       </span>
-                      <span className="text-xs text-amber-200">
+                      <span className="text-xs text-amber-800">
                         Unlock {nextStep.phase_name}
                       </span>
                     </div>
-                    <h3 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-                      <span>🔒 Pass Checkpoint {requiredCheckpointIndex} Exam (Day {requiredCheckpointIndex * 20})</span>
+                    <h3 className="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                      <Lock className="w-5 h-5 text-amber-700 shrink-0" />
+                      <span>Pass Checkpoint {requiredCheckpointIndex} Exam (Day {requiredCheckpointIndex * 20})</span>
                     </h3>
-                    <p className="text-xs text-amber-100 leading-relaxed">
+                    <p className="text-xs text-amber-900/90 leading-relaxed">
                       You completed the learning drills for the prior phase! To unlock <strong>{nextStep.phase_name}</strong> and begin <em>&quot;{nextStep.title}&quot;</em>, you must verify your concept retention by passing the 20-day checkpoint exam with &ge; 60%.
                     </p>
-                    <div className="flex items-center gap-3 pt-1 text-xs text-amber-200">
-                      <span>📝 Checkpoint {requiredCheckpointIndex} Milestone Assessment</span>
+                    <div className="flex items-center gap-3 pt-1 text-xs text-amber-800">
+                      <span className="inline-flex items-center gap-1">
+                        <Award className="w-3.5 h-3.5 text-amber-700" />
+                        <span>Checkpoint {requiredCheckpointIndex} Milestone Assessment</span>
+                      </span>
                       <span>&middot;</span>
                       <span>Passing Score: &ge; 60%</span>
                     </div>
@@ -661,39 +692,44 @@ export default function DashboardPage() {
                   <div className="shrink-0 sm:self-center flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     <Link
                       href={`/plan/${fullLatestPlan?.id || latestPlan.id}/checkpoint/${requiredCheckpointIndex}`}
-                      className="px-5 py-3 rounded-xl bg-white text-amber-950 font-bold text-xs hover:bg-amber-50 transition-colors shadow-sm flex items-center justify-center gap-2 text-center"
+                      className="px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center justify-center gap-2 text-center"
                     >
-                      <span>✍️ Take Checkpoint {requiredCheckpointIndex} Exam &rarr;</span>
+                      <span>Take Checkpoint {requiredCheckpointIndex} Exam</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                     <Link
                       href={`/plan/${fullLatestPlan?.id || latestPlan.id}`}
-                      className="px-4 py-3 rounded-xl bg-amber-850/80 hover:bg-amber-800/80 text-amber-100 font-semibold text-xs border border-amber-600 transition-colors shadow-sm flex items-center justify-center gap-1.5 text-center"
+                      className="px-4 py-3 rounded-xl bg-white hover:bg-amber-100/60 text-amber-950 font-semibold text-xs border border-amber-300 transition-colors shadow-2xs flex items-center justify-center gap-1.5 text-center"
                     >
-                      <span>🗺️ View Roadmap</span>
+                      <Compass className="w-3.5 h-3.5 text-amber-700" />
+                      <span>View Roadmap</span>
                     </Link>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="bg-gradient-to-r from-indigo-900 to-indigo-800 text-white rounded-2xl p-6 sm:p-7 shadow-md">
+              <div className="bg-gradient-to-r from-indigo-50/90 to-blue-50/60 border border-indigo-200 text-slate-900 rounded-2xl p-6 sm:p-7 shadow-2xs">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="space-y-2 max-w-2xl">
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-700/80 text-indigo-100 border border-indigo-600">
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 border border-indigo-200/80">
                         Today&apos;s Focus &amp; Task Drill
                       </span>
-                      <span className="text-xs text-indigo-200">
+                      <span className="text-xs text-indigo-700 font-medium">
                         in {nextStep.phase_name}
                       </span>
                     </div>
-                    <h3 className="text-xl font-bold tracking-tight text-white">
+                    <h3 className="text-xl font-bold tracking-tight text-slate-900">
                       {nextStep.title}
                     </h3>
-                    <p className="text-xs text-indigo-100 leading-relaxed">
+                    <p className="text-xs text-slate-600 leading-relaxed">
                       {nextStep.description}
                     </p>
-                    <div className="flex items-center gap-3 pt-1 text-xs text-indigo-200">
-                      <span>⏱️ Est. {nextStep.estimated_hours} hours</span>
+                    <div className="flex items-center gap-3 pt-1 text-xs text-slate-500">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <span>Est. {nextStep.estimated_hours} hours</span>
+                      </span>
                       <span>&middot;</span>
                       <span className="capitalize">Type: {nextStep.step_type}</span>
                     </div>
@@ -702,43 +738,43 @@ export default function DashboardPage() {
                   <div className="shrink-0 sm:self-center flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                     <Link
                       href={`/plan/${fullLatestPlan?.id || latestPlan.id}/day/${nextStep.id}`}
-                      className="px-5 py-3 rounded-xl bg-white text-indigo-900 font-bold text-xs hover:bg-indigo-50 transition-colors shadow-sm flex items-center justify-center gap-2 text-center"
+                      className="px-5 py-3 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 transition-colors shadow-xs flex items-center justify-center gap-2 text-center"
                     >
-                      <span>🚀</span>
-                      <span>Start Today&apos;s Drill &rarr;</span>
+                      <span>Start Today&apos;s Drill</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                     <button
                       onClick={() => handleToggleNextStep(nextStep.id)}
                       disabled={togglingStepId === nextStep.id}
-                      className="px-4 py-3 rounded-xl bg-indigo-800/80 hover:bg-indigo-700/80 text-indigo-100 font-semibold text-xs border border-indigo-600 transition-colors shadow-sm disabled:opacity-60 flex items-center justify-center gap-1.5"
+                      className="px-4 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs border border-slate-200 transition-colors shadow-2xs disabled:opacity-60 flex items-center justify-center gap-1.5"
                     >
                       {togglingStepId === nextStep.id ? (
-                        <span className="w-3.5 h-3.5 border-2 border-indigo-200 border-t-transparent rounded-full animate-spin" />
+                        <span className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
                       ) : (
-                        <span>✓</span>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
                       )}
-                      Mark done
+                      <span>Mark done</span>
                     </button>
                   </div>
                 </div>
               </div>
             )
           ) : (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center text-emerald-900">
-              <span className="text-3xl block mb-2">🎉</span>
-              <h3 className="font-bold text-lg">All Roadmap Steps Completed!</h3>
-              <p className="text-xs text-emerald-700 mt-1">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center text-emerald-900 shadow-2xs">
+              <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
+              <h3 className="font-bold text-lg text-slate-900">All Roadmap Steps Completed!</h3>
+              <p className="text-xs text-emerald-800 mt-1">
                 You have completed every step in this roadmap. Ready to build portfolio projects or generate an advanced plan!
               </p>
             </div>
           )}
-
           {/* Modular Navigation Launchpad Hub */}
-          <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 shadow-sm">
+          <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <span>🧭</span> Learning Hubs &amp; Launchpad
+                  <Compass className="w-5 h-5 text-indigo-600 shrink-0" />
+                  <span>Learning Hubs &amp; Launchpad</span>
                 </h2>
                 <p className="text-xs text-slate-500">
                   Switch between your phases roadmap, dedicated domain syllabus, campus problem solving hub, and milestones.
@@ -750,11 +786,11 @@ export default function DashboardPage() {
               {/* Hub 1: Learning Phases & Roadmap */}
               <Link
                 href={`/plan/${latestPlan.id}`}
-                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-indigo-400 hover:shadow-md transition-all flex flex-col justify-between"
+                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-indigo-400 hover:shadow-xs transition-all flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-indigo-50 group-hover:bg-indigo-600 text-indigo-600 group-hover:text-white flex items-center justify-center text-xl transition-colors mb-3">
-                    🗺️
+                  <div className="w-10 h-10 rounded-lg bg-indigo-50 group-hover:bg-indigo-600 text-indigo-600 group-hover:text-white flex items-center justify-center transition-colors mb-3">
+                    <Compass className="w-5 h-5" />
                   </div>
                   <h3 className="font-bold text-slate-900 group-hover:text-indigo-600 text-sm mb-1 transition-colors">
                     Learning Phases Timeline
@@ -765,18 +801,18 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-indigo-600 group-hover:translate-x-1 transition-transform">
                   <span>Open Phases Timeline</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
 
               {/* Hub 2: Full Domain Syllabus */}
               <Link
                 href={`/plan/${latestPlan.id}/syllabus`}
-                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-purple-400 hover:shadow-md transition-all flex flex-col justify-between"
+                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-purple-400 hover:shadow-xs transition-all flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-purple-50 group-hover:bg-purple-600 text-purple-600 group-hover:text-white flex items-center justify-center text-xl transition-colors mb-3">
-                    📖
+                  <div className="w-10 h-10 rounded-lg bg-purple-50 group-hover:bg-purple-600 text-purple-600 group-hover:text-white flex items-center justify-center transition-colors mb-3">
+                    <BookOpen className="w-5 h-5" />
                   </div>
                   <h3 className="font-bold text-slate-900 group-hover:text-purple-600 text-sm mb-1 transition-colors">
                     Full Domain Syllabus
@@ -787,18 +823,18 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-purple-600 group-hover:translate-x-1 transition-transform">
                   <span>View Full Syllabus</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
 
               {/* Hub 3: Campus Problem Solving Hub */}
               <Link
                 href="/community"
-                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-emerald-400 hover:shadow-md transition-all flex flex-col justify-between"
+                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-emerald-400 hover:shadow-xs transition-all flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-emerald-50 group-hover:bg-emerald-600 text-emerald-600 group-hover:text-white flex items-center justify-center text-xl transition-colors mb-3">
-                    🤝
+                  <div className="w-10 h-10 rounded-lg bg-emerald-50 group-hover:bg-emerald-600 text-emerald-600 group-hover:text-white flex items-center justify-center transition-colors mb-3">
+                    <Users className="w-5 h-5" />
                   </div>
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="font-bold text-slate-900 group-hover:text-emerald-600 text-sm transition-colors">
@@ -814,18 +850,18 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-emerald-600 group-hover:translate-x-1 transition-transform">
                   <span>Explore Problem Hub</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
 
               {/* Hub 4: 20-Day Assessment Checkpoints */}
               <Link
                 href={`/plan/${latestPlan.id}#checkpoints`}
-                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-amber-400 hover:shadow-md transition-all flex flex-col justify-between"
+                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-amber-400 hover:shadow-xs transition-all flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-amber-50 group-hover:bg-amber-600 text-amber-600 group-hover:text-white flex items-center justify-center text-xl transition-colors mb-3">
-                    ⏱️
+                  <div className="w-10 h-10 rounded-lg bg-amber-50 group-hover:bg-amber-600 text-amber-600 group-hover:text-white flex items-center justify-center transition-colors mb-3">
+                    <Clock className="w-5 h-5" />
                   </div>
                   <h3 className="font-bold text-slate-900 group-hover:text-amber-600 text-sm mb-1 transition-colors">
                     20-Day Checkpoints
@@ -836,18 +872,18 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-amber-600 group-hover:translate-x-1 transition-transform">
                   <span>Milestone Exams</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
 
               {/* Hub 5: Portfolio & Resume Builder */}
               <Link
                 href={`/plan/${latestPlan.id}/portfolio`}
-                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between sm:col-span-2 lg:col-span-2"
+                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-400 hover:shadow-xs transition-all flex flex-col justify-between sm:col-span-2 lg:col-span-2"
               >
                 <div>
-                  <div className="w-10 h-10 rounded-lg bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white flex items-center justify-center text-xl transition-colors mb-3">
-                    💼
+                  <div className="w-10 h-10 rounded-lg bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white flex items-center justify-center transition-colors mb-3">
+                    <Briefcase className="w-5 h-5" />
                   </div>
                   <div className="flex items-center gap-2 mb-1">
                     <h3 className="font-bold text-slate-900 group-hover:text-blue-600 text-sm transition-colors">
@@ -863,7 +899,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center text-xs font-bold text-blue-600 group-hover:translate-x-1 transition-transform">
                   <span>Open Portfolio Builder</span>
-                  <span className="ml-1">&rarr;</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </div>
               </Link>
             </div>
@@ -871,12 +907,13 @@ export default function DashboardPage() {
 
           {/* Next 20-Day Checkpoint Assessment Card */}
           {fullLatestPlan?.next_checkpoint && (
-            <div className="bg-white rounded-2xl border border-indigo-100 p-6 sm:p-7 shadow-sm">
+            <div className="bg-white rounded-2xl border border-indigo-100 p-6 sm:p-7 shadow-xs">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
-                      🎯 Checkpoint {fullLatestPlan.next_checkpoint.checkpoint_index} of {fullLatestPlan.checkpoint_schedule?.length || Math.round((fullLatestPlan.duration_months || 5) * 1.5)}
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1">
+                      <Award className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Checkpoint {fullLatestPlan.next_checkpoint.checkpoint_index} of {fullLatestPlan.checkpoint_schedule?.length || Math.round((fullLatestPlan.duration_months || 5) * 1.5)}</span>
                     </span>
                     <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700">
                       Day {fullLatestPlan.next_checkpoint.day_number}
@@ -918,9 +955,9 @@ export default function DashboardPage() {
                 <div className="shrink-0 sm:self-center flex flex-col sm:items-end gap-2">
                   <Link
                     href={`/plan/${fullLatestPlan.id}/checkpoint/${fullLatestPlan.next_checkpoint.checkpoint_index}`}
-                    className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-colors shadow-sm inline-flex items-center gap-1.5"
+                    className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-colors shadow-xs inline-flex items-center gap-1.5"
                   >
-                    <span>✍️</span>
+                    <Award className="w-3.5 h-3.5 text-white" />
                     <span>Take Checkpoint Exam</span>
                   </Link>
                   <Link
@@ -935,11 +972,11 @@ export default function DashboardPage() {
           )}
 
           {/* Daily Streak & Activity Heatmap Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-400 text-white flex items-center justify-center text-2xl shadow-sm">
-                  🔥
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-400 text-white flex items-center justify-center text-2xl shadow-2xs">
+                  <Flame className="w-6 h-6 text-white" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -1027,7 +1064,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Active Plan Overall Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-6 border-b border-slate-100">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1035,22 +1072,31 @@ export default function DashboardPage() {
                     Active Roadmap
                   </span>
                   <span
-                    className={`text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border flex items-center gap-1 ${
+                    className={`text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border inline-flex items-center gap-1 ${
                       latestPlan.roadmap_pattern === "pattern_1"
                         ? "bg-emerald-50 text-emerald-800 border-emerald-300"
                         : "bg-blue-50 text-blue-800 border-blue-300"
                     }`}
                   >
-                    {latestPlan.roadmap_pattern === "pattern_1"
-                      ? "🚀 Pattern 1 · Mastery (≥50%)"
-                      : "🌱 Pattern 2 · Foundation (<50%)"}
+                    {latestPlan.roadmap_pattern === "pattern_1" ? (
+                      <>
+                        <Award className="w-3 h-3 text-emerald-600" />
+                        <span>Pattern 1 · Mastery (≥50%)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3 h-3 text-blue-600" />
+                        <span>Pattern 2 · Foundation (&lt;50%)</span>
+                      </>
+                    )}
                   </span>
                   <span className="text-xs font-semibold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-1 rounded-md border border-purple-200">
                     {latestPlan.duration_months || 5} Months Track
                   </span>
                   {latestPlan.starting_level && (
-                    <span className="text-xs font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md border border-teal-200">
-                      🎯 {latestPlan.starting_level.replace("_", " ")}
+                    <span className="text-xs font-semibold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md border border-teal-200 inline-flex items-center gap-1">
+                      <Award className="w-3 h-3 text-teal-600" />
+                      <span>{latestPlan.starting_level.replace("_", " ")}</span>
                     </span>
                   )}
                   <span
@@ -1078,9 +1124,10 @@ export default function DashboardPage() {
 
               <Link
                 href={`/plan/${latestPlan.id}`}
-                className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm text-center"
+                className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm text-center inline-flex items-center justify-center gap-1.5"
               >
-                Open Full Plan &rarr;
+                <span>Open Full Plan</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
 
@@ -1205,8 +1252,8 @@ export default function DashboardPage() {
       {showChangeDomainModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mb-4">
-              🔄
+            <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+              <RotateCw className="w-6 h-6" />
             </div>
             <h2 className="text-xl font-bold text-slate-900 mb-1">
               Switch Career Domain Track
@@ -1214,8 +1261,11 @@ export default function DashboardPage() {
             <p className="text-xs text-slate-500 mb-4">
               Current Track: <strong className="text-slate-800">{profile?.target_role}</strong>
             </p>
-            <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 mb-4 leading-relaxed">
-              💡 <strong>All progress preserved:</strong> Switching domains begins a fresh track where you can rate core skills and benchmark readiness, while your past roadmaps and milestones remain in your dashboard history.
+            <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 mb-4 leading-relaxed flex items-start gap-2.5">
+              <Lightbulb className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+              <span>
+                <strong>All progress preserved:</strong> Switching domains begins a fresh track where you can rate core skills and benchmark readiness, while your past roadmaps and milestones remain in your dashboard history.
+              </span>
             </div>
 
             <div className="flex items-center justify-between mb-2.5">
@@ -1228,9 +1278,10 @@ export default function DashboardPage() {
                   setShowChangeDomainModal(false);
                   setShowDiscoveryModal(true);
                 }}
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline flex items-center gap-1"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline flex items-center gap-1.5"
               >
-                <span>🧭 AI Discovery Quiz</span>
+                <Compass className="w-3.5 h-3.5" />
+                <span>AI Discovery Quiz</span>
               </button>
             </div>
 

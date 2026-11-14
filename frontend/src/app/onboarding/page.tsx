@@ -2,10 +2,23 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Compass,
+  Sparkles,
+  GraduationCap,
+  Award,
+  CheckCircle2,
+} from "lucide-react";
 import { profileApi, domainApi, authApi } from "@/lib/api";
 import { isAuthenticated, getUser } from "@/lib/auth";
 import { Domain, SkillLevel, SelfRatedSkill, User, Profile } from "@/types";
 import DomainDiscoveryModal from "@/components/DomainDiscoveryModal";
+import { Card } from "@/components/ui/Card";
+import { AlertBanner } from "@/components/ui/AlertBanner";
+import { Badge } from "@/components/ui/Badge";
 
 interface SemesterSetItem {
   setNumber: number;
@@ -499,14 +512,13 @@ function OnboardingContent() {
       </div>
 
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-start gap-3">
-          <span className="text-lg leading-none">⚠️</span>
-          <div className="flex-1">{error}</div>
-        </div>
+        <AlertBanner variant="error" className="mb-6" onDismiss={() => setError(null)}>
+          {error}
+        </AlertBanner>
       )}
 
       {/* Card Body */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+      <Card padding="none" className="p-6 sm:p-8 shadow-xs border-slate-200/90">
         {/* ================= STEP 1: ACADEMIC PROFILE ================= */}
         {step === 1 && (
           <div className="space-y-6">
@@ -579,10 +591,15 @@ function OnboardingContent() {
                 placeholder="e.g. Demo Institute of Technology"
                 className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
               />
-              <span className="text-[11px] text-slate-500 mt-1 block">
-                {currentUser?.college_name
-                  ? "✓ Verified via your registered college invite code."
-                  : "Enter your official college or university name."}
+              <span className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
+                {currentUser?.college_name ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Verified via your registered college invite code.</span>
+                  </>
+                ) : (
+                  <span>Enter your official college or university name.</span>
+                )}
               </span>
             </div>
 
@@ -607,10 +624,10 @@ function OnboardingContent() {
               <button
                 type="button"
                 onClick={handleNextFromStep1}
-                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center gap-2"
+                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center gap-2 group"
               >
                 <span>Continue to Choose Domain</span>
-                <span>&rarr;</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
             </div>
           </div>
@@ -626,9 +643,10 @@ function OnboardingContent() {
               <button
                 type="button"
                 onClick={() => setShowDiscoveryModal(true)}
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline flex items-center gap-1"
+                className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline flex items-center gap-1.5"
               >
-                <span>🤔 I&apos;m not sure yet</span>
+                <Compass className="w-3.5 h-3.5 text-indigo-600" />
+                <span>I&apos;m not sure yet</span>
               </button>
             </div>
 
@@ -656,7 +674,7 @@ function OnboardingContent() {
                             : "border-slate-300 bg-white"
                         }`}
                       >
-                        {isSelected && "✓"}
+                        {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                       </div>
                     </div>
                     <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed mb-3">
@@ -674,17 +692,18 @@ function OnboardingContent() {
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="px-5 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-medium text-sm transition-all"
+                className="px-5 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-medium text-sm transition-all inline-flex items-center gap-1.5"
               >
-                &larr; Back
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
               </button>
               <button
                 type="button"
                 onClick={handleNextFromStep2}
-                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center gap-2"
+                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center gap-2 group"
               >
                 <span>Continue to Skills Checklist</span>
-                <span>&rarr;</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
             </div>
           </div>
@@ -711,13 +730,16 @@ function OnboardingContent() {
                     : "border-slate-200 text-slate-600 hover:bg-slate-50"
                 }`}
               >
-                🌱 I&apos;m starting from scratch
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-700" />
+                  <span>I&apos;m starting from scratch</span>
+                </span>
               </button>
             </div>
 
             {isTotalBeginner && (
               <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-center gap-2">
-                <span>🌱</span>
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>
                   No problem! Your roadmap will introduce each foundational concept from zero before progressing to advanced patterns.
                 </span>
@@ -765,7 +787,7 @@ function OnboardingContent() {
                               onClick={() => handleSetSkillLevel(s.name, lvl)}
                               className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all ${
                                 currentLevel === lvl
-                                  ? "bg-indigo-600 text-white shadow-xs"
+                                    ? "bg-indigo-600 text-white shadow-xs"
                                   : "text-slate-600 hover:bg-slate-100"
                               }`}
                             >
@@ -784,17 +806,18 @@ function OnboardingContent() {
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="px-5 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-medium text-sm transition-all"
+                className="px-5 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-medium text-sm transition-all inline-flex items-center gap-1.5"
               >
-                &larr; Back
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
               </button>
               <button
                 type="button"
                 onClick={handleNextFromStep3}
-                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center gap-2"
+                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center gap-2 group"
               >
                 <span>Continue to Duration</span>
-                <span>&rarr;</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
             </div>
           </div>
@@ -821,7 +844,7 @@ function OnboardingContent() {
 
               <div className="p-4 bg-indigo-50/70 border border-indigo-200/80 rounded-2xl text-xs text-indigo-950 space-y-2">
                 <div className="flex items-center gap-2 font-bold text-indigo-900">
-                  <span className="text-base">🎓</span>
+                  <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" />
                   <span>OpportunityAI Multi-Semester Model</span>
                 </div>
                 <p className="leading-relaxed text-indigo-900/90">
@@ -857,7 +880,10 @@ function OnboardingContent() {
                     </p>
 
                     <div className="text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 flex items-center gap-2 text-slate-700">
-                      <span className="text-emerald-500 font-bold">🏁 Capstone:</span>
+                      <span className="inline-flex items-center gap-1 text-emerald-700 font-bold">
+                        <Award className="w-3.5 h-3.5" />
+                        <span>Capstone:</span>
+                      </span>
                       <span className="font-semibold text-slate-900">{s.capstone}</span>
                     </div>
                   </div>
@@ -868,17 +894,18 @@ function OnboardingContent() {
                 <button
                   type="button"
                   onClick={() => setStep(3)}
-                  className="px-5 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-medium text-sm transition-all"
+                  className="px-5 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-medium text-sm transition-all inline-flex items-center gap-1.5"
                 >
-                  &larr; Back
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleNextFromStep4}
-                  className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center gap-2"
+                  className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center gap-2 group"
                 >
                   <span>Review &amp; Benchmark</span>
-                  <span>&rarr;</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                 </button>
               </div>
             </div>
@@ -956,15 +983,16 @@ function OnboardingContent() {
                 type="button"
                 onClick={() => setStep(4)}
                 disabled={loading}
-                className="px-5 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-medium text-sm transition-all"
+                className="px-5 py-2.5 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-medium text-sm transition-all inline-flex items-center gap-1.5"
               >
-                &larr; Back
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
               </button>
               <button
                 type="button"
                 onClick={handleFinalSubmit}
                 disabled={loading}
-                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-md shadow-indigo-100 hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-60"
+                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm shadow-md shadow-indigo-100 hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-60 group"
               >
                 {loading ? (
                   <>
@@ -974,14 +1002,14 @@ function OnboardingContent() {
                 ) : (
                   <>
                     <span>Complete Onboarding &amp; Start Diagnostic</span>
-                    <span>&rarr;</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </>
                 )}
               </button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* AI Domain Discovery Quiz Modal (Phase 7) */}
       <DomainDiscoveryModal

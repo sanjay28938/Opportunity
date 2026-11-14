@@ -6,6 +6,22 @@ import { cohortApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import { CohortRequestItem, PendingCheckpointApprovalItem } from "@/types";
 import AdminNav from "@/components/AdminNav";
+import {
+  Users,
+  Target,
+  ClipboardCheck,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  RefreshCw,
+  AlertCircle,
+  Calendar,
+  Building2,
+  Bell,
+  X,
+  Check,
+  Flag,
+} from "lucide-react";
 
 export default function AdminApprovalsPage() {
   const router = useRouter();
@@ -117,7 +133,7 @@ export default function AdminApprovalsPage() {
       showToast("Cohort program approved! Checkpoint calendar generated and college admin notified.");
       await loadRequests();
     } catch (err: any) {
-      alert(err.message || "Failed to approve request.");
+      setError(err.message || "Failed to approve request.");
     } finally {
       setSubmittingApprove(false);
     }
@@ -126,7 +142,7 @@ export default function AdminApprovalsPage() {
   const handleConfirmReject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedRequest || !rejectionReason.trim()) {
-      alert("A mandatory reason note of at least 3 characters is required to reject.");
+      setError("A mandatory reason note of at least 3 characters is required to reject.");
       return;
     }
     try {
@@ -136,7 +152,7 @@ export default function AdminApprovalsPage() {
       showToast("Cohort request rejected. College admin notified.");
       await loadRequests();
     } catch (err: any) {
-      alert(err.message || "Failed to reject request.");
+      setError(err.message || "Failed to reject request.");
     } finally {
       setSubmittingReject(false);
     }
@@ -165,7 +181,7 @@ export default function AdminApprovalsPage() {
       showToast(`Milestone Checkpoint ${selectedMilestone.checkpoint_index} approved! College Admin can now schedule exam.`);
       await loadMilestoneApprovals();
     } catch (err: any) {
-      alert(err.message || "Failed to approve milestone exam request.");
+      setError(err.message || "Failed to approve milestone exam request.");
     } finally {
       setSubmittingMilestoneAction(false);
     }
@@ -174,7 +190,7 @@ export default function AdminApprovalsPage() {
   const handleConfirmMilestoneReject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedMilestone || !milestoneRejectionReason.trim()) {
-      alert("A mandatory rejection note is required.");
+      setError("A mandatory rejection note is required.");
       return;
     }
     try {
@@ -184,7 +200,7 @@ export default function AdminApprovalsPage() {
       showToast(`Milestone Checkpoint ${selectedMilestone.checkpoint_index} rejected. College notified.`);
       await loadMilestoneApprovals();
     } catch (err: any) {
-      alert(err.message || "Failed to reject milestone exam request.");
+      setError(err.message || "Failed to reject milestone exam request.");
     } finally {
       setSubmittingMilestoneAction(false);
     }
@@ -196,25 +212,30 @@ export default function AdminApprovalsPage() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-bounce">
-          <span>🔔</span>
+        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-in slide-in-from-bottom">
+          <Bell className="w-4 h-4 text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-2xl">
-          {error}
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-2xl flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button onClick={() => setError(null)} className="text-xs font-bold underline">Dismiss</button>
         </div>
       )}
 
       {/* Header Banner */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200">
+      <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200/80">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 uppercase tracking-wider border border-indigo-200">
-                📋 Head Admin Governance
+              <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 uppercase tracking-wider border border-indigo-200 inline-flex items-center gap-1.5">
+                <ClipboardCheck className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Head Admin Governance</span>
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
@@ -232,11 +253,12 @@ export default function AdminApprovalsPage() {
             onClick={() => setActiveSection("cohorts")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
               activeSection === "cohorts"
-                ? "bg-slate-900 text-white shadow-sm"
+                ? "bg-slate-900 text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            <span>👥 Cohort Launch Requests</span>
+            <Users className="w-3.5 h-3.5" />
+            <span>Cohort Launch Requests</span>
             <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-700 text-slate-200">
               {requests.length}
             </span>
@@ -249,13 +271,14 @@ export default function AdminApprovalsPage() {
             }}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
               activeSection === "milestones"
-                ? "bg-indigo-600 text-white shadow-sm"
+                ? "bg-indigo-600 text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
-            <span>🎯 Milestone Exam Requests</span>
+            <Target className="w-3.5 h-3.5" />
+            <span>Milestone Exam Requests</span>
             {milestoneApprovals.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">
                 {milestoneApprovals.length}
               </span>
             )}
@@ -291,7 +314,7 @@ export default function AdminApprovalsPage() {
           SECTION 1: COHORT REQUESTS TABLE
           ======================================================== */}
       {activeSection === "cohorts" && (
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden">
           <div className="p-6 border-b border-slate-200">
             <h2 className="text-lg font-bold text-slate-900">
               Cohort Requests ({requests.length})
@@ -345,14 +368,14 @@ export default function AdminApprovalsPage() {
                         </td>
                         <td className="py-4 px-6">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-bold">
-                              🐣 Beg: {r.starting_level_distribution?.beginner || 0}
+                            <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[10px] font-bold border border-amber-200">
+                              Beg: {r.starting_level_distribution?.beginner || 0}
                             </span>
-                            <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-800 text-[10px] font-bold">
-                              ⚡ Int: {r.starting_level_distribution?.intermediate || 0}
+                            <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 text-[10px] font-bold border border-sky-200">
+                              Int: {r.starting_level_distribution?.intermediate || 0}
                             </span>
-                            <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-bold">
-                              🚀 Adv: {r.starting_level_distribution?.advanced || 0}
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[10px] font-bold border border-emerald-200">
+                              Adv: {r.starting_level_distribution?.advanced || 0}
                             </span>
                           </div>
                         </td>
@@ -388,15 +411,17 @@ export default function AdminApprovalsPage() {
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 onClick={() => handleOpenApproveModal(r)}
-                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition shadow-2xs"
+                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition shadow-2xs inline-flex items-center gap-1"
                               >
-                                ✓ Review &amp; Approve
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Review &amp; Approve</span>
                               </button>
                               <button
                                 onClick={() => handleOpenRejectModal(r)}
-                                className="px-2.5 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold rounded-xl transition"
+                                className="px-2.5 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold rounded-xl transition inline-flex items-center gap-1"
                               >
-                                ✕ Reject
+                                <X className="w-3.5 h-3.5" />
+                                <span>Reject</span>
                               </button>
                             </div>
                           ) : (
@@ -414,14 +439,15 @@ export default function AdminApprovalsPage() {
       )}
 
       {/* ========================================================
-          SECTION 2: MILESTONE EXAM APPROVAL REQUESTS (NEW)
+          SECTION 2: MILESTONE EXAM APPROVAL REQUESTS
           ======================================================== */}
       {activeSection === "milestones" && (
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div className="bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden">
           <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>🎯</span> Pending Milestone Exam Requests ({milestoneApprovals.length})
+                <Target className="w-5 h-5 text-indigo-600" />
+                <span>Pending Milestone Exam Requests ({milestoneApprovals.length})</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Affiliated colleges requesting permission to open and schedule checkpoint milestone assessments.
@@ -430,9 +456,10 @@ export default function AdminApprovalsPage() {
             <button
               onClick={loadMilestoneApprovals}
               disabled={loadingMilestones}
-              className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition self-start sm:self-auto"
+              className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition self-start sm:self-auto inline-flex items-center gap-1.5"
             >
-              🔄 Refresh List
+              <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+              <span>Refresh List</span>
             </button>
           </div>
 
@@ -442,8 +469,8 @@ export default function AdminApprovalsPage() {
             </div>
           ) : milestoneApprovals.length === 0 ? (
             <div className="p-12 text-center text-slate-400">
-              <span className="text-4xl">🎉</span>
-              <h3 className="text-sm font-bold text-slate-800 mt-2">Zero Pending Milestone Requests</h3>
+              <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
+              <h3 className="text-sm font-bold text-slate-800 mt-3">Zero Pending Milestone Requests</h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
                 All milestone exams requested by college administrators have been reviewed and approved.
               </p>
@@ -474,8 +501,9 @@ export default function AdminApprovalsPage() {
                         <span className="text-[10px] text-slate-400">{item.duration_months} Months Program</span>
                       </td>
                       <td className="py-4 px-6 text-center">
-                        <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold border border-indigo-200 text-xs">
-                          🚩 Checkpoint {item.checkpoint_index} (Day {item.day_number})
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold border border-indigo-200 text-xs">
+                          <Flag className="w-3 h-3 text-indigo-600" />
+                          <span>Checkpoint {item.checkpoint_index} (Day {item.day_number})</span>
                         </span>
                       </td>
                       <td className="py-4 px-6 text-center">
@@ -504,13 +532,15 @@ export default function AdminApprovalsPage() {
                             onClick={() => handleOpenMilestoneApprove(item)}
                             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition shadow-2xs flex items-center gap-1"
                           >
-                            <span>✓</span> Approve Exam
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Approve Exam</span>
                           </button>
                           <button
                             onClick={() => handleOpenMilestoneReject(item)}
                             className="px-2.5 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold rounded-xl transition flex items-center gap-1"
                           >
-                            <span>✕</span> Reject
+                            <X className="w-3.5 h-3.5" />
+                            <span>Reject</span>
                           </button>
                         </div>
                       </td>
@@ -524,11 +554,11 @@ export default function AdminApprovalsPage() {
       )}
 
       {/* ========================================================
-          MODAL: APPROVE MILESTONE REQUEST (NEW)
+          MODAL: APPROVE MILESTONE REQUEST
           ======================================================== */}
       {approveMilestoneModalOpen && selectedMilestone && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 animate-in fade-in">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
@@ -543,9 +573,9 @@ export default function AdminApprovalsPage() {
               </div>
               <button
                 onClick={() => setApproveMilestoneModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200 transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -595,11 +625,11 @@ export default function AdminApprovalsPage() {
       )}
 
       {/* ========================================================
-          MODAL: REJECT MILESTONE REQUEST (NEW)
+          MODAL: REJECT MILESTONE REQUEST
           ======================================================== */}
       {rejectMilestoneModalOpen && selectedMilestone && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 animate-in fade-in">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-xs font-bold text-rose-600 uppercase tracking-wider">
@@ -614,9 +644,9 @@ export default function AdminApprovalsPage() {
               </div>
               <button
                 onClick={() => setRejectMilestoneModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200 transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -661,8 +691,8 @@ export default function AdminApprovalsPage() {
           MODAL: APPROVE COHORT REQUEST WITH OPTIONAL DATE ADJUSTMENT
           ======================================================== */}
       {approveModalOpen && selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 animate-in fade-in">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider">
@@ -677,9 +707,9 @@ export default function AdminApprovalsPage() {
               </div>
               <button
                 onClick={() => setApproveModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200 transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -738,8 +768,8 @@ export default function AdminApprovalsPage() {
           MODAL: REJECT COHORT REQUEST WITH MANDATORY REASON
           ======================================================== */}
       {rejectModalOpen && selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 animate-in fade-in">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
                 <span className="text-xs font-bold text-rose-600 uppercase tracking-wider">
@@ -754,9 +784,9 @@ export default function AdminApprovalsPage() {
               </div>
               <button
                 onClick={() => setRejectModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200"
+                className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center hover:bg-slate-200 transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
