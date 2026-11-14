@@ -55,7 +55,16 @@ def configure_batch_manager_db():
     app.dependency_overrides[get_db] = override_get_db
     batch_manager.session_factory = TestingSessionLocal
     yield
-    batch_manager.session_factory = None
+    # Safely signal and terminate any lingering batch threads before next test
+    for job_id, event in list(batch_manager.cancel_events.items()):
+        event.set()
+    for job_id, event in list(batch_manager.pause_events.items()):
+        event.set()
+    for job_id, thread in list(batch_manager.threads.items()):
+        if thread.is_alive():
+            thread.join(timeout=3.0)
+    batch_manager.domain_active_jobs.clear()
+    batch_manager.session_factory = TestingSessionLocal
     app.dependency_overrides.pop(get_db, None)
 
 
@@ -642,23 +651,43 @@ def test_batch_manager_pause_resume_cancel(
         actor_user=head_admin_user,
     )
 
-    # Pause
-    paused_job = batch_manager.pause_batch_job(domain_id=domain_with_stubs.id, actor_user=head_admin_user)
-    assert paused_job["status"] in {"paused", "completed"}
+    try:
+        # Allow worker thread to initialize targets before pausing
+        time.sleep(0.05)
 
-    if paused_job["status"] == "paused":
-        # Resume
-        resumed_job = batch_manager.resume_batch_job(domain_id=domain_with_stubs.id, actor_user=head_admin_user)
-        assert resumed_job["status"] in {"running", "completed"}
+        # Pause
+        try:
+            paused_job = batch_manager.pause_batch_job(domain_id=domain_with_stubs.id, actor_user=head_admin_user)
+            assert paused_job["status"] in {"paused", "completed"}
+        except ValueError as err:
+            assert "Cannot pause job in status 'completed'" in str(err)
+            paused_job = {"status": "completed"}
 
-        # Cancel
-        if resumed_job["status"] == "running":
-            cancelled_job = batch_manager.cancel_batch_job(domain_id=domain_with_stubs.id, actor_user=head_admin_user)
-            assert cancelled_job["status"] == "cancelled"
+        if paused_job["status"] == "paused":
+            # Allow worker thread to park on pause_event so no active SQLite cursor remains
+            time.sleep(0.05)
 
-    t = batch_manager.threads.get(job["job_id"])
-    if t and t.is_alive():
-        t.join(timeout=3.0)
+            # Resume
+            resumed_job = batch_manager.resume_batch_job(domain_id=domain_with_stubs.id, actor_user=head_admin_user)
+            assert resumed_job["status"] in {"running", "completed"}
+
+            # Cancel
+            if resumed_job["status"] == "running":
+                try:
+                    cancelled_job = batch_manager.cancel_batch_job(domain_id=domain_with_stubs.id, actor_user=head_admin_user)
+                    assert cancelled_job["status"] == "cancelled"
+                except ValueError as err:
+                    assert "Cannot cancel job in status 'completed'" in str(err)
+    finally:
+        cancel_event = batch_manager.cancel_events.get(job["job_id"])
+        if cancel_event:
+            cancel_event.set()
+        pause_event = batch_manager.pause_events.get(job["job_id"])
+        if pause_event:
+            pause_event.set()
+        t = batch_manager.threads.get(job["job_id"])
+        if t and t.is_alive():
+            t.join(timeout=5.0)
 
 
 # -------------------------------------------------------------------------
@@ -705,6 +734,13 @@ def test_multi_week_confirmation_guardrail(
     )
     assert job["status"] in {"running", "completed"}
 
+    # Signal cancellation and join so the thread does not leak into subsequent tests
+    cancel_event = batch_manager.cancel_events.get(job["job_id"])
+    if cancel_event:
+        cancel_event.set()
+    pause_event = batch_manager.pause_events.get(job["job_id"])
+    if pause_event:
+        pause_event.set()
     t = batch_manager.threads.get(job["job_id"])
     if t and t.is_alive():
         t.join(timeout=5.0)
