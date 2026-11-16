@@ -44,6 +44,13 @@ from app.models.idea_board import (
     BoardUpdate,
     Report,
 )
+from app.models.understanding import (
+    ConceptUnderstandingRecord,
+    UnderstandingAttemptHistory,
+    StudentMisconceptionLog,
+    SpacedReviewItem,
+    StudentUnderstandingFeedback,
+)
 
 __all__ = [
     "User",
@@ -92,5 +99,10 @@ __all__ = [
     "BoardTeamSpace",
     "BoardUpdate",
     "Report",
+    "ConceptUnderstandingRecord",
+    "UnderstandingAttemptHistory",
+    "StudentMisconceptionLog",
+    "SpacedReviewItem",
+    "StudentUnderstandingFeedback",
 ]
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   X,
   Lightbulb,
@@ -33,6 +33,7 @@ import {
 import { curriculumApi } from "@/lib/api";
 import VisualizerHost from "./visualizers/VisualizerHost";
 import WorkingExampleHost from "./examples/WorkingExampleHost";
+import UnderstandingPulse from "./UnderstandingPulse";
 
 interface ConceptReaderProps {
   concept: Concept;
@@ -51,6 +52,32 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
   const [isGoDeeperOpen, setIsGoDeeperOpen] = useState(false);
   const [activeDeepTab, setActiveDeepTab] = useState<"internals" | "corner_cases" | "architecture">("internals");
   const [copiedCode, setCopiedCode] = useState(false);
+
+  // Adaptive Pedagogy Tier state
+  const [selectedTier, setSelectedTier] = useState<"beginner" | "intermediate" | "advanced" | "master">("beginner");
+  const [pedagogyTierData, setPedagogyTierData] = useState<any | null>(null);
+  const [loadingPedagogy, setLoadingPedagogy] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchPedagogy = async () => {
+      try {
+        setLoadingPedagogy(true);
+        const data = await curriculumApi.getPedagogy(concept.id, selectedTier).catch(() => null);
+        if (isMounted && data) {
+          setPedagogyTierData(data);
+        }
+      } catch {
+        // Fall back gracefully to standard content
+      } finally {
+        if (isMounted) setLoadingPedagogy(false);
+      }
+    };
+    fetchPedagogy();
+    return () => {
+      isMounted = false;
+    };
+  }, [concept.id, selectedTier]);
 
   // Group raw content blocks for backward compatibility and fallback synthesis
   const pointsBlocks: any[] = concept.content_blocks?.filter((b: any) => b.type === "points") || [];
@@ -187,6 +214,26 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
         if (nextGradedCount === totalQuestions) {
           const nextCorrect = Object.values(next).filter((r) => r.is_correct).length;
           if (nextCorrect >= Math.min(2, totalQuestions)) {
+            // Phase 2 Learning Evidence Submission: Prediction Vector
+            curriculumApi
+              .submitUnderstandingEvidence({
+                concept_id: concept.id,
+                attempt_type: "prediction",
+                score: totalQuestions > 0 ? nextCorrect / totalQuestions : 1.0,
+                passed: true,
+                submission_payload: {
+                  selected_answers: selectedAnswers,
+                  attempts_count: attemptsCount,
+                },
+                feedback_details: {
+                  total_questions: totalQuestions,
+                  correct_count: nextCorrect,
+                },
+              })
+              .catch((err) => {
+                console.warn("Understanding prediction evidence non-fatal error:", err);
+              });
+
             curriculumApi.completeConcept(concept.id).then(() => {
               onCompleted(concept.id, "completed");
             });
@@ -260,6 +307,48 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
         <div className="overflow-y-auto px-5 sm:px-7 py-6 space-y-7 flex-1 text-slate-800 text-sm sm:text-base leading-relaxed bg-white">
 
           {/* ================================================================ */}
+          {/* ADAPTIVE PEDAGOGY LEVEL SWITCHER                                 */}
+          {/* ================================================================ */}
+          <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+                <Brain className="w-4 h-4 text-indigo-600" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-900">Adaptive Teaching Mode</span>
+                  <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-full uppercase">
+                    {selectedTier}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  {selectedTier === "beginner" && "Intuitive real-world analogies & visual mental models."}
+                  {selectedTier === "intermediate" && "Execution stack mechanics, state flows & local frames."}
+                  {selectedTier === "advanced" && "Edge cases, failure modes, subtle traps & defensiveness."}
+                  {selectedTier === "master" && "Engine internals, V8 bytecode disassembly & high-concurrency tradeoffs."}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-2xs self-start sm:self-auto">
+              {(["beginner", "intermediate", "advanced", "master"] as const).map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => setSelectedTier(tier)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition cursor-pointer ${
+                    selectedTier === tier
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                  }`}
+                >
+                  {tier}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* ================================================================ */}
           {/* TIER 1: DIGESTIBLE SHORT LESSON UPFRONT                          */}
           {/* ================================================================ */}
           <div className="space-y-6">
@@ -272,24 +361,28 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
                   1. Core Definition &amp; Mental Model
                 </div>
                 <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                  Short Lesson
+                  {selectedTier.toUpperCase()} Mode
                 </span>
               </div>
 
               {/* Primary Definition */}
               <p className="text-slate-900 text-sm sm:text-base font-medium leading-relaxed">
-                {shortLesson.definition}
+                {pedagogyTierData?.title && pedagogyTierData?.tier === selectedTier
+                  ? `${pedagogyTierData.title}: ${pedagogyTierData.mental_model}`
+                  : shortLesson.definition}
               </p>
 
               {/* Intuitive Mental Model / Analogy */}
-              {shortLesson.mental_model && (
+              {(pedagogyTierData?.mental_model || shortLesson.mental_model) && (
                 <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-4 text-amber-950 text-xs sm:text-sm flex items-start gap-3">
                   <Lightbulb className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <span className="font-bold text-amber-800 block mb-0.5 text-xs uppercase tracking-wide">
-                      Intuitive Mental Model
+                      {selectedTier.toUpperCase()} Pedagogical Mental Model
                     </span>
-                    <p className="leading-relaxed">{shortLesson.mental_model}</p>
+                    <p className="leading-relaxed">
+                      {pedagogyTierData?.mental_model || shortLesson.mental_model}
+                    </p>
                   </div>
                 </div>
               )}
@@ -330,42 +423,64 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
                 {/* Code Window */}
                 <div className="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
                   <div className="px-4 py-2 border-b border-slate-200 bg-slate-100/70 flex items-center justify-between text-xs text-slate-600 font-mono">
-                    <span className="font-semibold text-slate-800">{shortLesson.working_example.title}</span>
+                    <span className="font-semibold text-slate-800">
+                      {pedagogyTierData?.code_sample ? `${selectedTier.toUpperCase()} Example: ${pedagogyTierData.title || shortLesson.working_example.title}` : shortLesson.working_example.title}
+                    </span>
                     <span className="text-[11px] text-slate-500 uppercase">Executable Syntax</span>
                   </div>
                   <div className="p-4 font-mono text-xs sm:text-sm text-slate-800 overflow-x-auto leading-relaxed">
-                    <pre>{shortLesson.working_example.code}</pre>
+                    <pre>{pedagogyTierData?.code_sample || shortLesson.working_example.code}</pre>
                   </div>
                 </div>
 
                 {/* Console Output */}
-                {shortLesson.working_example.expected_output && (
+                {(pedagogyTierData?.expected_output || shortLesson.working_example.expected_output) && (
                   <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 font-mono text-xs text-slate-100">
                     <span className="text-emerald-400 font-bold block mb-1 uppercase tracking-wider text-[10px]">
                       &gt; Console Output:
                     </span>
-                    <pre className="text-emerald-300 overflow-x-auto">{shortLesson.working_example.expected_output}</pre>
+                    <pre className="text-emerald-300 overflow-x-auto">
+                      {pedagogyTierData?.expected_output || shortLesson.working_example.expected_output}
+                    </pre>
                   </div>
                 )}
 
                 {/* Interactive Visualizer Integration */}
-                {visualBlocks.length > 0 ? (
+                {(visualBlocks.length > 0 || pedagogyTierData?.visualizer_type) ? (
                   <div className="pt-2 border-t border-slate-200">
                     <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 block mb-3 flex items-center gap-1.5">
                       <Sparkles className="w-4 h-4 text-indigo-600" />
-                      <span>Interactive State Visualizer</span>
+                      <span>Interactive State Visualizer ({selectedTier} mode)</span>
                     </span>
-                    {visualBlocks.map((vb: any, vIdx: number) => (
+                    {visualBlocks.length > 0 ? (
+                      visualBlocks.map((vb: any, vIdx: number) => {
+                        const effectiveVisualizer = vb.visualizer || pedagogyTierData?.visualizer_type || "variable_reference_memory";
+                        const mergedParams = {
+                          ...(vb.params || {}),
+                          ...(pedagogyTierData?.visualizer_params || {}),
+                          ...(effectiveVisualizer === "lexical_scope_closure" || effectiveVisualizer === "closure_scope" ? { mode: selectedTier } : {}),
+                        };
+                        return (
+                          <VisualizerHost
+                            key={vIdx}
+                            visualizerId={effectiveVisualizer}
+                            params={mergedParams}
+                            steps={vb.steps}
+                            altText={vb.alt_text}
+                            title={vb.alt_text || effectiveVisualizer}
+                          />
+                        );
+                      })
+                    ) : pedagogyTierData?.visualizer_type ? (
                       <VisualizerHost
-                        key={vIdx}
-                        visualizerId={vb.visualizer}
-                        params={vb.params}
-                        steps={vb.steps}
-                        altText={vb.alt_text}
-                        title={vb.alt_text || vb.visualizer}
+                        visualizerId={pedagogyTierData.visualizer_type}
+                        params={{
+                          ...(pedagogyTierData.visualizer_params || {}),
+                          mode: selectedTier,
+                        }}
+                        title={pedagogyTierData.title || pedagogyTierData.visualizer_type}
                       />
-                    ))}
-
+                    ) : null}
                   </div>
                 ) : workingExampleBlocks.length > 0 ? (
                   <div className="pt-2 border-t border-slate-200">
@@ -392,6 +507,29 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
                     >
                       <Check className="w-4 h-4 text-emerald-600 font-bold shrink-0 mt-0.5" />
                       <span>{takeaway}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Conceptual Misconception Alert Card */}
+            {pedagogyTierData?.pitfalls_to_avoid && pedagogyTierData.pitfalls_to_avoid.length > 0 && (
+              <section className="bg-amber-50/70 border border-amber-200/90 rounded-2xl p-5 shadow-xs space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-900">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>Common Misconceptions &amp; Traps ({selectedTier.toUpperCase()} Level)</span>
+                </div>
+                <div className="space-y-2">
+                  {pedagogyTierData.pitfalls_to_avoid.map((pitfall: string, pIdx: number) => (
+                    <div
+                      key={pIdx}
+                      className="bg-white/80 border border-amber-200/60 rounded-xl p-3 text-xs sm:text-sm text-amber-950 flex items-start gap-2.5"
+                    >
+                      <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                        !
+                      </span>
+                      <p className="leading-relaxed">{pitfall}</p>
                     </div>
                   ))}
                 </div>
@@ -773,6 +911,16 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
               )}
             </section>
           )}
+
+          {/* ================================================================ */}
+          {/* 1-CLICK COMPREHENSION FEEDBACK PULSE                             */}
+          {/* ================================================================ */}
+          <UnderstandingPulse
+            conceptId={concept.id}
+            conceptTitle={concept.title}
+            currentTier={selectedTier}
+            onTierChangeRequested={(tier) => setSelectedTier(tier)}
+          />
 
         </div>
 

@@ -19,6 +19,7 @@ import { curriculumApi } from "@/lib/api";
 import { CurriculumDay, Concept, TodaysDrillResponse } from "@/types/curriculum";
 import ConceptReader from "@/components/curriculum/ConceptReader";
 import TaskCard from "@/components/curriculum/TaskCard";
+import UnderstandingPulse from "@/components/curriculum/UnderstandingPulse";
 
 export default function CurriculumDayRunnerPage() {
   const router = useRouter();
@@ -485,6 +486,17 @@ export default function CurriculumDayRunnerPage() {
           {reflectionSaved && (
             <div className="p-3 bg-emerald-50 text-emerald-800 text-xs font-semibold rounded-lg flex items-center gap-1.5 border border-emerald-200/80">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Reflection recorded privately.
+            </div>
+          )}
+
+          {/* 1-Click Understanding Pulse on Day's Core Concepts */}
+          {dayData.concepts && dayData.concepts.length > 0 && (
+            <div className="pt-2 border-t border-slate-100">
+              <UnderstandingPulse
+                conceptId={dayData.concepts[0].id}
+                conceptTitle={dayData.concepts[0].title}
+                inline={true}
+              />
             </div>
           )}
 

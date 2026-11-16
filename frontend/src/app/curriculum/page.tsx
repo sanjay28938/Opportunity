@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { curriculumApi } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
 import { CurriculumWeek, CurriculumDay } from "@/types/curriculum";
+import SpacedReviewQueueCard from "@/components/curriculum/SpacedReviewQueueCard";
 import {
   Check,
   Lock,
@@ -156,6 +157,11 @@ export default function CurriculumRoadmapPage() {
             />
           </div>
         </div>
+      </div>
+
+      {/* Phase 2: Spaced Retention Queue */}
+      <div className="mb-8">
+        <SpacedReviewQueueCard />
       </div>
 
       {/* Error Banner */}

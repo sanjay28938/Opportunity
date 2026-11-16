@@ -32,6 +32,7 @@ import DockerContainerEngineVisualizer from "./packC/DockerContainerEngineVisual
 import CICDPipelineVisualizer from "./packC/CICDPipelineVisualizer";
 import FlexboxGridLayoutVisualizer from "./packC/FlexboxGridLayoutVisualizer";
 import LayeredArchitectureVisualizer from "./packC/LayeredArchitectureVisualizer";
+import LexicalScopeClosureVisualizer from "./packC/LexicalScopeClosureVisualizer";
 
 // Pack D: Data Analyst
 import ExcelGridVisualizer from "./packD/ExcelGridVisualizer";
@@ -344,6 +345,34 @@ export const CLIENT_VISUALIZER_REGISTRY: Record<string, VisualizerMeta> = {
   },
 
   // --- PACK C NEW ARCHITECTURAL VISUALIZERS ---
+  lexical_scope_closure: {
+    title: "Lexical Scope & Closures Deep Dive",
+    description: "Interactive mental model, stack vs heap context retention, and V8 bytecode disassembly.",
+    kind: "animation2d",
+    component: LexicalScopeClosureVisualizer,
+    defaultParams: { mode: "beginner" },
+    defaultSteps: [
+      { caption: "Step 1: Outer function executes and declares local variables." },
+      { caption: "Step 2: Inner function is created, closing over outer lexical scope." },
+      { caption: "Step 3: Outer function returns and its stack frame is popped." },
+      { caption: "Step 4: Inner function invoked later preserves closed-over variables on the managed heap." },
+    ],
+  },
+  closure_scope: {
+    title: "Lexical Scope & Closures Deep Dive",
+    description: "Interactive mental model, stack vs heap context retention, and V8 bytecode disassembly.",
+    kind: "animation2d",
+    component: LexicalScopeClosureVisualizer,
+    defaultParams: { mode: "beginner" },
+  },
+  javascript_closures: {
+    title: "Lexical Scope & Closures Deep Dive",
+    description: "Interactive mental model, stack vs heap context retention, and V8 bytecode disassembly.",
+    kind: "animation2d",
+    component: LexicalScopeClosureVisualizer,
+    defaultParams: { mode: "beginner" },
+  },
+
   react_fiber_tree: {
     title: "React Fiber Architecture & Reactive State Diffing",
     description: "3D Component Hierarchy, Fiber Nodes, Virtual DOM Diffing, and Real DOM Commit.",

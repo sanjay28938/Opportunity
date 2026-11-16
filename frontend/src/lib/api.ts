@@ -918,6 +918,77 @@ export const curriculumApi = {
     });
   },
 
+  getPedagogy: async (
+    conceptId: string,
+    tier?: string
+  ): Promise<any> => {
+    const url = tier
+      ? `/curriculum/understanding/pedagogy/${encodeURIComponent(conceptId)}?tier=${tier}`
+      : `/curriculum/understanding/pedagogy/${encodeURIComponent(conceptId)}`;
+    return apiFetch<any>(url);
+  },
+
+  getUnderstandingRecord: async (conceptId: string): Promise<any> => {
+    return apiFetch<any>(`/curriculum/understanding/record/${encodeURIComponent(conceptId)}`);
+  },
+
+  submitUnderstandingEvidence: async (payload: {
+    concept_id: string;
+    attempt_type: "transfer" | "debug" | "prediction" | "retention";
+    score: number;
+    passed: boolean;
+    submission_payload?: Record<string, any>;
+    feedback_details?: Record<string, any>;
+  }): Promise<any> => {
+    return apiFetch<any>("/curriculum/understanding/evidence", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  submitUnderstandingFeedback: async (payload: {
+    concept_id: string;
+    clarity_rating: number;
+    feedback_choice?: string;
+    preferred_tier?: string;
+    comment?: string;
+  }): Promise<any> => {
+    return apiFetch<any>("/curriculum/understanding/feedback", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  checkMisconceptions: async (payload: {
+    concept_id: string;
+    code_snippet: string;
+    language?: string;
+  }): Promise<any> => {
+    return apiFetch<any>("/curriculum/understanding/misconceptions/check", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getSpacedReviewsDue: async (): Promise<any[]> => {
+    return apiFetch<any[]>("/curriculum/understanding/review/due");
+  },
+
+  submitSpacedReview: async (
+    reviewId: number,
+    score: number,
+    submissionPayload?: Record<string, any>,
+    feedbackNotes?: string
+  ): Promise<any> => {
+    return apiFetch<any>(`/curriculum/understanding/review/${reviewId}/submit`, {
+      method: "POST",
+      body: JSON.stringify({
+        score,
+        submission_payload: submissionPayload,
+        feedback_notes: feedbackNotes,
+      }),
+    });
+  },
 };
 
 export interface DomainSyllabusSummary {

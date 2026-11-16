@@ -20,6 +20,7 @@ import {
   Clock,
   Unlock,
   ShieldCheck,
+  AlertTriangle,
 } from "lucide-react";
 
 interface TaskCardProps {
@@ -71,6 +72,27 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
   const [runResult, setRunResult] = useState<CodeRunResult | null>(null);
   const [gradeResult, setGradeResult] = useState<TaskGradeResult | null>(null);
   const [activeConsoleTab, setActiveConsoleTab] = useState<"stdout" | "stderr" | "feedback">("stdout");
+  const [detectedMisconceptions, setDetectedMisconceptions] = useState<any[]>([]);
+  const [lastSubmittedEvidenceSignature, setLastSubmittedEvidenceSignature] = useState<string | null>(null);
+
+  const checkCodeForMisconceptions = async (codeToInspect: string) => {
+    const conceptId = task.requires_concepts?.[0];
+    if (!conceptId || !codeToInspect.trim()) return;
+    try {
+      const res = await curriculumApi.checkMisconceptions({
+        concept_id: conceptId,
+        code_snippet: codeToInspect,
+        language: activeLanguage,
+      });
+      if (res && res.has_misconception && res.detections) {
+        setDetectedMisconceptions(res.detections);
+      } else {
+        setDetectedMisconceptions([]);
+      }
+    } catch {
+      // Non-fatal background diagnostic
+    }
+  };
 
   const charCount = attemptText.trim().length;
   const canUnlockHint1 = charCount >= 30 || unlockedHints.length >= 1;
@@ -102,6 +124,7 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
       setRunningCode(true);
       setErrorMessage(null);
       setSuccessMessage(null);
+      checkCodeForMisconceptions(attemptText);
       const res: CodeRunResult = await curriculumApi.runCode(task.id, attemptText, activeLanguage);
       setRunResult(res);
       if (res.status === "error" || (res.stderr && !res.stdout)) {
@@ -126,6 +149,7 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
       setGradingCode(true);
       setErrorMessage(null);
       setSuccessMessage(null);
+      checkCodeForMisconceptions(attemptText);
       const res: TaskGradeResult = await curriculumApi.gradeTask(task.id, attemptText, activeLanguage);
       setGradeResult(res);
       setActiveConsoleTab("feedback");
@@ -138,6 +162,51 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
 
       if (res.reference_solution) {
         setReferenceSolution(res.reference_solution);
+      }
+
+      // Phase 2 Learning Evidence Submission
+      const conceptId = task.requires_concepts?.[0];
+      const attemptSig = `${task.id}_${attemptText}_${res.passed}_${res.score}`;
+      if (conceptId && lastSubmittedEvidenceSignature !== attemptSig) {
+        setLastSubmittedEvidenceSignature(attemptSig);
+
+        let attemptType: "debug" | "prediction" | "transfer" = "transfer";
+        if (task.task_type === "debug") {
+          attemptType = "debug";
+        } else if (task.task_type === "predict_output") {
+          attemptType = "prediction";
+        } else {
+          attemptType = "transfer";
+        }
+
+        const normalizedScore =
+          typeof res.score === "number"
+            ? res.score > 1.0
+              ? res.score / 100.0
+              : Math.max(0.0, Math.min(1.0, res.score))
+            : res.passed
+            ? 1.0
+            : 0.0;
+
+        curriculumApi
+          .submitUnderstandingEvidence({
+            concept_id: conceptId,
+            attempt_type: attemptType,
+            score: normalizedScore,
+            passed: res.passed,
+            submission_payload: {
+              task_id: task.id,
+              language: activeLanguage,
+              code: attemptText,
+            },
+            feedback_details: {
+              task_title: task.title,
+              task_type: task.task_type,
+            },
+          })
+          .catch((err) => {
+            console.warn("Understanding evidence logging non-fatal error:", err);
+          });
       }
 
       if (onAttemptSubmitted) {
@@ -464,6 +533,31 @@ export default function TaskCard({ task, isUnlocked, taskNumber, onAttemptSubmit
           )}
         </div>
       </div>
+
+      {/* Dynamic Misconception Alert Banner */}
+      {detectedMisconceptions.length > 0 && (
+        <div className="mb-4 p-4 rounded-xl border border-amber-300 bg-amber-50/90 text-amber-950 text-xs space-y-2 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2 font-bold uppercase tracking-wider text-amber-900 text-[11px]">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>Targeted Misconception Insight</span>
+          </div>
+          {detectedMisconceptions.map((m: any, idx: number) => (
+            <div key={idx} className="bg-white/90 p-3 rounded-lg border border-amber-200 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-900">{m.misconception_code}</span>
+                <span className="text-[10px] uppercase font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">
+                  {m.certainty} certainty
+                </span>
+              </div>
+              <p className="text-slate-700 text-xs leading-relaxed">{m.likely_incorrect_mental_model}</p>
+              <div className="pt-1.5 text-xs bg-slate-50 p-2.5 rounded border border-slate-200 font-mono">
+                <span className="text-emerald-700 font-bold block mb-1 text-[11px] uppercase">Correct Pattern &amp; Remediation:</span>
+                <pre className="text-slate-800 overflow-x-auto whitespace-pre-wrap">{m.targeted_corrective_example}</pre>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Live Bright Light Sandbox Terminal Console (Coding Drills Only) */}
       {!isNotepad && (runResult || gradeResult) && (
