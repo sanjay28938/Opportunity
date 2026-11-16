@@ -69,6 +69,24 @@ import {
   MilestoneExamCreateUpdate,
   MilestoneExamSummaryItem,
   MilestoneExamResponse,
+  BoardIdeaItem,
+  BoardIdeaDetailItem,
+  BoardIdeaPayload,
+  BoardIdeaUpdatePayload,
+  BoardReactionType,
+  BoardReactionSummary,
+  BoardCommentItem,
+  BoardCommentPayload,
+  BoardJoinRequestItem,
+  BoardJoinRequestPayload,
+  BoardUpdateItem,
+  BoardProgressUpdatePayload,
+  BoardTeamSpaceItem,
+  BoardTeamSpacePayload,
+  BoardReportPayload,
+  BoardReportReviewPayload,
+  BoardReportItem,
+  CollegeIdeasStats,
 } from "@/types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -899,6 +917,7 @@ export const curriculumApi = {
       method: "POST",
     });
   },
+
 };
 
 export interface DomainSyllabusSummary {
@@ -1316,6 +1335,132 @@ export const milestoneAdminApi = {
   deleteExam: async (examId: number): Promise<{ ok: boolean; message: string }> => {
     return apiFetch<{ ok: boolean; message: string }>(`/admin/milestones/${examId}`, {
       method: "DELETE",
+    });
+  },
+};
+
+export const ideaBoardApi = {
+  listIdeas: async (params?: {
+    stage?: string;
+    tag?: string;
+    search?: string;
+    featured_only?: boolean;
+    status?: string;
+    college_id?: number;
+  }): Promise<BoardIdeaItem[]> => {
+    const query = new URLSearchParams();
+    if (params?.stage && params.stage !== "all") query.set("stage", params.stage);
+    if (params?.tag) query.set("tag", params.tag);
+    if (params?.search) query.set("search", params.search);
+    if (params?.featured_only) query.set("featured_only", "true");
+    if (params?.status && params.status !== "all") query.set("status", params.status);
+    if (params?.college_id) query.set("college_id", params.college_id.toString());
+    const qs = query.toString();
+    return apiFetch<BoardIdeaItem[]>(`/ideas${qs ? `?${qs}` : ""}`);
+  },
+
+  createIdea: async (payload: BoardIdeaPayload): Promise<BoardIdeaItem> => {
+    return apiFetch<BoardIdeaItem>("/ideas", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getIdea: async (ideaId: number): Promise<BoardIdeaDetailItem> => {
+    return apiFetch<BoardIdeaDetailItem>(`/ideas/${ideaId}`);
+  },
+
+  updateIdea: async (ideaId: number, payload: BoardIdeaUpdatePayload): Promise<BoardIdeaItem> => {
+    return apiFetch<BoardIdeaItem>(`/ideas/${ideaId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  toggleReaction: async (ideaId: number, type: BoardReactionType): Promise<BoardReactionSummary> => {
+    return apiFetch<BoardReactionSummary>(`/ideas/${ideaId}/react`, {
+      method: "POST",
+      body: JSON.stringify({ type }),
+    });
+  },
+
+  createComment: async (ideaId: number, payload: BoardCommentPayload): Promise<BoardCommentItem> => {
+    return apiFetch<BoardCommentItem>(`/ideas/${ideaId}/comments`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  createJoinRequest: async (ideaId: number, payload: BoardJoinRequestPayload): Promise<BoardJoinRequestItem> => {
+    return apiFetch<BoardJoinRequestItem>(`/ideas/${ideaId}/join-requests`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  reviewJoinRequest: async (
+    ideaId: number,
+    requestId: number,
+    status: "accepted" | "declined"
+  ): Promise<BoardJoinRequestItem> => {
+    return apiFetch<BoardJoinRequestItem>(`/ideas/${ideaId}/join-requests/${requestId}/review`, {
+      method: "POST",
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  getTeamSpace: async (ideaId: number): Promise<BoardTeamSpaceItem> => {
+    return apiFetch<BoardTeamSpaceItem>(`/ideas/${ideaId}/team-space`);
+  },
+
+  updateTeamSpace: async (ideaId: number, payload: BoardTeamSpacePayload): Promise<BoardTeamSpaceItem> => {
+    return apiFetch<BoardTeamSpaceItem>(`/ideas/${ideaId}/team-space`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  createProgressUpdate: async (ideaId: number, payload: BoardProgressUpdatePayload): Promise<BoardUpdateItem> => {
+    return apiFetch<BoardUpdateItem>(`/ideas/${ideaId}/updates`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  submitReport: async (ideaId: number, payload: BoardReportPayload): Promise<BoardReportItem> => {
+    return apiFetch<BoardReportItem>(`/ideas/${ideaId}/report`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  // College Admin APIs
+  getCollegeStats: async (collegeId?: number): Promise<CollegeIdeasStats> => {
+    return apiFetch<CollegeIdeasStats>(`/college/ideas/stats${collegeId ? `?college_id=${collegeId}` : ""}`);
+  },
+
+  listReports: async (statusFilter?: string): Promise<BoardReportItem[]> => {
+    return apiFetch<BoardReportItem[]>(`/college/ideas/reports${statusFilter ? `?status=${statusFilter}` : ""}`);
+  },
+
+  reviewReport: async (reportId: number, payload: BoardReportReviewPayload): Promise<BoardReportItem> => {
+    return apiFetch<BoardReportItem>(`/college/ideas/reports/${reportId}/review`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  featureIdea: async (ideaId: number, isFeatured: boolean): Promise<BoardIdeaItem> => {
+    return apiFetch<BoardIdeaItem>(`/college/ideas/${ideaId}/feature`, {
+      method: "POST",
+      body: JSON.stringify({ is_featured: isFeatured }),
+    });
+  },
+
+  moderateIdea: async (ideaId: number, action: "hide" | "open" | "remove"): Promise<BoardIdeaItem> => {
+    return apiFetch<BoardIdeaItem>(`/college/ideas/${ideaId}/moderate`, {
+      method: "POST",
+      body: JSON.stringify({ action }),
     });
   },
 };

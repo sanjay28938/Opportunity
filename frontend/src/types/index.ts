@@ -1192,3 +1192,200 @@ export interface ConceptInlineUpdatePayload {
   drills?: any[];
 }
 
+// ==========================================
+// Idea Board Student Collaboration Types
+// ==========================================
+
+export type BoardReactionType = "great_idea" | "i_can_help" | "needs_a_closer_look";
+export type BoardIdeaStage = "concept" | "prototyping" | "mvp" | "scaling";
+export type BoardIdeaStatus = "open" | "closed" | "archived" | "hidden";
+
+export interface AuthorDisplayInfo {
+  id: number;
+  display_name: string;
+  display_nickname: string;
+  real_name?: string | null;
+  real_email?: string | null;
+  is_name_revealed: boolean;
+  is_author: boolean;
+}
+
+export interface BoardReactionSummary {
+  great_idea_count: number;
+  i_can_help_count: number;
+  needs_a_closer_look_count: number;
+  user_reactions: BoardReactionType[];
+}
+
+export interface BoardIdeaItem {
+  id: number;
+  college_id: number;
+  title: string;
+  problem: string;
+  help_needed: {
+    skills: string[];
+    roles: string[];
+  };
+  stage: BoardIdeaStage;
+  tags: string[];
+  author: AuthorDisplayInfo;
+  status: BoardIdeaStatus;
+  is_featured: boolean;
+  consent_featured: boolean;
+  reactions_summary: BoardReactionSummary;
+  comment_count: number;
+  team_size: number;
+  created_at: string;
+}
+
+export interface BoardTeamMemberItem {
+  id: number;
+  user_id: number;
+  full_name: string;
+  role: "owner" | "member" | string;
+  joined_at: string;
+}
+
+export interface BoardCommentItem {
+  id: number;
+  idea_id: number;
+  author_id: number;
+  author_name: string;
+  content: string;
+  is_helpful: boolean;
+  status: "visible" | "hidden";
+  created_at: string;
+}
+
+export interface BoardJoinRequestItem {
+  id: number;
+  idea_id: number;
+  requester_id: number;
+  requester_name: string;
+  requester_email?: string | null;
+  skill_offered: string;
+  message: string;
+  status: "pending" | "accepted" | "declined" | "cancelled";
+  created_at: string;
+}
+
+export interface BoardUpdateItem {
+  id: number;
+  idea_id: number;
+  author_id: number;
+  author_name: string;
+  title: string;
+  content: string;
+  created_at: string;
+}
+
+export interface TeamSpaceLinkItem {
+  title: string;
+  url: string;
+}
+
+export interface BoardTeamSpaceItem {
+  idea_id: number;
+  notes: string;
+  links: TeamSpaceLinkItem[];
+  updated_at: string;
+  updated_by_name?: string | null;
+}
+
+export interface BoardIdeaDetailItem extends BoardIdeaItem {
+  updated_at: string;
+  comments: BoardCommentItem[];
+  team_members: BoardTeamMemberItem[];
+  updates: BoardUpdateItem[];
+  user_team_role?: "owner" | "member" | null;
+  user_join_request_status?: "pending" | "accepted" | "declined" | null;
+  join_requests?: BoardJoinRequestItem[];
+  team_space?: BoardTeamSpaceItem | null;
+}
+
+export interface BoardIdeaPayload {
+  title: string;
+  problem: string;
+  help_needed: {
+    skills: string[];
+    roles: string[];
+  };
+  stage: BoardIdeaStage;
+  tags: string[];
+  display_nickname: string;
+  reveal_name: boolean;
+  consent_featured: boolean;
+  accept_code_of_conduct: boolean;
+}
+
+export interface BoardIdeaUpdatePayload {
+  title?: string;
+  problem?: string;
+  help_needed?: {
+    skills: string[];
+    roles: string[];
+  };
+  stage?: BoardIdeaStage;
+  tags?: string[];
+  display_nickname?: string;
+  reveal_name?: boolean;
+  status?: BoardIdeaStatus;
+  consent_featured?: boolean;
+}
+
+export interface BoardCommentPayload {
+  content: string;
+}
+
+export interface BoardJoinRequestPayload {
+  skill_offered: string;
+  message: string;
+}
+
+export interface BoardProgressUpdatePayload {
+  title: string;
+  content: string;
+}
+
+export interface BoardTeamSpacePayload {
+  notes: string;
+  links: TeamSpaceLinkItem[];
+}
+
+export interface BoardReportPayload {
+  target_type: "idea" | "comment" | "update";
+  target_id: number;
+  reason: string;
+  details?: string;
+}
+
+export interface BoardReportReviewPayload {
+  status: "actioned" | "dismissed";
+  action_taken?: string;
+  hide_target?: boolean;
+  remove_target?: boolean;
+}
+
+export interface BoardReportItem {
+  id: number;
+  reporter_id: number;
+  reporter_name: string;
+  college_id: number;
+  target_type: "idea" | "comment" | "update";
+  target_id: number;
+  target_snippet?: string | null;
+  reason: string;
+  details?: string | null;
+  status: "pending" | "actioned" | "dismissed";
+  action_taken?: string | null;
+  created_at: string;
+  reviewed_at?: string | null;
+}
+
+export interface CollegeIdeasStats {
+  total_ideas: number;
+  teams_formed: number;
+  active_teams: number;
+  pending_reports_count: number;
+}
+

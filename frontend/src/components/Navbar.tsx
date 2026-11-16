@@ -19,6 +19,7 @@ import {
   X,
   LogIn,
   UserPlus,
+  Lightbulb,
 } from "lucide-react";
 
 export default function Navbar() {
@@ -57,18 +58,21 @@ export default function Navbar() {
     if (userRole === "head_admin") {
       return [
         { href: "/admin", label: "Admin Console", icon: Shield, exact: false },
+        { href: "/ideas", label: "Idea Board", icon: Lightbulb, exact: false },
         { href: "/community", label: "Problem Hub", icon: Code2, exact: true },
       ];
     }
     if (userRole === "college_admin") {
       return [
         { href: "/college/dashboard", label: "Campus Roster", icon: GraduationCap, exact: true },
+        { href: "/college/ideas", label: "Ideas & Moderation", icon: Lightbulb, exact: true },
         { href: "/community", label: "Problem Hub", icon: Code2, exact: true },
       ];
     }
     // student default
     return [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
+      { href: "/ideas", label: "Idea Board", icon: Lightbulb, exact: false },
       { href: "/community", label: "Problem Hub", icon: Code2, exact: true },
       { href: "/profile", label: "Profile", icon: User, exact: true },
     ];

@@ -19,6 +19,8 @@ from app.api.cohorts import router as cohorts_router
 from app.api.curriculum import router as curriculum_router
 from app.api.admin_syllabus import router as admin_syllabus_router
 from app.api.admin_milestones import router as admin_milestones_router
+from app.api.idea_board import router as idea_board_router
+from app.api.college_ideas import router as college_ideas_router
 from app.config import settings
 from app.database import Base, engine, SessionLocal
 from app.services.plan_service import is_mock_mode_active
@@ -90,6 +92,8 @@ app.include_router(cohorts_router)
 app.include_router(curriculum_router)
 app.include_router(admin_syllabus_router)
 app.include_router(admin_milestones_router)
+app.include_router(idea_board_router)
+app.include_router(college_ideas_router)
 
 
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import NotificationBell from "./NotificationBell";
-import { GraduationCap, Calendar } from "lucide-react";
+import { GraduationCap, Calendar, Lightbulb } from "lucide-react";
 
 export default function CollegeNav({ collegeName }: { collegeName?: string }) {
   const pathname = usePathname();
@@ -11,6 +11,7 @@ export default function CollegeNav({ collegeName }: { collegeName?: string }) {
   const links = [
     { href: "/college/dashboard", label: "Campus Roster & Placement Analytics", icon: GraduationCap },
     { href: "/college/cohorts", label: "Cohorts & Test Calendar", icon: Calendar },
+    { href: "/college/ideas", label: "Idea Board & Moderation", icon: Lightbulb },
   ];
 
   return (

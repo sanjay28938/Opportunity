@@ -34,6 +34,16 @@ from app.models.curriculum_engine import (
     StudentPathSet,
     StudentUnitProgress,
 )
+from app.models.idea_board import (
+    BoardIdea,
+    BoardReaction,
+    BoardComment,
+    BoardJoinRequest,
+    BoardTeamMember,
+    BoardTeamSpace,
+    BoardUpdate,
+    Report,
+)
 
 __all__ = [
     "User",
@@ -74,5 +84,13 @@ __all__ = [
     "StudentPath",
     "StudentPathSet",
     "StudentUnitProgress",
+    "BoardIdea",
+    "BoardReaction",
+    "BoardComment",
+    "BoardJoinRequest",
+    "BoardTeamMember",
+    "BoardTeamSpace",
+    "BoardUpdate",
+    "Report",
 ]
 
