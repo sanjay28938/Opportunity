@@ -53,12 +53,39 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
         for s in data.self_rated_skills
     ]
 
+    clean_course = (data.course or "").strip().lower()
+    is_mca = clean_course == "mca" or clean_course.startswith("mca ") or "master of computer applications" in clean_course
+    is_bca = clean_course == "bca" or clean_course.startswith("bca ") or "bachelor of computer applications" in clean_course
+
+    degree_duration_years = data.degree_duration_years
+    if degree_duration_years is None:
+        if is_mca:
+            degree_duration_years = 2
+        elif is_bca:
+            degree_duration_years = 3
+        elif profile is not None:
+            degree_duration_years = profile.degree_duration_years
+
+    # Strict semester persistence (zero formula inference):
+    # 1. If explicitly supplied in request, validate and store it.
+    # 2. If existing profile update omits current_semester, preserve existing value exactly.
+    # 3. If new profile omits current_semester, store None.
+    # 4. Never derive actual semester using year_of_study * 2 - 1.
+    if data.current_semester is not None:
+        current_semester = data.current_semester
+    elif profile is not None:
+        current_semester = profile.current_semester
+    else:
+        current_semester = None
+
     if profile is None:
         profile = Profile(
             user_id=user_id,
             college_name=data.college_name,
             course=data.course,
             year_of_study=data.year_of_study,
+            degree_duration_years=degree_duration_years,
+            current_semester=current_semester,
             skills=data.skills,
             self_rated_skills=serialized_self_rated,
             duration_months=data.duration_months,
@@ -74,6 +101,8 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
         profile.college_name = data.college_name
         profile.course = data.course
         profile.year_of_study = data.year_of_study
+        profile.degree_duration_years = degree_duration_years
+        profile.current_semester = current_semester
         profile.skills = data.skills
         profile.self_rated_skills = serialized_self_rated
         profile.duration_months = data.duration_months

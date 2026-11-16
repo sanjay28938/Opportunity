@@ -45,6 +45,18 @@ class ProfileUpsertRequest(BaseModel):
         le=12,
         description="Program duration in months (min 5 for new curricula, supports 3-12)",
     )
+    degree_duration_years: int | None = Field(
+        default=None,
+        ge=1,
+        le=6,
+        description="Total duration of the academic degree in years (e.g., 3 for BCA, 2 for MCA)",
+    )
+    current_semester: int | None = Field(
+        default=None,
+        ge=1,
+        le=12,
+        description="Current semester of study (1-6 for BCA, 1-4 for MCA)",
+    )
     onboarding_completed: bool = Field(
         default=True,
         description="Whether student has completed onboarding flow",
@@ -108,6 +120,26 @@ class ProfileUpsertRequest(BaseModel):
                 raise ValueError("At least one skill or self-rated skill must be provided")
         return self
 
+    @model_validator(mode="after")
+    def validate_program_and_semester_consistency(self) -> "ProfileUpsertRequest":
+        clean_course = (self.course or "").strip().lower()
+        is_bca = clean_course == "bca" or clean_course.startswith("bca ") or "bachelor of computer applications" in clean_course
+        is_mca = clean_course == "mca" or clean_course.startswith("mca ") or "master of computer applications" in clean_course
+
+        if is_bca:
+            if self.current_semester is not None and not (1 <= self.current_semester <= 6):
+                raise ValueError(f"Current semester for BCA must be between 1 and 6. Received: {self.current_semester}.")
+            if self.degree_duration_years is not None and self.degree_duration_years != 3:
+                raise ValueError(f"Degree duration for BCA must be 3 years. Received: {self.degree_duration_years}.")
+        elif is_mca:
+            if self.current_semester is not None and not (1 <= self.current_semester <= 4):
+                raise ValueError(f"Current semester for MCA must be between 1 and 4. Received: {self.current_semester}.")
+            if self.degree_duration_years is not None and self.degree_duration_years != 2:
+                raise ValueError(f"Degree duration for MCA must be 2 years. Received: {self.degree_duration_years}.")
+
+        return self
+
+
 
 class ProfileResponse(BaseModel):
     id: int
@@ -118,6 +150,8 @@ class ProfileResponse(BaseModel):
     skills: list[str]
     self_rated_skills: list[dict[str, Any]] = Field(default_factory=list)
     duration_months: int = 3
+    degree_duration_years: int | None = None
+    current_semester: int | None = None
     onboarding_completed: bool = False
     interests: list[str]
     target_role: TargetRoleType

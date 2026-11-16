@@ -32,6 +32,8 @@ class Profile(Base):
         index=True,
     )
     duration_months: Mapped[int] = mapped_column(Integer, server_default="3", default=3, nullable=False)
+    degree_duration_years: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    current_semester: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     onboarding_completed: Mapped[bool] = mapped_column(Boolean, server_default="0", default=False, nullable=False)
     self_rated_skills: Mapped[list[dict[str, Any]]] = mapped_column(JSON, server_default="[]", default=list, nullable=False)
     hours_per_week: Mapped[int] = mapped_column(Integer, nullable=False)
