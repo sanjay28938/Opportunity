@@ -522,3 +522,90 @@ def test_telemetry_logging_privacy_safe(client, caplog):
             assert "Plan generation completed in" in log_text
             assert "telemetry_user@example.com" not in log_text
 
+
+def test_plan_step_curriculum_synchronization(client, db_session):
+    """Verify that toggling plan steps automatically synchronizes curriculum progress and dashboard drill."""
+    from app.models.curriculum import CurriculumWeek, CurriculumDay
+
+    with patch(
+        "app.ai.gemini_client.GeminiClient.generate_structured",
+        return_value=SAMPLE_PLAN_RESULT,
+    ):
+        headers = get_auth_headers(client, email="sync_test_user@example.com")
+        profile_data = setup_profile(client, headers, target_role="Full Stack Web Developer")
+        domain_id = profile_data["domain_id"]
+
+        # Seed CurriculumWeek and CurriculumDays for this domain in db_session
+        week = CurriculumWeek(
+            domain_id=domain_id,
+            week_number=1,
+            title="Web Basics",
+            goal="HTML & Web Tools",
+            status="published",
+        )
+        db_session.add(week)
+        db_session.flush()
+
+        day1 = CurriculumDay(
+            week_id=week.id,
+            day_number=1,
+            title="Day 1: Web Tools",
+            goal="VS Code and Browser",
+            estimated_minutes=120,
+        )
+        day2 = CurriculumDay(
+            week_id=week.id,
+            day_number=2,
+            title="Day 2: HTML Structure",
+            goal="Semantic markup",
+            estimated_minutes=120,
+        )
+        day3 = CurriculumDay(
+            week_id=week.id,
+            day_number=3,
+            title="Day 3: Forms and Tables",
+            goal="Inputs and forms",
+            estimated_minutes=120,
+        )
+        db_session.add_all([day1, day2, day3])
+        db_session.commit()
+
+        # 1. Generate plan
+        res = client.post("/plans/generate", headers=headers)
+        assert res.status_code == 201
+        plan = res.json()
+        steps = plan["steps"]
+        assert len(steps) >= 6
+
+        # 2. Before any step is done, Today's Drill is Week 1 Day 1
+        drill_res = client.get("/curriculum/today", headers=headers)
+        assert drill_res.status_code == 200
+        drill_data = drill_res.json()
+        assert drill_data["week_number"] == 1
+        assert drill_data["day_number"] == 1
+
+        # 3. Toggle Step 1 (order_index=1, HTML concepts)
+        step_1_id = steps[0]["id"]
+        t1_res = client.patch(f"/plan-steps/{step_1_id}", headers=headers)
+        assert t1_res.status_code == 200
+        assert t1_res.json()["is_done"] is True
+
+        # Curriculum drill advances to Day 3 (Step 1 maps to Day 2 completed)
+        drill_res_2 = client.get("/curriculum/today", headers=headers)
+        assert drill_res_2.status_code == 200
+        drill_data_2 = drill_res_2.json()
+        assert drill_data_2["day_number"] == 3
+
+        # 4. Toggle Step 1 back (undone)
+        t2_res = client.patch(f"/plan-steps/{step_1_id}", headers=headers)
+        assert t2_res.status_code == 200
+        assert t2_res.json()["is_done"] is False
+
+        # Curriculum drill reverts back to Week 1 Day 1
+        drill_res_3 = client.get("/curriculum/today", headers=headers)
+        assert drill_res_3.status_code == 200
+        drill_data_3 = drill_res_3.json()
+        assert drill_data_3["week_number"] == 1
+        assert drill_data_3["day_number"] == 1
+
+

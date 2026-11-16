@@ -608,6 +608,13 @@ def toggle_plan_step(db: Session, step_id: int, user_id: int) -> PlanStep | None
     db.commit()
     db.refresh(step)
 
+    # Synchronize curriculum day progress with plan step completion
+    try:
+        from app.services.curriculum_service import sync_plan_steps_to_curriculum
+        sync_plan_steps_to_curriculum(db, user_id, step.plan_id)
+    except Exception as e:
+        logger.warning(f"Failed to sync plan steps to curriculum: {e}")
+
     # Hydrate step from parent plan
     parent_plan = db.execute(select(Plan).where(Plan.id == step.plan_id)).scalar_one_or_none()
     if parent_plan:

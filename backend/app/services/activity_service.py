@@ -52,6 +52,13 @@ def record_step_activity(
     db.commit()
     db.refresh(activity)
 
+    # Synchronize curriculum day progress with plan step completion
+    try:
+        from app.services.curriculum_service import sync_plan_steps_to_curriculum
+        sync_plan_steps_to_curriculum(db, user_id, step.plan_id)
+    except Exception:
+        pass
+
     streak_info = get_user_streak(db, user_id)
 
     return TaskSubmissionResponse(

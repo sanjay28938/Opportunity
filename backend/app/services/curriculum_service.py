@@ -17,7 +17,7 @@ from app.models.curriculum import (
     StudentTaskAttempt,
     StudentReflection,
 )
-from app.models.plan import Plan
+from app.models.plan import Plan, PlanStep
 from app.models.profile import Profile
 from app.schemas.curriculum import (
     CurriculumWeekResponse,
@@ -1021,6 +1021,104 @@ def save_student_reflection(
     )
 
 
+def sync_plan_steps_to_curriculum(db: Session, user_id: int, plan_id: int | None = None) -> int:
+    """Synchronizes completed PlanSteps with StudentDayProgress in curriculum."""
+    if plan_id:
+        plan = db.execute(select(Plan).where(Plan.id == plan_id, Plan.user_id == user_id)).scalars().first()
+    else:
+        plan = db.execute(select(Plan).where(Plan.user_id == user_id).order_by(Plan.created_at.desc())).scalars().first()
+
+    if not plan:
+        return 0
+
+    profile = db.execute(select(Profile).where(Profile.user_id == user_id)).scalars().first()
+    domain_id = profile.domain_id if profile else None
+    if not domain_id:
+        return 0
+
+    allow_draft = getattr(settings, "ALLOW_DRAFT_CONTENT", False)
+    day_stmt = (
+        select(CurriculumDay)
+        .join(CurriculumWeek, CurriculumDay.week_id == CurriculumWeek.id)
+        .where(CurriculumWeek.domain_id == domain_id)
+    )
+    if not allow_draft:
+        day_stmt = day_stmt.where(CurriculumWeek.status == "published")
+    day_stmt = day_stmt.order_by(CurriculumWeek.week_number.asc(), CurriculumDay.day_number.asc())
+    all_days = list(db.execute(day_stmt).scalars().all())
+
+    if not all_days:
+        return 0
+
+    completed_steps = list(
+        db.execute(
+            select(PlanStep).where(
+                PlanStep.plan_id == plan.id,
+                PlanStep.is_done == True,
+            ).order_by(PlanStep.order_index.asc())
+        ).scalars().all()
+    )
+
+    if not completed_steps:
+        effective_days = 0
+    else:
+        max_order = max(s.order_index for s in completed_steps)
+        # Step 1 (HTML concepts) maps to Day 2 (Day 1 being onboarding/tools).
+        # Thus, max_order steps completed = max_order + 1 curriculum days completed.
+        effective_days = min(max_order + 1, len(all_days))
+
+    now = datetime.now(timezone.utc)
+    changed = False
+
+    for i, d in enumerate(all_days):
+        prog = db.execute(
+            select(StudentDayProgress).where(
+                StudentDayProgress.user_id == user_id,
+                StudentDayProgress.day_id == d.id,
+            )
+        ).scalars().first()
+
+        if i < effective_days:
+            if not prog:
+                db.add(StudentDayProgress(
+                    user_id=user_id,
+                    day_id=d.id,
+                    plan_id=plan.id,
+                    status="completed",
+                    prep_completed=True,
+                    concepts_completed=True,
+                    tasks_completed=True,
+                    completed_at=now,
+                ))
+                changed = True
+            elif prog.status != "completed":
+                prog.status = "completed"
+                prog.concepts_completed = True
+                prog.tasks_completed = True
+                if not prog.completed_at:
+                    prog.completed_at = now
+                if not prog.plan_id:
+                    prog.plan_id = plan.id
+                changed = True
+        else:
+            # If day was previously synced from plan but step was untoggled, reset status to available
+            if prog and prog.status == "completed" and prog.plan_id == plan.id:
+                has_reflection = db.execute(
+                    select(func.count(StudentReflection.id)).where(
+                        StudentReflection.user_id == user_id,
+                        StudentReflection.day_id == d.id,
+                    )
+                ).scalar() or 0
+                if has_reflection == 0:
+                    prog.status = "available"
+                    changed = True
+
+    if changed:
+        db.commit()
+
+    return effective_days
+
+
 def get_todays_drill_summary(db: Session, user_id: int) -> TodaysDrillResponse:
     """Calculates Today's Drill widget for the student dashboard based on active plan and curriculum."""
     latest_plan = db.execute(
@@ -1029,6 +1127,9 @@ def get_todays_drill_summary(db: Session, user_id: int) -> TodaysDrillResponse:
 
     if not latest_plan:
         return TodaysDrillResponse(has_active_plan=False)
+
+    # Automatically sync roadmap steps with curriculum days
+    sync_plan_steps_to_curriculum(db, user_id, latest_plan.id)
 
     # Find student profile and domain
     profile = db.execute(

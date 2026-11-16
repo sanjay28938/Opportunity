@@ -486,8 +486,8 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="space-y-8">
-          {/* Today's Curriculum Drill Card (Universal Bright Light Theme) */}
-          {todayDrill && todayDrill.has_active_plan && (
+          {/* Today's Learning Action Hero Card */}
+          {todayDrill && todayDrill.has_active_plan ? (
             <div className="bg-gradient-to-br from-indigo-50/80 via-white to-blue-50/60 rounded-2xl p-6 sm:p-7 text-slate-900 shadow-2xs relative overflow-hidden border-2 border-indigo-200/90">
               <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="space-y-3 max-w-xl">
@@ -565,14 +565,66 @@ export default function DashboardPage() {
                 </div>
               </div>
             </div>
-          )}
+          ) : nextStep ? (
+            <div className="bg-gradient-to-r from-indigo-50/90 to-blue-50/60 border border-indigo-200 text-slate-900 rounded-2xl p-6 sm:p-7 shadow-2xs">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div className="space-y-2 max-w-2xl">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 border border-indigo-200/80">
+                      Next Roadmap Step
+                    </span>
+                    <span className="text-xs text-indigo-700 font-medium">
+                      in {nextStep.phase_name}
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-bold tracking-tight text-slate-900">
+                    {nextStep.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {nextStep.description}
+                  </p>
+                  <div className="flex items-center gap-3 pt-1 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Est. {nextStep.estimated_hours} hours</span>
+                    </span>
+                    <span>&middot;</span>
+                    <span className="capitalize">Type: {nextStep.step_type}</span>
+                  </div>
+                </div>
+
+                <div className="shrink-0 sm:self-center flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <Link
+                    href={`/plan/${fullLatestPlan?.id || latestPlan.id}/day/${nextStep.id}`}
+                    className="px-5 py-3 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 transition-colors shadow-xs flex items-center justify-center gap-2 text-center"
+                  >
+                    <span>Continue Step Practice</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <button
+                    onClick={() => handleToggleNextStep(nextStep.id)}
+                    disabled={togglingStepId === nextStep.id}
+                    className="px-4 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs border border-slate-200 transition-colors shadow-2xs disabled:opacity-60 flex items-center justify-center gap-1.5"
+                  >
+                    {togglingStepId === nextStep.id ? (
+                      <span className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    )}
+                    <span>Mark done</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
           {/* Subtle Banner if Latest Plan was Generated from Template */}
           {latestPlan.source === "template" && (
-            <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-xl flex items-center justify-between gap-3 text-xs text-amber-900 shadow-2xs">
+            <div className="p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-xl flex items-center justify-between gap-3 text-xs text-amber-900 shadow-2xs">
               <div className="flex items-center gap-2.5">
                 <Compass className="w-4 h-4 text-amber-700 shrink-0" />
                 <p>
-                  <strong>Curated Expert Roadmap ({latestPlan.roadmap_pattern === "pattern_1" ? "Pattern 1 · Mastery Track" : "Pattern 2 · Foundation Builder"}):</strong> Professionally designed based on your diagnostic score. You can regenerate whenever you&apos;d like.
+                  <strong>Curated Expert Roadmap:</strong> Professionally designed based on your diagnostic score. You can regenerate whenever you&apos;d like.
                 </p>
               </div>
               <button
@@ -586,7 +638,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Diagnostic Benchmark & Track Summary Card */}
+          {/* Diagnostic Starting Benchmark Scorecard */}
           <div className="bg-white rounded-2xl border border-indigo-100 p-6 sm:p-7 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-4">
@@ -596,7 +648,7 @@ export default function DashboardPage() {
                 <div>
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
-                      Starting Benchmark Score
+                      Starting Skills Benchmark
                     </span>
                     {diagnosticResult ? (
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
@@ -614,17 +666,14 @@ export default function DashboardPage() {
                     }`}>
                       {latestPlan.roadmap_pattern === "pattern_1" ? "Pattern 1 · Mastery Track (≥50%)" : "Pattern 2 · Foundation Builder (<50%)"}
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                      {latestPlan.duration_months || profile?.duration_months || 5} Months Track
-                    </span>
                   </div>
                   <h3 className="text-base font-bold text-slate-900">
-                    Track: {latestPlan.target_role}
+                    Starting Skills Diagnostic Benchmark
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     {diagnosticResult?.starting_level ? (
                       <>
-                        Assessed Starting Level: <strong className="text-slate-700 capitalize">{diagnosticResult.starting_level.replace("_", " ")}</strong>. Progression steps from basics to advanced production skills.
+                        Assessed Starting Level: <strong className="text-slate-700 capitalize">{diagnosticResult.starting_level.replace("_", " ")}</strong>. Progression steps calibrated to advance your core competencies.
                       </>
                     ) : (
                       <>Personalized roadmap calibrated to your starting level and domain competencies.</>
@@ -656,118 +705,6 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
-
-          {/* Today's Recommended Step & Task Drill */}
-          {nextStep ? (
-            isNextStepLocked ? (
-              <div className="bg-amber-50/80 border border-amber-200/90 text-amber-950 rounded-2xl p-6 sm:p-7 shadow-2xs">
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                  <div className="space-y-2 max-w-2xl">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center gap-1">
-                        <Lock className="w-3 h-3 text-amber-700" />
-                        <span>Milestone Checkpoint Gate Required</span>
-                      </span>
-                      <span className="text-xs text-amber-800">
-                        Unlock {nextStep.phase_name}
-                      </span>
-                    </div>
-                    <h3 className="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-                      <Lock className="w-5 h-5 text-amber-700 shrink-0" />
-                      <span>Pass Checkpoint {requiredCheckpointIndex} Exam (Day {requiredCheckpointIndex * 20})</span>
-                    </h3>
-                    <p className="text-xs text-amber-900/90 leading-relaxed">
-                      You completed the learning drills for the prior phase! To unlock <strong>{nextStep.phase_name}</strong> and begin <em>&quot;{nextStep.title}&quot;</em>, you must verify your concept retention by passing the 20-day checkpoint exam with &ge; 60%.
-                    </p>
-                    <div className="flex items-center gap-3 pt-1 text-xs text-amber-800">
-                      <span className="inline-flex items-center gap-1">
-                        <Award className="w-3.5 h-3.5 text-amber-700" />
-                        <span>Checkpoint {requiredCheckpointIndex} Milestone Assessment</span>
-                      </span>
-                      <span>&middot;</span>
-                      <span>Passing Score: &ge; 60%</span>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 sm:self-center flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                    <Link
-                      href={`/plan/${fullLatestPlan?.id || latestPlan.id}/checkpoint/${requiredCheckpointIndex}`}
-                      className="px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center justify-center gap-2 text-center"
-                    >
-                      <span>Take Checkpoint {requiredCheckpointIndex} Exam</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                    <Link
-                      href={`/plan/${fullLatestPlan?.id || latestPlan.id}`}
-                      className="px-4 py-3 rounded-xl bg-white hover:bg-amber-100/60 text-amber-950 font-semibold text-xs border border-amber-300 transition-colors shadow-2xs flex items-center justify-center gap-1.5 text-center"
-                    >
-                      <Compass className="w-3.5 h-3.5 text-amber-700" />
-                      <span>View Roadmap</span>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-gradient-to-r from-indigo-50/90 to-blue-50/60 border border-indigo-200 text-slate-900 rounded-2xl p-6 sm:p-7 shadow-2xs">
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                  <div className="space-y-2 max-w-2xl">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 border border-indigo-200/80">
-                        Today&apos;s Focus &amp; Task Drill
-                      </span>
-                      <span className="text-xs text-indigo-700 font-medium">
-                        in {nextStep.phase_name}
-                      </span>
-                    </div>
-                    <h3 className="text-xl font-bold tracking-tight text-slate-900">
-                      {nextStep.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {nextStep.description}
-                    </p>
-                    <div className="flex items-center gap-3 pt-1 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Est. {nextStep.estimated_hours} hours</span>
-                      </span>
-                      <span>&middot;</span>
-                      <span className="capitalize">Type: {nextStep.step_type}</span>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 sm:self-center flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                    <Link
-                      href={`/plan/${fullLatestPlan?.id || latestPlan.id}/day/${nextStep.id}`}
-                      className="px-5 py-3 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 transition-colors shadow-xs flex items-center justify-center gap-2 text-center"
-                    >
-                      <span>Start Today&apos;s Drill</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                    <button
-                      onClick={() => handleToggleNextStep(nextStep.id)}
-                      disabled={togglingStepId === nextStep.id}
-                      className="px-4 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs border border-slate-200 transition-colors shadow-2xs disabled:opacity-60 flex items-center justify-center gap-1.5"
-                    >
-                      {togglingStepId === nextStep.id ? (
-                        <span className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      )}
-                      <span>Mark done</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )
-          ) : (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center text-emerald-900 shadow-2xs">
-              <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
-              <h3 className="font-bold text-lg text-slate-900">All Roadmap Steps Completed!</h3>
-              <p className="text-xs text-emerald-800 mt-1">
-                You have completed every step in this roadmap. Ready to build portfolio projects or generate an advanced plan!
-              </p>
-            </div>
-          )}
           {/* Modular Navigation Launchpad Hub */}
           <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-6 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
@@ -1149,6 +1086,92 @@ export default function DashboardPage() {
                 />
               </div>
             </div>
+
+            {/* Current Roadmap Step */}
+            {nextStep && (
+              isNextStepLocked ? (
+                <div className="mb-6 p-4 sm:p-5 bg-amber-50/80 border border-amber-200/90 text-amber-950 rounded-xl">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center gap-1">
+                          <Lock className="w-3 h-3 text-amber-700" />
+                          <span>Milestone Checkpoint Required</span>
+                        </span>
+                        <span className="text-xs text-amber-800 font-medium">
+                          to unlock {nextStep.phase_name}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                        <Lock className="w-4 h-4 text-amber-700 shrink-0" />
+                        <span>Pass Checkpoint {requiredCheckpointIndex} Exam (Day {requiredCheckpointIndex * 20})</span>
+                      </h4>
+                      <p className="text-xs text-amber-900/80 line-clamp-2">
+                        Pass the 20-day checkpoint exam with &ge; 60% to unlock <em>&quot;{nextStep.title}&quot;</em>.
+                      </p>
+                    </div>
+                    <Link
+                      href={`/plan/${fullLatestPlan?.id || latestPlan.id}/checkpoint/${requiredCheckpointIndex}`}
+                      className="shrink-0 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition-colors shadow-2xs inline-flex items-center gap-1.5"
+                    >
+                      <span>Take Checkpoint {requiredCheckpointIndex} Exam</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="mb-6 p-4 sm:p-5 bg-indigo-50/50 border border-indigo-200/80 rounded-xl">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1 max-w-xl">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 border border-indigo-200">
+                          Next Roadmap Step
+                        </span>
+                        <span className="text-xs text-indigo-700 font-medium">
+                          in {nextStep.phase_name}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-bold text-slate-900">
+                        {nextStep.title}
+                      </h4>
+                      <p className="text-xs text-slate-600 line-clamp-2">
+                        {nextStep.description}
+                      </p>
+                      <div className="flex items-center gap-3 pt-0.5 text-xs text-slate-500">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-slate-400" />
+                          <span>Est. {nextStep.estimated_hours} hours</span>
+                        </span>
+                        <span>&middot;</span>
+                        <span className="capitalize">Type: {nextStep.step_type}</span>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 flex items-center gap-2">
+                      <Link
+                        href={`/plan/${fullLatestPlan?.id || latestPlan.id}/day/${nextStep.id}`}
+                        className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 transition-colors shadow-2xs inline-flex items-center gap-1.5"
+                      >
+                        <span>Continue Step Practice</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                      <button
+                        onClick={() => handleToggleNextStep(nextStep.id)}
+                        disabled={togglingStepId === nextStep.id}
+                        className="px-3 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs border border-slate-200 transition-colors shadow-2xs disabled:opacity-60 inline-flex items-center gap-1"
+                      >
+                        {togglingStepId === nextStep.id ? (
+                          <span className="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        )}
+                        <span>Mark done</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )
+            )}
 
             {/* Phase-by-Phase Momentum Breakdown */}
             {phaseMap.size > 0 && (
