@@ -1,0 +1,2405 @@
+[
+  {
+    "id": 550,
+    "day_id": 547,
+    "domain_name": "Java Developer",
+    "week_number": 1,
+    "day_number": 1,
+    "day_title": "Java Ecosystem: JDK, JRE, JVM, Bytecode & First Program",
+    "task_key": "d1_w1d1_task",
+    "title": "Daily Engineering Challenge: JDK, JRE, JVM Architecture & First Program",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "d1_w1d1_c1 (JDK vs JRE vs JVM: The Java Architecture Ecosystem)",
+      "d1_w1d1_c2 (Bytecode Compilation (javac) and Platform Independence (WORA))",
+      "d1_w1d1_c3 (Anatomical Breakdown of public static void main(String[] args))"
+    ],
+    "requires_concepts": [
+      "d1_w1d1_c1"
+    ],
+    "statement_preview": "Write a Java program that queries Runtime to print the Java specification version and system property 'java.version'. (Topic: JDK vs JRE vs JVM: The J...",
+    "statement_length": 177,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 551,
+    "day_id": 548,
+    "domain_name": "Java Developer",
+    "week_number": 1,
+    "day_number": 2,
+    "day_title": "Data Types, Memory Layout (Stack vs Heap) & Operators",
+    "task_key": "d1_w1d2_task",
+    "title": "Daily Engineering Challenge: Primitive Data Types, Memory Sizes & Bit Widths",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "d1_w1d2_c1 (Integer Types (byte, short, int, long) and Two's Complement Storage)",
+      "d1_w1d2_c2 (Floating-Point IEEE 754 Precision (float vs double) and Rounding Errors)",
+      "d1_w1d2_c3 (Character Representation (char, UTF-16 Unicode) and Boolean Logic)"
+    ],
+    "requires_concepts": [
+      "d1_w1d2_c1"
+    ],
+    "statement_preview": "Write a Java program that demonstrates integer overflow by taking Integer.MAX_VALUE and adding 1, printing the wrapped value. (Topic: Integer Types (b...",
+    "statement_length": 202,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 552,
+    "day_id": 549,
+    "domain_name": "Java Developer",
+    "week_number": 1,
+    "day_number": 3,
+    "day_title": "Control Flow: Branching, Modern Switch Expressions & Iteration Loops",
+    "task_key": "d1_w1d3_task",
+    "title": "Daily Engineering Challenge: Java Operators, Precedence & Expressions",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "d1_w1d3_c1 (Arithmetic Operators, Integer Division and Modulo Arithmetic)",
+      "d1_w1d3_c2 (Relational and Logical Operators with Short-Circuit Evaluation)",
+      "d1_w1d3_c3 (Modern Switch Expressions (Java 14+) vs Traditional Switch)"
+    ],
+    "requires_concepts": [
+      "d1_w1d3_c1"
+    ],
+    "statement_preview": "Write a Java program that demonstrates integer overflow by taking Integer.MAX_VALUE and adding 1, printing the wrapped value. (Topic: Arithmetic Opera...",
+    "statement_length": 195,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 553,
+    "day_id": 550,
+    "domain_name": "Java Developer",
+    "week_number": 1,
+    "day_number": 4,
+    "day_title": "Strings, String Constant Pool, Immutability & StringBuilder",
+    "task_key": "d1_w1d4_task",
+    "title": "Daily Engineering Challenge: Type Conversion, Casting & Primitive Wrappers",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "d1_w1d4_c1 (String Immutability and the String Constant Pool)",
+      "d1_w1d4_c2 (String Methods and Memory Inspection)",
+      "d1_w1d4_c3 (High-Performance Concatenation: StringBuilder vs StringBuffer)"
+    ],
+    "requires_concepts": [
+      "d1_w1d4_c1"
+    ],
+    "statement_preview": "Write a Java program that demonstrates integer overflow by taking Integer.MAX_VALUE and adding 1, printing the wrapped value. (Topic: Implicit Widenin...",
+    "statement_length": 196,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 554,
+    "day_id": 551,
+    "domain_name": "Java Developer",
+    "week_number": 1,
+    "day_number": 5,
+    "day_title": "Array Fundamentals: 1D & 2D Contiguous Memory Allocation",
+    "task_key": "d1_w1d5_task",
+    "title": "Daily Engineering Challenge: Packages, Classpath Mechanics & JAR Packaging",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "d1_w1d5_c1 (1D Array Allocation, Indexing & Length Field)",
+      "d1_w1d5_c2 (Multidimensional Arrays and Ragged Array Memory Layout)",
+      "d1_w1d5_c3 (Array Utilities: System.arraycopy, Arrays.copyOf & Sorting)"
+    ],
+    "requires_concepts": [
+      "d1_w1d5_c1"
+    ],
+    "statement_preview": "Process lines 'Alpha', 'Beta', 'Gamma' using BufferedReader, convert each to uppercase, and join with '-' separator. (Topic: Package Declarations, Dir...",
+    "statement_length": 192,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 555,
+    "day_id": 552,
+    "domain_name": "Java Developer",
+    "week_number": 1,
+    "day_number": 6,
+    "day_title": "Java Collections Framework I: ArrayList vs Arrays & Iterators",
+    "task_key": "d1_w1d6_task",
+    "title": "Daily Engineering Challenge: Mini-Project: Interactive Terminal Currency Converter & Tax Calculator",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "java_v2_w1d6_arraylist (ArrayList Architecture & 1.5x Dynamic Resizing)",
+      "java_v2_w1d6_generics (Generics Fundamentals & Compile-Time Type Safety)",
+      "java_v2_w1d6_iterators (Iterators & ConcurrentModificationException Prevention)"
+    ],
+    "requires_concepts": [
+      "d1_w1d6_c1"
+    ],
+    "statement_preview": "Write a Java program that demonstrates integer overflow by taking Integer.MAX_VALUE and adding 1, printing the wrapped value. (Topic: Domain Modeling ...",
+    "statement_length": 194,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d1_w1d6_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 556,
+    "day_id": 553,
+    "domain_name": "Java Developer",
+    "week_number": 1,
+    "day_number": 7,
+    "day_title": "Week 1 Assessment & Project: CLI Transaction Ledger",
+    "task_key": "d1_w1d7_task",
+    "title": "Daily Engineering Challenge: Weekly Synthesis, Code Review & Type Invariants Assessment",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "java_v2_w1d7_ledger_model (Transaction Record Architecture & Data Validation)",
+      "java_v2_w1d7_ledger_engine (Ledger Balance Calculation & Category Filtering)",
+      "java_v2_w1d7_cli_audit (CLI Menu Loop & Audit Trail Reporting)"
+    ],
+    "requires_concepts": [
+      "d1_w1d7_c1"
+    ],
+    "statement_preview": "Write a Java program that demonstrates integer overflow by taking Integer.MAX_VALUE and adding 1, printing the wrapped value. (Topic: Stack vs Heap Me...",
+    "statement_length": 196,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d1_w1d7_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 557,
+    "day_id": 554,
+    "domain_name": "Java Developer",
+    "week_number": 2,
+    "day_number": 1,
+    "day_title": "OOP Foundations: Classes, Objects, Fields, Constructors & this",
+    "task_key": "d1_w2d1_task",
+    "title": "Daily Engineering Challenge: Conditional Statements & Branching Logic",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "java_v2_w2d1_classes_objects (Classes as Type Blueprints & Object State on Heap)",
+      "java_v2_w2d1_constructors_this (Constructor Overloading, Default Constructors & this() Chaining)",
+      "java_v2_w2d1_heap_references (Object Reference Semantics & Garbage Collection Basics)"
+    ],
+    "requires_concepts": [
+      "d1_w2d1_c1"
+    ],
+    "statement_preview": "Process lines 'Alpha', 'Beta', 'Gamma' using BufferedReader, convert each to uppercase, and join with '-' separator. (Topic: Multi-Branch if-else if-e...",
+    "statement_length": 194,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d1_w2d1_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 558,
+    "day_id": 555,
+    "domain_name": "Java Developer",
+    "week_number": 2,
+    "day_number": 2,
+    "day_title": "OOP Encapsulation, Access Modifiers & Java Packages",
+    "task_key": "d1_w2d2_task",
+    "title": "Daily Engineering Challenge: Switch Statements & Modern Switch Expressions",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "java_v2_w2d2_access_modifiers (Access Modifiers: private, default, protected, public)",
+      "java_v2_w2d2_getters_setters (Defensive Getters, Setters & Mutable Object Leakage)",
+      "java_v2_w2d2_package_namespaces (Package Declarations, Import Statements & Directory Parity)"
+    ],
+    "requires_concepts": [
+      "d1_w2d2_c1"
+    ],
+    "statement_preview": "Write a program using an arrow switch expression to convert HTTP status code 404 to 'NOT_FOUND' and 200 to 'OK'. (Topic: Classic switch-case Statement...",
+    "statement_length": 177,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d1_w2d2_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 559,
+    "day_id": 556,
+    "domain_name": "Java Developer",
+    "week_number": 2,
+    "day_number": 3,
+    "day_title": "OOP Inheritance (extends, super) & Method Overriding",
+    "task_key": "d1_w2d3_task",
+    "title": "Daily Engineering Challenge: Iteration Loops: While, Do-While & For Loops",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "java_v2_w2d3_extends_super (Class Inheritance (extends) & super() Constructor Chaining)",
+      "java_v2_w2d3_override_annotation (Method Overriding, @Override & Dynamic Method Dispatch)",
+      "java_v2_w2d3_polymorphic_dispatch (The java.lang.Object Root Class: toString() & equals())"
+    ],
+    "requires_concepts": [
+      "d1_w2d3_c1"
+    ],
+    "statement_preview": "Calculate the sum of all even numbers between 1 and 10 inclusive using a loop. (Topic: while vs do-while Loops: Pre-Condition vs Post-Condition Semant...",
+    "statement_length": 154,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d1_w2d3_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 560,
+    "day_id": 557,
+    "domain_name": "Java Developer",
+    "week_number": 2,
+    "day_number": 4,
+    "day_title": "Polymorphism, Abstraction & Interfaces (implements)",
+    "task_key": "d1_w2d4_task",
+    "title": "Daily Engineering Challenge: Single-Dimensional and Multidimensional Arrays",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "java_v2_w2d4_abstract_classes (Abstract Classes & Template Method Pattern)",
+      "java_v2_w2d4_interfaces_contracts (Interfaces (implements) as Pure Behavioral Contracts)",
+      "java_v2_w2d4_multiple_interfaces (Multiple Interface Implementation & Modern default Methods)"
+    ],
+    "requires_concepts": [
+      "d1_w2d4_c1"
+    ],
+    "statement_preview": "Given a 2x2 integer matrix {{10, 20}, {30, 40}}, compute and print the sum of all elements. (Topic: 1D Array Allocation, Contiguous Memory Layout and ...",
+    "statement_length": 172,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d1_w2d4_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 561,
+    "day_id": 558,
+    "domain_name": "Java Developer",
+    "week_number": 2,
+    "day_number": 5,
+    "day_title": "Java Collections Framework II: HashMap & HashSet",
+    "task_key": "d1_w2d5_task",
+    "title": "Daily Engineering Challenge: String Immutability & String Constant Pool",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "java_v2_w2d5_hashmap_internals (HashMap Internals: Buckets, Treeification & Load Factor)",
+      "java_v2_w2d5_hashcode_equals (The hashCode() and equals() Contract)",
+      "java_v2_w2d5_hashset_dedup (HashSet Implementation & Deduplication Mechanics)"
+    ],
+    "requires_concepts": [
+      "d1_w2d5_c1"
+    ],
+    "statement_preview": "Write a Java program that reverses the string 'JavaDeveloper' using StringBuilder and prints the result. (Topic: String Immutability Mechanics and Sec...",
+    "statement_length": 176,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d1_w2d5_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 562,
+    "day_id": 559,
+    "domain_name": "Java Developer",
+    "week_number": 2,
+    "day_number": 6,
+    "day_title": "Robust Systems: Exception Handling (try, catch, finally, Custom Exceptions)",
+    "task_key": "d1_w2d6_task",
+    "title": "Daily Engineering Challenge: Mini-Project: High-Performance Log File Parser & Metric Aggregator",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "java_v2_w2d6_checked_unchecked (Throwable Hierarchy: Checked vs Unchecked Exceptions)",
+      "java_v2_w2d6_try_catch_finally (try-catch-finally Flow & try-with-resources (AutoCloseable))",
+      "java_v2_w2d6_custom_exceptions (Custom Domain Exceptions & Exception Chaining)"
+    ],
+    "requires_concepts": [
+      "d1_w2d6_c1"
+    ],
+    "statement_preview": "Write a Java program that reverses the string 'JavaDeveloper' using StringBuilder and prints the result. (Topic: Parsing Delimited Log Records with St...",
+    "statement_length": 178,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d1_w2d6_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 563,
+    "day_id": 560,
+    "domain_name": "Java Developer",
+    "week_number": 2,
+    "day_number": 7,
+    "day_title": "Week 2 Assessment & Project: OOP Banking & Payment Processing System",
+    "task_key": "d1_w2d7_task",
+    "title": "Daily Engineering Challenge: Weekly Synthesis, Code Review & Control Flow Assessment",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "java_v2_w2d7_bank_domain_models (Banking Domain Model & Abstract Account Hierarchy)",
+      "java_v2_w2d7_polymorphic_accounts (Polymorphic Payment Processors & Interface Contracts)",
+      "java_v2_w2d7_capstone_payment_engine (Banking Transaction Engine & Exception-Safe Settlement)"
+    ],
+    "requires_concepts": [
+      "d1_w2d7_c1"
+    ],
+    "statement_preview": "Write a Java program that reverses the string 'JavaDeveloper' using StringBuilder and prints the result. (Topic: String Memory Footprint and Garbage C...",
+    "statement_length": 181,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d1_w2d7_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1,
+    "day_id": 1,
+    "domain_name": "Python Developer",
+    "week_number": 1,
+    "day_number": 1,
+    "day_title": "Python Runtime Model, Script Execution & Dynamic Memory",
+    "task_key": "py_w1d1_task_predict_output",
+    "title": "Daily Challenge: Python Runtime Environment & CPython Virtual Machine",
+    "task_type": "predict_output",
+    "order_index": 1,
+    "active_concepts": [
+      "py_w1d1_setup_runtime (Python Runtime, Scripts, and Print Output)",
+      "py_w1d1_variables_memory (Variables, Dynamic Typing, and Object References)",
+      "py_w1d1_input_type_casting (User Input Ingestion and Explicit Type Conversion)"
+    ],
+    "requires_concepts": [
+      "py_w1d1_setup_runtime",
+      "py_w1d1_variables_memory"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of CPython Bytecode Compilation & .pyc F...",
+    "statement_length": 155,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 1,
+    "issues": []
+  },
+  {
+    "id": 2,
+    "day_id": 1,
+    "domain_name": "Python Developer",
+    "week_number": 1,
+    "day_number": 1,
+    "day_title": "Python Runtime Model, Script Execution & Dynamic Memory",
+    "task_key": "py_w1d1_task_write_converter",
+    "title": "Write Code: Hourly Wage to Annual Salary Calculator",
+    "task_type": "write_code",
+    "order_index": 2,
+    "active_concepts": [
+      "py_w1d1_setup_runtime (Python Runtime, Scripts, and Print Output)",
+      "py_w1d1_variables_memory (Variables, Dynamic Typing, and Object References)",
+      "py_w1d1_input_type_casting (User Input Ingestion and Explicit Type Conversion)"
+    ],
+    "requires_concepts": [
+      "py_w1d1_variables_memory",
+      "py_w1d1_input_type_casting"
+    ],
+    "statement_preview": "Write a Python script that defines an hourly wage variable hourly_wage = 25, multiplies it by 40 hours per week and 52 weeks per year, and prints the ...",
+    "statement_length": 194,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 3,
+    "day_id": 2,
+    "domain_name": "Python Developer",
+    "week_number": 1,
+    "day_number": 2,
+    "day_title": "Control Flow, Logical Operators & Indefinite Iteration",
+    "task_key": "py_w1d2_task_predict_slice",
+    "title": "Daily Challenge: Variables, Dynamic Memory & Object References",
+    "task_type": "predict_output",
+    "order_index": 1,
+    "active_concepts": [
+      "py_w1d2_arithmetic_precedence (Arithmetic Operators, Floor Division, Modulo, and Precedence)",
+      "py_w1d2_string_slicing (String Indexing, Slicing, and Formatting with F-Strings)",
+      "py_v2_w1d2_while_loops (Indefinite Iteration: While Loops, Sentinel Values & Loop Invariants)"
+    ],
+    "requires_concepts": [
+      "py_w1d2_string_slicing"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of PyObject Struct & Reference Counting ...",
+    "statement_length": 162,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": []
+  },
+  {
+    "id": 4,
+    "day_id": 2,
+    "domain_name": "Python Developer",
+    "week_number": 1,
+    "day_number": 2,
+    "day_title": "Control Flow, Logical Operators & Indefinite Iteration",
+    "task_key": "py_w1d2_task_fstring_invoice",
+    "title": "Write Code: Formatted Order Receipt",
+    "task_type": "write_code",
+    "order_index": 2,
+    "active_concepts": [
+      "py_w1d2_arithmetic_precedence (Arithmetic Operators, Floor Division, Modulo, and Precedence)",
+      "py_w1d2_string_slicing (String Indexing, Slicing, and Formatting with F-Strings)",
+      "py_v2_w1d2_while_loops (Indefinite Iteration: While Loops, Sentinel Values & Loop Invariants)"
+    ],
+    "requires_concepts": [
+      "py_w1d2_arithmetic_precedence",
+      "py_w1d2_string_slicing"
+    ],
+    "statement_preview": "Write a script that defines item = 'Notebook', qty = 3, and price = 4.5. Compute the total cost and print: 'Receipt: 3x Notebook = $13.50' (format the...",
+    "statement_length": 190,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 5,
+    "day_id": 3,
+    "domain_name": "Python Developer",
+    "week_number": 1,
+    "day_number": 3,
+    "day_title": "Functions, Scopes & Parameter Mechanics",
+    "task_key": "py_w1d3_task_debug_falsy",
+    "title": "Daily Challenge: Numeric Types & Arbitrary Precision Arithmetic",
+    "task_type": "debug",
+    "order_index": 1,
+    "active_concepts": [
+      "py_w1d3_conditionals_flow (If-Elif-Else Decision Trees and Truthy/Falsy Evaluation)",
+      "py_w1d3_functions_def (Function Definitions, Return Semantics & Call Stacks)",
+      "py_v2_w1d3_scope_params (LEGB Scope Resolution, Parameter Passing (*args, **kwargs) & Default Mechanics)"
+    ],
+    "requires_concepts": [
+      "py_w1d3_conditionals_flow"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of Arbitrary Precision Integer Represent...",
+    "statement_length": 167,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": []
+  },
+  {
+    "id": 6,
+    "day_id": 4,
+    "domain_name": "Python Developer",
+    "week_number": 1,
+    "day_number": 4,
+    "day_title": "Sequence Data Structures: Lists, Tuples & Memory Mutation",
+    "task_key": "py_w1d4_task_multiplication_table",
+    "title": "Daily Challenge: Boolean Logic, Truth Value Testing & Short-Circuiting",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w1d4_lists (Python Lists & Dynamic Memory Over-Allocation)",
+      "py_v2_w1d4_tuples (Tuples, Immutability & Hashability Invariants)",
+      "py_v2_w1d4_memory_mutation (Memory Mutation, Aliasing & Shallow vs Deep Copying)"
+    ],
+    "requires_concepts": [
+      "py_w1d4_loops_iteration"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of Truth Value Testing (__bool__ & __len...",
+    "statement_length": 154,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w1d4_loops_iteration']"
+    ]
+  },
+  {
+    "id": 7,
+    "day_id": 5,
+    "domain_name": "Python Developer",
+    "week_number": 1,
+    "day_number": 5,
+    "day_title": "Hash-Based Collections: Dictionaries & Sets",
+    "task_key": "py_w1d5_task_write_function",
+    "title": "Daily Challenge: String Interning, Unicode & Immutability",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w1d5_dicts (Dictionaries & Compact Hash Table Layout)",
+      "py_v2_w1d5_sets (Sets, Mathematical Set Theory & Deduplication)",
+      "py_v2_w1d5_hash_table_mechanics (Hash Functions, Collisions & Open Addressing Perturbation)"
+    ],
+    "requires_concepts": [
+      "py_w1d3_conditionals_flow",
+      "py_w1d5_functions_scope"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of String Immutability & Contiguous Memo...",
+    "statement_length": 164,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w1d3_conditionals_flow', 'py_w1d5_functions_scope']"
+    ]
+  },
+  {
+    "id": 8,
+    "day_id": 6,
+    "domain_name": "Python Developer",
+    "week_number": 1,
+    "day_number": 6,
+    "day_title": "Comprehensions & Advanced Iteration",
+    "task_key": "py_w1d6_task_mini_project",
+    "title": "Daily Challenge: Formatted Strings & String Interpolation Performance",
+    "task_type": "mini_build",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w1d6_comprehensions (List, Set & Dictionary Comprehensions with Filtering)",
+      "py_v2_w1d6_generators (Generator Functions, yield & The Iterator Protocol)",
+      "py_v2_w1d6_itertools (Advanced Iteration Mechanics with itertools)"
+    ],
+    "requires_concepts": [
+      "py_w1d3_conditionals_flow",
+      "py_w1d4_loops_iteration",
+      "py_w1d5_functions_scope",
+      "py_w1d6_cli_architecture"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of F-String Syntax & Expression Evaluati...",
+    "statement_length": 153,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w1d3_conditionals_flow', 'py_w1d4_loops_iteration', 'py_w1d5_functions_scope', 'py_w1d6_cli_architecture']"
+    ]
+  },
+  {
+    "id": 9,
+    "day_id": 7,
+    "domain_name": "Python Developer",
+    "week_number": 1,
+    "day_number": 7,
+    "day_title": "Week 1 Consolidation, Architecture Defense & Project: Student Gradebook Analytics",
+    "task_key": "py_w1d7_task_capstone_recap",
+    "title": "Daily Challenge: Weekly Consolidation & CLI Script Architecture",
+    "task_type": "short_explanation",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w1d7_project_architecture (CLI Gradebook Data Architecture & Record Modeling)",
+      "py_v2_w1d7_gradebook_implementation (Statistical Metrics Computation & Report Formatting)",
+      "py_v2_w1d7_defense_review (Code Review, Defensive Edge Cases & Architectural Defense)"
+    ],
+    "requires_concepts": [
+      "py_w1d1_variables_memory",
+      "py_w1d5_functions_scope",
+      "py_w1d7_weekly_recap"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of Standard Input/Output Streams (sys.st...",
+    "statement_length": 162,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w1d1_variables_memory', 'py_w1d5_functions_scope', 'py_w1d7_weekly_recap']"
+    ]
+  },
+  {
+    "id": 10,
+    "day_id": 8,
+    "domain_name": "Python Developer",
+    "week_number": 2,
+    "day_number": 1,
+    "day_title": "Robust Programming: Exception Handling & Defensive Design",
+    "task_key": "py_w2d1_task_char_frequency",
+    "title": "Daily Challenge: Conditional Branching & Match-Case Pattern Matching",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w2d1_exceptions (The Exception Hierarchy & try/except/else/finally Flow)",
+      "py_v2_w2d1_custom_exceptions (Creating Domain-Specific Custom Exceptions & Exception Chaining)",
+      "py_v2_w2d1_defensive_design (Defensive Programming: Assertions, Sentinels & Fail-Fast Principles)"
+    ],
+    "requires_concepts": [
+      "py_w2d1_dict_basics",
+      "py_w2d1_dict_iteration"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of Conditional Branching Optimization in...",
+    "statement_length": 160,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w2d1_dict_basics', 'py_w2d1_dict_iteration']"
+    ]
+  },
+  {
+    "id": 11,
+    "day_id": 8,
+    "domain_name": "Python Developer",
+    "week_number": 2,
+    "day_number": 1,
+    "day_title": "Robust Programming: Exception Handling & Defensive Design",
+    "task_key": "py_w2d1_task_safe_config_lookup",
+    "title": "Predict Output: Nested Dictionary Settings",
+    "task_type": "predict_output",
+    "order_index": 2,
+    "active_concepts": [
+      "py_v2_w2d1_exceptions (The Exception Hierarchy & try/except/else/finally Flow)",
+      "py_v2_w2d1_custom_exceptions (Creating Domain-Specific Custom Exceptions & Exception Chaining)",
+      "py_v2_w2d1_defensive_design (Defensive Programming: Assertions, Sentinels & Fail-Fast Principles)"
+    ],
+    "requires_concepts": [
+      "py_w2d1_dict_basics"
+    ],
+    "statement_preview": "Analyze the following snippet and determine the output:\n\nsettings = {'env': 'prod', 'ports': {'http': 80}}\nport = settings.get('ports', {}).get('https...",
+    "statement_length": 178,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w2d1_dict_basics']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria"
+    ]
+  },
+  {
+    "id": 12,
+    "day_id": 9,
+    "domain_name": "Python Developer",
+    "week_number": 2,
+    "day_number": 2,
+    "day_title": "File I/O, Context Managers & JSON/CSV Serialization",
+    "task_key": "py_w2d2_task_common_skills",
+    "title": "Daily Challenge: While Loops, Invariants & Sentinel Values",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w2d2_file_streams (File Streams, Buffer Mechanics & UTF-8 Encodings)",
+      "py_v2_w2d2_context_managers_with (Deterministic Cleanup: Context Managers & the with Statement)",
+      "py_v2_w2d2_json_csv_serialization (Structured Data Exchange: JSON and CSV Serialization)"
+    ],
+    "requires_concepts": [
+      "py_w2d2_sets_uniqueness",
+      "py_w2d2_set_operations"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of While Loop Execution & Convergence Co...",
+    "statement_length": 159,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w2d2_sets_uniqueness', 'py_w2d2_set_operations']"
+    ]
+  },
+  {
+    "id": 13,
+    "day_id": 10,
+    "domain_name": "Python Developer",
+    "week_number": 2,
+    "day_number": 3,
+    "day_title": "Modular Architecture: Modules, Packages & Virtual Environments",
+    "task_key": "py_w2d3_task_partition_scores",
+    "title": "Daily Challenge: For Loops, range() Mechanics & Sequence Traversal",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w2d3_modules_import_system (Module Architecture, sys.path & The Import System)",
+      "py_v2_w2d3_packages_init_py (Packages, __init__.py & Absolute vs Relative Imports)",
+      "py_v2_w2d3_virtual_environments_pip (Virtual Environments, Dependency Pinning & pyproject.toml)"
+    ],
+    "requires_concepts": [
+      "py_w2d3_tuples_immutability",
+      "py_w2d3_extended_unpacking"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of For Loop Execution Mechanics in CPyth...",
+    "statement_length": 153,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w2d3_tuples_immutability', 'py_w2d3_extended_unpacking']"
+    ]
+  },
+  {
+    "id": 14,
+    "day_id": 11,
+    "domain_name": "Python Developer",
+    "week_number": 2,
+    "day_number": 4,
+    "day_title": "Object-Oriented Python I: Classes, Instances & Methods",
+    "task_key": "py_w2d4_task_flexible_math_sum",
+    "title": "Daily Challenge: Loop Control Statements: break, continue & else",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w2d4_classes_instances (Classes as Blueprints, Instance Objects & Attributes)",
+      "py_v2_w2d4_init_self_mechanics (Constructor Mechanics (__init__) & The self Invariant)",
+      "py_v2_w2d4_instance_class_static_methods (Method Types: Instance, @classmethod & @staticmethod)"
+    ],
+    "requires_concepts": [
+      "py_w2d4_function_arguments",
+      "py_w2d4_args_kwargs"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of Early Termination with break.",
+    "statement_length": 142,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w2d4_function_arguments', 'py_w2d4_args_kwargs']"
+    ]
+  },
+  {
+    "id": 15,
+    "day_id": 12,
+    "domain_name": "Python Developer",
+    "week_number": 2,
+    "day_number": 5,
+    "day_title": "Object-Oriented Python II: Encapsulation, Composition & Dunder Methods",
+    "task_key": "py_w2d5_task_student_ranker",
+    "title": "Daily Challenge: Function Definitions, Parameters & Return Values",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w2d5_encapsulation_properties (Encapsulation, Name Mangling & @property Decorators)",
+      "py_v2_w2d5_composition_vs_inheritance (Composition vs Inheritance & Design Flexibility)",
+      "py_v2_w2d5_dunder_protocols (Python Data Model & Essential Dunder Protocols (__repr__, __str__, __eq__, __len__))"
+    ],
+    "requires_concepts": [
+      "py_w2d5_scope_legb",
+      "py_w2d5_lambda_closures"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of Function Definition Syntax (def) & Co...",
+    "statement_length": 161,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w2d5_scope_legb', 'py_w2d5_lambda_closures']"
+    ]
+  },
+  {
+    "id": 16,
+    "day_id": 13,
+    "domain_name": "Python Developer",
+    "week_number": 2,
+    "day_number": 6,
+    "day_title": "Consuming Web APIs & HTTP Requests",
+    "task_key": "py_w2d6_task_gradebook_cli",
+    "title": "Daily Challenge: Default Parameter Traps & Mutable Defaults",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w2d6_http_requests (HTTP Protocols, REST Architecture & Request Methods)",
+      "py_v2_w2d6_rest_json (Consuming APIs, Query Parameters & JSON Response Parsing)",
+      "py_v2_w2d6_api_resilience (Resilient API Engineering: Timeouts, Status Codes & Exponential Backoff)"
+    ],
+    "requires_concepts": [
+      "py_w2d6_data_pipeline"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of Function Default Evaluation at Defini...",
+    "statement_length": 160,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w2d6_data_pipeline']"
+    ]
+  },
+  {
+    "id": 17,
+    "day_id": 14,
+    "domain_name": "Python Developer",
+    "week_number": 2,
+    "day_number": 7,
+    "day_title": "Comprehensive Capstone Project: Personal Finance & Analytics CLI",
+    "task_key": "py_w2d7_task_week2_synthesis",
+    "title": "Daily Challenge: Weekly Consolidation: Interactive Console Simulator",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "py_v2_w2d7_finance_model (Domain Architecture & Transaction Data Models)",
+      "py_v2_w2d7_cli_engine (Repository Pattern & Atomic File Persistence)",
+      "py_v2_w2d7_capstone_report (Financial Analytics Engine & Executive CLI Reporting)"
+    ],
+    "requires_concepts": [
+      "py_w2d7_weekly_recap"
+    ],
+    "statement_preview": "Implement a function that processes an input sequence and returns validated statistics according to the rules of Interactive REPL Application Architec...",
+    "statement_length": 155,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['py_w2d7_weekly_recap']"
+    ]
+  },
+  {
+    "id": 186,
+    "day_id": 183,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 1,
+    "day_number": 1,
+    "day_title": "How the Web Works: DNS, HTTP Protocols & HTML5 Semantics",
+    "task_key": "task_w1d1",
+    "title": "Day 1 Drill: How the web works and your tools",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "d3_w1d1_c1 (Client & Server Architecture)",
+      "d3_w1d1_c2 (Web Browser Engine Architecture)",
+      "d3_w1d1_c3 (Domain Name System (DNS) Resolution)",
+      "d3_w1d1_c4 (HTTP Protocol & Request-Response Lifecycle)"
+    ],
+    "requires_concepts": [
+      "d3_w1d1_c1",
+      "d3_w1d1_c2",
+      "d3_w1d1_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\ninspect three websites in DevTools and list the HTML elements you recognize; create your first index.html.\n\n**Everyday An...",
+    "statement_length": 383,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 187,
+    "day_id": 184,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 1,
+    "day_number": 2,
+    "day_title": "Modern CSS Layouts I: Box Model, Specificity & The Cascade",
+    "task_key": "task_w1d2",
+    "title": "Day 2 Drill: HTML structure and text",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "d3_w1d2_c1 (The CSS Box Model: Content, Padding, Border, Margin)",
+      "d3_w1d2_c2 (Box-Sizing: content-box vs border-box)",
+      "d3_w1d2_c3 (The Cascade, Inheritance & Specificity Wars)",
+      "d3_w1d2_c4 (CSS Units: Relative (rem, em, %) vs Absolute (px))"
+    ],
+    "requires_concepts": [
+      "d3_w1d2_c1",
+      "d3_w1d2_c2",
+      "d3_w1d2_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nbuild a three-page site with navigation between pages and at least two images.\n\n**Everyday Analogy**: a letter has an add...",
+    "statement_length": 307,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 188,
+    "day_id": 185,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 1,
+    "day_number": 3,
+    "day_title": "Modern CSS Layouts II: Flexbox & 2D CSS Grid Responsive Systems",
+    "task_key": "task_w1d3",
+    "title": "Day 3 Drill: Lists, tables and forms",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "d3_w1d3_c1 (Flexbox Architecture: Main Axis & Cross Axis)",
+      "d3_w1d3_c2 (Flex Item Sizing: flex-grow, flex-shrink & flex-basis)",
+      "d3_w1d3_c3 (2D CSS Grid: grid-template-columns & fr Units)",
+      "d3_w1d3_c4 (Responsive Web Design: Mobile-First Media Queries)"
+    ],
+    "requires_concepts": [
+      "d3_w1d3_c1",
+      "d3_w1d3_c2",
+      "d3_w1d3_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nbuild a registration form with six input types and a weekly timetable table.\n\n**Everyday Analogy**: a paper admission for...",
+    "statement_length": 293,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 189,
+    "day_id": 186,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 1,
+    "day_number": 4,
+    "day_title": "JavaScript Foundations: Variables, Types, Functions & Scope",
+    "task_key": "task_w1d4",
+    "title": "Day 4 Drill: Semantic HTML and accessibility",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w1d4_js_engine (JavaScript Runtime Engine, Call Stack & let/const vs var)",
+      "fs_v2_w1d4_types_coercion (Data Types, Type Coercion & Strict Equality (===))",
+      "fs_v2_w1d4_functions_scope (Arrow Functions, Lexical Scope & Closures)"
+    ],
+    "requires_concepts": [
+      "d3_w1d4_c1",
+      "d3_w1d4_c2",
+      "d3_w1d4_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nconvert a page built only from div elements into semantic HTML; test it using only the keyboard.\n\n**Everyday Analogy**: s...",
+    "statement_length": 378,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w1d4_c1', 'd3_w1d4_c2', 'd3_w1d4_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 190,
+    "day_id": 187,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 1,
+    "day_number": 5,
+    "day_title": "The Document Object Model (DOM): Selecting & Manipulating Elements",
+    "task_key": "task_w1d5",
+    "title": "Day 5 Drill: Git and GitHub basics",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w1d5_dom_tree (DOM Tree Architecture & Node Hierarchy)",
+      "fs_v2_w1d5_element_selection (Selecting Elements: querySelector, querySelectorAll & NodeList)",
+      "fs_v2_w1d5_dynamic_dom_mutation (Dynamic DOM Creation, textContent vs innerHTML & DocumentFragment)"
+    ],
+    "requires_concepts": [
+      "d3_w1d5_c1",
+      "d3_w1d5_c2",
+      "d3_w1d5_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nput your Day 2\u20134 work in a repository with at least five meaningful commits.\n\n**Everyday Analogy**: saving an assignment ...",
+    "statement_length": 308,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w1d5_c1', 'd3_w1d5_c2', 'd3_w1d5_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 191,
+    "day_id": 188,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 1,
+    "day_number": 6,
+    "day_title": "DOM Events, Event Listeners & Client-Side Form Validation",
+    "task_key": "task_w1d6",
+    "title": "Day 6 Drill: Mini-project: personal profile site",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w1d6_event_delegation (Event Listeners, Event Object & Event Delegation Pattern)",
+      "fs_v2_w1d6_event_loop_bubbling (Event Propagation: Capturing, Target & Bubbling Phases)",
+      "fs_v2_w1d6_form_validation (Client-Side Form Validation & Constraint Validation API)"
+    ],
+    "requires_concepts": [
+      "d3_w1d6_c1",
+      "d3_w1d6_c2",
+      "d3_w1d6_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nbuild a three-page site (home, projects table, contact form) with semantic HTML; commit often; deploy.\n\n**Everyday Analog...",
+    "statement_length": 175,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w1d6_c1', 'd3_w1d6_c2', 'd3_w1d6_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 192,
+    "day_id": 189,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 1,
+    "day_number": 7,
+    "day_title": "Week 1 Assessment & Project: Interactive Dynamic Single-Page App",
+    "task_key": "task_w1d7",
+    "title": "Day 7 Drill: Revision and recap",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w1d7_spa_state (Central Application State & Reactive UI Rendering)",
+      "fs_v2_w1d7_component_rendering (Component Rendering & LocalStorage Persistence)",
+      "fs_v2_w1d7_project_audit (Code Review, Accessibility (a11y) & Production Polish)"
+    ],
+    "requires_concepts": [
+      "d3_w1d7_c1",
+      "d3_w1d7_c2",
+      "d3_w1d7_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nfix accessibility issues in your site; explain in writing what happens when you type a URL.\n\n**Everyday Analogy**: \n\n**Re...",
+    "statement_length": 164,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w1d7_c1', 'd3_w1d7_c2', 'd3_w1d7_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 193,
+    "day_id": 190,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 2,
+    "day_number": 1,
+    "day_title": "Asynchronous JavaScript: Event Loop, Promises & async/await",
+    "task_key": "task_w2d1",
+    "title": "Day 8 Drill: Selectors and the cascade",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w2d1_event_loop_microtasks (The Event Loop, Call Stack & Microtask Priority)",
+      "fs_v2_w2d1_promises_states (Promise Lifecycle: Pending, Fulfilled, Rejected & .then() Chaining)",
+      "fs_v2_w2d1_async_await_flow (Syntactic Sugar: async/await & try/catch Error Handling)"
+    ],
+    "requires_concepts": [
+      "d3_w2d1_c1",
+      "d3_w2d1_c2",
+      "d3_w2d1_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nstyle your Week 1 site using class selectors; solve five specificity puzzles.\n\n**Everyday Analogy**: school rules. A rule...",
+    "statement_length": 337,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w2d1_c1', 'd3_w2d1_c2', 'd3_w2d1_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 194,
+    "day_id": 191,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 2,
+    "day_number": 2,
+    "day_title": "Consuming APIs: fetch(), REST Principles, JSON & HTTP Headers",
+    "task_key": "task_w2d2",
+    "title": "Day 9 Drill: Box model, units, colors and typography",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w2d2_fetch_api (The Fetch API & The response.ok Invariant)",
+      "fs_v2_w2d2_rest_json_parsing (POST Requests, Headers & JSON Serialization)",
+      "fs_v2_w2d2_api_error_handling (Defensive API Error Handling & Loading States)"
+    ],
+    "requires_concepts": [
+      "d3_w2d2_c1",
+      "d3_w2d2_c2",
+      "d3_w2d2_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nbuild a card component and a sticky header.\n\n**Everyday Analogy**: a framed photo. The photo is the content, the mat is p...",
+    "statement_length": 284,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w2d2_c1', 'd3_w2d2_c2', 'd3_w2d2_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 195,
+    "day_id": 192,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 2,
+    "day_number": 3,
+    "day_title": "Backend Fundamentals: Introduction to Backend APIs & Routing",
+    "task_key": "task_w2d3",
+    "title": "Day 10 Drill: Flexbox",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w2d3_backend_architecture (Server Runtime, Listening Ports & TCP Sockets)",
+      "fs_v2_w2d3_api_routing_middleware (REST Routing, Path Parameters & Middleware Pipelines)",
+      "fs_v2_w2d3_request_response_lifecycle (Request Parsing & JSON Response Serialization)"
+    ],
+    "requires_concepts": [
+      "d3_w2d3_c1",
+      "d3_w2d3_c2",
+      "d3_w2d3_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nbuild a navbar, three pricing cards and a centered login box with Flexbox.\n\n**Everyday Analogy**: arranging friends in a ...",
+    "statement_length": 287,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w2d3_c1', 'd3_w2d3_c2', 'd3_w2d3_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 196,
+    "day_id": 193,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 2,
+    "day_number": 4,
+    "day_title": "Relational Database Essentials: SQL Queries (SELECT, INSERT, UPDATE, DELETE, JOIN)",
+    "task_key": "task_w2d4",
+    "title": "Day 11 Drill: CSS Grid",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w2d4_sql_crud (Relational Database Architecture & SQL CRUD Basics)",
+      "fs_v2_w2d4_relational_schema (Schema Constraints: Foreign Keys, Indexes & Normalization)",
+      "fs_v2_w2d4_table_joins (Multi-Table Queries: INNER JOIN & LEFT JOIN Mechanics)"
+    ],
+    "requires_concepts": [
+      "d3_w2d4_c1",
+      "d3_w2d4_c2",
+      "d3_w2d4_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nbuild a photo gallery and a dashboard layout with Grid.\n\n**Everyday Analogy**: a chessboard or a seating chart with rows ...",
+    "statement_length": 243,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w2d4_c1', 'd3_w2d4_c2', 'd3_w2d4_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 197,
+    "day_id": 194,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 2,
+    "day_number": 5,
+    "day_title": "Backend Database Integration: Connecting API Routes to a SQL Database",
+    "task_key": "task_w2d5",
+    "title": "Day 12 Drill: Responsive design and media queries",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w2d5_db_drivers (Database Drivers, Connection Pools & Environment Secrets)",
+      "fs_v2_w2d5_parameterized_queries (SQL Injection Prevention & Parameterized Queries)",
+      "fs_v2_w2d5_connection_pooling (Database Transactions (BEGIN, COMMIT, ROLLBACK) & Error Boundaries)"
+    ],
+    "requires_concepts": [
+      "d3_w2d5_c1",
+      "d3_w2d5_c2",
+      "d3_w2d5_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nmake the Day 11 dashboard work from 360px to 1440px wide.\n\n**Everyday Analogy**: water takes the shape of its glass, and ...",
+    "statement_length": 243,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w2d5_c1', 'd3_w2d5_c2', 'd3_w2d5_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 198,
+    "day_id": 195,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 2,
+    "day_number": 6,
+    "day_title": "Full-Stack Integration: Connecting Frontend fetch() to Backend DB API + CORS",
+    "task_key": "task_w2d6",
+    "title": "Day 13 Drill: Mini-project: responsive landing page",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w2d6_cors_preflight (Same-Origin Policy & CORS Preflight (OPTIONS) Lifecycle)",
+      "fs_v2_w2d6_fullstack_data_flow (End-to-End Full-Stack Data Flow & Error Translation)",
+      "fs_v2_w2d6_jwt_auth_headers (Authentication Protocols: JWT Tokens & Authorization Bearer Headers)"
+    ],
+    "requires_concepts": [
+      "d3_w2d6_c1",
+      "d3_w2d6_c2",
+      "d3_w2d6_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nbuild it mobile-first with Flexbox, Grid and CSS variables; test on a real phone.\n\n**Everyday Analogy**: \n\n**Real Problem...",
+    "statement_length": 154,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w2d6_c1', 'd3_w2d6_c2', 'd3_w2d6_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 199,
+    "day_id": 196,
+    "domain_name": "Full Stack Web Developer",
+    "week_number": 2,
+    "day_number": 7,
+    "day_title": "Week 2 Assessment & Project: End-to-End Full-Stack CRUD Application",
+    "task_key": "task_w2d7",
+    "title": "Day 14 Drill: Revision and recap",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fs_v2_w2d7_crud_fullstack_model (Full-Stack CRUD Application Architecture)",
+      "fs_v2_w2d7_api_integration (Frontend Fetch Integration with Optimistic UI Updates)",
+      "fs_v2_w2d7_capstone_deployment (Production Readiness: Environment Variables, Security & Production Build)"
+    ],
+    "requires_concepts": [
+      "d3_w2d7_c1",
+      "d3_w2d7_c2",
+      "d3_w2d7_c3"
+    ],
+    "statement_preview": "### Daily Hands-On Practice\n\nrebuild one layout from a screenshot without looking at old code; run a Lighthouse check.\n\n**Everyday Analogy**: \n\n**Real...",
+    "statement_length": 162,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 3,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d3_w2d7_c1', 'd3_w2d7_c2', 'd3_w2d7_c3']",
+      "Starter code contains full implementation without student action points (TODO / pass)"
+    ]
+  },
+  {
+    "id": 368,
+    "day_id": 365,
+    "domain_name": "Data Analyst",
+    "week_number": 1,
+    "day_number": 1,
+    "day_title": "Foundations of Analytics: Business Metrics, KPIs & The Analytics Lifecycle",
+    "task_key": "task_d4_w1d1",
+    "title": "Day 1 Task: What is Data Analysis & Role Distinctions",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "d4_w1d1_c1 (What is Data Analysis & The 6-Stage Analytics Lifecycle)",
+      "d4_w1d1_c2 (Data Analyst vs Data Engineer vs Data Scientist)",
+      "d4_w1d1_c3 (Data Analyst vs Business Analyst)",
+      "d4_w1d1_c4 (Business Value of Analytics & Key Financial Metrics (CAC, LTV, Churn))"
+    ],
+    "requires_concepts": [
+      "What is Data Analysis",
+      "Data Analyst vs Data Engineer",
+      "Data Analyst vs Business Analyst",
+      "Business Value of Analytics"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'What is Data Analysis & Role Distinctions'. Review the concepts, write verified code, and confirm tha...",
+    "statement_length": 187,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 1,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['What is Data Analysis', 'Data Analyst vs Data Engineer', 'Business Value of Analytics']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 369,
+    "day_id": 366,
+    "domain_name": "Data Analyst",
+    "week_number": 1,
+    "day_number": 2,
+    "day_title": "Advanced Spreadsheet Modeling: Dynamic Formulas & Logic (IF, AND, OR)",
+    "task_key": "task_d4_w1d2",
+    "title": "Day 2 Task: The Four Paradigms of Analytics",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w1d2_cell_referencing (Cell Referencing: Relative, Absolute ($A$1) & Mixed References)",
+      "da_v2_w1d2_logical_functions (Logical Decision Modeling: IF, AND, OR & Nested Conditions)",
+      "da_v2_w1d2_nested_logic (Defensive Spreadsheet Engineering: IFERROR & Error Containment)"
+    ],
+    "requires_concepts": [
+      "Descriptive Analytics (What Happened)",
+      "Diagnostic Analytics (Why It Happened)",
+      "Predictive Analytics (What Will Happen)",
+      "Prescriptive Analytics (What Should We Do)"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'The Four Paradigms of Analytics'. Review the concepts, write verified code, and confirm that all metr...",
+    "statement_length": 177,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Descriptive Analytics (What Happened)', 'Diagnostic Analytics (Why It Happened)', 'Predictive Analytics (What Will Happen)', 'Prescriptive Analytics (What Should We Do)']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 370,
+    "day_id": 367,
+    "domain_name": "Data Analyst",
+    "week_number": 1,
+    "day_number": 3,
+    "day_title": "Advanced Lookups & Cleaning: XLOOKUP, INDEX/MATCH & Text Manipulation",
+    "task_key": "task_d4_w1d3",
+    "title": "Day 3 Task: The 6-Stage End-to-End Data Lifecycle",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w1d3_xlookup_index_match (Modern Lookup Mechanics: XLOOKUP vs INDEX/MATCH)",
+      "da_v2_w1d3_text_cleaning (Text Cleansing Functions: TRIM, CLEAN, UPPER, PROPER & CONCAT)",
+      "da_v2_w1d3_data_reconciliation (Data Reconciliation & Multi-Source Cross-Auditing)"
+    ],
+    "requires_concepts": [
+      "Data Collection & Ingestion",
+      "Data Cleaning & Normalization",
+      "Exploratory Data Analysis (EDA)",
+      "Visualization & Executive Reporting"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'The 6-Stage End-to-End Data Lifecycle'. Review the concepts, write verified code, and confirm that al...",
+    "statement_length": 183,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Data Collection & Ingestion', 'Data Cleaning & Normalization', 'Exploratory Data Analysis (EDA)', 'Visualization & Executive Reporting']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 371,
+    "day_id": 368,
+    "domain_name": "Data Analyst",
+    "week_number": 1,
+    "day_number": 4,
+    "day_title": "Relational Databases for Analysts: Tables, Primary Keys & SQL Query Basics",
+    "task_key": "task_d4_w1d4",
+    "title": "Day 4 Task: Data Types, Taxonomies & Structures",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w1d4_tables_keys (Relational Architecture: Tables, Primary Keys & Foreign Keys)",
+      "da_v2_w1d4_sql_select_filter (Foundational SQL: SELECT, FROM, WHERE, ORDER BY & LIMIT)",
+      "da_v2_w1d4_data_types_nulls (SQL Data Types & Three-Valued Logic (NULL Semantics))"
+    ],
+    "requires_concepts": [
+      "Structured vs Semi-Structured Data",
+      "Quantitative Data (Discrete vs Continuous)",
+      "Qualitative Data (Nominal vs Ordinal)",
+      "Measurement Scales (Interval vs Ratio)"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Data Types, Taxonomies & Structures'. Review the concepts, write verified code, and confirm that all ...",
+    "statement_length": 181,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Structured vs Semi-Structured Data', 'Quantitative Data (Discrete vs Continuous)', 'Qualitative Data (Nominal vs Ordinal)', 'Measurement Scales (Interval vs Ratio)']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 372,
+    "day_id": 369,
+    "domain_name": "Data Analyst",
+    "week_number": 1,
+    "day_number": 5,
+    "day_title": "SQL Aggregation & Grouping: COUNT, SUM, AVG, GROUP BY & HAVING",
+    "task_key": "task_d4_w1d5",
+    "title": "Day 5 Task: Analytical Problem Formulation & Business KPIs",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w1d5_aggregate_functions (SQL Aggregate Functions: COUNT, SUM, AVG, MIN, MAX)",
+      "da_v2_w1d5_group_by_mechanics (Dimensional Grouping: GROUP BY Mechanics & Rules)",
+      "da_v2_w1d5_having_vs_where (Filtering Aggregates: HAVING vs WHERE Clauses)"
+    ],
+    "requires_concepts": [
+      "Formulating Analytical Questions",
+      "Core Business Metrics (LTV, Churn, CAC)",
+      "Data Governance & Ethics Basics",
+      "Avoiding Confirmation Bias"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Analytical Problem Formulation & Business KPIs'. Review the concepts, write verified code, and confir...",
+    "statement_length": 192,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Formulating Analytical Questions', 'Core Business Metrics (LTV, Churn, CAC)', 'Data Governance & Ethics Basics', 'Avoiding Confirmation Bias']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 373,
+    "day_id": 370,
+    "domain_name": "Data Analyst",
+    "week_number": 1,
+    "day_number": 6,
+    "day_title": "Multi-Table SQL Analysis: INNER JOIN, LEFT JOIN & Data Reconciliation",
+    "task_key": "task_d4_w1d6",
+    "title": "Day 6 Task: Mini-Project: Analytical Problem Decomposition Case Study",
+    "task_type": "mini_build",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w1d6_inner_join (INNER JOIN: Entity Intersection Across Tables)",
+      "da_v2_w1d6_left_join_nulls (LEFT JOIN & Identifying Orphaned Records)",
+      "da_v2_w1d6_reconciliation_audit (Cross-Table Data Reconciliation & Join Fan-Out Auditing)"
+    ],
+    "requires_concepts": [
+      "Business Problem Decomposition",
+      "Metric Tree Architecture",
+      "Diagnostic Hypothesis Formulation"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Mini-Project: Analytical Problem Decomposition Case Study'. Review the concepts, write verified code,...",
+    "statement_length": 203,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Business Problem Decomposition', 'Metric Tree Architecture', 'Diagnostic Hypothesis Formulation']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 374,
+    "day_id": 371,
+    "domain_name": "Data Analyst",
+    "week_number": 1,
+    "day_number": 7,
+    "day_title": "Week 1 Assessment & Project: E-Commerce Sales Performance SQL & Excel Audit",
+    "task_key": "task_d4_w1d7",
+    "title": "Day 7 Task: Weekly Recap & Knowledge Consolidation",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w1d7_audit_schema (E-Commerce Database Schema Audit & Query Extraction)",
+      "da_v2_w1d7_sales_kpis (PivotTable Modeling & Sales Performance KPIs)",
+      "da_v2_w1d7_reconciliation_report (Financial Reconciliation Audit & Executive Presentation)"
+    ],
+    "requires_concepts": [
+      "Recap & Concept Consolidation",
+      "Targeted Code Review & Case Walkthrough",
+      "Forward Look & Upcoming Stack Preparation"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Weekly Recap & Knowledge Consolidation'. Review the concepts, write verified code, and confirm that a...",
+    "statement_length": 184,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Recap & Concept Consolidation', 'Targeted Code Review & Case Walkthrough', 'Forward Look & Upcoming Stack Preparation']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 375,
+    "day_id": 372,
+    "domain_name": "Data Analyst",
+    "week_number": 2,
+    "day_number": 1,
+    "day_title": "Python for Analytics I: Python Syntax Refresher, Jupyter & NumPy Arrays",
+    "task_key": "task_d4_w2d1",
+    "title": "Day 1 Task: Spreadsheet Architecture & Cell References",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w2d1_jupyter_numpy (Jupyter Notebook Architecture & NumPy ndarray Layout)",
+      "da_v2_w2d1_vectorized_operations (Vectorized Arithmetic & Broadcasting Mechanics)",
+      "da_v2_w2d1_array_indexing (Array Indexing, Slicing & Boolean Masks)"
+    ],
+    "requires_concepts": [
+      "Relative vs Absolute References ($A$1)",
+      "Mixed Reference Math",
+      "Excel Structured Tables (Table1[Column])",
+      "Keyboard Navigation Shortcuts"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Spreadsheet Architecture & Cell References'. Review the concepts, write verified code, and confirm th...",
+    "statement_length": 188,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Relative vs Absolute References ($A$1)', 'Mixed Reference Math', 'Excel Structured Tables (Table1[Column])', 'Keyboard Navigation Shortcuts']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 376,
+    "day_id": 373,
+    "domain_name": "Data Analyst",
+    "week_number": 2,
+    "day_number": 2,
+    "day_title": "Python for Analytics II: Introduction to Pandas DataFrames & Series",
+    "task_key": "task_d4_w2d2",
+    "title": "Day 2 Task: Logical & Conditional Formulas",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w2d2_series_dataframe (Pandas Architecture: Series vs DataFrame & Indexing)",
+      "da_v2_w2d2_csv_loading_inspection (Data Ingestion (read_csv) & Exploratory Inspection)",
+      "da_v2_w2d2_loc_iloc_selection (Data Selection & Slicing: loc[] vs iloc[])"
+    ],
+    "requires_concepts": [
+      "IF Statement Fundamentals",
+      "Combining AND & OR Logic",
+      "Nested IF vs Modern IFS",
+      "Error Handling with IFERROR"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Logical & Conditional Formulas'. Review the concepts, write verified code, and confirm that all metri...",
+    "statement_length": 176,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['IF Statement Fundamentals', 'Combining AND & OR Logic', 'Nested IF vs Modern IFS', 'Error Handling with IFERROR']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 377,
+    "day_id": 374,
+    "domain_name": "Data Analyst",
+    "week_number": 2,
+    "day_number": 3,
+    "day_title": "Data Wrangling with Pandas: Filtering, Missing Values & GroupBy",
+    "task_key": "task_d4_w2d3",
+    "title": "Day 3 Task: Lookup & Reference: VLOOKUP to XLOOKUP",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w2d3_boolean_filtering (Boolean Filtering & Conditional Querying)",
+      "da_v2_w2d3_missing_data_imputation (Missing Data Hygiene: isna(), dropna() & fillna() Imputation)",
+      "da_v2_w2d3_pandas_groupby_agg (Aggregation Engines: groupby() & Multi-Metric .agg())"
+    ],
+    "requires_concepts": [
+      "VLOOKUP Syntax & Limitations",
+      "Approximate vs Exact Match (FALSE)",
+      "Modern XLOOKUP Advantages",
+      "Two-Way Lookups with INDEX & MATCH"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Lookup & Reference: VLOOKUP to XLOOKUP'. Review the concepts, write verified code, and confirm that a...",
+    "statement_length": 184,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['VLOOKUP Syntax & Limitations', 'Approximate vs Exact Match (FALSE)', 'Modern XLOOKUP Advantages', 'Two-Way Lookups with INDEX & MATCH']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 378,
+    "day_id": 375,
+    "domain_name": "Data Analyst",
+    "week_number": 2,
+    "day_number": 4,
+    "day_title": "Exploratory Data Analysis (EDA): Summary Statistics & Outlier Detection",
+    "task_key": "task_d4_w2d4",
+    "title": "Day 4 Task: Text Manipulation & Sanitization Functions",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w2d4_descriptive_stats (Parametric vs Non-Parametric Statistics & Skewness)",
+      "da_v2_w2d4_outlier_detection_iqr (Outlier Detection: Tukey's 1.5 * IQR Fences & Z-Scores)",
+      "da_v2_w2d4_correlation_analysis (Bivariate Relationships & Pearson vs Spearman Correlation)"
+    ],
+    "requires_concepts": [
+      "TRIM & CLEAN for Whitespace",
+      "CONCAT vs Text Join (&)",
+      "UPPER, LOWER, and PROPER Casing",
+      "FIND, LEFT, RIGHT, and MID Slicing"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Text Manipulation & Sanitization Functions'. Review the concepts, write verified code, and confirm th...",
+    "statement_length": 188,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['TRIM & CLEAN for Whitespace', 'CONCAT vs Text Join (&)', 'UPPER, LOWER, and PROPER Casing', 'FIND, LEFT, RIGHT, and MID Slicing']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 379,
+    "day_id": 376,
+    "domain_name": "Data Analyst",
+    "week_number": 2,
+    "day_number": 5,
+    "day_title": "Data Visualization Principles: Chart Selection, Matplotlib & Seaborn",
+    "task_key": "task_d4_w2d5",
+    "title": "Day 5 Task: Date & Time Functions for Period Analysis",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w2d5_visualization_grammar (Chart Selection Heuristics & Edward Tufte's Data-Ink Ratio)",
+      "da_v2_w2d5_matplotlib_figures (Matplotlib Object-Oriented API: Figures, Axes & Subplots)",
+      "da_v2_w2d5_seaborn_statistical_charts (Statistical Visualizations with Seaborn: Boxplots, Heatmaps & Pairplots)"
+    ],
+    "requires_concepts": [
+      "Date Serial Number Mechanics",
+      "YEAR, MONTH, and DAY Extraction",
+      "DATEDIF for Tenure Calculation",
+      "EOMONTH for Cohort Grouping"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Date & Time Functions for Period Analysis'. Review the concepts, write verified code, and confirm tha...",
+    "statement_length": 187,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Date Serial Number Mechanics', 'YEAR, MONTH, and DAY Extraction', 'DATEDIF for Tenure Calculation', 'EOMONTH for Cohort Grouping']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 380,
+    "day_id": 377,
+    "domain_name": "Data Analyst",
+    "week_number": 2,
+    "day_number": 6,
+    "day_title": "Business Intelligence Dashboards: Power BI Visualizations, DAX Measures & Executive Storytelling",
+    "task_key": "task_d4_w2d6",
+    "title": "Day 6 Task: Mini-Project: Automated Multi-Table Sales Invoice Auditor",
+    "task_type": "mini_build",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w2d6_powerbi_interface_star_schema (Power BI Desktop Architecture, Data Modeling & Star Schema)",
+      "da_v2_w2d6_dax_measures (Essential DAX Measures: CALCULATE, SUM, DIVIDE & Time Intelligence)",
+      "da_v2_w2d6_executive_storytelling (Executive Dashboard Design & Visual Storytelling Heuristics)"
+    ],
+    "requires_concepts": [
+      "Multi-Table Formula Auditing",
+      "Dynamic Pricing Lookup Matrix",
+      "Automated Discrepancy Flagging"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Mini-Project: Automated Multi-Table Sales Invoice Auditor'. Review the concepts, write verified code,...",
+    "statement_length": 203,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Multi-Table Formula Auditing', 'Dynamic Pricing Lookup Matrix', 'Automated Discrepancy Flagging']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 381,
+    "day_id": 378,
+    "domain_name": "Data Analyst",
+    "week_number": 2,
+    "day_number": 7,
+    "day_title": "Week 2 Assessment & Project: End-to-End Customer Churn Investigation & Executive Insight Report",
+    "task_key": "task_d4_w2d7",
+    "title": "Day 7 Task: Weekly Recap & Formula Speed Drills",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "da_v2_w2d7_churn_data_prep (Churn Cohort Modeling & Customer Tenure Segmentation)",
+      "da_v2_w2d7_diagnostic_cross_tab (Diagnostic Cross-Tabulation & Churn Driver Analysis)",
+      "da_v2_w2d7_executive_retention_report (Revenue At Risk Quantification & Strategic Retention Recommendations)"
+    ],
+    "requires_concepts": [
+      "Recap & Concept Consolidation",
+      "Targeted Code Review & Case Walkthrough",
+      "Forward Look & Upcoming Stack Preparation"
+    ],
+    "statement_preview": "Implement an end-to-end analytical solution for 'Weekly Recap & Formula Speed Drills'. Review the concepts, write verified code, and confirm that all ...",
+    "statement_length": 181,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 2,
+    "attempts_count": 0,
+    "issues": [
+      "Boilerplate statement lacking realistic scenario and detailed requirements",
+      "Requires concepts contains legacy or unmatched concepts: ['Recap & Concept Consolidation', 'Targeted Code Review & Case Walkthrough', 'Forward Look & Upcoming Stack Preparation']",
+      "Starter code contains full implementation without student action points (TODO / pass)",
+      "Generic verification criteria",
+      "Only 2 hints (expected progressive 3 levels: Concept, Strategy, Implementation clue)"
+    ]
+  },
+  {
+    "id": 1824,
+    "day_id": 729,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 1,
+    "day_number": 1,
+    "day_title": "The FDE Role: Bridging Client Business Problems & Enterprise Software Architecture",
+    "task_key": "d5_w1d1_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Foundations & Structural Architecture",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w1d1_role (The Forward Deployed Engineer (FDE) Role & Operational Mandate)",
+      "fde_v2_w1d1_architecture (Enterprise System Topology & Integration Patterns)",
+      "fde_v2_w1d1_stakeholders (Client Discovery, Schema Reverse-Engineering & Requirements Scoping)"
+    ],
+    "requires_concepts": [
+      "d5_w1d1_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Foundations & Structural Architecture.",
+    "statement_length": 144,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w1d1_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1825,
+    "day_id": 730,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 1,
+    "day_number": 2,
+    "day_title": "Enterprise Communication Protocols: HTTP Methods, Headers, REST & JSON",
+    "task_key": "d5_w1d2_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Protocol & Data Transformation Models",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w1d2_http_protocols (HTTP/1.1 vs HTTP/2 Wire Protocols & Transport Contracts)",
+      "fde_v2_w1d2_rest_contracts (RESTful Idempotency & Resource Lifecycle (PUT vs PATCH vs POST))",
+      "fde_v2_w1d2_auth_headers (Enterprise Authentication: mTLS, API Keys & JWT Bearer Tokens)"
+    ],
+    "requires_concepts": [
+      "d5_w1d2_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Protocol & Data Transformation Models.",
+    "statement_length": 144,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w1d2_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1826,
+    "day_id": 731,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 1,
+    "day_number": 3,
+    "day_title": "Tabular & Semi-Structured Data Ingestion: Stream Reading CSV, JSON Lines & Large Files",
+    "task_key": "d5_w1d3_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Core Engine Mechanics & Pipeline Execution",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w1d3_stream_ingestion (Streaming I/O & Out-Of-Memory (OOM) Prevention)",
+      "fde_v2_w1d3_json_lines (JSON Lines (JSONL) Architecture & Chunked Batching)",
+      "fde_v2_w1d3_chunked_processing (Resilient Parsing: Dead-Lettering Malformed Records)"
+    ],
+    "requires_concepts": [
+      "d5_w1d3_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Core Engine Mechanics & Pipeline Execution.",
+    "statement_length": 149,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w1d3_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1827,
+    "day_id": 732,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 1,
+    "day_number": 4,
+    "day_title": "Data Cleaning, Validation & Schema Normalization (Pydantic Contracts)",
+    "task_key": "d5_w1d4_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Defensive Validation, Edge Cases & Error Recovery",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w1d4_pydantic_contracts (Declarative Data Contracts & Pydantic BaseModel)",
+      "fde_v2_w1d4_data_validation (Custom Field Validators & Email/Phone Sanitization)",
+      "fde_v2_w1d4_normalization_rules (Data Normalization & Schema Conformance Pipelines)"
+    ],
+    "requires_concepts": [
+      "d5_w1d4_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Defensive Validation, Edge Cases & Error Rec...",
+    "statement_length": 156,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w1d4_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1828,
+    "day_id": 733,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 1,
+    "day_number": 5,
+    "day_title": "Entity Resolution: Deterministic Matching Keys vs Fuzzy Record Linkage",
+    "task_key": "d5_w1d5_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Performance Tuning, Caching & Resource Management",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w1d5_deterministic_matching (Deterministic Matching Rules & Compound Natural Keys)",
+      "fde_v2_w1d5_fuzzy_matching (Probabilistic Record Linkage & Fuzzy Distance Algorithms)",
+      "fde_v2_w1d5_deduplication_pipeline (Entity Golden Record Synthesis & Graph Merging)"
+    ],
+    "requires_concepts": [
+      "d5_w1d5_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Performance Tuning, Caching & Resource Manag...",
+    "statement_length": 156,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w1d5_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1829,
+    "day_id": 734,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 1,
+    "day_number": 6,
+    "day_title": "Database Persistence: SQL Schema Design, Foreign Keys & Atomic Transactions",
+    "task_key": "d5_w1d6_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Hands-On Modular Integration Build",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w1d6_sql_schema (Enterprise Relational Schema Design & Key Constraints)",
+      "fde_v2_w1d6_atomic_transactions (Atomic Multi-Table Transactions (ACID) & Savepoints)",
+      "fde_v2_w1d6_upsert_merge (Idempotent Persistence: UPSERT (INSERT ... ON CONFLICT DO UPDATE))"
+    ],
+    "requires_concepts": [
+      "d5_w1d6_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Hands-On Modular Integration Build.",
+    "statement_length": 141,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w1d6_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1830,
+    "day_id": 735,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 1,
+    "day_number": 7,
+    "day_title": "Week 1 Assessment & Project: Automated Client Data Ingestion & Deduplication Pipeline",
+    "task_key": "d5_w1d7_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Production Telemetry, Invariants & Architecture Review",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w1d7_pipeline_architecture (Pipeline Architecture: Streaming, Validating & Staging)",
+      "fde_v2_w1d7_pipeline_implementation (End-to-End Pipeline Execution with Golden Record Synthesis)",
+      "fde_v2_w1d7_pipeline_audit (Pipeline Verification, Metrics & Client Operational Handover)"
+    ],
+    "requires_concepts": [
+      "d5_w1d7_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Production Telemetry, Invariants & Architect...",
+    "statement_length": 161,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w1d7_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1831,
+    "day_id": 736,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 2,
+    "day_number": 1,
+    "day_title": "Resilient API Engineering: Connection Timeouts, Exponential Backoff & Jitter",
+    "task_key": "d5_w2d1_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Foundations & Structural Architecture",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w2d1_timeouts_deadlines (Connection Timeouts, Read Timeouts & Context Deadlines)",
+      "fde_v2_w2d1_exponential_backoff_jitter (Exponential Backoff with Full Jitter)",
+      "fde_v2_w2d1_circuit_breakers (The Circuit Breaker Pattern (Closed, Open, Half-Open))"
+    ],
+    "requires_concepts": [
+      "d5_w2d1_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Python Automation & API Scripting for Enterprise Systems \u2014 Foundations & Structural Architecture.",
+    "statement_length": 139,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w2d1_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1832,
+    "day_id": 737,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 2,
+    "day_number": 2,
+    "day_title": "Event-Driven Architecture & Webhooks: Building Receivers & Verifying HMAC Signatures",
+    "task_key": "d5_w2d2_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Protocol & Data Transformation Models",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w2d2_event_driven_architecture (Event-Driven Architecture (EDA) & Webhook Lifecycle)",
+      "fde_v2_w2d2_webhook_receivers (Cryptographic Authentication: HMAC-SHA256 Signature Verification)",
+      "fde_v2_w2d2_hmac_signatures (Replay Attack Mitigation & Event Idempotency)"
+    ],
+    "requires_concepts": [
+      "d5_w2d2_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Python Automation & API Scripting for Enterprise Systems \u2014 Protocol & Data Transformation Models.",
+    "statement_length": 139,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w2d2_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1833,
+    "day_id": 738,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 2,
+    "day_number": 3,
+    "day_title": "Asynchronous Task Processing: Decoupling Blocking Ingestion with Queues & DLQs",
+    "task_key": "d5_w2d3_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Core Engine Mechanics & Pipeline Execution",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w2d3_task_queues (Message Queuing Architecture: Producers, Queues & Consumers)",
+      "fde_v2_w2d3_worker_architecture (Worker Pools & Message Acknowledgement (ACK/NACK))",
+      "fde_v2_w2d3_dead_letter_queues (Dead Letter Queues (DLQs) & Poison Pill Isolation)"
+    ],
+    "requires_concepts": [
+      "d5_w2d3_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Python Automation & API Scripting for Enterprise Systems \u2014 Core Engine Mechanics & Pipeline Execution.",
+    "statement_length": 144,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w2d3_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1834,
+    "day_id": 739,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 2,
+    "day_number": 4,
+    "day_title": "Polyglot Integration: Bridging SQL Transactions with Cache / Fast-Lookup Stores & Cache Invalidation Invariants",
+    "task_key": "d5_w2d4_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Defensive Validation, Edge Cases & Error Recovery",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w2d4_polyglot_persistence (Polyglot Architecture: Relational Truth vs Fast-Lookup Cache)",
+      "fde_v2_w2d4_cache_invalidation_invariants (Cache Invalidation Invariants & The Multi-Store Atomicity Myth)",
+      "fde_v2_w2d4_eventual_consistency (TTL Expiration Strategies & Cache Stampede Prevention)"
+    ],
+    "requires_concepts": [
+      "d5_w2d4_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Python Automation & API Scripting for Enterprise Systems \u2014 Defensive Validation, Edge Cases & Error Recovery...",
+    "statement_length": 151,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w2d4_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1835,
+    "day_id": 740,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 2,
+    "day_number": 5,
+    "day_title": "Packaging Deployable Services with Docker & Environment Parity",
+    "task_key": "d5_w2d5_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Performance Tuning, Caching & Resource Management",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w2d5_docker_containers (Docker Architecture: Images, Containers & Copy-On-Write Layers)",
+      "fde_v2_w2d5_dockerfile_multi_stage (Multi-Stage Dockerfiles & Attack Surface Minimization)",
+      "fde_v2_w2d5_environment_parity (Service Orchestration with Docker Compose & Environment Parity)"
+    ],
+    "requires_concepts": [
+      "d5_w2d5_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Python Automation & API Scripting for Enterprise Systems \u2014 Performance Tuning, Caching & Resource Management...",
+    "statement_length": 151,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w2d5_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1836,
+    "day_id": 741,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 2,
+    "day_number": 6,
+    "day_title": "Production Observability: Structured JSON Logging, /healthz Probes & Client SLAs",
+    "task_key": "d5_w2d6_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Hands-On Modular Integration Build",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w2d6_structured_json_logging (Structured JSON Logging & Distributed Log Aggregation)",
+      "fde_v2_w2d6_health_probes_readiness (Kubernetes Health Probes: Liveness (/livez) vs Readiness (/readyz))",
+      "fde_v2_w2d6_metrics_slas (Service Level Agreements (SLAs), SLOs, SLIs & Error Budgets)"
+    ],
+    "requires_concepts": [
+      "d5_w2d6_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Python Automation & API Scripting for Enterprise Systems \u2014 Hands-On Modular Integration Build.",
+    "statement_length": 136,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w2d6_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  },
+  {
+    "id": 1837,
+    "day_id": 742,
+    "domain_name": "Forward Deployed Engineer",
+    "week_number": 2,
+    "day_number": 7,
+    "day_title": "Comprehensive Capstone Project: Deploying a Resilient Client Sync Agent",
+    "task_key": "d5_w2d7_task",
+    "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Production Telemetry, Invariants & Architecture Review",
+    "task_type": "write_code",
+    "order_index": 1,
+    "active_concepts": [
+      "fde_v2_w2d7_sync_agent_model (Sync Agent Architecture & State Machine Design)",
+      "fde_v2_w2d7_fault_tolerant_pipeline (Fault-Tolerant Execution: Backoff, Dead-Lettering & Cache Eviction)",
+      "fde_v2_w2d7_capstone_audit_observability (Containerized Deployment, Production Health & Client Acceptance)"
+    ],
+    "requires_concepts": [
+      "d5_w2d7_c1"
+    ],
+    "statement_preview": "Implement verified solution demonstrating Python Automation & API Scripting for Enterprise Systems \u2014 Production Telemetry, Invariants & Architecture R...",
+    "statement_length": 156,
+    "has_starter_code": true,
+    "has_reference_solution": true,
+    "has_expected_output": true,
+    "hints_count": 0,
+    "attempts_count": 0,
+    "issues": [
+      "Requires concepts contains legacy or unmatched concepts: ['d5_w2d7_c1']",
+      "Starter code is identical to reference solution (solution leaked completely)",
+      "Generic verification criteria",
+      "Missing hints entirely"
+    ]
+  }
+]

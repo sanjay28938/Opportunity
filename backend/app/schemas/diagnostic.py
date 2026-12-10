@@ -61,6 +61,40 @@ class SkillScoreItem(BaseModel):
     label: SkillLabel | None = None  # Populated only if total_questions >= 3
 
 
+class BeginnerStartResponse(BaseModel):
+    test_id: int
+    domain_id: int
+    domain_name: str
+    starting_level: StartingLevel = "beginner"
+    evaluation_mode: Literal["not_assessed"] = "not_assessed"
+    is_assessed: bool = False
+    message: str = (
+        "Welcome to OpportunityAI! You are starting directly from the absolute basics with zero assumed knowledge."
+    )
+    dashboard_url: str = "/dashboard"
+    curriculum_url: str = "/today"
+
+
+class BeginnerAdaptiveStartResponse(BaseModel):
+    test_id: int
+    domain_id: int
+    domain_name: str
+    current_question_index: int
+    total_questions: int = 5
+    time_limit_minutes: int = 10
+    time_remaining_seconds: int = 600
+    is_adaptive: bool = True
+    question: QuestionPublicResponse
+
+
+class AdaptiveAnswerSubmitRequest(BaseModel):
+    test_id: int
+    question_id: int
+    selected_answer: str | None = None
+    is_skipped: bool = False
+    time_spent_seconds: int = 0
+
+
 class DiagnosticResultResponse(BaseModel):
     """Full scorecard displayed after diagnostic completion.
 
@@ -69,19 +103,22 @@ class DiagnosticResultResponse(BaseModel):
     test_id: int
     domain_id: int
     domain_name: str
-    score: int
-    total_questions: int
-    percentage: float
-    score_basic: int
-    score_intermediate: int
-    score_advanced: int
-    starting_level: StartingLevel
+    score: int = 0
+    total_questions: int = 0
+    percentage: float | None = None
+    evaluation_mode: Literal["scored", "not_assessed", "inconclusive"] = "scored"
+    is_assessed: bool = True
+    inconclusive_reason: str | None = None
+    score_basic: int = 0
+    score_intermediate: int = 0
+    score_advanced: int = 0
+    starting_level: StartingLevel = "beginner"
     self_rated_level: str | None = None
     conflict_note: str | None = None
-    tab_switch_count: int
-    skill_scores: list[SkillScoreItem]
-    strengths: list[str]
-    weak_areas: list[str]
+    tab_switch_count: int = 0
+    skill_scores: list[SkillScoreItem] = Field(default_factory=list)
+    strengths: list[str] = Field(default_factory=list)
+    weak_areas: list[str] = Field(default_factory=list)
     advisory_note: str = (
         "This level is an indicator of domain readiness to calibrate your "
         "personalized roadmap, not a certification."

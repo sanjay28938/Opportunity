@@ -1,4 +1,5 @@
 from typing import Any, Union
+import re
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
@@ -562,11 +563,12 @@ def export_college_students_csv(
         )
     csv_content = college_service.generate_college_students_csv(db, current_user.college_id, current_user)
     college = college_service.get_college_by_id(db, current_user.college_id)
-    code = college.college_code if college else "college"
+    raw_code = college.college_code if college else "college"
+    safe_code = re.sub(r"[^A-Za-z0-9_-]", "_", raw_code) or "college"
     return Response(
         content=csv_content,
-        media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="{code}_students.csv"'},
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{safe_code}_students.csv"'},
     )
 
 
@@ -634,6 +636,6 @@ def export_all_colleges_csv(
     csv_content = college_service.generate_all_colleges_students_csv(db, current_user)
     return Response(
         content=csv_content,
-        media_type="text/csv",
+        media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="all_colleges_students.csv"'},
     )

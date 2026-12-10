@@ -1,7 +1,6 @@
 "use client";
-
-import { useEffect, useState, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, useRef, useCallback, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Clock,
@@ -11,6 +10,7 @@ import {
   ArrowRight,
   X,
   Compass,
+  Sparkles,
 } from "lucide-react";
 import { diagnosticApi } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
@@ -20,8 +20,10 @@ import { AlertBanner } from "@/components/ui/AlertBanner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
-export default function DiagnosticTestRunnerPage() {
+function DiagnosticTestContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isAdaptiveModeParam = searchParams.get("mode") === "adaptive";
 
   // Test session state
   const [loading, setLoading] = useState(true);
@@ -34,6 +36,7 @@ export default function DiagnosticTestRunnerPage() {
   const [totalQuestions, setTotalQuestions] = useState<number>(30);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [isAdaptive, setIsAdaptive] = useState(false);
 
   // Timer state
   const [timeRemaining, setTimeRemaining] = useState<number>(30 * 60);
@@ -66,6 +69,7 @@ export default function DiagnosticTestRunnerPage() {
         setTotalQuestions(current.total_questions || 30);
         setTimeLimitMinutes(current.time_limit_minutes || 30);
         setTimeRemaining(current.time_remaining_seconds || 30 * 60);
+        setIsAdaptive(Boolean(current.is_adaptive || isAdaptiveModeParam));
         questionStartTimeRef.current = Date.now();
         setLoading(false);
         return;
@@ -77,15 +81,29 @@ export default function DiagnosticTestRunnerPage() {
       }
 
       // Start new test
-      const startRes: DiagnosticStartResponse = await diagnosticApi.start();
-      setTestId(startRes.test_id);
-      setDomainName(startRes.domain_name);
-      setCurrentQuestion(startRes.question);
-      setCurrentIndex(startRes.current_question_index);
-      setTotalQuestions(startRes.total_questions);
-      setTimeLimitMinutes(startRes.time_limit_minutes);
-      setTimeRemaining(startRes.time_remaining_seconds);
-      questionStartTimeRef.current = Date.now();
+      if (isAdaptiveModeParam) {
+        const adaptRes = await diagnosticApi.startBeginnerCheck();
+        setTestId(adaptRes.test_id);
+        setDomainName(adaptRes.domain_name);
+        setCurrentQuestion(adaptRes.question);
+        setCurrentIndex(adaptRes.current_question_index);
+        setTotalQuestions(adaptRes.total_questions);
+        setTimeLimitMinutes(adaptRes.time_limit_minutes);
+        setTimeRemaining(adaptRes.time_remaining_seconds);
+        setIsAdaptive(true);
+        questionStartTimeRef.current = Date.now();
+      } else {
+        const startRes: DiagnosticStartResponse = await diagnosticApi.start();
+        setTestId(startRes.test_id);
+        setDomainName(startRes.domain_name);
+        setCurrentQuestion(startRes.question);
+        setCurrentIndex(startRes.current_question_index);
+        setTotalQuestions(startRes.total_questions);
+        setTimeLimitMinutes(startRes.time_limit_minutes);
+        setTimeRemaining(startRes.time_remaining_seconds);
+        setIsAdaptive(false);
+        questionStartTimeRef.current = Date.now();
+      }
     } catch (err: any) {
       console.error("Failed to start diagnostic test:", err);
       const msg = err.message || "Failed to initialize test session.";
@@ -93,7 +111,7 @@ export default function DiagnosticTestRunnerPage() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, isAdaptiveModeParam]);
 
   useEffect(() => {
     initializeTest();
@@ -146,19 +164,29 @@ export default function DiagnosticTestRunnerPage() {
     if (!testId || !currentQuestion) return;
     try {
       const timeSpent = Math.round((Date.now() - questionStartTimeRef.current) / 1000);
-      const res = await diagnosticApi.submitAnswer(testId, {
-        question_id: currentQuestion.id,
-        selected_answer: selectedOption,
-        time_spent_seconds: timeSpent,
-      });
+      if (isAdaptive) {
+        await diagnosticApi.submitAdaptiveAnswer({
+          test_id: testId,
+          question_id: currentQuestion.id,
+          selected_answer: null,
+          is_skipped: true,
+          time_spent_seconds: timeSpent,
+        });
+      } else {
+        await diagnosticApi.submitAnswer(testId, {
+          question_id: currentQuestion.id,
+          selected_answer: selectedOption || "__SKIPPED__",
+          time_spent_seconds: timeSpent,
+        });
+      }
       router.push(`/diagnostic/result/${testId}`);
     } catch (e) {
       router.push(`/diagnostic/result/${testId}`);
     }
   };
 
-  // Submit answer and move forward
-  const handleSubmitAnswer = async () => {
+  // Submit answer or skip and move forward
+  const handleAnswerOrSkip = async (skip: boolean) => {
     if (!testId || !currentQuestion || submitting) return;
 
     try {
@@ -166,11 +194,22 @@ export default function DiagnosticTestRunnerPage() {
       setSubmissionError(null);
       const timeSpent = Math.round((Date.now() - questionStartTimeRef.current) / 1000);
 
-      const res = await diagnosticApi.submitAnswer(testId, {
-        question_id: currentQuestion.id,
-        selected_answer: selectedOption,
-        time_spent_seconds: timeSpent,
-      });
+      let res: any;
+      if (isAdaptive) {
+        res = await diagnosticApi.submitAdaptiveAnswer({
+          test_id: testId,
+          question_id: currentQuestion.id,
+          selected_answer: skip ? null : selectedOption,
+          is_skipped: skip,
+          time_spent_seconds: timeSpent,
+        });
+      } else {
+        res = await diagnosticApi.submitAnswer(testId, {
+          question_id: currentQuestion.id,
+          selected_answer: skip ? "__SKIPPED__" : selectedOption,
+          time_spent_seconds: timeSpent,
+        });
+      }
 
       if (res.completed) {
         router.push(`/diagnostic/result/${testId}`);
@@ -306,8 +345,17 @@ export default function DiagnosticTestRunnerPage() {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50/80 px-2.5 py-0.5 rounded-full border border-indigo-200/70 mb-1.5 shadow-2xs">
-              <Compass className="w-3 h-3 text-indigo-600 shrink-0" />
-              <span>Diagnostic Benchmark &bull; {domainName}</span>
+              {isAdaptive ? (
+                <>
+                  <Sparkles className="w-3 h-3 text-indigo-600 shrink-0" />
+                  <span>Quick Adaptive Check &bull; {domainName}</span>
+                </>
+              ) : (
+                <>
+                  <Compass className="w-3 h-3 text-indigo-600 shrink-0" />
+                  <span>Diagnostic Benchmark &bull; {domainName}</span>
+                </>
+              )}
             </div>
             <div className="flex items-center gap-2.5">
               <h1 className="text-lg font-bold text-slate-900">
@@ -340,6 +388,16 @@ export default function DiagnosticTestRunnerPage() {
           ></div>
         </div>
       </Card>
+
+      {/* Adaptive Guidance Alert */}
+      {isAdaptive && (
+        <div className="mb-6 p-3.5 bg-indigo-50/80 border border-indigo-200/80 rounded-2xl text-xs text-indigo-950 flex items-center gap-2.5 shadow-2xs">
+          <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
+          <span>
+            <strong>Low-Stakes Intuition Check:</strong> 5 gentle concept questions. You can skip any question at any time with <strong>zero score penalty</strong>.
+          </span>
+        </div>
+      )}
 
       {/* Question Card */}
       {currentQuestion && (
@@ -407,20 +465,49 @@ export default function DiagnosticTestRunnerPage() {
               * Questions cannot be revised once submitted
             </span>
 
-            <Button
-              type="button"
-              onClick={handleSubmitAnswer}
-              disabled={submitting}
-              isLoading={submitting}
-              variant={selectedOption ? "primary" : "secondary"}
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              className="w-full sm:w-auto"
-            >
-              {selectedOption ? "Submit & Next" : "Skip Question"}
-            </Button>
+            <div className="flex items-center gap-2.5 w-full sm:w-auto">
+              <Button
+                type="button"
+                onClick={() => handleAnswerOrSkip(true)}
+                disabled={submitting}
+                variant="secondary"
+                className="w-full sm:w-auto text-xs"
+              >
+                Skip (No Penalty)
+              </Button>
+
+              <Button
+                type="button"
+                onClick={() => handleAnswerOrSkip(false)}
+                disabled={submitting || !selectedOption}
+                isLoading={submitting}
+                variant="primary"
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+                className="w-full sm:w-auto text-xs"
+              >
+                Submit &amp; Next
+              </Button>
+            </div>
           </div>
         </Card>
       )}
     </div>
+  );
+}
+
+export default function DiagnosticTestRunnerPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[70vh] flex items-center justify-center text-slate-500">
+          <div className="text-center">
+            <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-sm font-semibold text-slate-700">Loading diagnostic session...</p>
+          </div>
+        </div>
+      }
+    >
+      <DiagnosticTestContent />
+    </Suspense>
   );
 }

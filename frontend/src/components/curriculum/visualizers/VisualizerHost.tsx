@@ -2,6 +2,18 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { getClientVisualizer } from "./registry";
+import {
+  BarChart3,
+  Film,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
+  Zap,
+} from "lucide-react";
 
 interface VisualStep {
   caption: string;
@@ -175,28 +187,28 @@ export default function VisualizerHost({
   return (
     <div
       ref={containerRef}
-      className={`rounded-2xl border border-slate-800 bg-slate-950 text-white overflow-hidden shadow-xl flex flex-col transition-all ${
+      className={`rounded-2xl border border-slate-200 bg-white text-slate-900 overflow-hidden shadow-sm flex flex-col min-w-0 max-w-full transition-all ${
         isFullscreen ? "fixed inset-0 z-50 rounded-none" : "w-full my-1"
       }`}
       aria-label={altText}
     >
       {/* 1. HEADER BAR */}
-      <div className="bg-slate-900 border-b border-slate-800 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none">
+      <div className="bg-slate-50 border-b border-slate-200 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
               Interactive 3D / Runtime Simulation
             </span>
             {!webGLAvailable && (
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
                 2D / SVG Fallback Active
               </span>
             )}
           </div>
-          <h3 className="text-base font-extrabold text-white tracking-tight mt-1">
+          <h3 className="text-base font-extrabold text-slate-900 tracking-tight mt-1">
             {displayTitle}
           </h3>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-600">
             {meta?.description || "Step through memory and control execution visually."}
           </p>
         </div>
@@ -206,26 +218,46 @@ export default function VisualizerHost({
           <button
             onClick={() => setReducedMotion((prev) => !prev)}
             title="Toggle Reduced Motion"
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition inline-flex items-center gap-1.5 ${
               reducedMotion
-                ? "bg-amber-500/20 border-amber-500/40 text-amber-300"
-                : "bg-slate-800 border-slate-700 text-slate-400 hover:text-white"
+                ? "bg-amber-50 border-amber-300 text-amber-800"
+                : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
             }`}
           >
-            {reducedMotion ? "⚡ Reduced Motion" : "🎬 Smooth Animation"}
+            {reducedMotion ? (
+              <>
+                <Zap className="w-3.5 h-3.5 text-amber-600" />
+                <span>Reduced Motion</span>
+              </>
+            ) : (
+              <>
+                <Film className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Smooth Animation</span>
+              </>
+            )}
           </button>
           <button
             onClick={handleToggleFullscreen}
             title="Toggle Fullscreen (F)"
-            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition"
+            className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 hover:text-slate-900 transition inline-flex items-center gap-1.5"
           >
-            {isFullscreen ? "↙ Exit Fullscreen" : "⛶ Fullscreen"}
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5" />
+                <span>Exit Fullscreen</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>Fullscreen</span>
+              </>
+            )}
           </button>
         </div>
       </div>
 
       {/* 2. MAIN VIEWPORT */}
-      <div className="p-4 sm:p-6 bg-slate-950 flex-1 relative flex flex-col justify-center">
+      <div className="p-4 sm:p-6 bg-white flex-1 relative flex flex-col justify-center min-w-0 max-w-full overflow-x-auto">
         {Component ? (
           <Component
             params={mergedParams}
@@ -240,25 +272,25 @@ export default function VisualizerHost({
             }}
           />
         ) : (
-          <div className="p-8 text-center bg-slate-900 rounded-xl border border-dashed border-slate-800">
-            <span className="text-3xl block mb-2">📊</span>
-            <h4 className="text-sm font-bold text-white">Visualizer: {visualizerId}</h4>
-            <p className="text-xs text-slate-400 mt-1">{altText}</p>
+          <div className="p-8 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300">
+            <BarChart3 className="w-8 h-8 text-indigo-600 mx-auto mb-2" />
+            <h4 className="text-sm font-bold text-slate-900">Visualizer: {visualizerId}</h4>
+            <p className="text-xs text-slate-600 mt-1">{altText}</p>
           </div>
         )}
       </div>
 
       {/* 3. STEP NARRATION CALLOUT */}
-      <div className="bg-slate-900/90 border-t border-slate-800 px-5 py-3">
+      <div className="bg-slate-50 border-t border-slate-200 px-5 py-3">
         <div className="flex items-start gap-3">
-          <span className="w-5 h-5 rounded-full bg-indigo-500/30 text-indigo-300 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+          <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 border border-indigo-200">
             {currentStepIndex + 1}
           </span>
           <div className="flex-1">
-            <span className="text-[10px] uppercase font-bold text-indigo-400 tracking-wider">
+            <span className="text-[10px] uppercase font-bold text-indigo-700 tracking-wider">
               Step {currentStepIndex + 1} of {totalSteps}
             </span>
-            <p className="text-xs text-slate-200 mt-0.5 font-medium leading-relaxed">
+            <p className="text-xs text-slate-800 mt-0.5 font-medium leading-relaxed">
               {activeCaption}
             </p>
           </div>
@@ -271,40 +303,44 @@ export default function VisualizerHost({
       </div>
 
       {/* 4. PLAYBACK CONTROLS BAR */}
-      <div className="bg-slate-900 border-t border-slate-800 px-5 py-3 flex flex-wrap items-center justify-between gap-4 select-none">
+      <div className="bg-slate-50 border-t border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-4 select-none">
         {/* Play/Pause & Step Buttons */}
         <div className="flex items-center gap-2">
           <button
             onClick={handleStepBack}
             title="Previous Step (Left Arrow)"
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition text-xs font-bold"
+            className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition text-xs font-bold inline-flex items-center gap-1"
           >
-            ⏮ Step
+            <SkipBack className="w-3.5 h-3.5" />
+            <span>Step</span>
           </button>
           <button
             onClick={handleTogglePlay}
             title="Play / Pause (Space)"
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-xs ${
               isPlaying
-                ? "bg-amber-600 hover:bg-amber-500 text-white"
-                : "bg-indigo-600 hover:bg-indigo-500 text-white"
+                ? "bg-amber-600 hover:bg-amber-700 text-white"
+                : "bg-indigo-600 hover:bg-indigo-700 text-white"
             }`}
           >
-            <span>{isPlaying ? "⏸ Pause" : "▶ Play"}</span>
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isPlaying ? "Pause" : "Play"}</span>
           </button>
           <button
             onClick={handleStepForward}
             title="Next Step (Right Arrow)"
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition text-xs font-bold"
+            className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition text-xs font-bold inline-flex items-center gap-1"
           >
-            Step ⏭
+            <span>Step</span>
+            <SkipForward className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleReset}
             title="Reset (R)"
-            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition text-xs"
+            className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 hover:text-slate-900 transition text-xs font-semibold inline-flex items-center gap-1"
           >
-            🔄 Reset
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset</span>
           </button>
         </div>
 
@@ -319,19 +355,19 @@ export default function VisualizerHost({
               setIsPlaying(false);
               setCurrentStepIndex(Number(e.target.value));
             }}
-            className="w-full accent-indigo-500 cursor-pointer"
+            className="w-full accent-indigo-600 cursor-pointer"
           />
         </div>
 
         {/* Speed Selector & Transcript Button */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800 text-[10px]">
+          <div className="flex items-center bg-white p-1 rounded-lg border border-slate-300 text-[10px]">
             {[0.5, 1, 2].map((s) => (
               <button
                 key={s}
                 onClick={() => setSpeedMultiplier(s)}
                 className={`px-2 py-0.5 rounded font-bold transition ${
-                  speedMultiplier === s ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"
+                  speedMultiplier === s ? "bg-indigo-600 text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {s}x
@@ -341,7 +377,7 @@ export default function VisualizerHost({
 
           <button
             onClick={() => setShowTranscript((prev) => !prev)}
-            className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs text-slate-300 border border-slate-700 transition"
+            className="px-2.5 py-1.5 bg-white hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-700 border border-slate-300 transition"
           >
             {showTranscript ? "Hide Transcript" : "Transcript"}
           </button>
@@ -350,19 +386,19 @@ export default function VisualizerHost({
 
       {/* 5. ACCESSIBLE TRANSCRIPT (Expandable) */}
       {showTranscript && (
-        <div className="bg-slate-950 border-t border-slate-800 p-5 space-y-3">
-          <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+        <div className="bg-white border-t border-slate-200 p-5 space-y-3">
+          <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
             Full Simulation Transcript (All Steps)
           </h4>
-          <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-300">
+          <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-700">
             {effectiveSteps.length > 0 ? (
               effectiveSteps.map((st, i) => (
                 <li
                   key={i}
                   className={`p-1.5 rounded cursor-pointer transition ${
                     i === currentStepIndex
-                      ? "bg-indigo-950/70 text-indigo-300 font-bold border-l-2 border-indigo-400"
-                      : "hover:text-white"
+                      ? "bg-indigo-50 text-indigo-800 font-bold border-l-2 border-indigo-600"
+                      : "hover:bg-slate-50 hover:text-slate-900"
                   }`}
                   onClick={() => {
                     setIsPlaying(false);

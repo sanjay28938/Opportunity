@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useId, useEffect } from "react";
+import { Link2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 
 interface HeapObject {
   id: string;
@@ -163,16 +164,16 @@ export default function VariableReferenceMemoryVisualizer({
   }, [activeStep]);
 
   return (
-    <div className="w-full bg-slate-950 text-slate-100 rounded-2xl p-5 border border-slate-800 space-y-5 select-none">
+    <div className="w-full bg-slate-50 text-slate-900 rounded-2xl p-5 border border-slate-200 space-y-5 select-none">
       {/* Top Banner / Log */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-          <span className="font-mono text-emerald-400 font-bold">STATE:</span>
-          <span className="text-slate-300">{logMessage}</span>
+          <span className="font-mono text-emerald-700 font-bold">STATE:</span>
+          <span className="text-slate-700">{logMessage}</span>
         </div>
         {gcRunning && (
-          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-700 border border-amber-500/40">
             Sweeping Unreachable Memory...
           </span>
         )}
@@ -181,11 +182,11 @@ export default function VariableReferenceMemoryVisualizer({
       {/* Main Memory Diagram: STACK on left, HEAP on right */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative">
         {/* STACK PANEL */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
             <div className="flex items-center gap-2">
               <span className="text-sm">📚</span>
-              <h4 className="text-xs font-black uppercase tracking-wider text-indigo-400">
+              <h4 className="text-xs font-black uppercase tracking-wider text-indigo-700">
                 Call Stack (Variables)
               </h4>
             </div>
@@ -196,15 +197,15 @@ export default function VariableReferenceMemoryVisualizer({
             {variables.map((v, idx) => (
               <div
                 key={idx}
-                className="p-3 bg-slate-950 border border-indigo-900/40 rounded-lg flex items-center justify-between text-xs hover:border-indigo-500 transition-colors"
+                className="p-3 bg-slate-50 border border-indigo-200 rounded-lg flex items-center justify-between text-xs hover:border-indigo-500 transition-colors"
               >
                 <div>
-                  <span className="font-mono font-bold text-white text-sm">{v.name}</span>
-                  <span className="text-[10px] text-slate-400 ml-2">({v.type})</span>
+                  <span className="font-mono font-bold text-slate-900 text-sm">{v.name}</span>
+                  <span className="text-[10px] text-slate-600 ml-2">({v.type})</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-slate-400 text-[10px]">&rarr; ref</span>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
+                  <span className="text-slate-600 text-[10px]">&rarr; ref</span>
+                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
                     {showAddresses ? v.refAddress : "Pointer"}
                   </span>
                 </div>
@@ -214,11 +215,11 @@ export default function VariableReferenceMemoryVisualizer({
         </div>
 
         {/* HEAP PANEL */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
             <div className="flex items-center gap-2">
               <span className="text-sm">📦</span>
-              <h4 className="text-xs font-black uppercase tracking-wider text-purple-400">
+              <h4 className="text-xs font-black uppercase tracking-wider text-purple-700">
                 Heap Space (Objects)
               </h4>
             </div>
@@ -234,21 +235,21 @@ export default function VariableReferenceMemoryVisualizer({
                   key={obj.id}
                   className={`p-3 rounded-lg border text-xs transition-all ${
                     isOrphan
-                      ? "bg-rose-950/20 border-rose-800/60 text-rose-300 opacity-60"
-                      : "bg-slate-950 border-purple-900/40 text-purple-200"
+                      ? "bg-rose-50 border-rose-200 text-rose-700 opacity-60"
+                      : "bg-slate-50 border-purple-200 text-purple-800"
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-mono text-[11px] font-bold text-slate-400">
+                    <span className="font-mono text-[11px] font-bold text-slate-600">
                       {showAddresses ? `Address: ${obj.address}` : "Heap Object"}
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono text-slate-400">
-                        Type: <strong className="text-purple-300">{obj.type}</strong>
+                      <span className="text-[10px] font-mono text-slate-600">
+                        Type: <strong className="text-purple-700">{obj.type}</strong>
                       </span>
                       <span
                         className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                          isOrphan ? "bg-rose-900 text-rose-200" : "bg-purple-900/50 text-purple-300"
+                          isOrphan ? "bg-rose-100 text-rose-800" : "bg-purple-100 text-purple-700"
                         }`}
                       >
                         Refs: {obj.refCount}
@@ -256,12 +257,12 @@ export default function VariableReferenceMemoryVisualizer({
                     </div>
                   </div>
 
-                  <div className="font-mono text-sm bg-slate-900 p-2 rounded border border-slate-800/80 text-emerald-300">
+                  <div className="font-mono text-sm bg-white p-2 rounded border border-slate-200 text-emerald-700">
                     {obj.value}
                   </div>
 
                   {isOrphan && (
-                    <div className="text-[10px] text-rose-400 font-semibold mt-1">
+                    <div className="text-[10px] text-rose-700 font-semibold mt-1">
                       ⚠️ Unreachable: No variable references this object (Eligible for GC sweep).
                     </div>
                   )}
@@ -273,8 +274,8 @@ export default function VariableReferenceMemoryVisualizer({
       </div>
 
       {/* Interactive Controls Bar */}
-      <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+      <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-2 text-xs">
+        <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider mr-1">
           Simulate:
         </span>
         <button
@@ -285,28 +286,32 @@ export default function VariableReferenceMemoryVisualizer({
         </button>
         <button
           onClick={handleCopyReference}
-          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition"
+          className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold border border-slate-300 transition inline-flex items-center gap-1.5"
         >
-          🔗 Copy Reference (b = a)
+          <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+          <span>Copy Reference (b = a)</span>
         </button>
         <button
           onClick={handleReassign}
-          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition"
+          className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold border border-slate-300 transition inline-flex items-center gap-1.5"
         >
-          🔄 Reassign Reference
+          <RefreshCw className="w-3.5 h-3.5 text-cyan-600" />
+          <span>Reassign Reference</span>
         </button>
         <button
           onClick={handleMutate}
-          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition"
+          className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold border border-slate-300 transition inline-flex items-center gap-1.5"
         >
-          ✏️ Mutate Object
+          <Pencil className="w-3.5 h-3.5 text-amber-600" />
+          <span>Mutate Object</span>
         </button>
         <button
           onClick={handleTriggerGC}
           disabled={gcRunning}
-          className="px-3 py-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-900 text-rose-200 font-semibold border border-rose-700/60 transition ml-auto disabled:opacity-50"
+          className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 font-semibold border border-rose-300 transition ml-auto disabled:opacity-50 inline-flex items-center gap-1.5"
         >
-          🧹 Sweep Garbage Collection
+          <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+          <span>Sweep Garbage Collection</span>
         </button>
       </div>
     </div>

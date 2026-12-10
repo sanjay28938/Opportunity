@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Check, Lock, Clock, ArrowRight } from "lucide-react";
 import { curriculumApi } from "@/lib/api";
-import { isAuthenticated } from "@/lib/auth";
+import { enforceRoleAccess } from "@/lib/auth";
 import { CurriculumWeek, CurriculumDay } from "@/types/curriculum";
 
 export default function WeekDetailPage() {
@@ -18,8 +18,7 @@ export default function WeekDetailPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isAuthenticated()) {
-      router.push("/login");
+    if (!enforceRoleAccess(router, ["student", "head_admin"])) {
       return;
     }
 

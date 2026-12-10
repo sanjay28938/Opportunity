@@ -32,7 +32,13 @@ htmlcov/
 
 # Database
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 *.db
+*.db-wal
+*.db-shm
+.runtime/
+.auth_throttle.db*
 
 # IDE & OS
 .vscode/

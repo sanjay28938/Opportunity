@@ -176,6 +176,12 @@ export type TaskType =
   | "predict_output"
   | "debug"
   | "write_code"
+  | "sql_query"
+  | "spreadsheet_analysis"
+  | "data_analysis"
+  | "dashboard_design"
+  | "systems_integration"
+  | "full_stack_build"
   | "short_explanation"
   | "notepad"
   | "written"
@@ -192,6 +198,8 @@ export interface DayTask {
   starter_code?: string | null;
   expected_output?: string | null;
   order_index: number;
+  domain_id?: number | null;
+  language?: "python" | "javascript" | "sql" | "java" | "spreadsheet" | null;
   unlocked_hints: TaskHint[];
   reference_solution?: string | null;
 }
@@ -256,7 +264,7 @@ export interface TodaysDrillResponse {
 }
 
 export interface CodeRunResult {
-  status: "success" | "error" | "timeout" | "security_violation";
+  status: "success" | "error" | "timeout" | "security_violation" | "environment_unavailable";
   stdout: string;
   stderr: string;
   exit_code: number;
@@ -265,7 +273,7 @@ export interface CodeRunResult {
 }
 
 export interface TaskGradeResult {
-  status: "passed" | "failed" | "error" | "timeout" | "security_violation";
+  status: "passed" | "failed" | "error" | "timeout" | "security_violation" | "environment_unavailable";
   passed: boolean;
   score: number;
   stdout: string;
@@ -289,4 +297,136 @@ export interface SemesterRolloverResult {
   path_completed: boolean;
   message: string;
 }
+
+export interface StudentPilotFeedbackPayload {
+  lesson_clarity: number;
+  topic_difficulty: number;
+  practical_usefulness: number;
+  task_difficulty: number;
+  hints_quality: number;
+  evaluation_feedback_quality: number;
+  concept_confidence: number;
+  technical_problems?: string | null;
+  suggestions?: string | null;
+}
+
+export interface StudentPilotFeedbackItem extends StudentPilotFeedbackPayload {
+  id: number;
+  user_id: number;
+  domain_id: number;
+  day_id: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CollegeInfo {
+  id: number;
+  name: string;
+  college_code: string;
+  student_count: number;
+}
+
+export interface StudentPilotSummary {
+  student_id: number;
+  name: string;
+  email: string;
+  college_id?: number | null;
+  college_name?: string | null;
+  active_domain: string | null;
+  domain_id: number | null;
+  days_completed: number;
+  tasks_passed: number;
+  tasks_pending: number;
+  total_attempts: number;
+  last_active_at: string | null;
+  is_stuck: boolean;
+  stuck_reason: string | null;
+  feedback_count: number;
+}
+
+export interface TechnicalProblemReport {
+  student_name: string;
+  student_email: string;
+  domain_name: string | null;
+  day_number: number | null;
+  technical_problems: string;
+  created_at: string;
+}
+
+export interface CohortOverviewResponse {
+  cohort_summary: {
+    total_students: number;
+    active_students: number;
+    stuck_students?: number;
+    stuck_students_count?: number;
+    selected_college_id?: number | null;
+    selected_college_name?: string | null;
+    selected_college_code?: string | null;
+    selected_college_student_count?: number;
+    average_feedback: {
+      lesson_clarity: number;
+      topic_difficulty: number;
+      practical_usefulness: number;
+      task_difficulty: number;
+      hints_quality: number;
+      evaluation_feedback_quality: number;
+      concept_confidence: number;
+      total_feedback_submissions: number;
+    };
+  };
+  students: StudentPilotSummary[];
+  recent_technical_problems: TechnicalProblemReport[];
+  available_colleges?: CollegeInfo[];
+  selected_college?: CollegeInfo | null;
+}
+
+export interface CurriculumUnitSummary {
+  id: number;
+  code: string;
+  title: string;
+  hours: number;
+  tier: string;
+  order_index: number;
+  week_number: number;
+  is_project: boolean;
+  summary: string;
+  visuals?: string | null;
+}
+
+export interface StudentPathSet {
+  id: number;
+  set_number: number;
+  hours: number;
+  weekly_hours: number;
+  status: string;
+  unit_ids: number[];
+  units: CurriculumUnitSummary[];
+}
+
+export interface StudentPathResponse {
+  id: number;
+  student_id: number;
+  domain_id: number;
+  domain_name: string;
+  program_code: string;
+  year_at_start: number;
+  set_count: number;
+  tiers: string[];
+  status: string;
+  current_set_number: number;
+  sets: StudentPathSet[];
+  current_semester?: number | null;
+  degree_duration_years?: number | null;
+  total_semesters?: number | null;
+  remaining_semesters?: number | null;
+  weekly_study_hours?: number | null;
+  usable_weeks_per_semester: number;
+  available_study_hours_per_semester?: number | null;
+  calendar_months_per_semester: number;
+  calendar_weeks_per_semester: number;
+  starting_knowledge?: string | null;
+}
+
+
+
 

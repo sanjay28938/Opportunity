@@ -1,8 +1,14 @@
 import logging
+import random
+import re
+import time
 from datetime import datetime, timezone
-from typing import Any
-from sqlalchemy import select, func
+from typing import Any, Literal
+from sqlalchemy import select, func, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, selectinload
+from app.models.understanding import UnderstandingAttemptHistory
+from app.curriculum.pedagogy_registry import get_curated_pedagogy, SynthesizedSourcePedagogy
 
 from app.config import settings
 from app.models.curriculum import (
@@ -16,6 +22,7 @@ from app.models.curriculum import (
     StudentConceptProgress,
     StudentTaskAttempt,
     StudentReflection,
+    StudentPilotFeedback,
 )
 from app.models.plan import Plan, PlanStep
 from app.models.profile import Profile
@@ -30,6 +37,8 @@ from app.schemas.curriculum import (
     QuickCheckGradeResponse,
     TaskAttemptResponse,
     StudentReflectionResponse,
+    StudentPilotFeedbackCreate,
+    StudentPilotFeedbackResponse,
     TodaysDrillResponse,
     CodeRunResult,
     TaskGradeResult,
@@ -45,16 +54,237 @@ from app.services.auto_grader_service import grade_task_submission
 
 logger = logging.getLogger("opportunity.curriculum_service")
 
+_SQL_TASK_RE = re.compile(
+    r"^\s*(?:SELECT|CREATE\s+(?:TABLE|INDEX|VIEW)|INSERT\s+INTO|WITH\s+[A-Za-z_]\w*\s+AS|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+_JAVA_CODE_RE = re.compile(
+    r"(?m)(?:\b(?:public|private|protected|final)\s+(?:abstract\s+)?(?:class|interface|enum)\s+[A-Z]\w*|\babstract\s+class\s+[A-Z]\w*|^\s*interface\s+[A-Z]\w*\s*\{|\bpublic\s+static\s+void\s+main\b|\bimport\s+java\.|\bSystem\.out\.print)"
+)
+_PYTHON_CODE_RE = re.compile(
+    r"^\s*(?:def\s+[A-Za-z_]\w*\s*\(|class\s+[A-Za-z_]\w*\s*(?:\(|:)|from\s+[A-Za-z_][\w.]*\s+import\s+|if\s+__name__\s*==)",
+    re.MULTILINE,
+)
+_JS_CODE_RE = re.compile(
+    r"(?:^\s*(?:function\s+[A-Za-z_$]|const\s+[A-Za-z_$]|let\s+[A-Za-z_$]|var\s+[A-Za-z_$]|export\s+(?:default\s+|function\s+|const\s+|class\s+)|import\s+.+?\s+from\s+['\"])|\bconsole\.log\s*\(|\bclass\s+[A-Z]\w*\s*\{)",
+    re.MULTILINE,
+)
+
+
+def _strip_code_comments(starter_code: str) -> str:
+    without_block = re.sub(r"/\*[\s\S]*?\*/", "", starter_code)
+    return "\n".join(
+        line
+        for line in without_block.splitlines()
+        if line.strip() and not line.lstrip().startswith(("#", "--", "//"))
+    )
+
+
+def _infer_domain_id_from_task_key(task_key: str | None) -> int | None:
+    key = (task_key or "").strip().lower()
+    if key.startswith("d1_"):
+        return 1
+    if key.startswith("py_"):
+        return 2
+    if key.startswith("task_w"):
+        return 3
+    if key.startswith("task_d4_"):
+        return 4
+    m = re.match(r"^d(\d+)_", key)
+    return int(m.group(1)) if m else None
+
+
+def resolve_task_runtime_language(
+    task_key: str | None,
+    task_type: str | None,
+    starter_code: str | None = None,
+    domain_id: int | None = None,
+) -> Literal["python", "javascript", "sql", "java", "spreadsheet"]:
+    """Resolves canonical runtime language from explicit metadata and starter syntax only."""
+    if task_type == "spreadsheet_analysis":
+        return "spreadsheet"
+    if task_type == "sql_query":
+        return "sql"
+
+    sc = (starter_code or "").strip()
+    if sc:
+        if _SQL_TASK_RE.search(sc):
+            return "sql"
+        code_body = _strip_code_comments(sc)
+        if code_body:
+            if _PYTHON_CODE_RE.search(code_body):
+                return "python"
+            if _JAVA_CODE_RE.search(code_body):
+                return "java"
+            if _JS_CODE_RE.search(code_body):
+                return "javascript"
+        elif re.search(r"^\s*--\s+", sc, re.MULTILINE):
+            return "sql"
+
+    effective_domain_id = domain_id if domain_id is not None else _infer_domain_id_from_task_key(task_key)
+    if effective_domain_id == 1:
+        return "java"
+    if effective_domain_id == 3:
+        return "javascript"
+    return "python"
+
+# Curated Java Visualizer Mapping for Foundational Concepts (Domain 1)
+JAVA_VISUALIZER_MAP: dict[str, dict[str, Any]] = {
+    # JVM Memory Model (Week 1 Day 1)
+    "d1_w1d1_c1": {
+        "visualizer": "jvm_memory",
+        "alt_text": "Interactive JVM Memory Model: Heap, Metaspace, Stack Frames, and GC regions.",
+        "params": {"heap_mb": 512, "eden_mb": 128, "survivor_mb": 32, "tenured_mb": 352},
+    },
+    "d1_w1d1_c2": {
+        "visualizer": "jvm_memory",
+        "alt_text": "Interactive JVM Memory Model: Heap, Metaspace, Stack Frames, and GC regions.",
+        "params": {"heap_mb": 512, "eden_mb": 128, "survivor_mb": 32, "tenured_mb": 352},
+    },
+    "d1_w1d1_c3": {
+        "visualizer": "jvm_memory",
+        "alt_text": "Interactive JVM Memory Model: Heap, Metaspace, Stack Frames, and GC regions.",
+        "params": {"heap_mb": 512, "eden_mb": 128, "survivor_mb": 32, "tenured_mb": 352},
+    },
+
+    # OOP Objects & Method Dispatch (Week 3 Day 1)
+    "d1_w3d1_c1": {
+        "visualizer": "oop_objects",
+        "alt_text": "Interactive Java OOP & Method Dispatch: Classes, Instance Objects, and Virtual Method Tables.",
+        "params": {"inheritance_depth": 2, "show_vtable": True},
+    },
+    "d1_w3d1_c2": {
+        "visualizer": "oop_objects",
+        "alt_text": "Interactive Java OOP & Method Dispatch: Classes, Instance Objects, and Virtual Method Tables.",
+        "params": {"inheritance_depth": 2, "show_vtable": True},
+    },
+    "d1_w3d1_c3": {
+        "visualizer": "oop_objects",
+        "alt_text": "Interactive Java OOP & Method Dispatch: Classes, Instance Objects, and Virtual Method Tables.",
+        "params": {"inheritance_depth": 2, "show_vtable": True},
+    },
+
+    # HashMap Buckets & Collision Chains (Week 6 Day 1)
+    "d1_w6d1_c1": {
+        "visualizer": "hashmap_buckets",
+        "alt_text": "Interactive HashMap Bucket Array: Hash computation, bucket indexing, and collision linked-list chaining.",
+        "params": {"bucket_count": 8, "load_factor": 0.75},
+    },
+    "d1_w6d1_c2": {
+        "visualizer": "hashmap_buckets",
+        "alt_text": "Interactive HashMap Bucket Array: Hash computation, bucket indexing, and collision linked-list chaining.",
+        "params": {"bucket_count": 8, "load_factor": 0.75},
+    },
+    "d1_w6d1_c3": {
+        "visualizer": "hashmap_buckets",
+        "alt_text": "Interactive HashMap Bucket Array: Hash computation, bucket indexing, and collision linked-list chaining.",
+        "params": {"bucket_count": 8, "load_factor": 0.75},
+    },
+
+    # Exception Propagation & Try-Catch-Finally (Week 11 Days 1 and 2)
+    "d1_w11d1_c1": {
+        "visualizer": "exception_flow",
+        "alt_text": "Interactive Java Exception Flow: Call-stack unwinding, catch block matching, and finally execution.",
+        "params": {"exception_type": "ArithmeticException", "is_checked": False},
+    },
+    "d1_w11d1_c2": {
+        "visualizer": "exception_flow",
+        "alt_text": "Interactive Java Exception Flow: Call-stack unwinding, catch block matching, and finally execution.",
+        "params": {"exception_type": "IOException", "is_checked": True},
+    },
+    "d1_w11d1_c3": {
+        "visualizer": "exception_flow",
+        "alt_text": "Interactive Java Exception Flow: Call-stack unwinding, catch block matching, and finally execution.",
+        "params": {"exception_type": "ArithmeticException", "is_checked": False},
+    },
+    "d1_w11d2_c1": {
+        "visualizer": "exception_flow",
+        "alt_text": "Interactive Java Exception Flow: Call-stack unwinding, catch block matching, and finally execution.",
+        "params": {"exception_type": "CustomAppException", "is_checked": True},
+    },
+    "d1_w11d2_c2": {
+        "visualizer": "exception_flow",
+        "alt_text": "Interactive Java Exception Flow: Call-stack unwinding, catch block matching, and finally execution.",
+        "params": {"exception_type": "RuntimeException", "is_checked": False},
+    },
+
+    # Java Multi-Threading & Thread Lifecycle (Week 12 Day 1)
+    "d1_w12d1_c1": {
+        "visualizer": "thread_timeline",
+        "alt_text": "Interactive Java Thread Timeline: NEW, RUNNABLE, BLOCKED, WAITING, and TERMINATED states.",
+        "params": {"thread_count": 3, "synchronized_lock": True},
+    },
+    "d1_w12d1_c2": {
+        "visualizer": "thread_timeline",
+        "alt_text": "Interactive Java Thread Timeline: NEW, RUNNABLE, BLOCKED, WAITING, and TERMINATED states.",
+        "params": {"thread_count": 3, "synchronized_lock": True},
+    },
+    "d1_w12d1_c3": {
+        "visualizer": "thread_timeline",
+        "alt_text": "Interactive Java Thread Timeline: NEW, RUNNABLE, BLOCKED, WAITING, and TERMINATED states.",
+        "params": {"thread_count": 3, "synchronized_lock": True},
+    },
+}
+
 
 def build_short_lesson_and_go_deeper(
     concept_title: str,
     content_blocks: list[dict[str, Any]] | None,
     difficulty: str = "basic",
+    concept_id: str | None = None,
 ) -> tuple[ShortLessonResponse, GoDeeperResponse]:
     """Deterministically transforms raw content_blocks into a clean, digestible Short Lesson
     and an expandable/collapsible Go Deeper (Deep Dive) technical module.
     Works seamlessly across all 4 domains and 3,000+ concepts with 0 AI calls.
     """
+    # Check Curated Pedagogy Registry first (foundational concepts across Domains 1-4)
+    curated = get_curated_pedagogy(concept_id)
+    if curated:
+        working_example = ShortLessonExample(
+            title=curated.working_example.get("title") or f"{concept_title} Implementation",
+            code=curated.working_example.get("code") or "",
+            explanation=curated.working_example.get("explanation"),
+            expected_output=curated.working_example.get("expected_output"),
+        )
+        visualizer = ShortLessonVisualizer(
+            visualizer=curated.visualizer_kind,
+            alt_text=f"Interactive visualization of {concept_title}",
+            params=curated.visualizer_params,
+            steps=[],
+        )
+        short_lesson = ShortLessonResponse(
+            definition=curated.definition,
+            mental_model=curated.mental_model,
+            working_example=working_example,
+            visualizer=visualizer,
+            takeaways=curated.key_takeaways,
+        )
+        runtime_internals = [
+            f"Execution runtime behavior and state lifecycle for {concept_title}.",
+            "Memory model allocations and pointer invariants across execution boundaries.",
+            "Thread-safety and concurrency considerations under peak load.",
+        ]
+        edge_cases = [
+            CornerCaseItem(
+                case_or_mistake=m["misconception"],
+                why_it_happens=m["truth"],
+                defensive_solution=m["correction"],
+            )
+            for m in curated.common_misconceptions
+        ]
+        interview_qa = [
+            InterviewQAItem(
+                question=f"How does {concept_title} work internally and what are its key trade-offs?",
+                answer=f"{curated.definition} Key invariants: {', '.join(curated.key_takeaways[:2])}",
+            )
+        ]
+        go_deeper = GoDeeperResponse(
+            runtime_internals=runtime_internals,
+            corner_cases_and_mistakes=edge_cases,
+            interview_qa=interview_qa,
+        )
+        return short_lesson, go_deeper
+
     blocks = content_blocks or []
 
     # 1. Identify constituent blocks
@@ -149,13 +379,28 @@ def build_short_lesson_and_go_deeper(
 
     # Visualizer
     visualizer: ShortLessonVisualizer | None = None
-    if visual_blocks:
+    if concept_id and concept_id in JAVA_VISUALIZER_MAP:
+        curated = JAVA_VISUALIZER_MAP[concept_id]
+        visualizer = ShortLessonVisualizer(
+            visualizer=curated["visualizer"],
+            alt_text=curated["alt_text"],
+            params=curated.get("params") or {},
+            steps=curated.get("steps") or [],
+        )
+    elif visual_blocks:
         vis = visual_blocks[0]
         visualizer = ShortLessonVisualizer(
             visualizer=vis.get("visualizer") or "variable_reference_memory",
             alt_text=vis.get("alt_text") or f"Visual execution flow for {concept_title}",
             params=vis.get("params") or {},
             steps=vis.get("steps") or [],
+        )
+    elif concept_id and concept_id.startswith("d1_"):
+        visualizer = ShortLessonVisualizer(
+            visualizer="code_trace",
+            alt_text=f"Step-by-step Java code trace for {concept_title}",
+            params={},
+            steps=[],
         )
 
     # Key Takeaways
@@ -353,6 +598,138 @@ def build_short_lesson_and_go_deeper(
     return short_lesson, go_deeper
 
 
+def _is_domain_student_accessible(db: Session, domain_id: int) -> bool:
+    """Returns True when a domain is active/enrollable for students."""
+    from app.services.domain_registry import get_domain_registry_entry
+
+    entry = get_domain_registry_entry(domain_id)
+    if entry is not None:
+        return bool(entry.is_enrollable and entry.curriculum_ready)
+
+    from app.models.domain import Domain
+    from app.services.profile_service import is_domain_in_authoring
+
+    domain = db.execute(select(Domain).where(Domain.id == domain_id)).scalar_one_or_none()
+    if domain and is_domain_in_authoring(domain.name):
+        return False
+    return True
+
+
+def _resolve_allow_draft(allow_draft: bool | None) -> bool:
+    if allow_draft is None:
+        return bool(getattr(settings, "ALLOW_DRAFT_CONTENT", False))
+    return bool(allow_draft)
+
+
+def is_week_published_for_student(
+    week: CurriculumWeek | None,
+    *,
+    allow_draft: bool | None = None,
+    db: Session | None = None,
+) -> bool:
+    """Checks whether a CurriculumWeek is visible under the student publication policy."""
+    if not week:
+        return False
+    if _resolve_allow_draft(allow_draft):
+        return True
+    if db is not None and not _is_domain_student_accessible(db, week.domain_id):
+        return False
+    return getattr(week, "status", None) == "published"
+
+
+def is_day_published_for_student(
+    day: CurriculumDay | None,
+    week: CurriculumWeek | None = None,
+    *,
+    allow_draft: bool | None = None,
+    db: Session | None = None,
+) -> bool:
+    """Checks whether both parent CurriculumWeek and CurriculumDay are published for students."""
+    if not day:
+        return False
+    parent_week = week or getattr(day, "week", None)
+    if parent_week is None and db is not None:
+        parent_week = db.execute(
+            select(CurriculumWeek).where(CurriculumWeek.id == day.week_id)
+        ).scalar_one_or_none()
+    if not is_week_published_for_student(parent_week, allow_draft=allow_draft, db=db):
+        return False
+    if _resolve_allow_draft(allow_draft):
+        return True
+    return getattr(day, "status", None) == "published"
+
+
+def is_concept_published_for_student(
+    concept: Concept | None,
+    day: CurriculumDay | None = None,
+    week: CurriculumWeek | None = None,
+    *,
+    allow_draft: bool | None = None,
+    db: Session | None = None,
+) -> bool:
+    """Checks whether a Concept is non-archived and published along with its parent Day and Week."""
+    if not concept:
+        return False
+    concept_status = getattr(concept, "status", None)
+    if concept_status == "archived":
+        return False
+    parent_day = day or getattr(concept, "day", None)
+    if parent_day is None and db is not None:
+        parent_day = db.execute(
+            select(CurriculumDay).where(CurriculumDay.id == concept.day_id)
+        ).scalar_one_or_none()
+    if not is_day_published_for_student(parent_day, week=week, allow_draft=allow_draft, db=db):
+        return False
+    if _resolve_allow_draft(allow_draft):
+        return True
+    return concept_status == "published"
+
+
+def get_published_concept_for_student(
+    db: Session,
+    concept_id: str,
+    *,
+    allow_draft: bool | None = None,
+) -> Concept | None:
+    """Returns Concept only if it satisfies student-facing publication policy."""
+    concept = db.execute(select(Concept).where(Concept.id == concept_id)).scalar_one_or_none()
+    if not concept:
+        return None
+    if not is_concept_published_for_student(concept, allow_draft=allow_draft, db=db):
+        return None
+    return concept
+
+
+def get_published_day_for_student(
+    db: Session,
+    day_id: int,
+    *,
+    allow_draft: bool | None = None,
+) -> CurriculumDay | None:
+    """Returns CurriculumDay only if both parent week and day satisfy student publication policy."""
+    day = db.execute(select(CurriculumDay).where(CurriculumDay.id == day_id)).scalar_one_or_none()
+    if not day:
+        return None
+    if not is_day_published_for_student(day, allow_draft=allow_draft, db=db):
+        return None
+    return day
+
+
+def get_published_task_for_student(
+    db: Session,
+    task_id: int,
+    *,
+    allow_draft: bool | None = None,
+) -> DayTask | None:
+    """Returns DayTask only if its parent day and week satisfy student publication policy."""
+    task = db.execute(select(DayTask).where(DayTask.id == task_id)).scalar_one_or_none()
+    if not task:
+        return None
+    if not get_published_day_for_student(db, task.day_id, allow_draft=allow_draft):
+        return None
+    return task
+
+
 def get_curriculum_weeks_for_student(
     db: Session,
     user_id: int,
@@ -360,8 +737,10 @@ def get_curriculum_weeks_for_student(
     allow_draft: bool | None = None,
 ) -> list[CurriculumWeekResponse]:
     """Retrieves all weeks for a domain with student's progress and day unlock statuses."""
-    if allow_draft is None:
-        allow_draft = getattr(settings, "ALLOW_DRAFT_CONTENT", False)
+    allow_draft = _resolve_allow_draft(allow_draft)
+
+    if not allow_draft and not _is_domain_student_accessible(db, domain_id):
+        return []
 
     # Ensure 26 weeks are seeded for this domain
     week_count = db.execute(
@@ -385,8 +764,17 @@ def get_curriculum_weeks_for_student(
     stmt = stmt.order_by(CurriculumWeek.week_number.asc())
     weeks = list(db.execute(stmt).scalars().all())
 
-    # Get student day progress for all days in these weeks
-    day_ids = [d.id for w in weeks for d in w.days]
+    def _day_visible(d: CurriculumDay) -> bool:
+        return allow_draft or getattr(d, "status", None) == "published"
+
+    def _concept_visible(c: Concept) -> bool:
+        status_val = getattr(c, "status", None)
+        if allow_draft:
+            return status_val != "archived"
+        return status_val == "published"
+
+    # Get student day progress only for student-visible days
+    day_ids = [d.id for w in weeks for d in w.days if _day_visible(d)]
     progress_map: dict[int, StudentDayProgress] = {}
     if day_ids:
         p_stmt = select(StudentDayProgress).where(
@@ -396,8 +784,15 @@ def get_curriculum_weeks_for_student(
         for p in db.execute(p_stmt).scalars().all():
             progress_map[p.day_id] = p
 
-    # Get student concept progress for all concepts in these weeks
-    concept_ids = [c.id for w in weeks for d in w.days for c in d.concepts]
+    # Get student concept progress only for student-visible concepts
+    concept_ids = [
+        c.id
+        for w in weeks
+        for d in w.days
+        if _day_visible(d)
+        for c in d.concepts
+        if _concept_visible(c)
+    ]
     concept_prog_map: dict[str, str] = {}
     if concept_ids:
         cp_stmt = select(StudentConceptProgress).where(
@@ -412,7 +807,7 @@ def get_curriculum_weeks_for_student(
 
     for w in weeks:
         days_resp: list[CurriculumDayResponse] = []
-        sorted_days = sorted(w.days, key=lambda d: d.day_number)
+        sorted_days = sorted((d for d in w.days if _day_visible(d)), key=lambda d: d.day_number)
 
         for d in sorted_days:
             prog = progress_map.get(d.id)
@@ -428,6 +823,7 @@ def get_curriculum_weeks_for_student(
             else:
                 day_status = "locked"
 
+            active_concepts = [c for c in d.concepts if _concept_visible(c)]
             concepts_resp = [
                 ConceptResponse(
                     id=c.id,
@@ -444,7 +840,7 @@ def get_curriculum_weeks_for_student(
                     quick_checks=[],
                     user_status=concept_prog_map.get(c.id, "not_started"),
                 )
-                for c in sorted(d.concepts, key=lambda c: c.order_index)
+                for c in sorted(active_concepts, key=lambda c: c.order_index)
             ]
 
             days_resp.append(
@@ -462,6 +858,9 @@ def get_curriculum_weeks_for_student(
                     user_status=day_status,
                 )
             )
+
+        if not allow_draft and not days_resp:
+            continue
 
         results.append(
             CurriculumWeekResponse(
@@ -489,8 +888,10 @@ def get_curriculum_day_detail(
     """Retrieves full day lesson details with concepts, interactive visualizer configs,
     tasks, and user progress. Server-side grades quick checks and hides answers until answered.
     """
-    if allow_draft is None:
-        allow_draft = getattr(settings, "ALLOW_DRAFT_CONTENT", False)
+    allow_draft = _resolve_allow_draft(allow_draft)
+
+    if not allow_draft and not _is_domain_student_accessible(db, domain_id):
+        return None
 
     stmt = (
         select(CurriculumDay)
@@ -506,7 +907,10 @@ def get_curriculum_day_detail(
         )
     )
     if not allow_draft:
-        stmt = stmt.where(CurriculumWeek.status == "published")
+        stmt = stmt.where(
+            CurriculumWeek.status == "published",
+            CurriculumDay.status == "published",
+        )
 
     day = db.execute(stmt).scalars().first()
     if not day:
@@ -520,7 +924,13 @@ def get_curriculum_day_detail(
         )
     ).scalars().first()
 
-    concept_ids = [c.id for c in day.concepts]
+    active_concepts = [
+        c
+        for c in day.concepts
+        if (allow_draft and getattr(c, "status", None) != "archived")
+        or (not allow_draft and getattr(c, "status", None) == "published")
+    ]
+    concept_ids = [c.id for c in active_concepts]
     concept_prog_map: dict[str, StudentConceptProgress] = {}
     if concept_ids:
         cp_stmt = select(StudentConceptProgress).where(
@@ -542,7 +952,7 @@ def get_curriculum_day_detail(
 
     # Build student-safe ConceptResponses (hiding correct_option_index)
     concept_responses: list[ConceptResponse] = []
-    sorted_concepts = sorted(day.concepts, key=lambda c: c.order_index)
+    sorted_concepts = sorted(active_concepts, key=lambda c: c.order_index)
     for c in sorted_concepts:
         qc_responses = [
             QuickCheckQuestionResponse(
@@ -561,6 +971,7 @@ def get_curriculum_day_detail(
             concept_title=c.title,
             content_blocks=c.content_blocks,
             difficulty=c.difficulty,
+            concept_id=c.id,
         )
 
         concept_responses.append(
@@ -610,6 +1021,13 @@ def get_curriculum_day_detail(
                 starter_code=t.starter_code,
                 expected_output=t.expected_output,
                 order_index=t.order_index,
+                domain_id=domain_id,
+                language=resolve_task_runtime_language(
+                    task_key=t.task_key,
+                    task_type=t.task_type,
+                    starter_code=t.starter_code,
+                    domain_id=domain_id,
+                ),
                 unlocked_hints=unlocked_hints,
                 reference_solution=ref_sol,
             )
@@ -618,7 +1036,7 @@ def get_curriculum_day_detail(
     if day_prog:
         day_user_status = day_prog.status
     else:
-        # Check if previous day is completed
+        # Check if previous published day is completed
         prev_day_stmt = select(CurriculumDay).join(
             CurriculumWeek, CurriculumDay.week_id == CurriculumWeek.id
         ).where(
@@ -629,6 +1047,11 @@ def get_curriculum_day_detail(
                 (CurriculumWeek.week_number == week_number - 1) & (CurriculumDay.day_number == 7)
             )
         )
+        if not allow_draft:
+            prev_day_stmt = prev_day_stmt.where(
+                CurriculumWeek.status == "published",
+                CurriculumDay.status == "published",
+            )
         prev_day = db.execute(prev_day_stmt).scalars().first()
         if not prev_day:
             day_user_status = "available"
@@ -663,7 +1086,7 @@ def complete_concept_for_student(
     concept_id: str,
 ) -> StudentConceptProgress:
     """Marks a concept as completed for the student."""
-    concept = db.execute(select(Concept).where(Concept.id == concept_id)).scalar_one_or_none()
+    concept = get_published_concept_for_student(db, concept_id)
     if not concept:
         raise ValueError(f"Concept '{concept_id}' not found.")
 
@@ -696,22 +1119,64 @@ def complete_concept_for_student(
     return prog
 
 
-def grade_quick_check_answer(
+def _execute_serialized_quick_check_grading(
     db: Session,
     user_id: int,
     question_id: int,
     selected_option_index: int,
 ) -> QuickCheckQuestionGradedResult:
-    """Grades a quick check question server-side without exposing correct_option_index in advance."""
+    """Internal serialized grading execution within an active write-locked transaction."""
     q = db.execute(
         select(QuickCheckQuestion).where(QuickCheckQuestion.id == question_id)
     ).scalar_one_or_none()
-    if not q:
+    if not q or not get_published_concept_for_student(db, q.concept_id):
         raise ValueError(f"Question with ID {question_id} not found.")
 
     is_correct = (selected_option_index == q.correct_option_index)
+    now = datetime.now(timezone.utc)
 
-    # Record / update concept progress
+    # 1. Record attempt history with attempt_type="quick_check" (strictly isolated from CUI prediction)
+    attempt = UnderstandingAttemptHistory(
+        user_id=user_id,
+        concept_id=q.concept_id,
+        attempt_type="quick_check",
+        score=1.0 if is_correct else 0.0,
+        passed=is_correct,
+        submission_payload={"question_id": q.id, "selected_option_index": selected_option_index},
+        feedback_details={"correct_option_index": q.correct_option_index, "explanation": q.explanation},
+        attempted_at=now,
+    )
+    db.add(attempt)
+    db.flush()
+
+    # 2. Aggregate distinct verified correctly answered question IDs for this concept
+    past_records = db.execute(
+        select(UnderstandingAttemptHistory.submission_payload)
+        .where(
+            UnderstandingAttemptHistory.user_id == user_id,
+            UnderstandingAttemptHistory.concept_id == q.concept_id,
+            UnderstandingAttemptHistory.attempt_type == "quick_check",
+            UnderstandingAttemptHistory.passed == True,
+        )
+    ).scalars().all()
+
+    distinct_correct_qids: set[int] = set()
+    for payload in past_records:
+        if isinstance(payload, dict) and "question_id" in payload and payload["question_id"] is not None:
+            try:
+                distinct_correct_qids.add(int(payload["question_id"]))
+            except (ValueError, TypeError):
+                pass
+
+    distinct_verified_score = len(distinct_correct_qids)
+
+    # 3. Count total available quick check questions for this concept
+    total_qc = db.execute(
+        select(func.count(QuickCheckQuestion.id))
+        .where(QuickCheckQuestion.concept_id == q.concept_id)
+    ).scalar() or 1
+
+    # 4. Fetch or create StudentConceptProgress
     prog = db.execute(
         select(StudentConceptProgress).where(
             StudentConceptProgress.user_id == user_id,
@@ -719,7 +1184,6 @@ def grade_quick_check_answer(
         )
     ).scalar_one_or_none()
 
-    now = datetime.now(timezone.utc)
     if not prog:
         prog = StudentConceptProgress(
             user_id=user_id,
@@ -727,21 +1191,36 @@ def grade_quick_check_answer(
             status="in_progress",
             blocks_viewed=True,
             quick_check_attempts=1,
-            quick_check_score=1 if is_correct else 0,
+            quick_check_score=distinct_verified_score,
         )
         db.add(prog)
+        db.flush()
     else:
         prog.quick_check_attempts += 1
-        if is_correct:
-            prog.quick_check_score += 1
-        # If student passes 2 or more, mark completed
-        if prog.quick_check_score >= 2:
-            prog.status = "completed"
-            prog.completed_at = now
-        elif prog.quick_check_attempts >= 2 and prog.quick_check_score < 2:
-            prog.status = "needs_revision"
+        if distinct_verified_score > prog.quick_check_score:
+            prog.quick_check_score = distinct_verified_score
 
-    db.commit()
+    # 5. Apply UNIFIED COMPLETION RULES:
+    # Rule A: Immutable completed status: once completed, stays completed
+    if prog.status != "completed":
+        # Rule B: An incorrect answer NEVER triggers completion
+        if is_correct:
+            # Rule C: 1-question concept completes on 1 distinct correct answer
+            if total_qc == 1:
+                if distinct_verified_score >= 1:
+                    prog.status = "completed"
+                    prog.completed_at = now
+            # Rule D: Multi-question concept strictly requires >= 2 distinct verified correct questions
+            else:
+                if distinct_verified_score >= 2:
+                    prog.status = "completed"
+                    prog.completed_at = now
+                elif prog.quick_check_attempts >= 2 and distinct_verified_score < 2:
+                    prog.status = "needs_revision"
+        else:
+            # Incorrect submission
+            if prog.quick_check_attempts >= 2 and distinct_verified_score < 2:
+                prog.status = "needs_revision"
 
     return QuickCheckQuestionGradedResult(
         question_id=q.id,
@@ -749,6 +1228,93 @@ def grade_quick_check_answer(
         correct_option_index=q.correct_option_index,
         is_correct=is_correct,
         explanation=q.explanation,
+        distinct_score=distinct_verified_score,
+        legacy_score=prog.quick_check_score,
+        is_completed=(prog.status == "completed"),
+    )
+
+
+def grade_quick_check_answer_with_retry(
+    db: Session,
+    user_id: int,
+    question_id: int,
+    selected_option_index: int,
+    max_retries: int = 5,
+) -> QuickCheckQuestionGradedResult:
+    """Grades a quick check question with SQLite BEGIN IMMEDIATE transaction serialization and retry."""
+    q_pre = db.execute(
+        select(QuickCheckQuestion).where(QuickCheckQuestion.id == question_id)
+    ).scalar_one_or_none()
+    if not q_pre or not get_published_concept_for_student(db, q_pre.concept_id):
+        raise ValueError(f"Question with ID {question_id} not found.")
+
+    last_err = None
+    for attempt in range(max_retries):
+        try:
+            bind = db.get_bind()
+            if bind.dialect.name == "sqlite":
+                if attempt > 0 and db.in_transaction():
+                    db.rollback()
+                if not db.in_transaction():
+                    try:
+                        db.execute(text("BEGIN IMMEDIATE"))
+                    except OperationalError as oe:
+                        err_msg = str(oe).lower()
+                        if "cannot start a transaction within a transaction" in err_msg:
+                            pass
+                        elif "locked" in err_msg or "busy" in err_msg:
+                            raise
+                        else:
+                            raise
+
+            result = _execute_serialized_quick_check_grading(
+                db=db,
+                user_id=user_id,
+                question_id=question_id,
+                selected_option_index=selected_option_index,
+            )
+            db.commit()
+            return result
+        except OperationalError as exc:
+            err_msg = str(exc).lower()
+            if "locked" in err_msg or "busy" in err_msg:
+                last_err = exc
+                try:
+                    db.rollback()
+                except Exception:
+                    pass
+                backoff = 0.05 * (2 ** attempt) + random.uniform(0.01, 0.05)
+                time.sleep(backoff)
+                continue
+            try:
+                db.rollback()
+            except Exception:
+                pass
+            raise
+        except Exception:
+            try:
+                db.rollback()
+            except Exception:
+                pass
+            raise
+
+    if last_err:
+        raise last_err
+    raise RuntimeError("Failed to grade quick check after maximum retries.")
+
+
+def grade_quick_check_answer(
+    db: Session,
+    user_id: int,
+    question_id: int,
+    selected_option_index: int,
+) -> QuickCheckQuestionGradedResult:
+    """Grades a quick check question server-side without exposing correct_option_index in advance."""
+    return grade_quick_check_answer_with_retry(
+        db=db,
+        user_id=user_id,
+        question_id=question_id,
+        selected_option_index=selected_option_index,
     )
 
 
@@ -765,6 +1331,10 @@ def unlock_task_hint(
     1. An attempt of at least 30 characters must be written before Hint 1 unlocks.
     2. Hints unlock strictly one level at a time (Hint 1 -> Hint 2 -> Hint 3).
     """
+    task = get_published_task_for_student(db, task_id)
+    if not task:
+        raise ValueError(f"Task with ID {task_id} not found.")
+
     hint = db.execute(
         select(TaskHint).where(
             TaskHint.task_id == task_id,
@@ -826,7 +1396,7 @@ def submit_task_attempt(
     attempt_text: str,
 ) -> TaskAttemptResponse:
     """Submits a student's solution or drill attempt and reveals the reference solution."""
-    task = db.execute(select(DayTask).where(DayTask.id == task_id)).scalar_one_or_none()
+    task = get_published_task_for_student(db, task_id)
     if not task:
         raise ValueError(f"Task with ID {task_id} not found.")
 
@@ -869,6 +1439,14 @@ def submit_task_attempt(
     )
 
 
+def _is_spreadsheet_task_or_language(task: DayTask, language: str | None) -> bool:
+    """Returns True when a task or requested runtime represents a spreadsheet formula task."""
+    return getattr(task, "task_type", None) == "spreadsheet_analysis" or (language or "").strip().lower() in (
+        "spreadsheet",
+        "excel",
+    )
+
+
 def run_task_code_in_sandbox(
     db: Session,
     user_id: int,
@@ -878,9 +1456,22 @@ def run_task_code_in_sandbox(
     stdin_input: str | None = None,
 ) -> CodeRunResult:
     """Executes student code in a live sandbox environment for feedback without persisting submission."""
-    task = db.execute(select(DayTask).where(DayTask.id == task_id)).scalar_one_or_none()
+    task = get_published_task_for_student(db, task_id)
     if not task:
         raise ValueError(f"Task with ID {task_id} not found.")
+
+    if _is_spreadsheet_task_or_language(task, language):
+        return CodeRunResult(
+            status="unsupported",
+            stdout="",
+            stderr=(
+                "Automated Excel/spreadsheet formula execution is not available in the code sandbox. "
+                "Use Guided Formula Submission to save your formulas and compare them against the reference solution."
+            ),
+            exit_code=0,
+            execution_time_ms=0.0,
+            error_detail="Spreadsheet formula execution is unsupported; guided formula comparison mode is active.",
+        )
 
     res = run_sandboxed_code(code, language=language, stdin_input=stdin_input)
     return CodeRunResult(
@@ -899,13 +1490,30 @@ def grade_task_code_submission(
     task_id: int,
     code: str,
     language: str = "python",
+    confidence: float | None = None,
 ) -> TaskGradeResult:
     """Grades student code in sandbox, records attempt metrics, and reveals reference solution if passed/submitted."""
-    task = db.execute(select(DayTask).where(DayTask.id == task_id)).scalar_one_or_none()
+    task = get_published_task_for_student(db, task_id)
     if not task:
         raise ValueError(f"Task with ID {task_id} not found.")
 
-    grade_res = grade_task_submission(task, code, language=language)
+    if _is_spreadsheet_task_or_language(task, language):
+        grade_res = {
+            "status": "unsupported",
+            "passed": False,
+            "score": 0.0,
+            "stdout": "",
+            "stderr": "Automated Excel/spreadsheet formula grading is not available in the code sandbox.",
+            "expected_output": task.expected_output,
+            "actual_output": None,
+            "feedback": (
+                "Spreadsheet/Excel formula tasks are non-executable guided exercises because no Excel evaluator is installed. "
+                "Save your formula draft via Guided Submission to inspect and compare against the reference formulas."
+            ),
+            "execution_time_ms": 0.0,
+        }
+    else:
+        grade_res = grade_task_submission(task, code, language=language)
 
     attempt = db.execute(
         select(StudentTaskAttempt).where(
@@ -915,24 +1523,120 @@ def grade_task_code_submission(
     ).scalar_one_or_none()
 
     now = datetime.now(timezone.utc)
+    is_infrastructure_failure = grade_res.get("status") in (
+        "environment_unavailable",
+        "timeout",
+        "error",
+        "unsupported",
+    )
+
     if not attempt:
         attempt = StudentTaskAttempt(
             user_id=user_id,
             task_id=task_id,
             attempt_text=code,
             unlocked_hint_level=0,
-            is_submitted=True,
-            auto_grade_score=grade_res["score"],
-            self_check_passed=grade_res["passed"],
-            submitted_at=now,
+            is_submitted=(not is_infrastructure_failure),
+            auto_grade_score=grade_res["score"] if not is_infrastructure_failure else None,
+            self_check_passed=grade_res["passed"] if not is_infrastructure_failure else False,
+            submitted_at=now if not is_infrastructure_failure else None,
         )
         db.add(attempt)
     else:
+        # Preserve student typed code so learning work is never lost
         attempt.attempt_text = code
-        attempt.is_submitted = True
-        attempt.auto_grade_score = grade_res["score"]
-        attempt.self_check_passed = grade_res["passed"]
-        attempt.submitted_at = now
+        # Only update submission flag and auto-grade score if evaluation was genuine pedagogic grading
+        if not is_infrastructure_failure:
+            attempt.is_submitted = True
+            attempt.auto_grade_score = grade_res["score"]
+            attempt.self_check_passed = grade_res["passed"]
+            attempt.submitted_at = now
+
+    raw_score = float(grade_res.get("score", 100.0 if grade_res.get("passed") else 0.0))
+    norm_score = raw_score / 100.0 if raw_score > 1.0 else max(0.0, min(1.0, raw_score))
+
+    calib = None
+    if confidence is not None:
+        from app.services.understanding_service import compute_single_attempt_calibration
+        calib = compute_single_attempt_calibration(confidence, norm_score)
+
+    # Emit genuine CUI understanding evidence based on task type and performance
+    if not is_infrastructure_failure and task.requires_concepts:
+        from app.services.understanding_service import record_understanding_evidence
+        for cid in task.requires_concepts:
+            if task.task_type in (
+                "write_code",
+                "mini_build",
+                "sql_query",
+                "data_analysis",
+                "spreadsheet_analysis",
+                "dashboard_design",
+                "systems_integration",
+                "full_stack_build",
+            ):
+                if grade_res["passed"] and len(code.strip()) >= 5:
+                    if code.strip() != (task.starter_code or "").strip():
+                        hint_lvl = attempt.unlocked_hint_level or 0
+                        transfer_score = None
+                        if hint_lvl in (0, 1):
+                            transfer_score = norm_score
+                        elif hint_lvl == 2:
+                            transfer_score = round(norm_score * 0.90, 4)
+                        # hint_lvl >= 3: strictly disqualifying
+
+                        if transfer_score is not None:
+                            sub_payload = {"task_id": task.id, "hint_level": hint_lvl}
+                            if calib:
+                                sub_payload["calibration"] = calib
+                            record_understanding_evidence(
+                                db=db,
+                                user_id=user_id,
+                                concept_id=cid,
+                                attempt_type="transfer",
+                                score=transfer_score,
+                                passed=True,
+                                submission_payload=sub_payload,
+                                feedback_details=grade_res,
+                            )
+            elif task.task_type == "debug":
+                if grade_res["passed"]:
+                    hint_lvl = attempt.unlocked_hint_level or 0
+                    debug_score = None
+                    if hint_lvl in (0, 1):
+                        debug_score = norm_score
+                    elif hint_lvl == 2:
+                        debug_score = round(norm_score * 0.90, 4)
+                    # hint_lvl >= 3: strictly disqualifying
+
+                    if debug_score is not None:
+                        sub_payload = {"task_id": task.id, "hint_level": hint_lvl}
+                        if calib:
+                            sub_payload["calibration"] = calib
+                        record_understanding_evidence(
+                            db=db,
+                            user_id=user_id,
+                            concept_id=cid,
+                            attempt_type="debug",
+                            score=debug_score,
+                            passed=True,
+                            submission_payload=sub_payload,
+                            feedback_details=grade_res,
+                        )
+            elif task.task_type == "predict_output":
+                pred_passed = grade_res["passed"]
+                sub_payload = {"task_id": task.id, "prediction": code}
+                if calib:
+                    sub_payload["calibration"] = calib
+                record_understanding_evidence(
+                    db=db,
+                    user_id=user_id,
+                    concept_id=cid,
+                    attempt_type="prediction",
+                    score=1.0 if pred_passed else 0.0,
+                    passed=pred_passed,
+                    submission_payload=sub_payload,
+                    feedback_details=grade_res,
+                )
 
     db.commit()
     db.refresh(attempt)
@@ -948,6 +1652,7 @@ def grade_task_code_submission(
         feedback=grade_res.get("feedback", ""),
         execution_time_ms=grade_res.get("execution_time_ms", 0.0),
         reference_solution=task.reference_solution,
+        calibration=calib,
     )
 
 
@@ -959,7 +1664,7 @@ def save_student_reflection(
     what_confused: str,
 ) -> StudentReflectionResponse:
     """Saves student daily reflection and updates StudentDayProgress status."""
-    day = db.execute(select(CurriculumDay).where(CurriculumDay.id == day_id)).scalar_one_or_none()
+    day = get_published_day_for_student(db, day_id)
     if not day:
         raise ValueError(f"Day with ID {day_id} not found.")
 
@@ -1021,6 +1726,85 @@ def save_student_reflection(
     )
 
 
+def save_student_pilot_feedback(
+    db: Session,
+    user_id: int,
+    day_id: int,
+    payload: StudentPilotFeedbackCreate,
+) -> StudentPilotFeedbackResponse:
+    """Saves or updates daily pilot feedback across the 9 dimensions for a student and day."""
+    day = get_published_day_for_student(db, day_id)
+    if not day:
+        raise ValueError(f"Day with ID {day_id} not found.")
+
+    week = db.execute(select(CurriculumWeek).where(CurriculumWeek.id == day.week_id)).scalar_one_or_none()
+    domain_id = week.domain_id if week else 1
+
+    feedback = db.execute(
+        select(StudentPilotFeedback).where(
+            StudentPilotFeedback.user_id == user_id,
+            StudentPilotFeedback.day_id == day_id,
+        )
+    ).scalar_one_or_none()
+
+    now = datetime.now(timezone.utc)
+    if not feedback:
+        feedback = StudentPilotFeedback(
+            user_id=user_id,
+            domain_id=domain_id,
+            day_id=day_id,
+            lesson_clarity=payload.lesson_clarity,
+            topic_difficulty=payload.topic_difficulty,
+            practical_usefulness=payload.practical_usefulness,
+            task_difficulty=payload.task_difficulty,
+            hints_quality=payload.hints_quality,
+            evaluation_feedback_quality=payload.evaluation_feedback_quality,
+            concept_confidence=payload.concept_confidence,
+            technical_problems=payload.technical_problems,
+            suggestions=payload.suggestions,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(feedback)
+    else:
+        feedback.domain_id = domain_id
+        feedback.lesson_clarity = payload.lesson_clarity
+        feedback.topic_difficulty = payload.topic_difficulty
+        feedback.practical_usefulness = payload.practical_usefulness
+        feedback.task_difficulty = payload.task_difficulty
+        feedback.hints_quality = payload.hints_quality
+        feedback.evaluation_feedback_quality = payload.evaluation_feedback_quality
+        feedback.concept_confidence = payload.concept_confidence
+        feedback.technical_problems = payload.technical_problems
+        feedback.suggestions = payload.suggestions
+        feedback.updated_at = now
+
+    db.commit()
+    db.refresh(feedback)
+    return StudentPilotFeedbackResponse.model_validate(feedback)
+
+
+def get_student_pilot_feedback(
+    db: Session,
+    user_id: int,
+    day_id: int,
+) -> StudentPilotFeedbackResponse | None:
+    """Retrieves student pilot feedback for a specific day, preserving strict student data isolation."""
+    day = get_published_day_for_student(db, day_id)
+    if not day:
+        return None
+    feedback = db.execute(
+        select(StudentPilotFeedback).where(
+            StudentPilotFeedback.user_id == user_id,
+            StudentPilotFeedback.day_id == day_id,
+        )
+    ).scalar_one_or_none()
+    if not feedback:
+        return None
+    return StudentPilotFeedbackResponse.model_validate(feedback)
+
+
+
 def sync_plan_steps_to_curriculum(db: Session, user_id: int, plan_id: int | None = None) -> int:
     """Synchronizes completed PlanSteps with StudentDayProgress in curriculum."""
     if plan_id:
@@ -1036,14 +1820,19 @@ def sync_plan_steps_to_curriculum(db: Session, user_id: int, plan_id: int | None
     if not domain_id:
         return 0
 
-    allow_draft = getattr(settings, "ALLOW_DRAFT_CONTENT", False)
+    allow_draft = _resolve_allow_draft(None)
+    if not allow_draft and not _is_domain_student_accessible(db, domain_id):
+        return 0
     day_stmt = (
         select(CurriculumDay)
         .join(CurriculumWeek, CurriculumDay.week_id == CurriculumWeek.id)
         .where(CurriculumWeek.domain_id == domain_id)
     )
     if not allow_draft:
-        day_stmt = day_stmt.where(CurriculumWeek.status == "published")
+        day_stmt = day_stmt.where(
+            CurriculumWeek.status == "published",
+            CurriculumDay.status == "published",
+        )
     day_stmt = day_stmt.order_by(CurriculumWeek.week_number.asc(), CurriculumDay.day_number.asc())
     all_days = list(db.execute(day_stmt).scalars().all())
 
@@ -1137,7 +1926,15 @@ def get_todays_drill_summary(db: Session, user_id: int) -> TodaysDrillResponse:
     ).scalars().first()
 
     domain_id = profile.domain_id if profile else None
-    allow_draft = getattr(settings, "ALLOW_DRAFT_CONTENT", False)
+    allow_draft = _resolve_allow_draft(None)
+
+    if domain_id and not allow_draft and not _is_domain_student_accessible(db, domain_id):
+        return TodaysDrillResponse(
+            has_active_plan=True,
+            plan_id=latest_plan.id,
+            target_role=latest_plan.target_role,
+            status="on_track",
+        )
 
     # Find earliest uncompleted day in the curriculum
     day_stmt = (
@@ -1151,7 +1948,10 @@ def get_todays_drill_summary(db: Session, user_id: int) -> TodaysDrillResponse:
     if domain_id:
         day_stmt = day_stmt.where(CurriculumWeek.domain_id == domain_id)
     if not allow_draft:
-        day_stmt = day_stmt.where(CurriculumWeek.status == "published")
+        day_stmt = day_stmt.where(
+            CurriculumWeek.status == "published",
+            CurriculumDay.status == "published",
+        )
 
     day_stmt = day_stmt.order_by(CurriculumWeek.week_number.asc(), CurriculumDay.day_number.asc())
     all_days = list(db.execute(day_stmt).scalars().all())
@@ -1195,7 +1995,13 @@ def get_todays_drill_summary(db: Session, user_id: int) -> TodaysDrillResponse:
     week_number = week.week_number if week else 1
 
     # Count completed concepts and tasks for this day
-    concept_ids = [c.id for c in current_day.concepts]
+    active_concepts = [
+        c
+        for c in current_day.concepts
+        if (allow_draft and getattr(c, "status", None) != "archived")
+        or (not allow_draft and getattr(c, "status", None) == "published")
+    ]
+    concept_ids = [c.id for c in active_concepts]
     completed_concepts = 0
     if concept_ids:
         completed_concepts = db.execute(
@@ -1241,7 +2047,7 @@ def get_todays_drill_summary(db: Session, user_id: int) -> TodaysDrillResponse:
         status=status_label,
         days_behind=days_behind,
         day_status=day_user_status,
-        concepts_count=len(current_day.concepts),
+        concepts_count=len(active_concepts),
         completed_concepts_count=completed_concepts,
         tasks_count=len(current_day.tasks),
         completed_tasks_count=completed_tasks,
@@ -1348,6 +2154,20 @@ def get_student_path_summary(db: Session, user_id: int) -> dict[str, Any] | None
             "units": unit_list,
         })
 
+    from app.services.profile_service import (
+        compute_semester_planning_metrics,
+        get_profile_academic_context,
+    )
+
+    acad_ctx = get_profile_academic_context(db, user_id)
+    sem_metrics = compute_semester_planning_metrics(
+        course=profile.course,
+        degree_duration_years=profile.degree_duration_years,
+        current_semester=profile.current_semester,
+        hours_per_week=profile.hours_per_week,
+        usable_weeks_per_semester=acad_ctx["usable_weeks_per_semester"],
+    )
+
     return {
         "id": path.id,
         "student_id": path.student_id,
@@ -1360,6 +2180,16 @@ def get_student_path_summary(db: Session, user_id: int) -> dict[str, Any] | None
         "status": path.status,
         "current_set_number": current_set_number,
         "sets": sets_data,
+        "current_semester": profile.current_semester,
+        "degree_duration_years": sem_metrics["degree_duration_years"],
+        "total_semesters": sem_metrics["total_semesters"],
+        "remaining_semesters": sem_metrics["remaining_semesters"],
+        "weekly_study_hours": profile.hours_per_week,
+        "usable_weeks_per_semester": sem_metrics["usable_weeks_per_semester"],
+        "available_study_hours_per_semester": sem_metrics["available_study_hours_per_semester"],
+        "calendar_months_per_semester": sem_metrics["calendar_months_per_semester"],
+        "calendar_weeks_per_semester": sem_metrics["calendar_weeks_per_semester"],
+        "starting_knowledge": acad_ctx["starting_knowledge"],
     }
 
 

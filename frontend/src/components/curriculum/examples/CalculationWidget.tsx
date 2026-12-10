@@ -23,16 +23,16 @@ export default function CalculationWidget({
   const targetHex = `0x${targetAddress.toString(16).toUpperCase()}`;
 
   return (
-    <div className="space-y-4 bg-slate-900 border border-slate-800 rounded-xl p-4 text-slate-200">
+    <div className="space-y-4 bg-white border border-slate-200 rounded-xl p-4 text-slate-800 shadow-2xs">
       {/* Header */}
-      <div className="border-b border-slate-800 pb-2 flex items-center justify-between">
+      <div className="border-b border-slate-200 pb-2 flex items-center justify-between">
         <div>
-          <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider block">
+          <span className="text-xs font-bold text-cyan-700 uppercase tracking-wider block">
             Mathematical Calculation Engine
           </span>
-          <span className="text-[11px] font-mono text-slate-400">{formulaText}</span>
+          <span className="text-[11px] font-mono text-slate-600">{formulaText}</span>
         </div>
-        <span className="text-xs font-mono text-emerald-400 font-bold bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800">
+        <span className="text-xs font-mono text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
           Result: {targetHex}
         </span>
       </div>
@@ -40,15 +40,15 @@ export default function CalculationWidget({
       {/* Sliders Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
         {/* Base Address */}
-        <div className="bg-slate-950/70 p-3 rounded-lg border border-slate-800 space-y-1.5">
-          <div className="flex justify-between text-slate-400">
+        <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
+          <div className="flex justify-between text-slate-600">
             <span>Base Address:</span>
-            <span className="text-amber-400 font-bold">0x{baseAddress.toString(16).toUpperCase()}</span>
+            <span className="text-amber-700 font-bold">0x{baseAddress.toString(16).toUpperCase()}</span>
           </div>
           <select
             value={baseAddress}
             onChange={(e) => setBaseAddress(Number(e.target.value))}
-            className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"
+            className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs text-slate-900"
           >
             <option value={0x1000}>0x1000 (RAM Slot 1)</option>
             <option value={0x2000}>0x2000 (RAM Slot 2)</option>
@@ -57,10 +57,10 @@ export default function CalculationWidget({
         </div>
 
         {/* Index (i) */}
-        <div className="bg-slate-950/70 p-3 rounded-lg border border-slate-800 space-y-1.5">
-          <div className="flex justify-between text-slate-400">
+        <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
+          <div className="flex justify-between text-slate-600">
             <span>Index (i):</span>
-            <span className="text-cyan-400 font-bold">{index}</span>
+            <span className="text-cyan-700 font-bold">{index}</span>
           </div>
           <input
             type="range"
@@ -68,15 +68,15 @@ export default function CalculationWidget({
             max={15}
             value={index}
             onChange={(e) => setIndex(Number(e.target.value))}
-            className="w-full accent-cyan-500"
+            className="w-full accent-cyan-600"
           />
         </div>
 
         {/* Element Size */}
-        <div className="bg-slate-950/70 p-3 rounded-lg border border-slate-800 space-y-1.5">
-          <div className="flex justify-between text-slate-400">
+        <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
+          <div className="flex justify-between text-slate-600">
             <span>Element Size:</span>
-            <span className="text-purple-400 font-bold">{elementSize} Bytes</span>
+            <span className="text-purple-700 font-bold">{elementSize} Bytes</span>
           </div>
           <div className="grid grid-cols-4 gap-1">
             {[1, 2, 4, 8].map((s) => (
@@ -85,8 +85,8 @@ export default function CalculationWidget({
                 onClick={() => setElementSize(s)}
                 className={`py-1 text-center rounded border transition text-[11px] ${
                   elementSize === s
-                    ? "bg-purple-600 text-white font-bold border-purple-500"
-                    : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white"
+                    ? "bg-purple-600 text-white font-bold border-purple-600"
+                    : "bg-white text-slate-600 border-slate-300 hover:text-slate-900 hover:bg-slate-100"
                 }`}
               >
                 {s}B
@@ -97,18 +97,18 @@ export default function CalculationWidget({
       </div>
 
       {/* Step-by-Step Derivation Breakdown */}
-      <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg font-mono text-xs space-y-2">
+      <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg font-mono text-xs space-y-2">
         <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-bold">
           Step-by-Step Arithmetic Breakdown:
         </span>
-        <div className="space-y-1 text-slate-300">
+        <div className="space-y-1 text-slate-700">
           <div>
             1. Byte Offset = Index ({index}) × Size ({elementSize} bytes) ={" "}
-            <span className="text-cyan-400 font-bold">{offsetBytes} bytes (0x{offsetBytes.toString(16).toUpperCase()})</span>
+            <span className="text-cyan-700 font-bold">{offsetBytes} bytes (0x{offsetBytes.toString(16).toUpperCase()})</span>
           </div>
           <div>
             2. Memory Pointer = Base (0x{baseAddress.toString(16).toUpperCase()}) + Offset (0x{offsetBytes.toString(16).toUpperCase()}) ={" "}
-            <span className="text-emerald-400 font-bold">{targetHex}</span>
+            <span className="text-emerald-700 font-bold">{targetHex}</span>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+
 
 interface DockerContainerEngineVisualizerProps {
   params?: Record<string, any>;
@@ -13,9 +13,8 @@ export default function DockerContainerEngineVisualizer({
   params = {},
   activeStep = 0,
   reducedMotion = false,
+  onParamChange,
 }: DockerContainerEngineVisualizerProps) {
-  const [activeContainer, setActiveContainer] = useState<string>("app");
-
   const containers = [
     {
       id: "app",
@@ -43,50 +42,53 @@ export default function DockerContainerEngineVisualizer({
     },
   ];
 
+  const containerIndex = Math.abs(activeStep ?? 0) % containers.length;
+  const activeContainer = containers[containerIndex].id;
+
   return (
-    <div className="space-y-4 text-slate-200 select-none">
+    <div className="space-y-4 text-slate-800 select-none">
       {/* Top Presets */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-indigo-400 font-bold uppercase tracking-wider">
+          <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
             🐳 Docker Container Engine &amp; Kernel Isolation
           </span>
-          <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-500/30">
+          <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30">
             Namespaces &amp; cgroups
           </span>
         </div>
 
         <div className="flex items-center gap-2 text-xs font-mono">
-          <span className="text-emerald-400 font-bold">● 3 Containers Active</span>
+          <span className="text-emerald-700 font-bold">● 3 Containers Active</span>
         </div>
       </div>
 
       {/* 3D Stack Architecture */}
-      <div className="bg-slate-950 p-6 rounded-2xl border border-slate-800 min-h-[360px] flex flex-col justify-center items-center gap-6">
+      <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 min-h-[360px] flex flex-col justify-center items-center gap-6">
         {/* TOP LAYER: CONTAINERS */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-2xl">
-          {containers.map((c) => (
+          {containers.map((c, idx) => (
             <div
               key={c.id}
-              onClick={() => setActiveContainer(c.id)}
+              onClick={() => onParamChange?.("activeStep", idx)}
               className={`cursor-pointer p-4 rounded-xl border transition-all ${
                 activeContainer === c.id
-                  ? `bg-slate-900 ${c.color} ring-4 ring-indigo-500/30 scale-105 shadow-xl`
-                  : "bg-slate-900/70 border-slate-800 hover:border-slate-700"
+                  ? `bg-white ${c.color} ring-4 ring-indigo-500/30 scale-105 shadow-xl`
+                  : "bg-white border-slate-200 hover:border-slate-300"
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-white truncate">{c.name}</span>
+                <span className="text-xs font-bold text-slate-900 truncate">{c.name}</span>
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
               </div>
-              <div className="space-y-1 font-mono text-[10px] text-slate-300">
+              <div className="space-y-1 font-mono text-[10px] text-slate-700">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Port:</span>
-                  <span className="text-cyan-300 font-bold">{c.port}</span>
+                  <span className="text-cyan-700 font-bold">{c.port}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">cgroups RAM:</span>
-                  <span className="text-amber-300">{c.ram}</span>
+                  <span className="text-amber-700">{c.ram}</span>
                 </div>
               </div>
             </div>
@@ -94,27 +96,27 @@ export default function DockerContainerEngineVisualizer({
         </div>
 
         {/* MIDDLE LAYER: DOCKER ENGINE DAEMON */}
-        <div className="w-full max-w-2xl bg-indigo-950/40 border border-indigo-500/40 p-3 rounded-xl flex items-center justify-between text-xs font-mono text-indigo-300">
+        <div className="w-full max-w-2xl bg-indigo-50 border border-indigo-500/40 p-3 rounded-xl flex items-center justify-between text-xs font-mono text-indigo-700">
           <div className="flex items-center gap-2">
             <span className="text-lg">🐳</span>
             <span className="font-bold">Docker Engine Daemon (dockerd / containerd)</span>
           </div>
-          <span className="text-[10px] bg-indigo-900 px-2 py-0.5 rounded text-white">Bridge Network 172.17.0.1</span>
+          <span className="text-[10px] bg-indigo-100 px-2 py-0.5 rounded text-slate-900">Bridge Network 172.17.0.1</span>
         </div>
 
         {/* BASE LAYER: HOST LINUX KERNEL */}
-        <div className="w-full max-w-2xl bg-slate-900 border border-slate-800 p-3 rounded-xl flex items-center justify-between text-xs text-slate-400 font-mono">
+        <div className="w-full max-w-2xl bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between text-xs text-slate-600 font-mono">
           <div className="flex items-center gap-2">
             <span className="text-lg">🐧</span>
             <span>Host Linux Kernel (cgroups v2, namespaces: pid, net, ipc, mnt, uts)</span>
           </div>
-          <span className="text-emerald-400">Hardware Host OK</span>
+          <span className="text-emerald-700">Hardware Host OK</span>
         </div>
       </div>
 
       {/* Info Callout */}
-      <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
-        <span className="font-bold text-indigo-400 uppercase text-[10px] tracking-wider block mb-1">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 text-xs text-slate-700 leading-relaxed">
+        <span className="font-bold text-indigo-700 uppercase text-[10px] tracking-wider block mb-1">
           Kernel Namespace Isolation
         </span>
         Unlike Virtual Machines that emulate an entire hardware stack and guest OS, Docker containers share the host Linux kernel while strictly isolating process trees, network sockets, and filesystem mounts. This achieves sub-second startup times and minimal memory footprint.

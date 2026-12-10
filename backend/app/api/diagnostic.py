@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 
+from pydantic import BaseModel
 from app.api.deps import get_db, get_current_user
 from app.models.user import User
 from app.models.diagnostic_test import DiagnosticTest
@@ -16,10 +17,21 @@ from app.schemas.diagnostic import (
     TabSwitchRequest,
     DiagnosticResultResponse,
     QuestionPublicResponse,
+    BeginnerStartResponse,
+    BeginnerAdaptiveStartResponse,
+    AdaptiveAnswerSubmitRequest,
 )
 from app.services import diagnostic_service
 
 router = APIRouter(prefix="/diagnostic", tags=["diagnostic"])
+
+
+class BeginnerStartRequest(BaseModel):
+    domain_id: int | None = None
+
+
+class BeginnerAdaptiveStartRequest(BaseModel):
+    domain_id: int | None = None
 
 
 @router.post(
@@ -34,6 +46,60 @@ def start_diagnostic_test(
 ) -> DiagnosticStartResponse:
     res = diagnostic_service.start_or_resume_test(db, current_user)
     return DiagnosticStartResponse(**res)
+
+
+@router.post(
+    "/start-as-beginner",
+    response_model=BeginnerStartResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Direct beginner entry without prior testing",
+)
+def start_as_beginner(
+    payload: BeginnerStartRequest | None = None,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BeginnerStartResponse:
+    domain_id = payload.domain_id if payload else None
+    return diagnostic_service.start_as_complete_beginner(db, current_user, domain_id=domain_id)
+
+
+@router.post(
+    "/start-beginner-check",
+    response_model=BeginnerAdaptiveStartResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Start or resume the 5-question quick adaptive check",
+)
+def start_beginner_check(
+    payload: BeginnerAdaptiveStartRequest | None = None,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BeginnerAdaptiveStartResponse:
+    domain_id = payload.domain_id if payload else None
+    res = diagnostic_service.start_beginner_adaptive_check(db, current_user, domain_id=domain_id)
+    return BeginnerAdaptiveStartResponse(**res)
+
+
+@router.post(
+    "/adaptive-answer",
+    response_model=AnswerSubmitResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Submit answer for the 5-question adaptive check (supporting skip)",
+)
+def submit_adaptive_answer(
+    payload: AdaptiveAnswerSubmitRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AnswerSubmitResponse:
+    res = diagnostic_service.submit_adaptive_question_answer(
+        db=db,
+        test_id=payload.test_id,
+        user_id=current_user.id,
+        question_id=payload.question_id,
+        selected_answer=payload.selected_answer,
+        is_skipped=payload.is_skipped,
+        time_spent_seconds=payload.time_spent_seconds,
+    )
+    return AnswerSubmitResponse(**res)
 
 
 @router.get(
@@ -76,13 +142,22 @@ def get_current_test(
     # Verify time remaining
     remaining = diagnostic_service.calculate_remaining_seconds(active_test.started_at, active_test.time_limit_minutes)
 
+    is_adaptive = bool(active_test.shuffled_data and active_test.shuffled_data.get("is_adaptive"))
+    total_q = active_test.total_questions or 30
+
     if remaining <= 0:
-        diagnostic_service.finalize_test_session(db, active_test)
+        if is_adaptive:
+            diagnostic_service.finalize_adaptive_test_session(db, active_test)
+        else:
+            diagnostic_service.finalize_test_session(db, active_test)
         return {"active": False, "completed": True, "test_id": active_test.id}
 
     answered_count = len(active_test.answers)
-    if answered_count >= 30:
-        diagnostic_service.finalize_test_session(db, active_test)
+    if answered_count >= total_q:
+        if is_adaptive:
+            diagnostic_service.finalize_adaptive_test_session(db, active_test)
+        else:
+            diagnostic_service.finalize_test_session(db, active_test)
         return {"active": False, "completed": True, "test_id": active_test.id}
 
     current_pos = answered_count + 1
@@ -97,20 +172,22 @@ def get_current_test(
         difficulty=q_obj.difficulty,
         options=shuffled_info["options"],
         position=current_pos,
-        total_questions=30,
+        total_questions=total_q,
     )
 
-    domain = db.execute(select(Domain).where(Domain.id == profile.domain_id)).scalar_one()
+    domain = db.execute(select(Domain).where(Domain.id == profile.domain_id)).scalar_one_or_none()
+    domain_name = domain.name if domain else f"Track {profile.domain_id}"
 
     return {
         "active": True,
         "test_id": active_test.id,
         "domain_id": profile.domain_id,
-        "domain_name": domain.name,
+        "domain_name": domain_name,
         "current_question_index": current_pos,
-        "total_questions": 30,
+        "total_questions": total_q,
         "time_limit_minutes": active_test.time_limit_minutes,
         "time_remaining_seconds": remaining,
+        "is_adaptive": is_adaptive,
         "question": public_q.model_dump(),
     }
 

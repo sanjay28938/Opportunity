@@ -40,6 +40,11 @@ from app.services import audit_service, notification_service
 
 
 def _resolve_college_id(user: User, explicit_college_id: int | None = None) -> int:
+    if user.role not in ("student", "college_admin", "head_admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Campus idea board access is restricted to enrolled students and authorized administrators.",
+        )
     if user.role == "head_admin" and explicit_college_id:
         return explicit_college_id
     if user.college_id:
@@ -50,6 +55,15 @@ def _resolve_college_id(user: User, explicit_college_id: int | None = None) -> i
         status_code=status.HTTP_400_BAD_REQUEST,
         detail="You must be registered with a college to access the campus idea board.",
     )
+
+
+def _is_college_scoped_admin(user: User, idea_college_id: int) -> bool:
+    """Returns True only for head_admin globally or college_admin for their own institution."""
+    if user.role == "head_admin":
+        return True
+    if user.role == "college_admin" and user.college_id is not None:
+        return user.college_id == idea_college_id
+    return False
 
 
 def _check_rate_limit(db: Session, user_id: int, action_type: str, max_allowed: int) -> None:
@@ -96,7 +110,7 @@ def _check_rate_limit(db: Session, user_id: int, action_type: str, max_allowed: 
 
 def _build_author_info(author: User, idea: BoardIdea, viewer: User) -> AuthorDisplayInfo:
     is_author = viewer.id == author.id
-    is_admin = viewer.role in ["college_admin", "head_admin"]
+    is_admin = _is_college_scoped_admin(viewer, idea.college_id)
 
     if is_author:
         display_name = author.full_name
@@ -233,7 +247,7 @@ def list_ideas(
 
     stmt = select(BoardIdea).where(BoardIdea.college_id == target_college)
 
-    is_admin = user.role in ["college_admin", "head_admin"]
+    is_admin = _is_college_scoped_admin(user, target_college)
     if not is_admin:
         # Students only see open, closed, or archived (not hidden by moderator)
         stmt = stmt.where(BoardIdea.status != "hidden")
@@ -301,8 +315,8 @@ def get_idea_detail(db: Session, user: User, idea_id: int) -> BoardIdeaDetailRes
     if not idea:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
-    is_admin = user.role in ["college_admin", "head_admin"]
     user_college = _resolve_college_id(user)
+    is_admin = _is_college_scoped_admin(user, idea.college_id)
 
     if not is_admin and idea.college_id != user_college:
         raise HTTPException(
@@ -441,7 +455,8 @@ def update_idea(db: Session, user: User, idea_id: int, payload: BoardIdeaUpdate)
     if not idea:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
-    is_admin = user.role in ["college_admin", "head_admin"]
+    _resolve_college_id(user)
+    is_admin = _is_college_scoped_admin(user, idea.college_id)
     if idea.author_id != user.id and not is_admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only edit your own idea.")
 
@@ -500,7 +515,7 @@ def toggle_reaction(db: Session, user: User, idea_id: int, reaction_type: str) -
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
     user_college = _resolve_college_id(user)
-    if user.role not in ["college_admin", "head_admin"] and idea.college_id != user_college:
+    if not _is_college_scoped_admin(user, idea.college_id) and idea.college_id != user_college:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found in your college.")
 
     existing = db.scalar(
@@ -537,7 +552,8 @@ def create_comment(db: Session, user: User, idea_id: int, payload: BoardCommentC
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
     user_college = _resolve_college_id(user)
-    if user.role not in ["college_admin", "head_admin"] and idea.college_id != user_college:
+    is_admin = _is_college_scoped_admin(user, idea.college_id)
+    if not is_admin and idea.college_id != user_college:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found in your college.")
 
     _check_rate_limit(db, user.id, "comment", max_allowed=30)
@@ -564,7 +580,7 @@ def create_comment(db: Session, user: User, idea_id: int, payload: BoardCommentC
             link=f"/ideas/{idea.id}",
         )
 
-    author_name = user.full_name if idea.reveal_name or user.role in ["college_admin", "head_admin"] else (
+    author_name = user.full_name if idea.reveal_name or is_admin else (
         idea.display_nickname if user.id == idea.author_id else f"Student #{user.id}"
     )
 
@@ -590,7 +606,7 @@ def create_join_request(db: Session, user: User, idea_id: int, payload: BoardJoi
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
     user_college = _resolve_college_id(user)
-    if user.role not in ["college_admin", "head_admin"] and idea.college_id != user_college:
+    if not _is_college_scoped_admin(user, idea.college_id) and idea.college_id != user_college:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found in your college.")
 
     if idea.author_id == user.id:
@@ -665,7 +681,8 @@ def review_join_request(
     if not idea:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
-    is_admin = user.role in ["college_admin", "head_admin"]
+    _resolve_college_id(user)
+    is_admin = _is_college_scoped_admin(user, idea.college_id)
     if idea.author_id != user.id and not is_admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the idea creator can review join requests.")
 
@@ -741,7 +758,8 @@ def get_team_space(db: Session, user: User, idea_id: int) -> BoardTeamSpaceRespo
     if not idea:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
-    is_admin = user.role in ["college_admin", "head_admin"]
+    _resolve_college_id(user)
+    is_admin = _is_college_scoped_admin(user, idea.college_id)
     is_member = any(m.user_id == user.id for m in idea.team_members)
 
     if not is_admin and not is_member:
@@ -771,7 +789,8 @@ def update_team_space(db: Session, user: User, idea_id: int, payload: BoardTeamS
     if not idea:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
-    is_admin = user.role in ["college_admin", "head_admin"]
+    _resolve_college_id(user)
+    is_admin = _is_college_scoped_admin(user, idea.college_id)
     is_member = any(m.user_id == user.id for m in idea.team_members)
 
     if not is_admin and not is_member:
@@ -811,7 +830,8 @@ def create_progress_update(db: Session, user: User, idea_id: int, payload: Board
     if not idea:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
-    is_admin = user.role in ["college_admin", "head_admin"]
+    _resolve_college_id(user)
+    is_admin = _is_college_scoped_admin(user, idea.college_id)
     is_member = any(m.user_id == user.id for m in idea.team_members)
 
     if not is_admin and not is_member:
@@ -858,24 +878,47 @@ def create_progress_update(db: Session, user: User, idea_id: int, payload: Board
 # Safety, Reports, and Moderation
 # -----------------------------------------------------------------------------
 
-def submit_report(db: Session, user: User, payload: BoardReportCreate) -> ReportResponse:
+def submit_report(
+    db: Session,
+    user: User,
+    payload: BoardReportCreate,
+    idea_id: int | None = None,
+) -> ReportResponse:
     college_id = _resolve_college_id(user)
     _check_rate_limit(db, user.id, "report", max_allowed=10)
 
-    # Validate target exists
+    # Validate target exists, belongs to the same college, and aligns with the route idea_id
     target_snippet = None
     if payload.target_type == "idea":
+        if idea_id is not None and payload.target_id != idea_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Report target_id must match the route idea_id.",
+            )
         target = db.get(BoardIdea, payload.target_id)
-        if target:
-            target_snippet = target.title
+        if not target or (user.role != "head_admin" and target.college_id != college_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found in your college.")
+        target_snippet = target.title
     elif payload.target_type == "comment":
         target = db.get(BoardComment, payload.target_id)
-        if target:
-            target_snippet = target.content[:100]
+        if not target or (user.role != "head_admin" and target.idea.college_id != college_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Comment not found in your college.")
+        if idea_id is not None and target.idea_id != idea_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Reported comment does not belong to the route idea_id.",
+            )
+        target_snippet = target.content[:100]
     elif payload.target_type == "update":
         target = db.get(BoardUpdate, payload.target_id)
-        if target:
-            target_snippet = target.title
+        if not target or (user.role != "head_admin" and target.idea.college_id != college_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Update not found in your college.")
+        if idea_id is not None and target.idea_id != idea_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Reported update does not belong to the route idea_id.",
+            )
+        target_snippet = target.title
 
     report = Report(
         reporter_id=user.id,
@@ -963,6 +1006,12 @@ def review_report(db: Session, user: User, report_id: int, payload: BoardReportR
     report = db.get(Report, report_id)
     if not report:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found.")
+
+    if not _is_college_scoped_admin(user, report.college_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="College Administrators may only review reports belonging to their own institution.",
+        )
 
     report.status = payload.status
     report.action_taken = payload.action_taken
@@ -1057,6 +1106,12 @@ def feature_idea(db: Session, user: User, idea_id: int, is_featured: bool) -> Bo
     if not idea:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
 
+    if not _is_college_scoped_admin(user, idea.college_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="College Administrators may only feature ideas belonging to their own institution.",
+        )
+
     if is_featured and not idea.consent_featured:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1105,6 +1160,12 @@ def moderate_idea_status(db: Session, user: User, idea_id: int, status_action: s
     idea = db.get(BoardIdea, idea_id)
     if not idea:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Idea not found.")
+
+    if not _is_college_scoped_admin(user, idea.college_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="College Administrators may only moderate ideas belonging to their own institution.",
+        )
 
     if status_action == "remove":
         audit_service.log_event(

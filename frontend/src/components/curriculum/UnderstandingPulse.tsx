@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Sparkles,
   CheckCircle2,
@@ -10,8 +10,24 @@ import {
   Layers,
   Code2,
   RefreshCw,
+  ThumbsUp,
 } from "lucide-react";
 import { curriculumApi } from "@/lib/api";
+
+type ValidFeedbackChoice =
+  | "helped_understand"
+  | "still_confused"
+  | "need_simpler_explanation"
+  | "need_visual_example"
+  | "need_practical_example";
+
+interface AssistanceOption {
+  id: string;
+  choice: ValidFeedbackChoice;
+  label: string;
+  icon: typeof Lightbulb;
+  suggestedTier: "beginner" | "intermediate" | "advanced" | "master";
+}
 
 interface UnderstandingPulseProps {
   conceptId: string;
@@ -36,11 +52,18 @@ export default function UnderstandingPulse({
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const assistanceOptions = [
-    { id: "simpler_analogy", label: "Simpler Analogy", icon: Lightbulb, suggestedTier: "beginner" },
-    { id: "visual_diagram", label: "Visual Animation", icon: Layers, suggestedTier: "beginner" },
-    { id: "step_by_step_code", label: "More Step-by-Step Code", icon: Code2, suggestedTier: "intermediate" },
-    { id: "deeper_internals", label: "Deeper Engine Mechanics", icon: RefreshCw, suggestedTier: "advanced" },
+  useEffect(() => {
+    setRating(null);
+    setSelectedAssistance(null);
+    setSubmitted(false);
+    setError(null);
+  }, [conceptId]);
+
+  const assistanceOptions: AssistanceOption[] = [
+    { id: "need_simpler_explanation", choice: "need_simpler_explanation", label: "Simpler Analogy", icon: Lightbulb, suggestedTier: "beginner" },
+    { id: "need_visual_example", choice: "need_visual_example", label: "Visual Animation", icon: Layers, suggestedTier: "beginner" },
+    { id: "need_practical_example", choice: "need_practical_example", label: "More Step-by-Step Code", icon: Code2, suggestedTier: "intermediate" },
+    { id: "still_confused", choice: "still_confused", label: "Still Confused — Revisit Basics", icon: RefreshCw, suggestedTier: "beginner" },
   ];
 
   const handleSelectRating = async (stars: number) => {
@@ -54,7 +77,7 @@ export default function UnderstandingPulse({
         await curriculumApi.submitUnderstandingFeedback({
           concept_id: conceptId,
           clarity_rating: stars,
-          feedback_choice: stars === 5 ? "clicked" : "mostly_clear",
+          feedback_choice: "helped_understand",
           preferred_tier: currentTier,
         });
         setSubmitted(true);
@@ -67,19 +90,20 @@ export default function UnderstandingPulse({
     }
   };
 
-  const handleCompleteAssistance = async (optionId: string, suggestedTier?: string) => {
-    setSelectedAssistance(optionId);
+  const handleCompleteAssistance = async (opt: AssistanceOption) => {
+    setSelectedAssistance(opt.id);
+    setError(null);
     try {
       setSubmitting(true);
       await curriculumApi.submitUnderstandingFeedback({
         concept_id: conceptId,
         clarity_rating: rating || 2,
-        feedback_choice: optionId,
-        preferred_tier: (suggestedTier as any) || currentTier,
+        feedback_choice: opt.choice,
+        preferred_tier: opt.suggestedTier || currentTier,
       });
       setSubmitted(true);
-      if (suggestedTier && onTierChangeRequested) {
-        onTierChangeRequested(suggestedTier as any);
+      if (opt.suggestedTier && onTierChangeRequested) {
+        onTierChangeRequested(opt.suggestedTier);
       }
       onSubmitted?.();
     } catch (err: any) {
@@ -158,7 +182,9 @@ export default function UnderstandingPulse({
             onClick={() => handleSelectRating(5)}
             className="p-3 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50/60 hover:border-emerald-300 text-slate-800 transition flex items-center gap-2.5 text-xs font-semibold shadow-2xs group text-left cursor-pointer"
           >
-            <span className="text-base group-hover:scale-110 transition-transform">🎉</span>
+            <span className="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <Sparkles className="w-4 h-4 text-emerald-600" />
+            </span>
             <div>
               <span className="block font-bold text-emerald-950">Yes, it clicked!</span>
               <span className="text-[11px] text-slate-500 font-normal">Clear mental model</span>
@@ -171,7 +197,9 @@ export default function UnderstandingPulse({
             onClick={() => handleSelectRating(4)}
             className="p-3 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50/60 hover:border-indigo-300 text-slate-800 transition flex items-center gap-2.5 text-xs font-semibold shadow-2xs group text-left cursor-pointer"
           >
-            <span className="text-base group-hover:scale-110 transition-transform">👍</span>
+            <span className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <ThumbsUp className="w-4 h-4 text-indigo-600" />
+            </span>
             <div>
               <span className="block font-bold text-indigo-950">Mostly clear</span>
               <span className="text-[11px] text-slate-500 font-normal">Understood core ideas</span>
@@ -184,7 +212,9 @@ export default function UnderstandingPulse({
             onClick={() => handleSelectRating(2)}
             className="p-3 rounded-xl border border-amber-200 bg-white hover:bg-amber-50/60 hover:border-amber-300 text-slate-800 transition flex items-center gap-2.5 text-xs font-semibold shadow-2xs group text-left cursor-pointer"
           >
-            <span className="text-base group-hover:scale-110 transition-transform">🤔</span>
+            <span className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <HelpCircle className="w-4 h-4 text-amber-600" />
+            </span>
             <div>
               <span className="block font-bold text-amber-950">Still confused</span>
               <span className="text-[11px] text-slate-500 font-normal">Need different angle</span>
@@ -208,7 +238,7 @@ export default function UnderstandingPulse({
                   key={opt.id}
                   type="button"
                   disabled={submitting}
-                  onClick={() => handleCompleteAssistance(opt.id, opt.suggestedTier)}
+                  onClick={() => handleCompleteAssistance(opt)}
                   className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50/60 hover:border-indigo-200 text-left transition flex items-center gap-2.5 text-xs font-medium text-slate-700 shadow-2xs group cursor-pointer"
                 >
                   <Icon className="w-4 h-4 text-indigo-600 shrink-0 group-hover:scale-110 transition-transform" />

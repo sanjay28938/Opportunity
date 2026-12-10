@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cohortApi, adminApi } from "@/lib/api";
-import { getUser } from "@/lib/auth";
+import { enforceRoleAccess } from "@/lib/auth";
 import {
   CohortGroupingsResponse,
   CohortGroupingItem,
@@ -85,14 +85,7 @@ export default function CollegeCohortsPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const user = getUser();
-    if (!user) {
-      router.push("/login");
-      return;
-    }
-    if (user.role !== "college_admin" && user.role !== "head_admin") {
-      setError("Access Restricted: This console is reserved for College Administrators.");
-      setLoading(false);
+    if (!enforceRoleAccess(router, ["college_admin", "head_admin"])) {
       return;
     }
     loadData();
@@ -315,8 +308,8 @@ export default function CollegeCohortsPage() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-bounce">
-          <Bell className="w-4 h-4 text-indigo-400" />
+        <div className="fixed bottom-6 right-6 z-50 bg-white text-slate-900 border border-slate-200 px-5 py-3 rounded-2xl shadow-lg flex items-center gap-3 text-xs font-semibold animate-bounce">
+          <Bell className="w-4 h-4 text-indigo-600" />
           <span>{toastMessage}</span>
         </div>
       )}

@@ -89,6 +89,58 @@ export function removeUser(): void {
   }
 }
 
+export async function syncServerSession(token: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  if (!token || typeof fetch !== "function") {
+    clearSession();
+    throw new Error("Unable to establish a secure session. Please sign in again.");
+  }
+
+  let res: Response;
+  try {
+    res = await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token: token }),
+      credentials: "same-origin",
+    });
+  } catch {
+    clearSession();
+    throw new Error("Unable to establish a secure session. Please sign in again.");
+  }
+
+  let payload: unknown = null;
+  try {
+    payload = await res.json();
+  } catch {
+    payload = null;
+  }
+
+  const isValidResponse =
+    res.ok &&
+    typeof payload === "object" &&
+    payload !== null &&
+    (payload as { authenticated?: unknown }).authenticated === true &&
+    typeof (payload as { role?: unknown }).role === "string";
+
+  if (!isValidResponse) {
+    clearSession();
+    throw new Error("Unable to establish a secure session. Please sign in again.");
+  }
+}
+
+export async function clearServerSession(): Promise<void> {
+  if (typeof window === "undefined" || typeof fetch !== "function") return;
+  try {
+    await fetch("/api/auth/session", {
+      method: "DELETE",
+      credentials: "same-origin",
+    });
+  } catch {
+    // Best-effort clear for server-side middleware cookie
+  }
+}
+
 export function clearSession(): void {
   if (typeof window === "undefined") return;
   // Clear only this tab's session so other open tabs remain logged in!
@@ -100,6 +152,7 @@ export function clearSession(): void {
   } catch {
     // ignore
   }
+  void clearServerSession();
 }
 
 export function isAuthenticated(): boolean {
@@ -115,3 +168,38 @@ export function mustChangePassword(): boolean {
   const user = getUser();
   return !!user?.must_change_password;
 }
+
+const ROLE_HOME_ROUTES: Record<string, string> = {
+  head_admin: "/admin",
+  college_admin: "/college/dashboard",
+  hr: "/hr/dashboard",
+  hr_pending: "/hr/pending",
+  student: "/dashboard",
+};
+
+/** Return the primary portal path for a user role. */
+export function getRoleHomeRoute(role?: string | null): string {
+  if (!role) return "/dashboard";
+  return ROLE_HOME_ROUTES[role] || "/dashboard";
+}
+
+/**
+ * Enforce client-side authentication and allowed role access, redirecting
+ * unauthenticated or mismatched-role visitors to their sanctioned portal.
+ */
+export function enforceRoleAccess(
+  router: { push: (path: string) => void },
+  allowedRoles: readonly string[]
+): boolean {
+  if (!isAuthenticated()) {
+    router.push("/login");
+    return false;
+  }
+  const role = getUserRole() || "student";
+  if (!allowedRoles.includes(role)) {
+    router.push(getRoleHomeRoute(role));
+    return false;
+  }
+  return true;
+}
+

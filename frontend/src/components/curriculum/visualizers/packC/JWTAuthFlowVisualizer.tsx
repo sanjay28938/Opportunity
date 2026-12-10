@@ -23,29 +23,29 @@ export default function JWTAuthFlowVisualizer({
   }, [activeStep]);
 
   return (
-    <div className="space-y-4 text-slate-200 select-none">
+    <div className="space-y-4 text-slate-800 select-none">
       {/* Top Presets */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-indigo-400 font-bold uppercase tracking-wider">
+          <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
             🔐 JWT Token &amp; Stateless Authentication Handshake
           </span>
-          <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-500/30">
+          <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30">
             RFC 7519 Standard
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 font-mono text-xs">
-          <span className="text-rose-400 font-bold">Header</span>
+          <span className="text-rose-700 font-bold">Header</span>
           <span className="text-slate-500">.</span>
-          <span className="text-purple-400 font-bold">Payload</span>
+          <span className="text-purple-700 font-bold">Payload</span>
           <span className="text-slate-500">.</span>
-          <span className="text-cyan-400 font-bold">Signature</span>
+          <span className="text-cyan-700 font-bold">Signature</span>
         </div>
       </div>
 
       {/* Exploded 3D JWT Token Card */}
-      <div className="bg-slate-950 p-6 rounded-2xl border border-slate-800 min-h-[350px] flex flex-col justify-center items-center gap-6">
+      <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 min-h-[350px] flex flex-col justify-center items-center gap-6">
         {/* The 3 Segment Pills */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-2xl">
           {/* 1. HEADER */}
@@ -53,15 +53,15 @@ export default function JWTAuthFlowVisualizer({
             onClick={() => setActiveSegment("header")}
             className={`cursor-pointer p-4 rounded-xl border transition-all ${
               activeSegment === "header"
-                ? "bg-rose-950/70 border-rose-500 ring-2 ring-rose-500/30 scale-105"
-                : "bg-slate-900 border-slate-800 hover:border-slate-700"
+                ? "bg-rose-50 border-rose-500 ring-2 ring-rose-500/30 scale-105"
+                : "bg-white border-slate-200 hover:border-slate-300"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-rose-300">1. Header</span>
-              <span className="text-[10px] font-mono text-slate-400">alg: HS256</span>
+              <span className="text-xs font-bold text-rose-700">1. Header</span>
+              <span className="text-[10px] font-mono text-slate-600">alg: HS256</span>
             </div>
-            <pre className="font-mono text-[11px] text-rose-200 bg-slate-950 p-2 rounded">
+            <pre className="font-mono text-[11px] text-rose-800 bg-slate-50 p-2 rounded">
               &#123; "alg": "HS256", "typ": "JWT" &#125;
             </pre>
           </div>
@@ -71,15 +71,15 @@ export default function JWTAuthFlowVisualizer({
             onClick={() => setActiveSegment("payload")}
             className={`cursor-pointer p-4 rounded-xl border transition-all ${
               activeSegment === "payload"
-                ? "bg-purple-950/70 border-purple-500 ring-2 ring-purple-500/30 scale-105"
-                : "bg-slate-900 border-slate-800 hover:border-slate-700"
+                ? "bg-purple-50 border-purple-500 ring-2 ring-purple-500/30 scale-105"
+                : "bg-white border-slate-200 hover:border-slate-300"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-purple-300">2. Payload (Claims)</span>
-              <span className="text-[10px] font-mono text-emerald-400">Base64Url</span>
+              <span className="text-xs font-bold text-purple-700">2. Payload (Claims)</span>
+              <span className="text-[10px] font-mono text-emerald-700">Base64Url</span>
             </div>
-            <pre className="font-mono text-[11px] text-purple-200 bg-slate-950 p-2 rounded">
+            <pre className="font-mono text-[11px] text-purple-800 bg-slate-50 p-2 rounded">
               &#123; "sub": "usr_42", "role": "admin", "exp": 1731050000 &#125;
             </pre>
           </div>
@@ -89,15 +89,15 @@ export default function JWTAuthFlowVisualizer({
             onClick={() => setActiveSegment("sig")}
             className={`cursor-pointer p-4 rounded-xl border transition-all ${
               activeSegment === "sig"
-                ? "bg-cyan-950/70 border-cyan-500 ring-2 ring-cyan-500/30 scale-105"
-                : "bg-slate-900 border-slate-800 hover:border-slate-700"
+                ? "bg-cyan-50 border-cyan-500 ring-2 ring-cyan-500/30 scale-105"
+                : "bg-white border-slate-200 hover:border-slate-300"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-cyan-300">3. Signature</span>
-              <span className="text-[10px] font-mono text-amber-400">HMAC-SHA256</span>
+              <span className="text-xs font-bold text-cyan-700">3. Signature</span>
+              <span className="text-[10px] font-mono text-amber-700">HMAC-SHA256</span>
             </div>
-            <pre className="font-mono text-[10px] text-cyan-200 bg-slate-950 p-2 rounded break-all">
+            <pre className="font-mono text-[10px] text-cyan-800 bg-slate-50 p-2 rounded break-all">
               HMACSHA256(
                 header + "." + payload,
                 SECRET_KEY
@@ -108,32 +108,32 @@ export default function JWTAuthFlowVisualizer({
 
         {/* 3-Actor Exchange Timeline */}
         <div className="grid grid-cols-3 gap-6 w-full max-w-2xl text-center text-xs">
-          <div className="bg-slate-900 p-3 rounded-xl border border-slate-800">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-2xl block mb-1">💻</span>
-            <span className="font-bold text-white block">Client Browser</span>
-            <span className="text-[10px] text-slate-400">Bearer Token Storage</span>
+            <span className="font-bold text-slate-900 block">Client Browser</span>
+            <span className="text-[10px] text-slate-600">Bearer Token Storage</span>
           </div>
 
-          <div className="bg-slate-900 p-3 rounded-xl border border-slate-800">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-2xl block mb-1">🛡️</span>
-            <span className="font-bold text-white block">Auth Gateway</span>
-            <span className="text-[10px] text-slate-400">Issues Cryptographic JWT</span>
+            <span className="font-bold text-slate-900 block">Auth Gateway</span>
+            <span className="text-[10px] text-slate-600">Issues Cryptographic JWT</span>
           </div>
 
-          <div className="bg-slate-900 p-3 rounded-xl border border-slate-800">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-2xl block mb-1">⚡</span>
-            <span className="font-bold text-white block">Resource Microservice</span>
-            <span className="text-[10px] text-emerald-400">O(1) Local Verification</span>
+            <span className="font-bold text-slate-900 block">Resource Microservice</span>
+            <span className="text-[10px] text-emerald-700">O(1) Local Verification</span>
           </div>
         </div>
       </div>
 
       {/* Explanatory Takeaway Card */}
-      <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-xs">
-        <span className="text-slate-400 font-bold uppercase text-[10px] tracking-wider block mb-1">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 text-xs">
+        <span className="text-slate-600 font-bold uppercase text-[10px] tracking-wider block mb-1">
           Stateless Security Principle
         </span>
-        <p className="text-slate-300 leading-relaxed">
+        <p className="text-slate-700 leading-relaxed">
           Because the JWT contains a cryptographic signature verified via the shared secret key, the backend service never needs to query a database session table for each inbound request. If a malicious client tampers with any claim (e.g. changing <code>role: "user"</code> to <code>role: "admin"</code>), the signature mathematically invalidates immediately!
         </p>
       </div>

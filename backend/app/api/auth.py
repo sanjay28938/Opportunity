@@ -1,9 +1,8 @@
-from collections import defaultdict
-from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db, get_current_user
+from app.api.deps import get_db, get_current_user, security
 from app.models.user import User
 from app.schemas.auth import (
     SignupRequest,
@@ -11,34 +10,25 @@ from app.schemas.auth import (
     TokenResponse,
     UserResponse,
     ChangePasswordRequest,
+    ChangePasswordResponse,
+    LogoutRequest,
 )
 from app.services import auth_service
 from app.services.audit_service import log_event
+from app.services.rate_limit_service import (
+    LOGIN_LOCKOUT_SECONDS,
+    MAX_LOGIN_FAILURES_PER_IP,
+    MAX_LOGIN_FAILURES_PER_PAIR,
+    ThrottleUnavailableError,
+    begin_login_attempt,
+    complete_login_attempt,
+    extract_client_ip,
+    is_login_throttled,
+    normalize_email_identifier,
+    record_login_attempt,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-# In-memory tracking of failed login timestamps: email -> list[datetime]
-# Max 5 failed attempts per email within a 5-minute sliding window
-_login_failures: dict[str, list[datetime]] = defaultdict(list)
-MAX_LOGIN_FAILURES = 5
-LOGIN_LOCKOUT_SECONDS = 300
-
-
-def _check_and_record_login_failure(email: str, success: bool) -> None:
-    now = datetime.now(timezone.utc)
-    email_key = email.lower().strip()
-    # Filter attempts within lockout window
-    recent_attempts = [
-        t for t in _login_failures[email_key]
-        if (now - t).total_seconds() < LOGIN_LOCKOUT_SECONDS
-    ]
-    _login_failures[email_key] = recent_attempts
-
-    if success:
-        _login_failures.pop(email_key, None)
-        return
-
-    _login_failures[email_key].append(now)
 
 
 @router.post(
@@ -48,7 +38,7 @@ def _check_and_record_login_failure(email: str, success: bool) -> None:
     summary="Register a new student account",
 )
 def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> UserResponse:
-    existing_user = auth_service.get_user_by_email(db, payload.email)
+    existing_user = auth_service.get_user_by_email(db, normalize_email_identifier(payload.email))
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -65,31 +55,35 @@ def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> UserRespons
     status_code=status.HTTP_200_OK,
     summary="Authenticate and receive JWT token",
 )
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
-    email_key = payload.email.lower().strip()
-    now = datetime.now(timezone.utc)
-    recent_attempts = [
-        t for t in _login_failures[email_key]
-        if (now - t).total_seconds() < LOGIN_LOCKOUT_SECONDS
-    ]
-    _login_failures[email_key] = recent_attempts
+def login(request: Request, payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
+    client_ip = extract_client_ip(request)
+    email_key = normalize_email_identifier(payload.email)
 
-    if len(recent_attempts) >= MAX_LOGIN_FAILURES:
+    try:
+        allowed, attempt_ts = begin_login_attempt(client_ip, email_key)
+    except ThrottleUnavailableError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication throttling service is temporarily unavailable. Please try again shortly.",
+            headers={"Retry-After": "60"},
+        )
+
+    if not allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many failed login attempts. Please wait 5 minutes before trying again.",
+            headers={"Retry-After": str(LOGIN_LOCKOUT_SECONDS)},
         )
 
     user = auth_service.authenticate_user(db, payload)
     if not user:
-        _check_and_record_login_failure(payload.email, success=False)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    _check_and_record_login_failure(payload.email, success=True)
+    complete_login_attempt(client_ip, email_key, attempt_ts=attempt_ts, success=True)
 
     # Log admin logins in audit trail
     if user.role in ("head_admin", "college_admin"):
@@ -101,7 +95,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
             details={"email": user.email, "role": user.role},
         )
 
-    access_token = auth_service.create_access_token(subject=user.id)
+    token_version = auth_service.get_user_token_version(db, user.id)
+    access_token = auth_service.create_access_token(
+        subject=user.id,
+        token_version=token_version,
+    )
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
@@ -113,6 +111,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse
 
 @router.post(
     "/change-password",
+    response_model=ChangePasswordResponse,
     status_code=status.HTTP_200_OK,
     summary="Change account password (required for temporary admin passwords)",
 )
@@ -120,8 +119,8 @@ def change_password(
     payload: ChangePasswordRequest,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> dict[str, str]:
-    auth_service.change_user_password(
+) -> ChangePasswordResponse:
+    new_version = auth_service.change_user_password(
         db=db,
         user=current_user,
         current_password=payload.current_password,
@@ -137,7 +136,35 @@ def change_password(
             details={"email": current_user.email, "role": current_user.role},
         )
 
-    return {"status": "ok", "message": "Password updated successfully."}
+    fresh_token = auth_service.create_access_token(
+        subject=current_user.id,
+        token_version=new_version,
+    )
+    return ChangePasswordResponse(
+        status="ok",
+        message="Password updated successfully.",
+        access_token=fresh_token,
+        token_type="bearer",
+    )
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_200_OK,
+    summary="Revoke the current authentication token on the server",
+)
+def logout(
+    payload: LogoutRequest | None = Body(default=None),
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    token_payload = auth_service.decode_access_token(credentials.credentials)
+    if token_payload:
+        auth_service.revoke_access_token(db, token_payload, current_user.id)
+    if payload and payload.all_sessions:
+        auth_service.invalidate_user_tokens(db, current_user.id)
+    return {"status": "ok", "message": "Logged out successfully."}
 
 
 @router.get(

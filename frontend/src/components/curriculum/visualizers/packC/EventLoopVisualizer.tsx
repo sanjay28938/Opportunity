@@ -1,6 +1,9 @@
+
+
 "use client";
 
-import { useState, useEffect } from "react";
+import React from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface StepState {
   stepNum: number;
@@ -23,10 +26,8 @@ export default function EventLoopVisualizer({
   params = {},
   activeStep = 0,
   reducedMotion = false,
+  onParamChange,
 }: EventLoopVisualizerProps) {
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-
   // The classic JS snippet:
   // 1: console.log("A");
   // 2: setTimeout(() => console.log("B"), 0);
@@ -161,58 +162,38 @@ export default function EventLoopVisualizer({
     },
   ];
 
-  const current = executionSteps[Math.min(currentStepIndex, executionSteps.length - 1)];
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const interval = setInterval(() => {
-      setCurrentStepIndex((prev) => {
-        if (prev >= executionSteps.length - 1) {
-          setIsPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, 1300);
-    return () => clearInterval(interval);
-  }, [isPlaying, executionSteps.length]);
+  const currentStepIndex = Math.min(Math.max(activeStep ?? 0, 0), executionSteps.length - 1);
+  const current = executionSteps[currentStepIndex];
 
   return (
-    <div className="space-y-4 text-slate-200">
+    <div className="space-y-4 text-slate-800">
       {/* Top Playback Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setIsPlaying(!isPlaying)}
-            className="px-3 py-1 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg shadow transition"
-          >
-            {isPlaying ? "Pause ⏸" : "Play ▶"}
-          </button>
-          <button
             disabled={currentStepIndex === 0}
-            onClick={() => setCurrentStepIndex((i) => Math.max(0, i - 1))}
-            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs rounded border border-slate-700"
+            onClick={() => onParamChange?.("activeStep", Math.max(0, currentStepIndex - 1))}
+            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-xs font-semibold text-slate-700 rounded border border-slate-300 inline-flex items-center gap-1"
           >
-            ◀ Back
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>Back</span>
           </button>
-          <span className="text-xs font-mono text-cyan-400">
+          <span className="text-xs font-mono text-cyan-700">
             Step {current.stepNum} / {executionSteps.length - 1}
           </span>
           <button
             disabled={currentStepIndex >= executionSteps.length - 1}
-            onClick={() => setCurrentStepIndex((i) => Math.min(executionSteps.length - 1, i + 1))}
-            className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-xs font-semibold rounded shadow"
+            onClick={() => onParamChange?.("activeStep", Math.min(executionSteps.length - 1, currentStepIndex + 1))}
+            className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-xs font-semibold rounded shadow inline-flex items-center gap-1"
           >
-            Step ▶
+            <span>Step</span>
+            <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
         <button
-          onClick={() => {
-            setCurrentStepIndex(0);
-            setIsPlaying(false);
-          }}
-          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg border border-slate-700"
+          onClick={() => onParamChange?.("activeStep", 0)}
+          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs rounded-lg border border-slate-300"
         >
           Reset Trace
         </button>
@@ -221,14 +202,14 @@ export default function EventLoopVisualizer({
       {/* 4-Quadrant Runtime Architecture */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Quadrant 1: Call Stack (LIFO) */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-2">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-            <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+            <span className="text-xs font-bold text-cyan-700 uppercase tracking-wider">
               Call Stack (LIFO)
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">Top executes first</span>
+            <span className="text-[10px] text-slate-600 font-mono">Top executes first</span>
           </div>
-          <div className="min-h-[90px] flex flex-col-reverse justify-start gap-1.5 bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+          <div className="min-h-[90px] flex flex-col-reverse justify-start gap-1.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
             {current.callStack.length === 0 ? (
               <span className="text-xs font-mono text-slate-600 italic">Call Stack Empty (Idle)</span>
             ) : (
@@ -237,8 +218,8 @@ export default function EventLoopVisualizer({
                   key={idx}
                   className={`px-2 py-1 rounded text-xs font-mono border ${
                     idx === current.callStack.length - 1
-                      ? "border-cyan-500 bg-cyan-950/80 text-white font-bold"
-                      : "border-slate-700 bg-slate-900 text-slate-400"
+                      ? "border-cyan-500 bg-cyan-50 text-slate-900 font-bold"
+                      : "border-slate-300 bg-white text-slate-600"
                   }`}
                 >
                   {frame}
@@ -249,19 +230,19 @@ export default function EventLoopVisualizer({
         </div>
 
         {/* Quadrant 2: Web APIs */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-2">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-            <span className="text-xs font-bold text-purple-400 uppercase tracking-wider">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+            <span className="text-xs font-bold text-purple-700 uppercase tracking-wider">
               Web APIs / C++ Threads
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">Timers &amp; Network</span>
+            <span className="text-[10px] text-slate-600 font-mono">Timers &amp; Network</span>
           </div>
-          <div className="min-h-[90px] flex flex-col gap-1.5 bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+          <div className="min-h-[90px] flex flex-col gap-1.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
             {current.webApis.length === 0 ? (
               <span className="text-xs font-mono text-slate-600 italic">No pending async jobs</span>
             ) : (
               current.webApis.map((job, idx) => (
-                <div key={idx} className="px-2 py-1 rounded text-xs font-mono border border-purple-800 bg-purple-950/60 text-purple-200">
+                <div key={idx} className="px-2 py-1 rounded text-xs font-mono border border-purple-200 bg-purple-50 text-purple-800">
                   {job}
                 </div>
               ))
@@ -270,19 +251,19 @@ export default function EventLoopVisualizer({
         </div>
 
         {/* Quadrant 3: Microtask Queue (High Priority) */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-2">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+            <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
               Microtask Queue (Promises)
             </span>
-            <span className="text-[10px] text-emerald-400 font-mono font-bold">Priority: HIGH (Drains 1st)</span>
+            <span className="text-[10px] text-emerald-700 font-mono font-bold">Priority: HIGH (Drains 1st)</span>
           </div>
-          <div className="min-h-[60px] flex items-center gap-1.5 bg-slate-950/70 p-2.5 rounded-lg border border-slate-800 overflow-x-auto">
+          <div className="min-h-[60px] flex items-center gap-1.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200 overflow-x-auto">
             {current.microtasks.length === 0 ? (
               <span className="text-xs font-mono text-slate-600 italic">Queue Empty</span>
             ) : (
               current.microtasks.map((task, idx) => (
-                <div key={idx} className="px-2.5 py-1 rounded text-xs font-mono border border-emerald-600 bg-emerald-950/70 text-emerald-200">
+                <div key={idx} className="px-2.5 py-1 rounded text-xs font-mono border border-emerald-600 bg-emerald-50 text-emerald-800">
                   {task}
                 </div>
               ))
@@ -291,19 +272,19 @@ export default function EventLoopVisualizer({
         </div>
 
         {/* Quadrant 4: Macrotask / Task Queue */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-2">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+            <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
               Macrotask Queue (Timers / I/O)
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">Runs after microtasks</span>
+            <span className="text-[10px] text-slate-600 font-mono">Runs after microtasks</span>
           </div>
-          <div className="min-h-[60px] flex items-center gap-1.5 bg-slate-950/70 p-2.5 rounded-lg border border-slate-800 overflow-x-auto">
+          <div className="min-h-[60px] flex items-center gap-1.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200 overflow-x-auto">
             {current.macrotasks.length === 0 ? (
               <span className="text-xs font-mono text-slate-600 italic">Queue Empty</span>
             ) : (
               current.macrotasks.map((task, idx) => (
-                <div key={idx} className="px-2.5 py-1 rounded text-xs font-mono border border-amber-600 bg-amber-950/70 text-amber-200">
+                <div key={idx} className="px-2.5 py-1 rounded text-xs font-mono border border-amber-600 bg-amber-50 text-amber-800">
                   {task}
                 </div>
               ))
@@ -313,17 +294,17 @@ export default function EventLoopVisualizer({
       </div>
 
       {/* Terminal Console Output */}
-      <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-xs space-y-1">
+      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 font-mono text-xs space-y-1">
         <div className="text-slate-500 uppercase tracking-wider text-[10px] font-bold">Terminal Output:</div>
-        <div className="text-emerald-400 flex items-center gap-2">
+        <div className="text-emerald-700 flex items-center gap-2">
           <span>&gt;</span>
           <span>{current.consoleOut.join(" ") || "<Waiting for output...>"}</span>
         </div>
       </div>
 
       {/* Info / Log Footer */}
-      <div className="p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-slate-400 flex items-center gap-2">
-        <span className="text-cyan-400">ℹ</span>
+      <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-600 flex items-center gap-2">
+        <span className="text-cyan-700">ℹ</span>
         <span>{current.explanation}</span>
       </div>
     </div>

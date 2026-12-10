@@ -194,24 +194,29 @@ def get_auth_headers(client, email: str = "understanding_student@example.com") -
 # ============================================================================
 
 def test_evidence_persistence_and_attempt_history(client, db_session):
-    """Verify full evidence submission lifecycle, attempt history, and adaptive tier switching."""
-    from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept
+    """Verify SEC-002 blocks client-submitted scores and full lifecycle works via server graders."""
+    from datetime import datetime, timezone
+    from unittest.mock import patch
+    from app.models.curriculum import (
+        CurriculumWeek,
+        CurriculumDay,
+        Concept,
+        DayTask,
+        QuickCheckQuestion,
+    )
     from app.models.domain import Domain
+    from app.models.understanding import SpacedReviewItem
     from app.models.user import User
 
     auth_headers = get_auth_headers(client, "evidence_user@example.com")
     user = db_session.query(User).filter(User.email == "evidence_user@example.com").first()
 
-    # Setup domain, week, day, and concept
-    dom = Domain(name="Phase 2 Test Track", description="Test Track Description")
-    db_session.add(dom)
-    db_session.flush()
-
-    week = CurriculumWeek(domain_id=dom.id, week_number=1, title="Week 1", goal="Goal")
+    # Setup domain, week, day, and concept using active student-accessible Domain id=2
+    week = CurriculumWeek(domain_id=2, week_number=1, title="Week 1", goal="Goal", status="published")
     db_session.add(week)
     db_session.flush()
 
-    day = CurriculumDay(week_id=week.id, day_number=1, title="Day 1", goal="Goal")
+    day = CurriculumDay(week_id=week.id, day_number=1, title="Day 1", goal="Goal", status="published")
     db_session.add(day)
     db_session.flush()
 
@@ -220,8 +225,59 @@ def test_evidence_persistence_and_attempt_history(client, db_session):
         day_id=day.id,
         title="JavaScript Lexical Closures",
         tier="essential",
+        status="published",
     )
     db_session.add(concept)
+    db_session.flush()
+
+    task_write = DayTask(
+        day_id=day.id,
+        task_key="p2_write",
+        task_type="write_code",
+        title="Write Closure",
+        statement="Print 42",
+        requires_concepts=[concept.id],
+        verification_criteria="Prints 42",
+        reference_solution="print(42)",
+        starter_code="# starter",
+        expected_output="42",
+        order_index=1,
+    )
+    task_debug = DayTask(
+        day_id=day.id,
+        task_key="p2_debug",
+        task_type="debug",
+        title="Debug Closure",
+        statement="Fix print",
+        requires_concepts=[concept.id],
+        verification_criteria="Prints ok",
+        reference_solution="print('ok')",
+        starter_code="prin('ok')",
+        expected_output="ok",
+        order_index=2,
+    )
+    task_predict = DayTask(
+        day_id=day.id,
+        task_key="p2_predict",
+        task_type="predict_output",
+        title="Predict Output",
+        statement="What prints?",
+        requires_concepts=[concept.id],
+        verification_criteria="Prints 99",
+        reference_solution="99",
+        starter_code="print(99)",
+        expected_output="99",
+        order_index=3,
+    )
+    qc1 = QuickCheckQuestion(
+        concept_id=concept.id,
+        question="Q1",
+        options=["A", "B"],
+        correct_option_index=1,
+        explanation="B",
+        order_index=1,
+    )
+    db_session.add_all([task_write, task_debug, task_predict, qc1])
     db_session.commit()
 
     # 1. Initial State: record endpoint returns NOT_STARTED
@@ -229,70 +285,68 @@ def test_evidence_persistence_and_attempt_history(client, db_session):
     assert res.status_code == 200
     assert res.json()["mastery_status"] == "NOT_STARTED"
 
-    # 2. Submit low transfer evidence -> STRUGGLING -> Tier steps down to beginner
-    res = client.post(
+    # 2. Direct client-submitted score/passed via /evidence is rejected (403)
+    forged = client.post(
         "/curriculum/understanding/evidence",
         headers=auth_headers,
-        json={
-            "concept_id": concept.id,
-            "attempt_type": "transfer",
-            "score": 0.45,
-            "passed": False,
-            "submission_payload": {"code": "def solve(): return 0"},
-            "feedback_details": {"error": "Failed test case 2"},
-        },
+        json={"concept_id": concept.id, "attempt_type": "transfer", "score": 1.0, "passed": True},
     )
-    assert res.status_code == 200
-    # Because only transfer was submitted and debug is None, cui is None, but transfer score is recorded
-    assert res.json()["transfer_score"] == 0.45
+    assert forged.status_code == 403
 
-    # 3. Submit debug evidence with passing score
-    res = client.post(
-        "/curriculum/understanding/evidence",
-        headers=auth_headers,
-        json={
-            "concept_id": concept.id,
-            "attempt_type": "debug",
-            "score": 0.50,
-            "passed": False,
-        },
-    )
-    assert res.status_code == 200
-    assert res.json()["mastery_status"] == "STRUGGLING"
-    # Adaptive teaching steps tier down to beginner
-    assert res.json()["active_pedagogy_tier"] == "beginner"
+    # 3. Genuine server-graded transfer and debug tasks reach PROVISIONAL_COMPETENT
+    with patch("app.services.auto_grader_service.run_sandboxed_code") as mock_run:
+        mock_run.return_value = {"status": "passed", "stdout": "42\n", "stderr": "", "exit_code": 0, "execution_time_ms": 5.0}
+        res_t = client.post(
+            f"/curriculum/tasks/{task_write.id}/grade",
+            headers=auth_headers,
+            json={"code": "print(40 + 2)", "language": "python"},
+        )
+        assert res_t.status_code == 200
+        assert res_t.json()["passed"] is True
 
-    # 4. Now student improves after beginner analogy: submit 0.90 transfer, 0.90 debug
-    client.post(
-        "/curriculum/understanding/evidence",
-        headers=auth_headers,
-        json={"concept_id": concept.id, "attempt_type": "transfer", "score": 0.90, "passed": True},
-    )
-    res = client.post(
-        "/curriculum/understanding/evidence",
-        headers=auth_headers,
-        json={"concept_id": concept.id, "attempt_type": "debug", "score": 0.90, "passed": True},
-    )
-    assert res.status_code == 200
-    assert res.json()["mastery_status"] == "PROVISIONAL_COMPETENT"
+        mock_run.return_value = {"status": "passed", "stdout": "ok\n", "stderr": "", "exit_code": 0, "execution_time_ms": 5.0}
+        res_d = client.post(
+            f"/curriculum/tasks/{task_debug.id}/grade",
+            headers=auth_headers,
+            json={"code": "print('ok')", "language": "python"},
+        )
+        assert res_d.status_code == 200
+        assert res_d.json()["passed"] is True
 
-    # Verify Phase 1 bridge returns None because retention is not yet verified
+    rec_res = client.get(f"/curriculum/understanding/record/{concept.id}", headers=auth_headers)
+    assert rec_res.status_code == 200
+    assert rec_res.json()["mastery_status"] == "PROVISIONAL_COMPETENT"
+
+    # Phase 1 bridge returns None because retention is not yet verified
     evidence = get_topic_mastery_evidence(db_session, user.id, concept.id)
     assert evidence is None
 
-    # 5. Spaced retention check passes with 0.85 and prediction with 0.85
-    client.post(
-        "/curriculum/understanding/evidence",
+    # 4. Server-graded prediction task + signed spaced review challenge reach VERIFIED_MASTERED
+    res_p = client.post(
+        f"/curriculum/tasks/{task_predict.id}/grade",
         headers=auth_headers,
-        json={"concept_id": concept.id, "attempt_type": "prediction", "score": 0.85, "passed": True},
+        json={"code": "99", "language": "python"},
     )
-    res = client.post(
-        "/curriculum/understanding/evidence",
+    assert res_p.status_code == 200
+    assert res_p.json()["passed"] is True
+
+    rev = db_session.query(SpacedReviewItem).filter_by(user_id=user.id, concept_id=concept.id).first()
+    assert rev is not None
+    ch = client.get(f"/curriculum/understanding/review/{rev.id}/challenge", headers=auth_headers).json()
+    res_r = client.post(
+        f"/curriculum/understanding/review/{rev.id}/submit",
         headers=auth_headers,
-        json={"concept_id": concept.id, "attempt_type": "retention", "score": 0.85, "passed": True},
+        json={
+            "challenge_token": ch["challenge_token"],
+            "answers": [{"question_id": qc1.id, "selected_option_index": 1}],
+        },
     )
-    assert res.status_code == 200
-    assert res.json()["mastery_status"] == "VERIFIED_MASTERED"
+    assert res_r.status_code == 200
+    assert res_r.json()["passed"] is True
+
+    final_rec = client.get(f"/curriculum/understanding/record/{concept.id}", headers=auth_headers)
+    assert final_rec.status_code == 200
+    assert final_rec.json()["mastery_status"] == "VERIFIED_MASTERED"
 
     # Phase 1 bridge now emits valid TopicMasteryEvidence!
     evidence = get_topic_mastery_evidence(db_session, user.id, concept.id)
@@ -305,20 +359,16 @@ def test_evidence_persistence_and_attempt_history(client, db_session):
 def test_student_feedback_pulse_api(client, db_session):
     """Verify micro-pulse student feedback records and recommends tier switch."""
     from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept
-    from app.models.domain import Domain
 
     auth_headers = get_auth_headers(client, "feedback_student@example.com")
 
-    dom = Domain(name="Feedback Domain", description="Feedback Track Description")
-    db_session.add(dom)
-    db_session.flush()
-    week = CurriculumWeek(domain_id=dom.id, week_number=1, title="W", goal="G")
+    week = CurriculumWeek(domain_id=2, week_number=1, title="W", goal="G", status="published")
     db_session.add(week)
     db_session.flush()
-    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G")
+    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G", status="published")
     db_session.add(day)
     db_session.flush()
-    c = Concept(id="feedback_concept", day_id=day.id, title="Feedback Test", tier="essential")
+    c = Concept(id="feedback_concept", day_id=day.id, title="Feedback Test", tier="essential", status="published")
     db_session.add(c)
     db_session.commit()
 
@@ -362,20 +412,16 @@ def test_pedagogy_registry_four_tiers(client, db_session):
 def test_canonical_and_alias_routes(client, db_session):
     """Verify canonical routes and their backward-compatible aliases return identical results."""
     from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept
-    from app.models.domain import Domain
 
     auth_headers = get_auth_headers(client, "alias_student@example.com")
 
-    dom = Domain(name="Alias Domain", description="Alias Track")
-    db_session.add(dom)
-    db_session.flush()
-    week = CurriculumWeek(domain_id=dom.id, week_number=1, title="W", goal="G")
+    week = CurriculumWeek(domain_id=2, week_number=1, title="W", goal="G", status="published")
     db_session.add(week)
     db_session.flush()
-    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G")
+    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G", status="published")
     db_session.add(day)
     db_session.flush()
-    c = Concept(id="alias_concept", day_id=day.id, title="Alias Test", tier="essential")
+    c = Concept(id="alias_concept", day_id=day.id, title="Alias Test", tier="essential", status="published")
     db_session.add(c)
     db_session.commit()
 
@@ -397,29 +443,34 @@ def test_canonical_and_alias_routes(client, db_session):
 
 
 def test_spaced_review_lifecycle_progression(client, db_session):
-    """Verify spaced review submission and progressive intervals: 3d -> 7d -> 14d -> 30d."""
+    """Verify spaced review objective submission and progressive intervals: 3d -> 7d -> 14d -> 30d."""
     from datetime import datetime, timezone, timedelta
-    from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept
+    from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept, QuickCheckQuestion
     from app.models.domain import Domain
     from app.models.understanding import SpacedReviewItem
 
     auth_headers = get_auth_headers(client, "progression_student@example.com")
 
-    # Get user
     from app.models.user import User
     user = db_session.execute(User.__table__.select().where(User.email == "progression_student@example.com")).first()
 
     dom = Domain(name="Progression Domain", description="Progression Track")
     db_session.add(dom)
     db_session.flush()
-    week = CurriculumWeek(domain_id=dom.id, week_number=1, title="W", goal="G")
+    week = CurriculumWeek(domain_id=dom.id, week_number=1, title="W", goal="G", status="published")
     db_session.add(week)
     db_session.flush()
-    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G")
+    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G", status="published")
     db_session.add(day)
     db_session.flush()
-    c = Concept(id="spaced_concept_1", day_id=day.id, title="Spaced Test 1", tier="essential")
+    c = Concept(id="spaced_concept_1", day_id=day.id, title="Spaced Test 1", tier="essential", status="published")
     db_session.add(c)
+    db_session.flush()
+
+    q1 = QuickCheckQuestion(
+        concept_id=c.id, question="Q1", options=["A", "B"], correct_option_index=1, explanation="B", order_index=1
+    )
+    db_session.add(q1)
     db_session.flush()
 
     # Initial Repetition 1 item (3 days interval, due now)
@@ -435,11 +486,16 @@ def test_spaced_review_lifecycle_progression(client, db_session):
     db_session.add(rev1)
     db_session.commit()
 
-    # Submit Repetition 1 with passing score (0.85 >= 0.70)
+    # Submit Repetition 1 with objective passing recall -> Next interval 7 days
+    ch1 = client.get(f"/curriculum/understanding/review/{rev1.id}/challenge", headers=auth_headers).json()
     res1 = client.post(
         f"/curriculum/understanding/review/{rev1.id}/submit",
         headers=auth_headers,
-        json={"score": 0.85, "feedback_notes": "Good recall on closures"},
+        json={
+            "challenge_token": ch1["challenge_token"],
+            "answers": [{"question_id": q1.id, "selected_option_index": 1}],
+            "feedback_notes": "Good recall on closures",
+        },
     )
     assert res1.status_code == 200
     data1 = res1.json()
@@ -448,22 +504,30 @@ def test_spaced_review_lifecycle_progression(client, db_session):
     assert data1["next_interval_days"] == 7
     assert data1["next_review_id"] is not None
 
-    # Submit Repetition 2 with passing score (0.90) -> Next interval 14 days
+    # Submit Repetition 2 with objective passing recall -> Next interval 14 days
+    ch2 = client.get(f"/curriculum/understanding/review/{data1['next_review_id']}/challenge", headers=auth_headers).json()
     res2 = client.post(
         f"/curriculum/understanding/reviews/{data1['next_review_id']}/submit",
         headers=auth_headers,
-        json={"score": 0.90},
+        json={
+            "challenge_token": ch2["challenge_token"],
+            "answers": [{"question_id": q1.id, "selected_option_index": 1}],
+        },
     )
     assert res2.status_code == 200
     data2 = res2.json()
     assert data2["passed"] is True
     assert data2["next_interval_days"] == 14
 
-    # Submit Repetition 3 with passing score (0.95) -> Next interval 30 days
+    # Submit Repetition 3 with objective passing recall -> Next interval 30 days
+    ch3 = client.get(f"/curriculum/understanding/review/{data2['next_review_id']}/challenge", headers=auth_headers).json()
     res3 = client.post(
         f"/curriculum/understanding/review/{data2['next_review_id']}/submit",
         headers=auth_headers,
-        json={"score": 0.95},
+        json={
+            "challenge_token": ch3["challenge_token"],
+            "answers": [{"question_id": q1.id, "selected_option_index": 1}],
+        },
     )
     assert res3.status_code == 200
     data3 = res3.json()
@@ -472,9 +536,9 @@ def test_spaced_review_lifecycle_progression(client, db_session):
 
 
 def test_spaced_review_failure_resets_interval_to_1_day(client, db_session):
-    """Verify failed recall (score < 0.70) resets interval to 1 day while preserving history."""
-    from datetime import datetime, timezone, timedelta
-    from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept
+    """Verify failed objective recall (score < 0.70) resets interval to 1 day while preserving history."""
+    from datetime import datetime, timezone
+    from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept, QuickCheckQuestion
     from app.models.domain import Domain
     from app.models.understanding import SpacedReviewItem, UnderstandingAttemptHistory
     from app.models.user import User
@@ -485,14 +549,20 @@ def test_spaced_review_failure_resets_interval_to_1_day(client, db_session):
     dom = Domain(name="Fail Domain", description="Fail Track")
     db_session.add(dom)
     db_session.flush()
-    week = CurriculumWeek(domain_id=dom.id, week_number=1, title="W", goal="G")
+    week = CurriculumWeek(domain_id=dom.id, week_number=1, title="W", goal="G", status="published")
     db_session.add(week)
     db_session.flush()
-    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G")
+    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G", status="published")
     db_session.add(day)
     db_session.flush()
-    c = Concept(id="fail_concept_1", day_id=day.id, title="Fail Test 1", tier="essential")
+    c = Concept(id="fail_concept_1", day_id=day.id, title="Fail Test 1", tier="essential", status="published")
     db_session.add(c)
+    db_session.flush()
+
+    q1 = QuickCheckQuestion(
+        concept_id=c.id, question="Q1", options=["Wrong", "Right"], correct_option_index=1, explanation="Right", order_index=1
+    )
+    db_session.add(q1)
     db_session.flush()
 
     rev = SpacedReviewItem(
@@ -506,11 +576,16 @@ def test_spaced_review_failure_resets_interval_to_1_day(client, db_session):
     db_session.add(rev)
     db_session.commit()
 
-    # Submit with failing score (0.45 < 0.70)
+    # Submit wrong objective answer (score 0.0 < 0.70)
+    ch = client.get(f"/curriculum/understanding/review/{rev.id}/challenge", headers=auth_headers).json()
     res = client.post(
         f"/curriculum/understanding/review/{rev.id}/submit",
         headers=auth_headers,
-        json={"score": 0.45, "feedback_notes": "Forgot the closure context mechanics"},
+        json={
+            "challenge_token": ch["challenge_token"],
+            "answers": [{"question_id": q1.id, "selected_option_index": 0}],
+            "feedback_notes": "Forgot the closure context mechanics",
+        },
     )
     assert res.status_code == 200
     data = res.json()
@@ -523,13 +598,13 @@ def test_spaced_review_failure_resets_interval_to_1_day(client, db_session):
     ).all()
     assert len(attempts) >= 1
     assert attempts[-1].passed is False
-    assert attempts[-1].score == 0.45
+    assert attempts[-1].score == 0.0
 
 
 def test_spaced_review_ownership_and_duplicate_prevention(client, db_session):
-    """Verify unauthorized submission and duplicate submissions are rejected."""
+    """Verify unauthorized submission, raw client-score rejection, and duplicate submissions."""
     from datetime import datetime, timezone
-    from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept
+    from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept, QuickCheckQuestion
     from app.models.domain import Domain
     from app.models.understanding import SpacedReviewItem
     from app.models.user import User
@@ -542,14 +617,20 @@ def test_spaced_review_ownership_and_duplicate_prevention(client, db_session):
     dom = Domain(name="Security Domain", description="Security Track")
     db_session.add(dom)
     db_session.flush()
-    week = CurriculumWeek(domain_id=dom.id, week_number=1, title="W", goal="G")
+    week = CurriculumWeek(domain_id=dom.id, week_number=1, title="W", goal="G", status="published")
     db_session.add(week)
     db_session.flush()
-    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G")
+    day = CurriculumDay(week_id=week.id, day_number=1, title="D", goal="G", status="published")
     db_session.add(day)
     db_session.flush()
-    c = Concept(id="sec_concept_1", day_id=day.id, title="Security Concept", tier="essential")
+    c = Concept(id="sec_concept_1", day_id=day.id, title="Security Concept", tier="essential", status="published")
     db_session.add(c)
+    db_session.flush()
+
+    q1 = QuickCheckQuestion(
+        concept_id=c.id, question="Q1", options=["A", "B"], correct_option_index=1, explanation="B", order_index=1
+    )
+    db_session.add(q1)
     db_session.flush()
 
     rev = SpacedReviewItem(
@@ -563,19 +644,35 @@ def test_spaced_review_ownership_and_duplicate_prevention(client, db_session):
     db_session.add(rev)
     db_session.commit()
 
+    ch_a = client.get(f"/curriculum/understanding/review/{rev.id}/challenge", headers=auth_student_a).json()
+
     # Student B attempts to submit Student A's review -> 403 Forbidden
     res_forbidden = client.post(
         f"/curriculum/understanding/review/{rev.id}/submit",
         headers=auth_student_b,
-        json={"score": 0.90},
+        json={
+            "challenge_token": ch_a["challenge_token"],
+            "answers": [{"question_id": q1.id, "selected_option_index": 1}],
+        },
     )
     assert res_forbidden.status_code == 403
 
-    # Student A submits successfully
-    res_ok = client.post(
+    # Raw score without challenge_token & answers is rejected (400 Bad Request)
+    res_raw = client.post(
         f"/curriculum/understanding/review/{rev.id}/submit",
         headers=auth_student_a,
         json={"score": 0.90},
+    )
+    assert res_raw.status_code == 400
+
+    # Student A submits legitimate objective answers successfully
+    res_ok = client.post(
+        f"/curriculum/understanding/review/{rev.id}/submit",
+        headers=auth_student_a,
+        json={
+            "challenge_token": ch_a["challenge_token"],
+            "answers": [{"question_id": q1.id, "selected_option_index": 1}],
+        },
     )
     assert res_ok.status_code == 200
 
@@ -583,7 +680,10 @@ def test_spaced_review_ownership_and_duplicate_prevention(client, db_session):
     res_dup = client.post(
         f"/curriculum/understanding/review/{rev.id}/submit",
         headers=auth_student_a,
-        json={"score": 0.90},
+        json={
+            "challenge_token": ch_a["challenge_token"],
+            "answers": [{"question_id": q1.id, "selected_option_index": 1}],
+        },
     )
     assert res_dup.status_code == 400
 

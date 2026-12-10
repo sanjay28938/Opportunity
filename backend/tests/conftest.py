@@ -1,3 +1,6 @@
+import os
+import tempfile
+import shutil
 from typing import Generator
 import pytest
 from fastapi.testclient import TestClient
@@ -21,7 +24,13 @@ test_engine = create_engine(
 )
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
+from app.config import settings
+settings.ALLOW_UNSAFE_HOST_EXECUTION = True
+_TEST_THROTTLE_DIR = tempfile.mkdtemp(prefix="opp_sec_throttle_")
+settings.AUTH_THROTTLE_DB_PATH = os.path.join(_TEST_THROTTLE_DIR, "throttle.db")
+
 from app.services.batch_synthesis_service import batch_manager
+from app.services.rate_limit_service import reset_login_throttle_state
 batch_manager.session_factory = TestingSessionLocal
 
 
@@ -48,6 +57,7 @@ def setup_test_db():
         session.commit()
     yield
     Base.metadata.drop_all(bind=test_engine)
+    shutil.rmtree(_TEST_THROTTLE_DIR, ignore_errors=True)
 
 
 @pytest.fixture()
@@ -66,7 +76,9 @@ def db_session() -> Generator[Session, None, None]:
 
 @pytest.fixture()
 def client(db_session: Session) -> Generator[TestClient, None, None]:
-    """TestClient with overridden get_db dependency."""
+    """TestClient with overridden get_db dependency and isolated clean throttle state."""
+    reset_login_throttle_state()
+
     def override_get_db():
         try:
             yield db_session
@@ -76,4 +88,5 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
         yield test_client
+    reset_login_throttle_state()
     app.dependency_overrides.clear()

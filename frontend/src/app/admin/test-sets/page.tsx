@@ -195,7 +195,7 @@ export default function AdminTestSetsPage() {
     <div className="min-h-screen bg-slate-50/50 pb-16">
       <AdminNav />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         {/* Breadcrumb & Header */}
         <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -721,7 +721,7 @@ export default function AdminTestSetsPage() {
             </div>
           </>
         ) : null}
-      </main>
+      </section>
 
       {/* In-App Confirmation Modal: Activate Set */}
       {showActivateModal && setDetail && (

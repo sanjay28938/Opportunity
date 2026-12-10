@@ -370,3 +370,98 @@ class StudentReflection(Base):
     __table_args__ = (
         UniqueConstraint("user_id", "day_id", name="uq_student_reflection"),
     )
+
+
+class StudentPilotFeedback(Base):
+    """Daily/periodic pilot feedback across 9 required dimensions for 14-day college pilot."""
+    __tablename__ = "student_pilot_feedback"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    domain_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("domains.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    day_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("curriculum_days.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    lesson_clarity: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-5
+    topic_difficulty: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-5
+    practical_usefulness: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-5
+    task_difficulty: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-5
+    hints_quality: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-5
+    evaluation_feedback_quality: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-5
+    concept_confidence: Mapped[int] = mapped_column(Integer, nullable=False)  # 1-5
+
+    technical_problems: Mapped[str | None] = mapped_column(Text, nullable=True)
+    suggestions: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    user: Mapped["User"] = relationship("User")
+    domain: Mapped["Domain"] = relationship("Domain")
+    day: Mapped["CurriculumDay"] = relationship("CurriculumDay")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "day_id", name="uq_student_pilot_day_feedback"),
+    )
+
+
+class StudentAttemptTaskSnapshot(Base):
+    __tablename__ = "student_attempt_task_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, autoincrement=True)
+    attempt_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("student_task_attempts.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    task_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("day_tasks.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    original_task_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    original_title: Mapped[str] = mapped_column(String(200), nullable=False)
+    original_task_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    original_statement: Mapped[str] = mapped_column(Text, nullable=False)
+    original_starter_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    original_reference_solution: Mapped[str | None] = mapped_column(Text, nullable=True)
+    original_expected_output: Mapped[str | None] = mapped_column(Text, nullable=True)
+    original_verification_criteria: Mapped[str | None] = mapped_column(Text, nullable=True)
+    snapshot_timestamp: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    attempt: Mapped["StudentTaskAttempt"] = relationship("StudentTaskAttempt")
+    task: Mapped["DayTask"] = relationship("DayTask")
+
+

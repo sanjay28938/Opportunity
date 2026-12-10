@@ -191,9 +191,9 @@ def submit_report(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ReportResponse:
-    # Ensure payload.target_id aligns if reporting the idea itself
     return idea_board_service.submit_report(
         db=db,
         user=current_user,
         payload=payload,
+        idea_id=idea_id,
     )

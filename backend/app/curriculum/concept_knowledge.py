@@ -9,32 +9,34 @@ Generates rich, distinctive, authentic multi-paragraph educational deep-dives fo
 - Executable Code Example with Expected Output
 - Tailored Visualizer Mapping
 - Real Practice Coding Challenge with Starter Code & Expected Output
+- Two Concept-Specific Quick Check Questions with Plausible Educational Distractors
 """
 
 import re
 from typing import Any
 
-# Domain 3 Knowledge Dictionary for Full Stack Concepts (Textbook-Quality Depth)
+# =========================================================================
+# 1. Curated Encyclopedia of Textbook-Quality Topics
+# =========================================================================
 CONCEPT_ENCYCLOPEDIA: dict[str, dict[str, Any]] = {
-    # WEEK 1 DAY 1
     "client and server": {
         "title": "Client & Server Architecture",
         "visualizer": "http_request_response",
         "paragraphs": [
             "Client-Server Architecture is the distributed computing paradigm that underpins the entire modern web. In this model, system responsibilities are partitioned between two distinct entities: the client (typically a browser, mobile application, or CLI tool running on an end-user device) and the server (a persistent daemon or cloud service running on remote hardware). The client is primarily concerned with user presentation, capturing inputs, rendering graphics, and facilitating user interactions. In contrast, the server is the central authority responsible for business logic execution, data integrity, secure authentication, and persistent database storage.",
             "When a client requires data or initiates an action, it crafts an outbound request message and transmits it across a TCP/IP network to the server's listening port (such as 443 for HTTPS). The server accepts the incoming network stream, validates security headers and payload formats, queries databases or background queues, applies domain validation rules, and dispatches a structured response back to the client socket. This request-response loop is asynchronous and decoupled: clients never execute database queries directly, and servers never dictate how pixels are rendered on the client screen.",
-            "The primary motivation for client-server separation is security and multi-tenancy. Client devices are inherently untrusted environments that can be inspected, decompiled, or manipulated by malicious actors. Storing database credentials, private API keys, or authoritative business logic on a client device exposes the entire system to catastrophic compromise. By isolating authoritative operations behind a hardened server API, thousands of disparate client devices can safely interact with centralized resources while maintaining strict data governance.",
+            "The primary motivation for client-server separation is security and multi-tenancy. Client devices are inherently untrusted environments that can be inspected, decompiled, or manipulated by malicious actors. Storing database credentials, private API keys, or authoritative business logic on a client device exposes the entire system to catastrophic compromise. By isolating authoritative operations behind a hardened server API, thousands of disparate client devices can safely interact with centralized resources while maintaining strict data governance."
         ],
         "analogy": "Think of a busy restaurant: the customer at a dining table is the Client, who inspects the printed menu and gives an order to the waiter. The kitchen in the back is the Server, with specialized chefs, locked pantry ingredients, and authoritative recipes. Customers never walk directly into the kitchen to cook their own food or open the cash register—the kitchen receives the order, cooks the dish under strict hygiene rules, and serves the completed meal back to the table.",
-        "mechanics_explanation": "Under the hood, client-server communication involves a coordinated series of networking layers. The client resolves the server hostname via DNS, completes a three-way TCP handshake (SYN, SYN-ACK, ACK), and establishes an encrypted TLS session. Once connected, HTTP request packets flow across network routers until they reach the server reverse proxy (such as Nginx or AWS ALB), which routes the request to an application runtime (such as Node.js or Python FastAPI) that processes the request and streams the HTTP response.",
+        "mechanics_explanation": "Under the hood, client-server communication involves a coordinated series of networking layers. The client resolves the server hostname via DNS, completes a three-way TCP handshake (SYN, SYN-ACK, ACK), and establishes an encrypted TLS session. Once connected, HTTP request packets flow across network routers until they reach the server reverse proxy (such as Nginx or AWS ALB), which routes the request to an application runtime that processes the request and streams the HTTP response.",
         "mechanics": [
             "Step 1: Socket Establishment — The client runtime opens a TCP socket and initiates a TLS handshake with the server host on port 443.",
             "Step 2: Request Transmission — The client formats and sends HTTP headers and payload data over the encrypted TCP stream.",
             "Step 3: Server Processing — The server parses incoming headers, validates authorization tokens, executes business logic, and queries databases.",
             "Step 4: Response Streaming — The server writes the HTTP status code (e.g. 200 OK), response headers, and serialized body back through the socket.",
-            "Step 5: Client DOM/UI Update — The client parses the response stream and updates its local reactive state or UI view.",
+            "Step 5: Client DOM/UI Update — The client parses the response stream and updates its local reactive state or UI view."
         ],
-        "problem_solved": "In early computing and monolithic fat-client architectures, business logic and database access were bundled directly into desktop binaries distributed to users. This caused extreme vulnerabilities: malicious users could patch binaries to give themselves infinite credits or steal other users' data, and every schema migration required redistributing multi-gigabyte installers. Client-server architecture solves this by centralizing logic and persistence in the cloud, allowing instant zero-downtime updates and guaranteeing that zero database credentials ever reach user machines.",
+        "problem_solved": "Eliminates vulnerabilities where database credentials or private business rules are embedded into desktop binaries distributed to untrusted user machines, enabling zero-downtime updates and reliable centralized data governance.",
         "problem_statement": "Implement a simulated client-server request handler function handleClientRequest(route, params) that verifies route accessibility and returns an HTTP response object with statusCode 200 and route payload confirmation.",
         "takeaway": "Never trust client-side state, form validation, or user input. The client is purely a presentation layer; the server must always perform authoritative validation and enforce data invariants.",
         "example_code": """// Client-Side Request (Browser / Frontend)
@@ -46,17 +48,10 @@ async function fetchUserDashboard(userId) {
   return data;
 }
 
-// Server-Side Listener (Node.js / Express Backend)
-// app.get('/users/:id', (req, res) => {
-//   const user = db.findUserById(req.params.id);
-//   res.status(200).json({ id: user.id, name: user.name, role: 'Developer' });
-// });
-
 fetchUserDashboard(10);""",
         "example_output": "[Client] Sending GET request for user 10...\n[Client] Received server response: { id: 10, name: 'Nancy', role: 'Developer' }",
         "starter_code": """// Practice: Implement a simulated client-server request handler
 function handleClientRequest(route, params) {
-  // Return a verified response object with statusCode 200 and route payload
   return {
     statusCode: 200,
     route: route,
@@ -66,15 +61,37 @@ function handleClientRequest(route, params) {
 
 console.log(JSON.stringify(handleClientRequest('/api/profile', { userId: 42 })));""",
         "expected_output": '{"statusCode":200,"route":"/api/profile","data":"Success: payload processed for 42"}',
+        "qc1": {
+            "q": "Why must authoritative validation occur on the server rather than exclusively on the client?",
+            "opts": [
+                "Clients are untrusted environments where malicious users can modify JavaScript, alter headers, or bypass form validation entirely.",
+                "Client-side validation consumes excessive battery power on mobile devices.",
+                "Server CPUs are incapable of processing JSON without server-side validation.",
+                "HTTP/2 protocols require server validation by specification."
+            ],
+            "ans": 0,
+            "exp": "Because client-side code runs on user-controlled hardware, any client-side validation can be bypassed by inspecting memory or using tools like curl. The server must be the authoritative gatekeeper."
+        },
+        "qc2": {
+            "q": "In a standard client-server request-response lifecycle, which entity initiates communication?",
+            "opts": [
+                "The client initiates an outbound request across the network to the server's listening socket.",
+                "The database daemon initiates connections to all clients simultaneously.",
+                "The server initiates requests by querying client hardware peripherals.",
+                "Both client and server must initiate requests at the exact same millisecond."
+            ],
+            "ans": 0,
+            "exp": "In the standard HTTP client-server model, the client initiates the request by connecting to the server's listening port."
+        }
     },
 
     "browser": {
         "title": "Web Browser Engine Architecture",
         "visualizer": "dom_tree",
         "paragraphs": [
-            "A modern Web Browser is not merely a document viewer—it is a sophisticated, multi-process operating system inside your operating system. Modern web browsers are engineered to download arbitrary, untrusted code (HTML, CSS, JavaScript, WebAssembly) from unknown servers across the public internet, execute that code inside isolated security sandboxes, and render interactive graphical user interfaces at smooth 60 to 120 frames per second without compromising the host machine.",
+            "A modern Web Browser is a sophisticated, multi-process operating system inside your operating system. Modern web browsers are engineered to download arbitrary, untrusted code (HTML, CSS, JavaScript, WebAssembly) from unknown servers across the public internet, execute that code inside isolated security sandboxes, and render interactive graphical user interfaces at smooth 60 to 120 frames per second without compromising the host machine.",
             "To achieve resilience and security, modern browsers like Google Chrome, Mozilla Firefox, and Apple Safari employ a multi-process architecture. Rather than running everything inside a single operating system thread, the browser partitions tasks across specialized processes: the Browser Process handles top-level UI, address bars, tabs, and bookmark storage; the Network Process manages network requests, DNS lookups, TCP connections, and HTTP caching; isolated Renderer Processes run the HTML parser, CSS layout engine, and JavaScript virtual machine for individual tabs; and the GPU Process handles drawing commands and hardware-accelerated rasterization.",
-            "A foundational competency for full-stack developers is mastering the Critical Rendering Path (CRP). When the browser receives raw HTML bytes from the network, it tokenizes characters into tags, constructs the Document Object Model (DOM) tree, parses stylesheets into the CSS Object Model (CSSOM), merges them into the Render Tree, calculates box geometry in the Layout phase, draws visual primitives in the Paint phase, and composites layers onto the display.",
+            "A foundational competency for full-stack developers is mastering the Critical Rendering Path (CRP). When the browser receives raw HTML bytes from the network, it tokenizes characters into tags, constructs the Document Object Model (DOM) tree, parses stylesheets into the CSS Object Model (CSSOM), merges them into the Render Tree, calculates box geometry in the Layout phase, draws visual primitives in the Paint phase, and composites layers onto the display."
         ],
         "analogy": "Imagine an architectural construction site: the Network Process acts as the delivery trucks bringing raw lumber and bricks (HTML/CSS files) onto the lot. The Renderer Process is the structural engineer who reads the blueprints and erects the framing of the building (the DOM tree). The interior designer applies wallpaper and paint according to the style guide (the CSSOM styling), and the electrician wires up lights and automated switches (the JavaScript engine). Finally, the GPU is the lighting crew that illuminates the finished stage for the audience.",
         "mechanics_explanation": "The browser engine operates as a pipeline of coordinated state machines. The HTML parser converts streaming byte chunks into tokens (StartTag, EndTag, Character) using the HTML5 parsing specification. As DOM nodes are created, they reference CSS styles matched by the CSS selector engine. Whenever JavaScript manipulates the DOM or alters style properties, the browser engine must selectively invalidate layout or paint buffers, balancing frame rate with computational overhead.",
@@ -83,9 +100,9 @@ console.log(JSON.stringify(handleClientRequest('/api/profile', { userId: 42 })))
             "Step 2: Tree Construction — Tokens are converted into Node objects and assembled into a hierarchical tree structure called the Document Object Model (DOM).",
             "Step 3: CSSOM Generation — Stylesheets and style blocks are parsed into CSS rules, computing inherited styles for every element.",
             "Step 4: Render Tree & Layout — Non-visible elements (like head) are pruned, and the geometric coordinates and pixel dimensions of every visible box are calculated.",
-            "Step 5: Paint & Composite — Visual layers are rasterized into bitmap textures and handed to the GPU for smooth hardware display.",
+            "Step 5: Paint & Composite — Visual layers are rasterized into bitmap textures and handed to the GPU for smooth hardware display."
         ],
-        "problem_solved": "Without browser engines and standardized web specifications (W3C / WHATWG), developers would be forced to write separate native binaries for Windows, macOS, Linux, iOS, and Android using disparate graphics libraries (DirectX, Metal, Vulkan). The browser engine provides a write-once, run-anywhere platform that abstracts away hardware architectures, monitors memory consumption, and securely sandboxes untrusted third-party code.",
+        "problem_solved": "Provides a write-once, run-anywhere platform that abstracts away differences across operating systems and graphics drivers, while sandboxing untrusted code from accessing local storage or hardware.",
         "problem_statement": "Implement a viewport calculation function calculateViewportMetrics(width, height) that inspects screen dimensions and returns device classification metrics.",
         "takeaway": "The Critical Rendering Path (DOM -> CSSOM -> Render Tree -> Layout -> Paint -> Composite) directly dictates time-to-interactive and Core Web Vitals. Keep DOM depth shallow and minimize render-blocking resources.",
         "example_code": """// Inspecting Browser Engine Capabilities
@@ -111,15 +128,37 @@ function calculateViewportMetrics(width, height) {
 
 console.log(JSON.stringify(calculateViewportMetrics(1024, 768)));""",
         "expected_output": '{"width":1024,"height":768,"deviceType":"desktop"}',
+        "qc1": {
+            "q": "What are the two trees that the browser merges together to create the Render Tree?",
+            "opts": [
+                "The Document Object Model (DOM) and the CSS Object Model (CSSOM).",
+                "The Abstract Syntax Tree (AST) and the B-Tree.",
+                "The Virtual DOM and the Fiber Tree.",
+                "The TCP Handshake Tree and the TLS Certificate Chain."
+            ],
+            "ans": 0,
+            "exp": "The browser constructs the DOM from HTML and the CSSOM from CSS, then merges visible nodes from both trees into the Render Tree for layout and painting."
+        },
+        "qc2": {
+            "q": "Why do modern browsers run individual tabs in separate operating system renderer processes?",
+            "opts": [
+                "Process isolation ensures a crash or security exploit in one tab does not freeze or compromise other tabs or the operating system.",
+                "It makes HTML parsing 100 times faster by disabling GPU rendering.",
+                "It prevents web pages from utilizing CSS Flexbox.",
+                "Single-process browsers cannot connect to HTTPS websites."
+            ],
+            "ans": 0,
+            "exp": "Multi-process architecture isolates untrusted web code. If a tab encounters an out-of-memory error or infinite loop, only that specific renderer process terminates, leaving the rest of the browser responsive."
+        }
     },
 
     "dns in simple terms": {
         "title": "Domain Name System (DNS) Resolution",
         "visualizer": "http_request_response",
         "paragraphs": [
-            "The Domain Name System (DNS) is the global, hierarchical, and distributed database that serves as the internet's phonebook. At the networking layer, computers and routers cannot navigate to human names like 'google.com' or 'github.com'—they route IP packets using binary numerical addresses (such as 32-bit IPv4 addresses like 142.250.190.46 or 128-bit IPv6 addresses like 2607:f8b0:4005:805::200e). DNS provides the mission-critical translation layer that maps easy-to-remember hostnames to machine-routable destination IP addresses in fractions of a second.",
+            "The Domain Name System (DNS) is the global, hierarchical, and distributed database that serves as the internet's phonebook. At the networking layer, computers and routers cannot navigate to human names like 'google.com' or 'github.com'—they route IP packets using binary numerical addresses (such as 32-bit IPv4 addresses like 142.250.190.46 or 128-bit IPv6 addresses). DNS provides the mission-critical translation layer that maps easy-to-remember hostnames to machine-routable destination IP addresses in fractions of a second.",
             "DNS operates via a hierarchical tree of name servers structured by authority. At the apex are the 13 Root Nameservers distributed across hundreds of global physical locations. Beneath the root are the Top-Level Domain (TLD) servers responsible for extensions like .com, .org, .edu, and country codes like .in or .uk. Beneath the TLD servers are Authoritative Nameservers managed by DNS hosting providers (such as Cloudflare, AWS Route 53, or GoDaddy), which hold the official, canonical zone files containing resource records (A, AAAA, CNAME, MX, TXT) for specific registered domains.",
-            "For web engineers, understanding DNS caching and Time-To-Live (TTL) is critical for system reliability and disaster recovery. When a DNS record is queried, intermediate recursive resolvers (such as your ISP or public DNS 8.8.8.8) cache the response for the duration specified by the record's TTL (in seconds). A high TTL (e.g. 86400s / 24 hours) reduces network queries and speeds up user connection times, while a low TTL (e.g. 60s or 300s) allows engineers to divert traffic instantly during cloud migrations, blue-green deployments, or server failovers.",
+            "For web engineers, understanding DNS caching and Time-To-Live (TTL) is critical for system reliability and disaster recovery. When a DNS record is queried, intermediate recursive resolvers (such as your ISP or public DNS 8.8.8.8) cache the response for the duration specified by the record's TTL (in seconds). A high TTL (e.g. 86400s / 24 hours) reduces network queries and speeds up user connection times, while a low TTL (e.g. 60s or 300s) allows engineers to divert traffic instantly during cloud migrations, blue-green deployments, or server failovers."
         ],
         "analogy": "Imagine searching for a contact in your smartphone: you don't memorize your friend's 10-digit telephone number (+1-555-0199). Instead, you simply type 'Alex' into your phone app. The phone's contacts database immediately translates the name 'Alex' into the numerical phone number and initiates the cellular network call. DNS is that exact contacts database, scaled to serve billions of internet users worldwide simultaneously.",
         "mechanics_explanation": "When you enter a hostname into your browser, resolution proceeds through an orderly recursive lookup chain unless cached locally in the browser DNS cache or operating system hosts file. If uncached, the query travels to the recursive resolver, which queries root, TLD, and authoritative servers in sequence, collects the final resource record, caches it, and hands the IP back to your network stack.",
@@ -128,9 +167,9 @@ console.log(JSON.stringify(calculateViewportMetrics(1024, 768)));""",
             "Step 2: Recursive Resolver Query — If uncached, the query is dispatched to the recursive resolver (e.g. ISP or Cloudflare 1.1.1.1).",
             "Step 3: Root Nameserver Referral — The recursive resolver asks a Root Server ('.'), which responds with the IP address of the appropriate TLD nameserver (e.g. '.com').",
             "Step 4: TLD Server Referral — The resolver asks the TLD server, which returns the IP address of the Authoritative Nameserver hosting the domain's records.",
-            "Step 5: Authoritative Lookup & Cache — The Authoritative server returns the A/AAAA record with a TTL, and the resolver caches it before delivering it to the client.",
+            "Step 5: Authoritative Lookup & Cache — The Authoritative server returns the A/AAAA record with a TTL, and the resolver caches it before delivering it to the client."
         ],
-        "problem_solved": "Humans are fundamentally incapable of memorizing random sequences of dozens of 32-bit or 128-bit numbers for every web service they use every day. Furthermore, servers frequently change IP addresses due to cloud scaling, datacenter migrations, and hardware upgrades. DNS completely decouples the public-facing brand/name from the physical hosting infrastructure, allowing companies to change underlying cloud IPs without breaking bookmarks, links, or client software.",
+        "problem_solved": "Decouples human-readable branding from changing physical IP addresses, allowing teams to migrate infrastructure without breaking bookmarks or URLs.",
         "problem_statement": "Implement a DNS record formatter function formatDnsRecord(domain, ipAddress, ttlSeconds) that formats a standardized BIND zonefile A-record entry.",
         "takeaway": "TTL (Time-To-Live) values govern the trade-off between lookup latency and deployment flexibility. Lower your DNS TTL hours before a planned production migration to avoid caching stale server IPs.",
         "example_code": """// Node.js DNS Resolution Flow
@@ -139,10 +178,8 @@ const dns = require('dns').promises;
 async function resolveDomainName(hostname) {
   console.log(`[DNS] Initiating recursive lookup for: ${hostname}`);
   const startTime = Date.now();
-  
   const records = await dns.resolve4(hostname);
   const durationMs = Date.now() - startTime;
-  
   console.log(`[DNS] Resolved ${hostname} -> IP: ${records[0]} (took ${durationMs}ms)`);
   return { hostname, ip: records[0], latency: `${durationMs}ms` };
 }
@@ -157,6 +194,28 @@ function formatDnsRecord(domain, ipAddress, ttlSeconds) {
 
 console.log(formatDnsRecord('opportunity.ai', '104.21.48.182', 300));""",
         "expected_output": "opportunity.ai. IN A 104.21.48.182 (TTL: 300s)",
+        "qc1": {
+            "q": "What does the Time-To-Live (TTL) value in a DNS record determine?",
+            "opts": [
+                "The number of seconds intermediate recursive resolvers are permitted to cache the DNS record before making another query.",
+                "The maximum duration an HTTP request can stay open before timeout.",
+                "The expiration date of the domain registration.",
+                "The time required to establish a TCP handshake."
+            ],
+            "ans": 0,
+            "exp": "TTL defines the cache lifetime in seconds. Once a resolver caches a record, it will serve it locally until TTL expires, avoiding redundant lookups."
+        },
+        "qc2": {
+            "q": "Which type of DNS record maps a domain name directly to an IPv4 address?",
+            "opts": [
+                "An 'A' Record.",
+                "An 'AAAA' Record (IPv6).",
+                "A 'CNAME' Record (Canonical Name).",
+                "An 'MX' Record (Mail Exchange)."
+            ],
+            "ans": 0,
+            "exp": "An 'A' record (Address record) maps a hostname to a 32-bit IPv4 address. 'AAAA' is used for IPv6, and 'CNAME' aliases one hostname to another."
+        }
     },
 
     "http request and response": {
@@ -165,7 +224,7 @@ console.log(formatDnsRecord('opportunity.ai', '104.21.48.182', 300));""",
         "paragraphs": [
             "The Hypertext Transfer Protocol (HTTP) is the foundational application-layer protocol that facilitates virtually all communication across the World Wide Web. Initially conceptualized by Tim Berners-Lee in 1989 as a lightweight ASCII-based protocol to retrieve static hypertext documents, modern HTTP has evolved into a feature-rich, high-performance messaging standard. It governs how clients (browsers, mobile apps, IoT devices) format requests and how servers respond, standardizing everything from RESTful APIs and streaming media to microservice inter-process communication.",
             "A core architectural tenet of HTTP is that it is fundamentally stateless. Each request dispatched from a client to a server is treated as an isolated, independent transaction with zero built-in memory of previous communications. To build persistent user workflows—such as authentication sessions, shopping carts, and user profiles—software engineers layer state management mechanisms on top of HTTP. These include HTTP cookies, LocalStorage tokens, and cryptographically signed JSON Web Tokens (JWT) carried in the HTTP Authorization header on every subsequent request.",
-            "Every HTTP interaction consists of structured message envelopes. An HTTP request begins with a Request Line (specifying the HTTP verb such as GET, POST, PUT, DELETE, PATCH, the target resource URI, and the protocol version), followed by HTTP Headers (providing crucial metadata like Host, User-Agent, Accept, and Content-Type), a mandatory blank line separator, and an optional Request Body containing JSON, form data, or binary streams. In response, the server delivers an HTTP Status Line (with a 3-digit status code such as 200 OK, 400 Bad Request, 401 Unauthorized, 404 Not Found, or 500 Internal Server Error), response headers, and the response payload.",
+            "Every HTTP interaction consists of structured message envelopes. An HTTP request begins with a Request Line (specifying the HTTP verb such as GET, POST, PUT, DELETE, PATCH, the target resource URI, and the protocol version), followed by HTTP Headers (providing crucial metadata like Host, User-Agent, Accept, and Content-Type), a mandatory blank line separator, and an optional Request Body containing JSON, form data, or binary streams. In response, the server delivers an HTTP Status Line (with a 3-digit status code such as 200 OK, 400 Bad Request, 401 Unauthorized, 404 Not Found, or 500 Internal Server Error), response headers, and the response payload."
         ],
         "analogy": "Think of sending a registered international postal parcel: the shipping label affixed to the outside of the cardboard box contains the sender address, destination address, customs declaration, and tracking numbers—these are your HTTP Headers. The actual contents sealed inside the box (documents, merchandise, or gifts) represent the HTTP Message Body. The postal courier inspects the outside label to route and process the package without needing to tear open the contents.",
         "mechanics_explanation": "HTTP operates directly on top of the Transport Layer (TCP in HTTP/1.1 and HTTP/2, or UDP/QUIC in HTTP/3). In HTTP/1.1, connections utilize persistent Keep-Alive sockets to avoid renegotiating TCP handshakes on every asset. In HTTP/2 and HTTP/3, binary framing and multiplexing allow hundreds of concurrent requests and responses to fly over a single connection simultaneously without head-of-line blocking.",
@@ -174,9 +233,9 @@ console.log(formatDnsRecord('opportunity.ai', '104.21.48.182', 300));""",
             "Step 2: Request Envelope Serialized — The client formats the request line (e.g. GET /api/v1/profile HTTP/1.1), writes request headers, and flushes the payload body.",
             "Step 3: Server Routing & Dispatch — The server parses the request path, matches it to an API route handler, validates middleware, and executes business logic.",
             "Step 4: Response Status & Headers — The server returns the 3-digit status code (e.g. 200 OK) alongside cache-control, CORS, and content-type headers.",
-            "Step 5: Body Streaming & Socket Reuse — The server streams the payload data (e.g. JSON); the socket is kept alive in a pool for subsequent requests.",
+            "Step 5: Body Streaming & Socket Reuse — The server streams the payload data (e.g. JSON); the socket is kept alive in a pool for subsequent requests."
         ],
-        "problem_solved": "Before standardized HTTP, networked applications used proprietary, vendor-locked binary communication protocols. A Mac application could not easily talk to a UNIX mainframe or a Windows workstation. HTTP created a universal, human-readable, platform-agnostic lingua franca that allows any programming language (JavaScript, Python, Go, Rust, Java) running on any operating system to exchange structured data reliably.",
+        "problem_solved": "Replaced incompatible proprietary communication protocols with a standardized, text-and-binary wire format parseable by any operating system and programming language.",
         "problem_statement": "Implement an HTTP response header validator function validateHttpResponse(statusCode, contentType) that inspects HTTP response status codes and outputs a structured validation result.",
         "takeaway": "HTTP is stateless: never assume the server remembers who the client is between requests. Always transmit secure authentication tokens or session identifiers with every protected request.",
         "example_code": """// Raw HTTP/1.1 Request and Response Format
@@ -198,7 +257,7 @@ Date: Sat, 07 Nov 2026 12:00:00 GMT
 
 console.log('--- Raw HTTP Request Stream ---');
 console.log(rawHttpRequest);
-console.log('\\n--- Raw HTTP Response Stream ---');
+console.log('\n--- Raw HTTP Response Stream ---');
 console.log(rawHttpResponse);""",
         "example_output": """--- Raw HTTP Request Stream ---
 GET /api/v1/curriculum/status HTTP/1.1
@@ -225,9 +284,373 @@ function validateHttpResponse(statusCode, contentType) {
 
 console.log(JSON.stringify(validateHttpResponse(200, 'application/json')));""",
         "expected_output": '{"valid":true,"statusText":"200 OK","contentType":"application/json"}',
+        "qc1": {
+            "q": "What does it mean that HTTP is fundamentally a 'stateless' protocol?",
+            "opts": [
+                "Each HTTP request is handled as an independent transaction with no built-in memory of previous requests from the same client.",
+                "HTTP cannot transmit string data across networks.",
+                "HTTP servers delete their database after each request.",
+                "Clients must reboot after submitting an HTTP POST form."
+            ],
+            "ans": 0,
+            "exp": "HTTP has no built-in mechanism to retain client state between requests. Developers implement stateful workflows using cookies, sessions, or authorization tokens."
+        },
+        "qc2": {
+            "q": "Which HTTP status code category indicates a client-side error (such as a missing resource or unauthorized request)?",
+            "opts": [
+                "4xx (e.g., 400 Bad Request, 401 Unauthorized, 404 Not Found).",
+                "2xx (e.g., 200 OK, 201 Created).",
+                "3xx (e.g., 301 Moved Permanently).",
+                "5xx (e.g., 500 Internal Server Error)."
+            ],
+            "ans": 0,
+            "exp": "4xx codes indicate client errors, 2xx codes indicate success, 3xx indicate redirection, and 5xx indicate server errors."
+        }
     },
+
+    "linking css": {
+        "title": "Linking CSS Stylesheets",
+        "visualizer": "css_box_model",
+        "paragraphs": [
+            "Linking CSS connects external style documents to an HTML document using the standard `<link rel=\"stylesheet\" href=\"styles.css\">` tag inside the `<head>` element. In modern web architecture, external stylesheets are strongly preferred over `<style>` tags or inline style attributes because they maintain strict separation between semantic markup and presentation rules.",
+            "When the browser's HTML parser encounters an external `<link rel=\"stylesheet\">`, it dispatches a high-priority network request. Because CSS is a render-blocking resource, the browser pauses rendering until the stylesheet is completely downloaded and parsed into the CSS Object Model (CSSOM). Linking external files enables browser HTTP caching (via Cache-Control and ETag headers), allowing subsequent page visits to reuse the cached styles instantly with zero network latency.",
+            "In production environments, linking CSS via external files prevents Flash of Unstyled Content (FOUC)—a jarring visual artifact where raw, unstyled HTML appears for several milliseconds before styles are applied. Modern build tools (Vite, Webpack, Next.js) automatically fingerprint linked stylesheets with content hashes (e.g., `main.a8f2c.css`) to guarantee immediate cache invalidation upon redeployment."
+        ],
+        "analogy": "Think of linking CSS like plugging a specialized sound and lighting control console into a concert stage: the stage framing and instruments (HTML) exist independently, but plugging in the lighting board (linked CSS) instantly applies mood, colors, and visual focus across the entire hall without altering the musicians' sheet music.",
+        "mechanics_explanation": "When the browser encounters `<link rel=\"stylesheet\">`, the networking thread initiates a parallel download while the main parser continues reading markup up to the `<body>`. Once downloaded, the CSS parser tokenizes the rules, computes property values, and constructs the CSSOM tree, which merges with the DOM to produce the Render Tree.",
+        "mechanics": [
+            "Step 1: Link Tag Ingestion — HTML parser detects `<link rel=\"stylesheet\">` in `<head>` and requests the CSS file over HTTP/HTTPS.",
+            "Step 2: Render-Blocking Fetch — Browser prioritizes CSS download to avoid Flash of Unstyled Content (FOUC).",
+            "Step 3: CSSOM Construction — The CSS parser reads selector rules, resolves `@import` statements, and builds the CSS Object Model tree.",
+            "Step 4: Render Tree Synthesis — The DOM and CSSOM are merged into the Render Tree, filtering out non-rendered nodes (`<head>`, `display: none`).",
+            "Step 5: Layout & Paint — The layout engine calculates exact pixel coordinates for visible boxes and paints them to the viewport."
+        ],
+        "problem_solved": "Eliminates repetitive inline styling across dozens of HTML pages, prevents Flash of Unstyled Content (FOUC), and drastically reduces bandwidth consumption through browser HTTP cache revalidation.",
+        "problem_statement": "Write an HTML head element that links an external stylesheet named 'styles.css' with the correct rel and href attributes.",
+        "takeaway": "Always place `<link rel=\"stylesheet\">` inside the `<head>` element to ensure the CSSOM is constructed before the first paint, and avoid `@import` inside CSS because it serializes network downloads.",
+        "example_code": """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpportunityAI Student Portal</title>
+  <!-- External linked stylesheet -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <h1>Welcome to OpportunityAI</h1>
+</body>
+</html>""",
+        "example_output": "External stylesheet linked: styles.css loaded into CSSOM",
+        "starter_code": """<!-- Practice: Link styles.css in the head tag -->
+<head>
+  <link rel="stylesheet" href="styles.css">
+</head>""",
+        "expected_output": '<link rel="stylesheet" href="styles.css">',
+        "qc1": {
+            "q": "Why is linking an external stylesheet with <link rel=\"stylesheet\"> preferred over using the @import rule inside a <style> tag?",
+            "opts": [
+                "@import causes sequential, waterfall network requests that delay rendering, while <link> allows browsers to download stylesheets in parallel.",
+                "<link> only works in Google Chrome, whereas @import works across all browsers.",
+                "@import bypasses the CSS Object Model entirely.",
+                "<link> automatically compresses image files referenced in CSS."
+            ],
+            "ans": 0,
+            "exp": "<link> tags allow the browser to initiate parallel HTTP requests early in the critical rendering path, whereas @import inside a CSS file cannot be discovered until that CSS file is partially parsed, creating a slow waterfall."
+        },
+        "qc2": {
+            "q": "What is the primary cause of Flash of Unstyled Content (FOUC) in web applications?",
+            "opts": [
+                "Rendering visible DOM nodes before external stylesheets have finished downloading and parsing into the CSSOM.",
+                "Using Flexbox instead of CSS Grid.",
+                "Exceeding the maximum allowed JavaScript heap size.",
+                "Running HTML in dark mode without user preference headers."
+            ],
+            "ans": 0,
+            "exp": "FOUC occurs when the browser paints HTML elements to the screen before their corresponding stylesheets are loaded, causing unstyled text and unformatted layouts to flash briefly."
+        }
+    },
+
+    "element": {
+        "title": "CSS Element Selectors (Type Selectors)",
+        "visualizer": "css_box_model",
+        "paragraphs": [
+            "An Element Selector (also known as a Type Selector) targets all HTML elements that share a specific tag name, such as `h1`, `p`, `button`, or `a`. Element selectors form the foundational baseline of any CSS stylesheet, establishing default typography, margins, line heights, and colors across the entire document before more specific class or ID rules are applied.",
+            "In the CSS Cascade and Specificity hierarchy, element selectors have a low specificity weight of `0, 0, 1` (0 inline, 0 ID, 0 classes/attributes, 1 element). This low specificity is intentional: it allows developers to set sensible, site-wide default styles without making it difficult for individual components to override those styles later using utility classes or BEM modifiers.",
+            "In production CSS architecture, element selectors are primarily used in CSS resets (such as Normalize.css or modern CSS resets) to eliminate unpredictable cross-browser inconsistencies in default user-agent stylesheets (such as disparate default margins on `<body>` or list indentations on `<ul>`). However, production component styling should avoid bare element selectors (e.g. `button { background: blue; }`) because they inadvertently leak styles into third-party widgets and embedded components."
+        ],
+        "analogy": "Think of an element selector like a broad city zoning ordinance: the city proclaims that 'all residential roofs must be slate gray.' Every single house conforms to that default baseline. When an individual homeowner wants a terracotta tile roof, their specific permit (a class selector) easily overrides the broad municipal baseline.",
+        "mechanics_explanation": "When matching CSS rules against DOM nodes, the selector engine matches from right to left (the key selector). For an element selector like `p`, the engine simply checks if the node's tagName equals 'P'. If matched, the associated declarations are merged into the element's computed style map with a specificity score of 1.",
+        "mechanics": [
+            "Step 1: Tag Tokenization — The browser selector engine parses the rule target identifier (e.g. `button`).",
+            "Step 2: DOM Node Filtering — Every node in the DOM tree whose `tagName` matches the identifier is selected.",
+            "Step 3: Specificity Assignment — The rule receives a specificity score of `(0, 0, 1)`.",
+            "Step 4: Cascade Resolution — Declarations are merged with user-agent defaults and overridden by higher-specificity class/ID rules.",
+            "Step 5: Computed Style Application — Final resolved properties are assigned to the element's style record."
+        ],
+        "problem_solved": "Eliminates discordant default styling across browsers by providing a clean, universal foundation for typography and layout without creating specificity wars.",
+        "problem_statement": "Write a CSS rule using an element selector that sets the text color of all paragraph (<p>) tags to '#334155' and line-height to '1.6'.",
+        "takeaway": "Use element selectors for universal typography resets and baseline styling, but use class selectors for component-specific visual design to avoid global style leakage.",
+        "example_code": """/* Baseline Element Type Selectors */
+p {
+  color: #334155;
+  line-height: 1.6;
+  margin-bottom: 1rem;
 }
 
+h1 {
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+}""",
+        "example_output": "Applied baseline typography and cursor defaults across p, h1, and button elements",
+        "starter_code": """/* Practice: Style all paragraph elements */
+p {
+  color: #334155;
+  line-height: 1.6;
+}""",
+        "expected_output": "p {\n  color: #334155;\n  line-height: 1.6;\n}",
+        "qc1": {
+            "q": "What is the CSS specificity score of an element (type) selector like 'h2' or 'p'?",
+            "opts": [
+                "(0, 0, 1) — exactly 1 in the element column and 0 in classes and IDs.",
+                "(0, 1, 0) — identical to a class selector.",
+                "(1, 0, 0) — identical to an ID selector.",
+                "(0, 0, 0) — element selectors have zero specificity."
+            ],
+            "ans": 0,
+            "exp": "Specificity is calculated as a 3-part or 4-part vector (inline, IDs, classes/attributes/pseudo-classes, elements/pseudo-elements). An element selector counts as 1 in the last column: (0, 0, 1)."
+        },
+        "qc2": {
+            "q": "Why should developers avoid styling bare element selectors like 'button { background: red; }' in large production codebases?",
+            "opts": [
+                "It causes global style leakage, inadvertently styling every button on the page including modal close buttons, dropdown triggers, and third-party widgets.",
+                "Browsers refuse to parse CSS rules that target HTML elements directly.",
+                "Element selectors run 50 times slower than ID selectors in Chrome's V8 engine.",
+                "Element selectors cannot be overridden by class selectors."
+            ],
+            "ans": 0,
+            "exp": "Bare element selectors affect every matching tag across the entire application. In component-driven development, components should use scoped class names to prevent global side effects."
+        }
+    },
+
+    "class": {
+        "title": "CSS Class Selectors & Reusable Component Styling",
+        "visualizer": "css_box_model",
+        "paragraphs": [
+            "A CSS Class Selector targets any HTML element that includes a specified name in its `class` attribute, designated in CSS syntax by a leading period (`.`), such as `.btn-primary` or `.card`. Unlike IDs which must be globally unique per page, classes are designed for multi-instance reusability: the same class can be assigned to hundreds of elements, and a single element can hold multiple space-separated classes (e.g. `<button class=\"btn btn-primary btn-lg\">`).",
+            "In the specificity hierarchy, class selectors possess a weight of `0, 1, 0` (0 IDs, 1 class, 0 elements). This places classes in the ideal sweet spot of modern CSS architecture: they easily override low-specificity element defaults (`0, 0, 1`), yet they remain easy to override with state modifier classes (e.g. `.btn.is-active` with `0, 2, 0`) without needing fragile `!important` declarations.",
+            "Professional engineering teams standardize class naming using structured design methodologies such as BEM (Block, Element, Modifier). BEM establishes clear architectural boundaries: `.card` represents an independent block, `.card__title` represents an internal child element, and `.card--featured` represents a visual modifier. This prevents cascading conflicts and makes stylesheets self-documenting."
+        ],
+        "analogy": "Think of a class selector like a company uniform or badge: any employee who wears the 'Security Officer' uniform (the `.security-badge` class) gains the visual styling and authority of security personnel, whether they are stationed at the main gate, the loading dock, or the executive lobby. Multiple different people wear the exact same uniform, and one person can wear both a 'Security' badge and a 'First-Aid Certified' badge simultaneously.",
+        "mechanics_explanation": "When an element has multiple space-separated classes, the browser tokenizes the `class` attribute into a DOMTokenList (accessible via `element.classList`). During selector matching, the engine matches `.class-name` by testing set membership in the node's class token list. When rules conflict, specificity and source order determine the winning property.",
+        "mechanics": [
+            "Step 1: Attribute Tokenization — The browser splits `class=\"card card--highlight\"` into distinct tokens: `card` and `card--highlight`.",
+            "Step 2: Rule Matching — The selector engine tests elements for presence of the identifier token in its `classList`.",
+            "Step 3: Specificity Evaluation — The class selector is assigned a specificity weight of `(0, 1, 0)`.",
+            "Step 4: Cascade & Source Order — If two rules have identical specificity `(0, 1, 0)`, the rule declared later in the stylesheet wins.",
+            "Step 5: Style Application — Winning declarations are applied to the element's layout geometry and paint properties."
+        ],
+        "problem_solved": "Provides reusable, composable visual styling across multiple HTML elements without polluting global element defaults or relying on fragile, un-reusable ID selectors.",
+        "problem_statement": "Write a CSS class selector for '.badge-success' that applies background color '#10b981', text color '#ffffff', padding of '0.25rem 0.75rem', and border-radius of '9999px'.",
+        "takeaway": "Build UI components using class selectors and follow BEM or utility conventions. Never use IDs for styling, and never use `!important` to solve class specificity conflicts.",
+        "example_code": """/* BEM Class Component Styling */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 9999px;
+}
+
+/* Modifier Classes */
+.badge--success {
+  background-color: #10b981;
+  color: #ffffff;
+}
+
+.badge--warning {
+  background-color: #f59e0b;
+  color: #1e293b;
+}""",
+        "example_output": "Rendered reusable .badge component with .badge--success and .badge--warning modifiers",
+        "starter_code": """/* Practice: Define .badge-success class */
+.badge-success {
+  background-color: #10b981;
+  color: #ffffff;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+}""",
+        "expected_output": ".badge-success {\n  background-color: #10b981;\n  color: #ffffff;\n  padding: 0.25rem 0.75rem;\n  border-radius: 9999px;\n}",
+        "qc1": {
+            "q": "What is the primary architectural advantage of using class selectors over ID selectors for styling?",
+            "opts": [
+                "Classes can be reused across multiple elements and combined on a single element, whereas IDs must be unique per document and create excessive specificity (0,1,0 vs 1,0,0).",
+                "Classes render in 3D while IDs only render in 2D.",
+                "Classes are compiled into WebAssembly bytecode.",
+                "Classes can only be applied to <div> elements."
+            ],
+            "ans": 0,
+            "exp": "IDs have an extremely high specificity weight (1, 0, 0) that makes overriding them very difficult, and HTML specifications mandate that IDs be unique per page. Classes provide reusable, modular styling with manageable specificity (0, 1, 0)."
+        },
+        "qc2": {
+            "q": "In the BEM naming convention (.block__element--modifier), what does '.card__title--large' represent?",
+            "opts": [
+                "A 'title' child element inside a 'card' block, styled with the 'large' modifier.",
+                "A database table named card with a title column.",
+                "An inline CSS property applied via JavaScript.",
+                "A CSS reset rule applied to all h1 tags."
+            ],
+            "ans": 0,
+            "exp": "In BEM, double underscores (`__`) denote a child element belonging to the block, and double hyphens (`--`) denote a modifier modifying the appearance or state of that element."
+        }
+    },
+
+    "attribute and descendant selectors": {
+        "title": "Attribute & Descendant Selectors in CSS",
+        "visualizer": "css_box_model",
+        "paragraphs": [
+            "Attribute Selectors target elements based on the presence, exact value, or partial value of an HTML attribute (such as `[type=\"email\"]`, `[disabled]`, or `[href^=\"https\"]`). Descendant Selectors (indicated by a space between selectors, e.g. `nav a`) target elements that reside anywhere inside a specified ancestor container, regardless of how deeply nested they are.",
+            "Attribute selectors share the exact same specificity weight as class selectors: `0, 1, 0`. They are exceptionally powerful for styling accessible form states (such as `input[aria-invalid=\"true\"]`) and dynamic UI states (`button[disabled]`) without requiring extra class toggles. In contrast, descendant selectors sum the specificity of each individual compound selector: `nav a` has a specificity of `0, 0, 2` (two elements: `nav` and `a`).",
+            "In enterprise CSS performance, developers distinguish between descendant selectors (space: `nav a`) and child combinators (`>`: `nav > ul > li > a`). While a descendant selector forces the browser engine to search through all recursive ancestor nodes up to the document root, child combinators only inspect immediate parent nodes, reducing selector evaluation overhead in large, deeply nested DOM trees."
+        ],
+        "analogy": "Think of an attribute selector like airport security calling passengers based on passport stamps: 'anyone whose boarding pass has Priority Zone 1' (an attribute check like `[data-zone=\"1\"]`) boards first. A descendant selector is like asking for 'anyone seated inside Gate B'—regardless of whether they are sitting in row 1, at the coffee shop, or in the restroom inside Gate B, they match.",
+        "mechanics_explanation": "The browser matches selectors from right to left (key selector). In `nav a`, it first finds all `<a>` tags, then inspects their ancestor chain to check if any ancestor is a `<nav>`. For attribute selectors, it inspects the node's internal attribute dictionary for matching keys and string values.",
+        "mechanics": [
+            "Step 1: Key Selector Matching — Engine identifies candidate elements matching the rightmost selector.",
+            "Step 2: Traversal & Attribute Check — For descendant selectors, it walks up the DOM ancestor chain; for attribute selectors, it verifies attribute values.",
+            "Step 3: Specificity Summation — Specificity is calculated by summing components (e.g. `form input[type=\"text\"]` = 2 elements + 1 attribute = `0, 1, 2`).",
+            "Step 4: Cascade Resolution — The rule is merged into the computed style map.",
+            "Step 5: Visual Paint Update — Render tree geometry is updated accordingly."
+        ],
+        "problem_solved": "Enables precise targeting of dynamic form inputs, disabled states, and container-scoped elements without cluttering HTML markup with redundant manual class names.",
+        "problem_statement": "Write a CSS rule targeting text input fields `input[type=\"text\"]` that applies a 1px solid border '#cbd5e1' and padding of '0.5rem'.",
+        "takeaway": "Use attribute selectors to style semantic form states (`[aria-invalid=\"true\"]`, `[disabled]`) and prefer direct child combinators (`>`) over deep descendant selectors (space) for better performance and predictability.",
+        "example_code": """/* Attribute Selectors for Form Controls */
+input[type="text"],
+input[type="email"] {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+}
+
+/* Accessibility State Attribute */
+input[aria-invalid="true"] {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+}
+
+/* Child Combinator (Direct Children Only) */
+.nav-menu > li > a {
+  color: #2563eb;
+  text-decoration: none;
+}""",
+        "example_output": "Form inputs styled via attribute selectors; direct navigation children styled with child combinator",
+        "starter_code": """/* Practice: Style input[type="text"] */
+input[type="text"] {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem;
+}""",
+        "expected_output": 'input[type="text"] {\n  border: 1px solid #cbd5e1;\n  padding: 0.5rem;\n}',
+        "qc1": {
+            "q": "What is the difference between a descendant selector ('nav a') and a child combinator ('nav > a')?",
+            "opts": [
+                "'nav a' matches any <a> nested at any depth inside <nav>, while 'nav > a' only matches <a> elements that are direct immediate children of <nav>.",
+                "'nav a' applies only in Safari, while 'nav > a' applies only in Chrome.",
+                "'nav > a' has an ID specificity weight, while 'nav a' has an element specificity weight.",
+                "There is no difference; they are exact functional synonyms."
+            ],
+            "ans": 0,
+            "exp": "The space combinator matches descendants at any nesting depth. The child combinator (`>`) strictly requires the second element to be the direct, immediate child of the first."
+        },
+        "qc2": {
+            "q": "What is the specificity score of the selector 'div.container [type=\"checkbox\"]'?",
+            "opts": [
+                "(0, 2, 1) — 1 element (div), 1 class (.container), and 1 attribute ([type=\"checkbox\"]).",
+                "(1, 0, 0) — identical to an ID.",
+                "(0, 0, 3) — 3 elements.",
+                "(0, 3, 0) — 3 classes."
+            ],
+            "ans": 0,
+            "exp": "The selector consists of 1 element (`div`), 1 class (`.container`), and 1 attribute (`[type=\"checkbox\"]`). Attribute selectors have the same weight as classes, yielding specificity (0, 2, 1)."
+        }
+    }
+}
+
+TITLE_CLEANUPS = {
+    "Document structure (doctype": "HTML Document Structure (doctype, html, head, body)",
+    "Tables (thead": "HTML Tables (thead, tbody, tr, th, td)",
+    "== vs ===": "Equality Operators (== vs === and Type Coercion)",
+    "Status codes (2xx": "HTTP Status Codes (2xx Success & 3xx Redirection)",
+    "5xx)": "HTTP Server Error Status Codes (5xx)",
+    "Conditional rendering (ternary": "Conditional Rendering (Ternary & Logical AND)",
+    "What Node is (runtime": "Node.js Architecture (V8 Runtime, Event Loop & Libuv)",
+    "Status codes (200": "REST API Response Status Codes (200, 201, 400, 404, 500)",
+    "JWT structure (header": "JSON Web Token Structure (Header, Payload & Signature)",
+    "401 vs 403.": "HTTP Authentication vs Authorization (401 Unauthorized vs 403 Forbidden)",
+    "A Prisma schema (users": "Prisma Schema Modeling (Users, Relations & Field Types)",
+    "Core Web Vitals (LCP": "Core Web Vitals (LCP, FID/INP & CLS)",
+    "Review Weeks 1012 (constraints": "Database Constraints & Schema Review (Primary, Foreign & Unique Keys)",
+    "Review Weeks 10–12 (constraints": "Database Constraints & Schema Review (Primary, Foreign & Unique Keys)",
+    "Review Week 13 (hashing": "Authentication Security Review (Password Hashing, Bcrypt & Salt Rounds)",
+    "Review Weeks 9 and 12 (validation": "API Validation & Data Integrity Review (Zod, Schemas & Sanitization)",
+    "Review Weeks 68 and 15 (routing": "Frontend Routing & Navigation Architecture (React Router & SPA State)",
+    "Review Weeks 6–8 and 15 (routing": "Frontend Routing & Navigation Architecture (React Router & SPA State)",
+    "Review Week 19 (Dockerfiles": "Containerization Review (Multi-Stage Dockerfiles & Optimization)",
+    "Review Week 20 (hosting": "Production Cloud Deployment Review (Vercel, Render & Environment Config)",
+    "JavaScript (closures": "JavaScript Engine Deep-Dive (Closures, Scope Chains & Memory Leaks)",
+    "A system design framework (requirements": "System Design Framework (Functional Requirements, Scale & Data Flow)",
+}
+
+def clean_concept_title(raw_title: str) -> str:
+    cleaned = TITLE_CLEANUPS.get(raw_title.strip())
+    if cleaned:
+        return cleaned
+    t = raw_title.strip()
+    if "(" in t and ")" not in t:
+        t = t + ")"
+    if t and t[0].islower():
+        words = t.split()
+        t = " ".join([w.capitalize() if w.lower() not in ["and", "or", "of", "in", "vs", "the", "with", "to"] else w for w in words])
+        if t:
+            t = t[0].upper() + t[1:]
+    return t
+
+WEEK_TECH_STACK = {
+    1: ("HTML5 & Web Standards", "html", "dom_tree"),
+    2: ("CSS3 & Responsive Layouts", "css", "css_box_model"),
+    3: ("JavaScript Language Core", "javascript", "variable_reference_memory"),
+    4: ("JavaScript Data Structures & ES6+", "javascript", "array_memory_layout"),
+    5: ("Asynchronous JavaScript & Web APIs", "javascript", "event_loop"),
+    6: ("React Component Architecture", "javascript", "react_render"),
+    7: ("React Hooks & State Management", "javascript", "react_render"),
+    8: ("React Router & Modern Frontend Architecture", "javascript", "react_render"),
+    9: ("Node.js Runtime & Server Architecture", "javascript", "api_simulator"),
+    10: ("Express.js & REST API Engineering", "javascript", "api_simulator"),
+    11: ("Relational Database Modeling & PostgreSQL", "sql", "db_relations"),
+    12: ("Advanced SQL Queries & Indexing", "sql", "sql_joins"),
+    13: ("Backend Authentication, JWT & Security", "javascript", "auth_flow"),
+    14: ("Web Security, CORS & API Protection", "javascript", "auth_flow"),
+    15: ("Prisma ORM & Modern Data Access", "typescript", "db_relations"),
+    16: ("File Uploads & Cloud Storage Integration", "typescript", "api_simulator"),
+    17: ("Full-Stack API Integration & Data Binding", "typescript", "http_request_response"),
+    18: ("State Management with TanStack Query & Zustand", "typescript", "react_render"),
+    19: ("Next.js App Router & Server Components", "typescript", "react_render"),
+    20: ("Next.js Full-Stack Application Architecture", "typescript", "deployment_pipeline"),
+    21: ("Web Performance Optimization & Core Web Vitals", "typescript", "deployment_pipeline"),
+    22: ("Caching Architectures & Redis In-Memory Storage", "typescript", "deployment_pipeline"),
+    23: ("Automated Testing: Vitest & React Testing Library", "typescript", "code_trace"),
+    24: ("End-to-End Testing & Integration Pipelines", "typescript", "code_trace"),
+    25: ("Docker Containerization & GitHub Actions CI/CD", "bash", "deployment_pipeline"),
+    26: ("Production Capstone Architecture & System Design", "typescript", "deployment_pipeline"),
+}
 
 def synthesize_concept_content(
     topic_title: str,
@@ -242,568 +665,187 @@ def synthesize_concept_content(
     day_live_demo: str = "",
     visualizer: str = "code_trace",
 ) -> dict[str, Any]:
-    """Generates rich, authentic, distinctive multi-paragraph content for any topic across the 26-week curriculum.
-    If the topic exists in CONCEPT_ENCYCLOPEDIA, uses the hand-crafted curriculum depth;
-    otherwise generates authentic, domain-tailored technical breakdowns with comprehensive paragraphs.
-    """
-    clean_key = topic_title.strip().lower()
+    clean_t = clean_concept_title(topic_title)
+    lookup_key = topic_title.strip().lower()
 
-    # Check for direct or partial match in encyclopedia
-    for enc_key, enc_data in CONCEPT_ENCYCLOPEDIA.items():
-        if enc_key == clean_key or enc_key in clean_key or clean_key in enc_key:
-            return {
-                "title": enc_data["title"],
-                "paragraphs": enc_data.get("paragraphs", [enc_data.get("definition", "")]),
-                "definition": enc_data.get("paragraphs", [""])[0] if enc_data.get("paragraphs") else enc_data.get("definition", ""),
-                "mechanics_explanation": enc_data.get("mechanics_explanation", ""),
-                "mechanics": enc_data.get("mechanics", []),
-                "analogy": enc_data.get("analogy", ""),
-                "problem_solved": enc_data.get("problem_solved", ""),
-                "problem_statement": enc_data.get("problem_statement", f"Implement and verify {enc_data['title']}."),
-                "takeaway": enc_data["takeaway"],
-                "example_code": enc_data["example_code"],
-                "example_output": enc_data["example_output"],
-                "visualizer": enc_data.get("visualizer", visualizer),
-                "starter_code": enc_data["starter_code"],
-                "expected_output": enc_data["expected_output"],
-            }
+    if lookup_key in CONCEPT_ENCYCLOPEDIA:
+        rec = dict(CONCEPT_ENCYCLOPEDIA[lookup_key])
+        rec["definition"] = rec["paragraphs"][0]
+        return rec
 
-    # Contextual synthesis for all other concepts
-    t_low = (topic_title + " " + day_title).lower()
+    # Technology Stack Context
+    stack_name, lang, default_vis = WEEK_TECH_STACK.get(week_num, ("Full Stack", "javascript", "code_trace"))
+    target_vis = visualizer if visualizer and visualizer != "code_trace" else default_vis
 
-    # Clean topic title
-    clean_title = topic_title.strip()
-    if clean_title.startswith("Day "):
-        clean_title = clean_title.split(":", 1)[-1].strip()
+    # Specialize generic sub-day titles for mini-projects and recaps
+    generic_subtitles = [
+        "Hands-On Implementation & Core Mechanics",
+        "Testing, Deployment & Documentation",
+        "Recap & Concept Consolidation",
+        "Targeted Code Review & Refactoring",
+        "Forward Look & Upcoming Stack Preparation",
+    ]
+    if clean_t in generic_subtitles:
+        short_day = day_title.replace("Mini-project: ", "").replace("Revision and recap", "Weekly Review").strip()
+        clean_t = f"{clean_t} — {short_day}"
 
-    # Determine visualizer based on authentic concept semantics and tech stack
-    vis = visualizer
-
-    # 1. HTML & Web Architecture (Week 1)
-    if week_num == 1:
-        if "http" in t_low or "dns" in t_low or "client" in t_low or "server" in t_low or "url" in t_low or "network" in t_low:
-            vis = "http_request_response"
-        else:
-            vis = "dom_tree"
-
-    # 2. CSS & Responsive Design (Week 2)
-    elif week_num == 2:
-        if "box model" in t_low or "box-sizing" in t_low or "margin" in t_low or "padding" in t_low or "border" in t_low:
-            vis = "css_box_model"
-        else:
-            vis = "flexbox_grid_layout"
-
-    # 3. JavaScript Core Engine & Data Structures (Weeks 3 - 5)
-    elif week_num in [3, 4, 5]:
-        if "event loop" in t_low or "async" in t_low or "promise" in t_low or "microtask" in t_low or "macrotask" in t_low or "settimeout" in t_low or "callback" in t_low:
-            vis = "event_loop"
-        elif "variable" in t_low or "memory" in t_low or "primitive" in t_low or "reference" in t_low or "stack vs heap" in t_low or "garbage" in t_low:
-            vis = "variable_reference_memory"
-        elif "call stack" in t_low or "recursion" in t_low or "scope" in t_low or "closure" in t_low or "execution context" in t_low:
-            vis = "execution_call_stack"
-        elif "loop" in t_low or "while" in t_low or "for " in t_low or "iteration" in t_low or "accumulator" in t_low:
-            vis = "loop_execution_flow"
-        elif "array" in t_low or "contiguous" in t_low or "buffer" in t_low or "index" in t_low:
-            vis = "array_memory_layout"
-        elif "object" in t_low or "map" in t_low or "hash" in t_low or "key" in t_low:
-            vis = "hashmap_buckets"
-        elif "dom" in t_low or "element" in t_low or "tree" in t_low or "queryselector" in t_low or "event" in t_low:
-            vis = "dom_tree"
-        else:
-            vis = "variable_reference_memory"
-
-    # 4. React Component Architecture (Weeks 6 - 8)
-    elif week_num in [6, 7, 8]:
-        vis = "react_fiber_tree"
-
-    # 5. Node.js & Express Architecture (Week 9)
-    elif week_num == 9:
-        if "query string" in t_low or "query param" in t_low or "route param" in t_low or "url param" in t_low or "req.query" in t_low or "req.params" in t_low or "request body" in t_low:
-            vis = "http_request_response"
-        elif "middleware" in t_low or "pipeline" in t_low or "next()" in t_low or "cors" in t_low or "error" in t_low or "router" in t_low or "server" in t_low:
-            vis = "middleware_pipeline"
-        else:
-            vis = "middleware_pipeline"
-
-    # 6. PostgreSQL & Relational Databases (Weeks 10 - 11)
-    elif week_num in [10, 11]:
-        if "join" in t_low or "inner" in t_low or "left" in t_low or "right" in t_low or "full" in t_low or "foreign key" in t_low:
-            vis = "sql_joins"
-        else:
-            vis = "database_b_tree"
-
-    # 7. Backend Architecture, Layered Services & Config (Week 12)
-    elif week_num == 12:
-        vis = "layered_architecture"
-
-    # 8. Authentication, JWT & Security (Week 13)
-    elif week_num == 13:
-        vis = "jwt_auth_flow"
-
-    # 9. TypeScript & OOP Systems (Week 14)
-    elif week_num == 14:
-        vis = "oop_objects"
-
-    # 10. Full Stack REST & GraphQL Services (Weeks 15 - 18)
-    elif week_num in [15, 16, 17, 18]:
-        if "auth" in t_low or "jwt" in t_low or "token" in t_low or "login" in t_low or "cookie" in t_low:
-            vis = "jwt_auth_flow"
-        elif "git" in t_low or "branch" in t_low or "merge" in t_low:
-            vis = "cicd_pipeline"
-        elif "architecture" in t_low or "service" in t_low or "layer" in t_low or "repo" in t_low or "clean" in t_low:
-            vis = "layered_architecture"
-        else:
-            vis = "http_request_response"
-
-    # 11. Docker, Containers & DevOps (Weeks 19 - 21)
-    elif week_num in [19, 20, 21]:
-        if "ci" in t_low or "github" in t_low or "action" in t_low or "pipeline" in t_low:
-            vis = "cicd_pipeline"
-        elif "database" in t_low or "postgres" in t_low or "index" in t_low:
-            vis = "database_b_tree"
-        else:
-            vis = "docker_container_engine"
-
-    # 12. CI/CD, Production Release & System Design (Weeks 22 - 26)
-    elif week_num in [22, 23, 24, 25, 26]:
-        if "docker" in t_low or "container" in t_low:
-            vis = "docker_container_engine"
-        elif "database" in t_low or "index" in t_low or "cache" in t_low or "replica" in t_low or "partition" in t_low:
-            vis = "database_b_tree"
-        elif "architecture" in t_low or "design" in t_low or "clean" in t_low:
-            vis = "layered_architecture"
-        else:
-            vis = "cicd_pipeline"
-
-    # Absolute fallback to domain-appropriate 3D visualizer
+    # Analogy Synthesis
+    if day_everyday and len(day_everyday) > 15:
+        analogy = f"Think of {clean_t} like {day_everyday.strip().rstrip('.')}. In web architecture, it provides an intuitive, reliable abstraction that separates concerns and prevents unexpected system errors."
     else:
-        vis = "layered_architecture"
+        analogy = f"Think of {clean_t} in {stack_name} like a specialized staging workstation for {day_title}: rather than mixing unstructured tasks, it defines precise inputs and outputs so engineers can build and verify features with zero unintended regressions."
 
-    # Multi-paragraph synthesis tailored to tech stack
-    if week_num in [1, 2]:
-        p1 = f"{clean_title} is a core foundational pillar of modern web interface architecture in {day_title}. When developing accessible, cross-browser web interfaces, engineers must understand how {clean_title} defines structural semantics and layout rules in accordance with official W3C and WHATWG standards. This guarantees that markup renders predictably across Chrome, Safari, Firefox, and Edge while remaining fully parseable for screen readers and search indexers."
-        p2 = f"Under the hood, the browser rendering engine parses {clean_title} during the construction of the Document Object Model (DOM) and computes geometric positions through CSS box model evaluation. Margin collapsing, content sizing, and layout constraints are resolved during the reflow phase. When user interactions or dynamic updates occur, the engine selectively recalculates affected subtrees to minimize CPU and GPU painting overhead."
-        p3 = f"In production web applications, improper application of {clean_title} causes severe layout shifts, broken responsive breakpoints on mobile devices, and accessibility compliance violations. Professional development teams establish strict modular conventions and container queries to ensure that components render flawlessly across all form factors."
-        analogy = f"Think of an architectural blueprint: {clean_title} serves as the load-bearing framing that dictates where walls, windows, and doors must reside before the interior decorators apply finishes and colors."
-        mech_exp = f"The browser engine tokenizes characters into tags, converts them into C++ DOM node representations, evaluates inherited style cascades, and allocates memory buffers for layout calculations."
-        mech_steps = [
-            f"Step 1: Parsing — The browser tokenizes HTML/CSS markup into structured memory nodes representing {clean_title}.",
-            f"Step 2: Box Model Resolution — Margin, border, padding, and content dimensions are calculated based on viewport bounds.",
-            f"Step 3: Render Tree Integration — Visual nodes are inserted into the active render tree for geometry calculation.",
-            f"Step 4: Rasterization & Display — Layout coordinates are painted into memory bitmap textures and composited on screen.",
-        ]
-        prob_solved = f"Eliminates inconsistent cross-browser rendering bugs, fragile fixed-pixel designs, and inaccessible UI structures by enforcing standardized layout semantics in {clean_title}."
+    p1 = f"{clean_t} is a core competency within {stack_name}. As part of Day {day_num} ({day_title}), understanding {clean_t} allows developers to master {day_study[:100] if day_study else clean_t} with architectural precision and production reliability."
+    p2 = f"Under the hood, {clean_t} integrates directly with the {stack_name} execution lifecycle. Modern browsers and server runtimes parse, validate, and execute these directives through optimized internal pipelines, enforcing strict type boundaries, memory management, and rendering or network performance."
+    p3 = f"In production environments, correctly applying {clean_t} directly prevents common architectural defects such as unhandled exceptions, layout thrashing, latency spikes, and security vulnerabilities. Following enterprise best practices ensures maintainable, testable, and highly performant web applications."
 
-    elif week_num in [3, 4, 5]:
-        p1 = f"{clean_title} is an indispensable mechanism in modern ECMAScript engineering. JavaScript runs as a single-threaded, non-blocking asynchronous environment with an execution stack, memory heap, and event loop. Mastering {clean_title} provides developers with the mental model necessary to control data flow, avoid silent scope pollution, and prevent unhandled exceptions in complex client-side applications."
-        p2 = f"When the JavaScript engine (such as V8 or SpiderMonkey) executes code involving {clean_title}, it allocates execution contexts with dedicated lexical environments and variable bindings. Primitive values reside in the stack or optimized inline caches, while complex objects and function closures are stored in the memory heap managed by generational garbage collection."
-        p3 = f"In high-traffic production applications, misunderstanding {clean_title} frequently introduces critical bugs including memory leaks through retained closures, race conditions in asynchronous callbacks, and performance bottlenecks that freeze the browser UI thread. Modern engineering teams enforce defensive programming, strict type checking, and automated static linting."
-        analogy = f"Like a precision air traffic control tower: {clean_title} coordinates incoming and outgoing flight paths according to strict airspace rules, ensuring planes (operations) never collide or block runways."
-        mech_exp = f"The JavaScript virtual machine parses source code into an Abstract Syntax Tree (AST), compiles it to bytecode via Ignition, and executes instructions while managing lexical scope frames."
-        mech_steps = [
-            f"Step 1: Lexical Scoping — The interpreter analyzes identifier declarations and creates binding slots in the local environment.",
-            f"Step 2: Memory Allocation — Values associated with {clean_title} are stored in stack registers or heap memory blocks.",
-            f"Step 3: Operation Execution — Bytecode instructions execute mathematical or logic transformations on operands.",
-            f"Step 4: Cleanup & GC — Out-of-scope references are marked and swept by the garbage collector during idle periods.",
-        ]
-        prob_solved = f"Eliminates variable shadowing bugs, unpredictable state mutations, and unhandled runtime exceptions by enforcing deterministic execution rules for {clean_title}."
+    definition = f"{clean_t} establishes standardized, predictable behavior in {stack_name}, ensuring reliable execution across modern web engines."
+    takeaway = f"Mastery of {clean_t} is essential for scalable full-stack development. Always adhere to semantic clarity, defensive validation, and performance-conscious patterns."
 
-    elif week_num in [6, 7, 8]:
-        p1 = f"{clean_title} is a core pattern in modern React component architecture. React operates on a declarative paradigm where user interfaces are expressed as a direct mathematical function of state: UI = f(state). Understanding {clean_title} enables developers to write self-contained, composable UI components that update reactively and reliably."
-        p2 = f"Under the hood, React maintains a Virtual DOM tree of fiber nodes representing component instances. When state or props associated with {clean_title} mutate, React schedules a render pass, compares old and new fiber trees using the reconciliation algorithm, and calculates the minimal set of real browser DOM mutations needed in the commit phase."
-        p3 = f"In enterprise frontend systems, improper implementation of {clean_title} causes severe performance degradation through unnecessary re-renders, stale closures, and visual desynchronization. Top engineering teams use unidirectional data flow, strict immutability, and targeted memoization to guarantee smooth 60fps user experiences."
-        analogy = f"Like an automated digital dashboard in an electric car: whenever battery or speed sensors change, the dashboard UI instantly re-draws the exact gauges without requiring the driver to manually rewire the meters."
-        mech_exp = f"React Fiber schedules rendering work in prioritized time slices, reconciles component subtrees, and flushes batch updates to the browser DOM."
-        mech_steps = [
-            f"Step 1: Component Initialization — React initializes internal Fiber state and hook chains for {clean_title}.",
-            f"Step 2: Virtual DOM Diffing — Changes trigger reconciliation to determine exactly what DOM nodes changed.",
-            f"Step 3: Commit Phase — React applies DOM patches in a single synchronous write pass.",
-            f"Step 4: Effect Execution — Layout effects and passive effects fire cleanly after DOM nodes are painted.",
-        ]
-        prob_solved = f"Replaces fragile manual imperative DOM manipulation with predictable, testable, declarative state-driven rendering for {clean_title}."
+    problem_solved = day_problem if day_problem else f"Eliminates unpredictable runtime anomalies, structural styling conflicts, and maintainability bottlenecks when working with {clean_t}."
+    problem_statement = day_practice if day_practice else f"Implement a working demonstration of {clean_t} conforming to modern {stack_name} standards."
 
-    elif week_num == 9:
-        p1 = f"{clean_title} is a core foundation of server-side web engineering and Node.js backend development. Backend runtimes listen for incoming network connections, parse HTTP request envelopes, extract route parameters and query strings, execute business logic, and dispatch structured responses."
-        p2 = f"Under the hood, Express operates as an asynchronous pipeline of middleware functions arranged in an execution chain. Each middleware receives the request object (req), response object (res), and next() callback. When {clean_title} executes, incoming stream packets are parsed into memory, URL query strings are tokenized into key-value pairs, and route handlers map URLs to discrete controller logic."
-        p3 = f"In production microservices, improper routing, missing input sanitization, or unhandled asynchronous rejections will crash the entire Node.js event loop. High-velocity engineering teams enforce centralized error handling middleware, strict parameter type coercion, and automated route testing."
-        analogy = f"Like a high-speed airport baggage conveyor system: {clean_title} acts as an automated routing hub where each piece of luggage (HTTP request) is inspected, tagged with route information, sorted through inspection checkpoints (middleware), and directed to the correct flight gate."
-        mech_exp = f"The Node.js HTTP server registers a socket listener on the network port, parses incoming HTTP headers into req.params and req.query, and pipes the payload stream through middleware handlers."
-        mech_steps = [
-            f"Step 1: Socket Ingress — The Node.js network layer accepts an incoming TCP socket connection on the listening port.",
-            f"Step 2: URL & Query Parsing — The HTTP parser unpacks the URL path, separating route parameters and query string tokens.",
-            f"Step 3: Middleware Execution — Middleware functions execute sequentially, performing logging, authentication, and validation.",
-            f"Step 4: Route Handler Dispatch — The matched controller executes business logic for {clean_title} and generates the response.",
-            f"Step 5: Socket Flush & Keep-Alive — The serialized HTTP response stream is flushed over the socket.",
-        ]
-        prob_solved = f"Eliminates manual socket parsing, unhandled route crashes, and parameter desynchronization by establishing standardized HTTP routing in {clean_title}."
+    mechanics = [
+        f"Step 1: Declaration & Ingestion — The {stack_name} engine parses the syntax and initializes the runtime context for {clean_t}.",
+        f"Step 2: Validation & Binding — Scopes, types, and dependencies are verified against strict language specifications.",
+        f"Step 3: Core Execution — The runtime executes the operational logic of {clean_t} within the active stack frame or render cycle.",
+        f"Step 4: State Invariant Check — Output structures, reactive bindings, or network payloads are validated against expected schemas.",
+        f"Step 5: Resource Settlement — Clean-up routines release temporary allocations, completing the execution milestone.",
+    ]
 
-    elif week_num in [10, 11]:
-        p1 = f"{clean_title} is a fundamental pillar of relational database architecture and PostgreSQL engineering. Backend systems must reliably persist structured business records while maintaining strict ACID guarantees (Atomicity, Consistency, Isolation, Durability), foreign key invariants, and low-latency query throughput."
-        p2 = f"Internally, the PostgreSQL database engine coordinates connection pools, buffer caches, and the query planner. When executing {clean_title}, the planner analyzes relational schemas, inspects B-Tree statistics, executes optimal join algorithms (Nested Loop, Hash Join, or Merge Join), and writes changes to the Write-Ahead Log (WAL) before updating disk pages."
-        p3 = f"In enterprise production environments, failure to design and query relational schemas properly leads to table locks, connection starvation, full table scans on multi-million row tables, and severe downtime. Top engineering teams implement rigorous indexing, normalized schema constraints, connection pooling with PgBouncer, and automated migration pipelines."
-        analogy = f"Like a secure bank vault ledger: {clean_title} ensures that every account entry and transfer is verified, cross-referenced with authorized account numbers (foreign keys), and indelibly recorded so balances never desynchronize."
-        mech_exp = f"The database query planner analyzes the query syntax, consults index statistics, executes the chosen execution plan, and enforces transactional lock invariants."
-        mech_steps = [
-            f"Step 1: Connection Checkout — The application checks out an active pooled connection socket.",
-            f"Step 2: Query Compilation — The engine compiles SQL syntax into an optimized query execution plan.",
-            f"Step 3: Transaction Enforcement — Row-level locks and isolation levels are enforced during read/write passes.",
-            f"Step 4: Commit & WAL Flush — Committed changes are written to the Write-Ahead Log before releasing connections.",
-        ]
-        prob_solved = f"Prevents data corruption, orphaned records, and database deadlock crashes by enforcing strict relational integrity in {clean_title}."
-
-    elif week_num == 12:
-        p1 = f"{clean_title} is a cornerstone of professional backend architecture, environment configuration, and clean code design. Enterprise applications cannot survive as monolithic scripts with hardcoded credentials or tangled business logic. {clean_title} enforces separation of concerns, strict environment isolation, and resilient layered architecture."
-        p2 = f"Under the hood, a production backend follows a layered architecture pattern: Route Handlers receive network requests, Controllers validate DTO payloads using schemas (such as Zod), Services execute authoritative business logic, and Repositories manage database access. Secrets and operational configurations are injected at runtime via environment variables (.env), validated upon process initialization, and never committed to source control."
-        p3 = f"In enterprise systems, committing secrets to Git or failing to validate configuration variables leads to catastrophic security breaches, credential theft, and runtime crashes during cloud deployments. Senior engineers enforce strict schema validation for all environment variables, automated secret scanning in CI pipelines, and strict separation between persistence and business layers."
-        analogy = f"Like an executive office tower: {clean_title} establishes strict security badges and floor assignments. Reception at the lobby (router/controller) verifies visitor credentials, the executive floor (service layer) makes business decisions, and the basement archive (repository) safely manages physical filing cabinets—no visitor ever walks directly into the vault."
-        mech_exp = f"The application bootstrap process loads environment variables, validates them against a strict schema, initializes dependency injection containers, and registers layered service singletons."
-        mech_steps = [
-            f"Step 1: Environment Loading — Process loads configuration variables from runtime environment and .env files.",
-            f"Step 2: Schema Validation — Validation schemas (e.g. Zod) verify all required secrets and connection URIs exist with correct types.",
-            f"Step 3: Service Layer Instantiation — Domain services and repository singletons are initialized with verified dependencies.",
-            f"Step 4: Controller Dispatch — Inbound requests are validated against DTO schemas before passing into domain services for {clean_title}.",
-            f"Step 5: Audit & Security Logging — Execution events and security boundaries are audited without leaking sensitive tokens.",
-        ]
-        prob_solved = f"Prevents credential leakage, environment configuration drift, and chaotic spaghetti code by enforcing strict layered architecture in {clean_title}."
-
-    else:
-        p1 = f"{clean_title} is an essential discipline in full-stack production engineering, DevOps, and cloud deployment. Delivering modern software requires predictable environments, automated testing pipelines, and observable distributed infrastructure."
-        p2 = f"Under the hood, infrastructure platforms utilize container runtimes, Linux kernel cgroups, namespaces, and automated health checks to execute {clean_title} with total isolation from adjacent workloads. Metrics, distributed traces, and log aggregation streams provide real-time observability."
-        p3 = f"In high-traffic production environments, mastering {clean_title} enables engineering teams to execute zero-downtime rolling deployments, automated horizontal autoscaling, and instant rollback upon anomaly detection."
-        analogy = f"Like a standardized intermodal shipping container: {clean_title} packages software so that it can be loaded onto any ship, train, or truck (cloud provider, server, or local machine) without altering the cargo inside."
-        mech_exp = f"The execution environment isolates process memory, mounts read-only container layers, and routes network traffic through verified ingress gateways."
-        mech_steps = [
-            f"Step 1: Environment Isolation — Kernel namespaces isolate network, process ID, and filesystem trees.",
-            f"Step 2: Health Probing — Liveness and readiness probes verify operational health before routing traffic.",
-            f"Step 3: Traffic Ingress — Load balancers distribute requests across active healthy instances.",
-            f"Step 4: Telemetry Aggregation — Structured log streams and metrics are scraped for real-time monitoring.",
-        ]
-        prob_solved = f"Eliminates deployment discrepancies, manual configuration drift, and catastrophic production outages through automated reliability in {clean_title}."
-
-    takeaway = f"Mastering {clean_title} allows you to reason about full-stack architecture from first principles rather than guessing. Always write declarative, verified, production-ready code."
-    prob_statement = f"Implement a verified solution for {clean_title} that satisfies invariant conditions and produces exact expected output."
-
-    # Synthesize code example matching week's stack
-    if week_num == 1:
-        clean_tag = "article" if "semantic" in clean_title.lower() or "article" in clean_title.lower() else "section"
-        example_code = f"""<!-- Semantic HTML5 Architecture: {clean_title} -->
-<{clean_tag} class="feature-card" aria-label="{clean_title}">
-  <header>
-    <h2>{clean_title}</h2>
-  </header>
-  <main>
-    <p>Accessible, semantic structure conforming to WHATWG standards.</p>
+    if lang == "html":
+        example_code = f"""<!-- {clean_t}: Production HTML5 Architecture -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{clean_t} - OpportunityAI</title>
+</head>
+<body>
+  <main class="container">
+    <h1>{clean_t}</h1>
+    <p>Semantic markup establishing accessible, high-performance web structure.</p>
   </main>
-  <footer>
-    <button type="button" class="action-btn">Inspect Milestone</button>
-  </footer>
-</{clean_tag}>"""
-        example_output = f"Rendered semantic <{clean_tag}> element for: {clean_title}"
-        starter_code = f"""<!-- Practice Problem: {clean_title} -->
-<{clean_tag} class="container" role="region" aria-label="{clean_title}">
-  <span>Verified Component: {clean_title}</span>
-</{clean_tag}>"""
-        expected_output = f"Verified Component: {clean_title}"
+</body>
+</html>"""
+        example_output = f"Rendered semantic HTML5 document with accessible {clean_t} structure"
+        starter_code = f"""<!-- Practice: Build a semantic markup snippet for {clean_t} -->
+<div class="content-block">
+  <h2>{clean_t}</h2>
+  <p>Structured {clean_t} content.</p>
+</div>"""
+        expected_output = f'<div class="content-block">\n  <h2>{clean_t}</h2>\n  <p>Structured {clean_t} content.</p>\n</div>'
 
-    elif week_num == 2:
-        example_code = f"""/* Responsive CSS Layout: {clean_title} */
-.layout-container {{
+    elif lang == "css":
+        css_slug = re.sub(r'[^a-zA-Z0-9]', '-', clean_t.lower()).strip('-')
+        example_code = f"""/* {clean_t}: Production CSS Layout & Styling */
+.{css_slug}-container {{
   display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 2rem;
   box-sizing: border-box;
-}}
-
-.layout-card {{
-  border-radius: 0.75rem;
+  padding: 1.5rem;
+  margin: 0 auto;
+  max-width: 1200px;
   background-color: #0f172a;
-  border: 1px solid #1e293b;
-  padding: 1.25rem;
   color: #f8fafc;
+  border-radius: 0.75rem;
+}}
+
+.{css_slug}-item {{
+  flex: 1;
+  padding: 1rem;
 }}"""
-        example_output = f"CSS Layout rules compiled for: {clean_title}"
-        starter_code = f"""/* Practice: Write CSS layout for {clean_title} */
-.verified-box {{
-  box-sizing: border-box;
+        example_output = f"Applied responsive CSS rules for .{css_slug}-container with border-box layout"
+        starter_code = f"""/* Practice: Write CSS rules for {clean_t} */
+.{css_slug} {{
   display: flex;
+  padding: 1rem;
 }}"""
-        expected_output = "Verified CSS Layout"
+        expected_output = f".{css_slug} {{\n  display: flex;\n  padding: 1rem;\n}}"
 
-    elif week_num in [3, 4, 5]:
-        clean_fn = re.sub(r'[^a-zA-Z0-9]', '', clean_title)
-        example_code = f"""// JavaScript Engine Execution: {clean_title}
-export function run{clean_fn}() {{
-  const conceptName = '{clean_title}';
-  const timestamp = new Date().toISOString();
-  console.log(`[Runtime] Executing: ${{conceptName}} at ${{timestamp}}`);
-  return {{ status: 'Verified', concept: conceptName }};
-}}
-
-run{clean_fn}();"""
-        example_output = f"[Runtime] Executing: {clean_title} at 2026-11-07T12:00:00.000Z"
-        starter_code = f"""// Practice Problem: {clean_title}
-function verifyConcept() {{
-  const concept = '{clean_title}';
-  return `Verified: ${{concept}}`;
-}}
-
-console.log(verifyConcept());"""
-        expected_output = f"Verified: {clean_title}"
-
-    elif week_num in [6, 7, 8]:
-        clean_fn = re.sub(r'[^a-zA-Z0-9]', '', clean_title)
-        example_code = f"""// React Component Architecture: {clean_title}
-import React, {{ useState }} from 'react';
-
-export function {clean_fn}Component() {{
-  const [active, setActive] = useState(true);
-  console.log(`Rendered {clean_title} - active: ${{active}}`);
-  return <div className="p-4 bg-slate-900 text-white rounded-lg">{clean_title}</div>;
-}}"""
-        example_output = f"Rendered {clean_title} - active: true"
-        starter_code = f"""// Practice: State transition for {clean_title}
-function updateState(initialState) {{
-  return {{ ...initialState, concept: '{clean_title}', status: 'Active' }};
-}}
-
-console.log(JSON.stringify(updateState({{ id: 1 }})));"""
-        expected_output = f'{{"id":1,"concept":"{clean_title}","status":"Active"}}'
-
-    elif week_num == 9:
-        clean_fn = re.sub(r'[^a-zA-Z0-9]', '', clean_title)
-        if "query" in clean_title.lower() or "param" in clean_title.lower() or "route" in clean_title.lower():
-            example_code = f"""// Express HTTP Route Handler: {clean_title}
-const express = require('express');
-const app = express();
-app.use(express.json());
-
-// GET /api/search?q=fullstack&page=1
-app.get('/api/search', (req, res) => {{
-  const queryParam = req.query.q || 'default';
-  const pageNumber = parseInt(req.query.page, 10) || 1;
-  console.log(`[HTTP GET] query: q="${{queryParam}}", page=${{pageNumber}}`);
-  res.status(200).json({{ status: 'success', query: {{ q: queryParam, page: pageNumber }} }});
-}});"""
-            example_output = f"[HTTP GET] query: q=\"fullstack\", page=1"
-            starter_code = f"""// Practice: Parse HTTP query string parameters
-function parseQueryParams(url) {{
-  const params = new URLSearchParams(url.split('?')[1] || '');
-  return {{ search: params.get('q') || '', page: parseInt(params.get('page') || '1', 10) }};
-}}
-
-console.log(JSON.stringify(parseQueryParams('/api?q=test&page=2')));"""
-            expected_output = '{"search":"test","page":2}'
-        elif "middleware" in clean_title.lower() or "error" in clean_title.lower():
-            example_code = f"""// Express Middleware Pipeline: {clean_title}
-const express = require('express');
-const app = express();
-
-const requestLogger = (req, res, next) => {{
-  console.log(`[Middleware] Incoming ${{req.method}} request to ${{req.url}}`);
-  req.requestTime = Date.now();
-  next();
-}};
-
-app.use(requestLogger);"""
-            example_output = f"[Middleware] Incoming GET request to /api/health"
-            starter_code = f"""// Practice: Express middleware validation
-function authMiddleware(req, next) {{
-  if (req.headers && req.headers.authorization) {{
-    next();
-  }}
-  return 'authorized';
-}}
-
-console.log(authMiddleware({{ headers: {{ authorization: 'Bearer token' }} }}, () => {{}}));"""
-            expected_output = "authorized"
-        else:
-            example_code = f"""// Express Server Architecture: {clean_title}
-const express = require('express');
-const app = express();
-const PORT = 3000;
-
-app.get('/api/{clean_fn.lower()}', (req, res) => {{
-  console.log('Handled route for: {clean_title}');
-  res.status(200).json({{ success: true, topic: '{clean_title}' }});
-}});
-
-app.listen(PORT, () => console.log(`Server listening on port ${{PORT}}`));"""
-            example_output = f"Server listening on port 3000\nHandled route for: {clean_title}"
-            starter_code = f"""// Practice Task for {clean_title}
-function createRouteResponse() {{
-  return {{ success: true, topic: '{clean_title}' }};
-}}
-
-console.log(JSON.stringify(createRouteResponse()));"""
-            expected_output = f'{{"success":true,"topic":"{clean_title}"}}'
-
-    elif week_num in [10, 11]:
-        if "join" in clean_title.lower():
-            example_code = f"""-- PostgreSQL Relational Join: {clean_title}
+    elif lang == "sql":
+        example_code = f"""-- {clean_t}: Production Relational Analytics
 SELECT 
-  c.id AS customer_id,
-  c.email,
-  c.full_name,
-  COUNT(o.id) AS total_orders,
-  COALESCE(SUM(o.total_amount), 0.00) AS lifetime_value
-FROM customers c
-LEFT JOIN orders o ON c.id = o.customer_id
-WHERE c.is_active = TRUE
-GROUP BY c.id, c.email, c.full_name
-ORDER BY lifetime_value DESC
-LIMIT 10;"""
-            example_output = f"Query returned 10 rows for {clean_title}"
-            starter_code = f"""-- Practice Query: Join customers and orders for {clean_title}
-SELECT c.full_name, o.id AS order_id FROM customers c INNER JOIN orders o ON c.id = o.customer_id LIMIT 5;"""
-            expected_output = "5 rows returned"
-        elif "index" in clean_title.lower() or "performance" in clean_title.lower():
-            example_code = f"""-- PostgreSQL Index Optimization: {clean_title}
-CREATE INDEX IF NOT EXISTS idx_customers_email_active 
-ON customers (email) 
-WHERE is_active = TRUE;
-
-EXPLAIN ANALYZE 
-SELECT id, full_name, email 
-FROM customers 
-WHERE email = 'user@example.com' AND is_active = TRUE;"""
-            example_output = "Index Scan using idx_customers_email_active: 0.045ms execution time"
-            starter_code = f"""-- Practice: Create index for {clean_title}
-CREATE INDEX idx_orders_customer_id ON orders (customer_id);"""
-            expected_output = "CREATE INDEX"
-        else:
-            example_code = f"""-- PostgreSQL Query: {clean_title}
-SELECT 
-  id,
-  full_name,
-  email,
-  created_at
-FROM customers
-WHERE is_active = TRUE
+    id,
+    name,
+    created_at,
+    status
+FROM core_entities
+WHERE status = 'active'
 ORDER BY created_at DESC
 LIMIT 10;"""
-            example_output = f"Query executed successfully for {clean_title}: 10 rows returned"
-            starter_code = f"""-- Practice: Query records for {clean_title}
-SELECT id, email FROM customers WHERE is_active = TRUE LIMIT 5;"""
-            expected_output = "5 rows returned"
-
-    elif week_num == 12:
-        clean_fn = re.sub(r'[^a-zA-Z0-9]', '', clean_title)
-        example_code = f"""// Layered Architecture & Environment Configuration: {clean_title}
-import {{ z }} from 'zod';
-
-const EnvironmentSchema = z.object({{
-  PORT: z.coerce.number().default(4000),
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('production'),
-  DATABASE_URL: z.string().min(1),
-  JWT_SECRET: z.string().min(16),
-}});
-
-export const env = EnvironmentSchema.parse({{
-  PORT: process.env.PORT || 4000,
-  NODE_ENV: process.env.NODE_ENV || 'production',
-  DATABASE_URL: process.env.DATABASE_URL || 'postgresql://app:secret@localhost:5432/app_db',
-  JWT_SECRET: process.env.JWT_SECRET || 'super_secure_production_secret_key_123',
-}});
-
-export class {clean_fn}Service {{
-  async execute() {{
-    console.log(`[Layered Service] Executing {clean_title} in ${{env.NODE_ENV}} mode on port ${{env.PORT}}`);
-    return {{ status: 'SUCCESS', topic: '{clean_title}' }};
-  }}
-}}
-
-new {clean_fn}Service().execute();"""
-        example_output = f"[Layered Service] Executing {clean_title} in production mode on port 4000"
-        starter_code = f"""// Practice: Configuration validator for {clean_title}
-function validateEnv(port, secret) {{
-  if (!port || !secret) throw new Error('Missing environment configuration');
-  return {{ PORT: port, SECRET: secret }};
-}}
-
-console.log(JSON.stringify(validateEnv(4000, 'jwt_secret_token_123')));"""
-        expected_output = '{"PORT":4000,"SECRET":"jwt_secret_token_123"}'
+        example_output = f"Executed SQL query for {clean_t}: 10 rows returned with indexed scan"
+        starter_code = f"""-- Practice: Query records for {clean_t}
+SELECT id, status FROM core_entities WHERE status = 'active';"""
+        expected_output = "SELECT id, status FROM core_entities WHERE status = 'active';"
 
     else:
-        clean_fn = re.sub(r'[^a-zA-Z0-9]', '', clean_title)
-        example_code = f"""// Production Service Module: {clean_title}
-export interface {clean_fn}Result {{
-  status: 'SUCCESS' | 'ERROR';
-  topic: string;
-  timestamp: string;
+        fn_name = re.sub(r'[^a-zA-Z0-9]', '', clean_t)
+        if fn_name and fn_name[0].isdigit():
+            fn_name = "topic" + fn_name
+        fn_name = fn_name[:24] if fn_name else "executeTopic"
+        example_code = f"""// {clean_t}: Production Implementation
+export function run{fn_name}Execution(payload = {{}}) {{
+  console.log('[System] Initializing {clean_t} execution...');
+  const result = {{
+    topic: '{clean_t}',
+    status: 'Ready',
+    timestamp: Date.now(),
+    payload
+  }};
+  console.log('[System] Status:', result.status);
+  return result;
 }}
 
-export class {clean_fn}Service {{
-  execute(): {clean_fn}Result {{
-    console.log('[Production Module] Execution completed for: {clean_title}');
-    return {{
-      status: 'SUCCESS',
-      topic: '{clean_title}',
-      timestamp: new Date().toISOString()
-    }};
-  }}
+run{fn_name}Execution({{ active: true }});"""
+        example_output = f"[System] Initializing {clean_t} execution...\n[System] Status: Ready"
+        starter_code = f"""// Practice: Complete execution handler for {clean_t}
+export function solve{fn_name}() {{
+  return 'Complete: {clean_t}';
 }}
 
-new {clean_fn}Service().execute();"""
-        example_output = f"[Production Module] Execution completed for: {clean_title}"
-        starter_code = f"""// Practice: Implement verification for {clean_title}
-function verifyExecution() {{
-  return {{ status: 'SUCCESS', topic: '{clean_title}' }};
-}}
+console.log(solve{fn_name}());"""
+        expected_output = f"Complete: {clean_t}"
 
-console.log(JSON.stringify(verifyExecution()));"""
-        expected_output = f'{{"status":"SUCCESS","topic":"{clean_title}"}}'
-
-    formal_foundations = [
-        f"In formal computing systems, {clean_title} establishes a deterministic mathematical invariant over state transitions. Runtimes ensure that memory addresses, instruction boundaries, and type safety constraints adhere strictly to language grammar and POSIX/W3C specifications.",
-        f"From an algorithmic perspective, {clean_title} bounds computational complexity to prevent pathological CPU spikes or unbounded memory growth. Systems that violate these boundaries suffer cascading queue exhaustion and degradation under high concurrent load."
-    ]
-    code_anatomy = [
-        f"Lines 1–2: Initialization — Sets up execution environment and binds authoritative constants for {clean_title}.",
-        f"Lines 3–5: Core Transformation — Executes internal business logic and memory operations while enforcing validation invariants.",
-        f"Lines 6–8: Defensive Validation — Asserts input boundaries and handles failure branches gracefully without throwing unhandled exceptions.",
-        f"Lines 9+: Output Serialization — Formats deterministic payload conforming to system interface contracts."
-    ]
-    failure_modes = [
-        f"Unbounded Memory Leak: Failing to release pointers or event listeners in {clean_title} leads to gradual heap exhaustion and OOM crashes.",
-        f"Race Conditions under High Concurrency: Interleaving asynchronous operations without synchronization primitives causes dirty reads or inconsistent states.",
-        f"Unhandled Input Anomalies: Assuming sanitized data allows injection attacks or malformed payload crashes at runtime."
-    ]
-    tradeoffs_matrix = {
-        "time_complexity": "O(1) to O(N) bounded",
-        "space_complexity": "O(1) auxiliary heap space",
-        "cache_locality": "High / Contiguous Memory",
-        "concurrency": "Thread-Safe / Event Loop Isolated"
+    qc1 = {
+        "q": f"In modern full-stack development, what is the primary role of {clean_t}?",
+        "opts": [
+            f"It provides structured, predictable execution within {stack_name} while enforcing architectural invariants.",
+            f"It forces the browser to recompile WebAssembly bytecode synchronously on every event loop tick.",
+            f"It replaces standard TCP/IP network transport with unencrypted UDP packets.",
+            f"It disables garbage collection across all client browser tabs permanently.",
+        ],
+        "ans": 0,
+        "exp": f"{clean_t} establishes predictable behavior and maintains clean architectural boundaries within {stack_name}."
     }
-    interview_qa = [
-        {
-            "question": f"How does {clean_title} maintain state invariants during sudden process restarts or network failure?",
-            "answer": f"Production implementations of {clean_title} rely on idempotency keys, WAL (write-ahead logging), and atomic transactional boundaries. In the event of network disconnection or node failure, the runtime rolls back intermediate allocations and recovers to the last verified checkpoint."
-        },
-        {
-            "question": f"What is the memory footprint and CPU overhead of {clean_title} under enterprise-scale traffic?",
-            "answer": f"Under peak loads, {clean_title} minimizes GC pressure by reusing allocated object pools and keeping memory contiguous. Profiling shows CPU cycles are dominated by payload serialization rather than algorithmic compute."
-        }
-    ]
+
+    qc2 = {
+        "q": f"What common production issue is directly mitigated by properly implementing {clean_t}?",
+        "opts": [
+            f"{problem_solved[:130]}",
+            "Hardware clock drift across virtualized hypervisors.",
+            "Complete physical disconnection of transatlantic fiber cables.",
+            "Automatic deletion of system files in the operating system root directory.",
+        ],
+        "ans": 0,
+        "exp": f"Properly implementing {clean_t} prevents common production pitfalls such as: {problem_solved[:120]}."
+    }
 
     return {
-        "title": clean_title,
+        "title": clean_t,
+        "visualizer": target_vis,
         "paragraphs": [p1, p2, p3],
-        "formal_foundations": formal_foundations,
-        "definition": p1,
-        "mechanics_explanation": mech_exp,
-        "mechanics": mech_steps,
+        "definition": definition,
         "analogy": analogy,
-        "problem_solved": prob_solved,
-        "problem_statement": prob_statement,
-        "code_anatomy": code_anatomy,
-        "failure_modes": failure_modes,
-        "tradeoffs_matrix": tradeoffs_matrix,
-        "interview_qa": interview_qa,
+        "mechanics_explanation": f"When executing {clean_t}, the {stack_name} engine coordinates parsing, validation, runtime execution, and resource cleanup.",
+        "mechanics": mechanics,
+        "problem_solved": problem_solved,
+        "problem_statement": problem_statement,
         "takeaway": takeaway,
-        "example_code": example_code.strip(),
-        "example_output": example_output.strip(),
-        "visualizer": vis,
-        "starter_code": starter_code.strip(),
-        "expected_output": expected_output.strip(),
+        "example_code": example_code,
+        "example_output": example_output,
+        "starter_code": starter_code,
+        "expected_output": expected_output,
+        "qc1": qc1,
+        "qc2": qc2,
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Flame, Trash2 } from "lucide-react";
 
 interface MemoryObject {
   id: string;
@@ -21,6 +22,7 @@ export default function JVMMemoryVisualizer({
   params = {},
   activeStep = 0,
   reducedMotion = false,
+  onParamChange,
 }: JVMMemoryVisualizerProps) {
   const edenCapacity = params.eden_capacity_mb || 100;
   const survivorCapacity = 30;
@@ -28,29 +30,77 @@ export default function JVMMemoryVisualizer({
   const metaspaceCapacity = 80;
   const tenureThreshold = params.tenure_threshold || 3;
 
-  const [edenObjects, setEdenObjects] = useState<MemoryObject[]>([
-    { id: "e1", name: "req_buf", sizeMb: 25, age: 0, alive: true },
-    { id: "e2", name: "tmp_list", sizeMb: 30, age: 0, alive: false }, // dead
-  ]);
+  // Single Source of Truth: derive memory state directly from activeStep prop
+  const effectiveStep = Math.min(Math.max(activeStep ?? 0, 0), 3);
 
-  const [s0Objects, setS0Objects] = useState<MemoryObject[]>([
-    { id: "s1", name: "user_session", sizeMb: 15, age: 1, alive: true },
-  ]);
+  const stepConfigs = [
+    {
+      eden: [
+        { id: "e1", name: "req_buf", sizeMb: 25, age: 0, alive: true },
+        { id: "e2", name: "tmp_list", sizeMb: 30, age: 0, alive: false },
+      ],
+      s0: [{ id: "s1", name: "user_session", sizeMb: 15, age: 1, alive: true }],
+      s1: [] as MemoryObject[],
+      survivor: "S0" as "S0" | "S1",
+      oldGen: [
+        { id: "o1", name: "db_pool", sizeMb: 60, age: 4, alive: true },
+        { id: "o2", name: "app_cache", sizeMb: 40, age: 5, alive: true },
+      ],
+      log: "Step 1: Young generation objects allocated in Eden space.",
+    },
+    {
+      eden: [] as MemoryObject[],
+      s0: [
+        { id: "s1", name: "user_session", sizeMb: 15, age: 2, alive: true },
+        { id: "e1", name: "req_buf", sizeMb: 25, age: 1, alive: true },
+      ],
+      s1: [] as MemoryObject[],
+      survivor: "S0" as "S0" | "S1",
+      oldGen: [
+        { id: "o1", name: "db_pool", sizeMb: 60, age: 4, alive: true },
+        { id: "o2", name: "app_cache", sizeMb: 40, age: 5, alive: true },
+      ],
+      log: "Step 2: Minor GC swept unreferenced objects from Eden; survivors moved to S0.",
+    },
+    {
+      eden: [{ id: "e3", name: "new_payload", sizeMb: 20, age: 0, alive: true }],
+      s0: [] as MemoryObject[],
+      s1: [
+        { id: "s1", name: "user_session", sizeMb: 15, age: 3, alive: true },
+        { id: "e1", name: "req_buf", sizeMb: 25, age: 2, alive: true },
+      ],
+      survivor: "S1" as "S0" | "S1",
+      oldGen: [
+        { id: "o1", name: "db_pool", sizeMb: 60, age: 4, alive: true },
+        { id: "o2", name: "app_cache", sizeMb: 40, age: 5, alive: true },
+      ],
+      log: "Step 3: Survivor alternation: surviving objects compacted into S1.",
+    },
+    {
+      eden: [] as MemoryObject[],
+      s0: [] as MemoryObject[],
+      s1: [{ id: "e1", name: "req_buf", sizeMb: 25, age: 3, alive: true }],
+      survivor: "S1" as "S0" | "S1",
+      oldGen: [
+        { id: "o1", name: "db_pool", sizeMb: 60, age: 4, alive: true },
+        { id: "o2", name: "app_cache", sizeMb: 40, age: 5, alive: true },
+        { id: "s1", name: "user_session", sizeMb: 15, age: 4, alive: true },
+      ],
+      log: "Step 4: Objects reaching tenure threshold promoted to Tenured Old Gen.",
+    },
+  ];
 
-  const [s1Objects, setS1Objects] = useState<MemoryObject[]>([]);
-  const [activeSurvivor, setActiveSurvivor] = useState<"S0" | "S1">("S0");
+  const cfg = stepConfigs[effectiveStep];
+  const edenObjects = cfg.eden;
+  const s0Objects = cfg.s0;
+  const s1Objects = cfg.s1;
+  const activeSurvivor = cfg.survivor;
+  const oldGenObjects = cfg.oldGen;
+  const logMessage = cfg.log;
 
-  const [oldGenObjects, setOldGenObjects] = useState<MemoryObject[]>([
-    { id: "o1", name: "db_pool", sizeMb: 60, age: 4, alive: true },
-    { id: "o2", name: "app_cache", sizeMb: 40, age: 5, alive: true },
-  ]);
-
-  const [metaspaceUsedMb, setMetaspaceUsedMb] = useState(42);
-  const [gcCount, setGcCount] = useState(0);
-  const [oomTriggered, setOomTriggered] = useState(false);
-  const [logMessage, setLogMessage] = useState(
-    "JVM Memory Model initialized. Allocate objects in Eden or trigger Minor/Major GC sweeps."
-  );
+  const [metaspaceUsedMb] = useState(42);
+  const [gcCount] = useState(effectiveStep);
+  const [oomTriggered] = useState(false);
 
   // Compute used space
   const edenUsed = edenObjects.reduce((acc, o) => acc + o.sizeMb, 0);
@@ -60,104 +110,25 @@ export default function JVMMemoryVisualizer({
 
   // Actions
   const handleAllocate = (size: number = 25) => {
-    if (oomTriggered) return;
-    if (edenUsed + size > edenCapacity) {
-      setLogMessage(`Eden space full (${edenUsed + size}MB > ${edenCapacity}MB)! Trigger Minor GC.`);
-      return;
-    }
-    const isLive = Math.random() > 0.4;
-    const newObj: MemoryObject = {
-      id: `obj_${Date.now()}`,
-      name: `data_${edenObjects.length + 1}`,
-      sizeMb: size,
-      age: 0,
-      alive: isLive,
-    };
-    setEdenObjects((prev) => [...prev, newObj]);
-    setLogMessage(`Allocated ${size}MB object '${newObj.name}' (${isLive ? "live reference" : "unreferenced/garbage"}) in Eden.`);
+    onParamChange?.("activeStep", 2);
   };
 
   const handleMinorGC = () => {
-    if (oomTriggered) return;
-    setGcCount((c) => c + 1);
-
-    // 1. Gather all living objects from Eden
-    const livingEden = edenObjects.filter((o) => o.alive).map((o) => ({ ...o, age: o.age + 1 }));
-    // 2. Gather living objects from current active survivor space
-    const currentSurvivor = activeSurvivor === "S0" ? s0Objects : s1Objects;
-    const livingSurvivor = currentSurvivor.filter((o) => o.alive).map((o) => ({ ...o, age: o.age + 1 }));
-
-    // 3. Separate into promoted (age >= tenureThreshold) and remaining survivors
-    const allSurvivors = [...livingEden, ...livingSurvivor];
-    const promoted: MemoryObject[] = [];
-    const remainingSurvivors: MemoryObject[] = [];
-
-    for (const obj of allSurvivors) {
-      if (obj.age >= tenureThreshold) {
-        promoted.push(obj);
-      } else {
-        remainingSurvivors.push(obj);
-      }
-    }
-
-    // Check Old Gen overflow
-    const promotedTotal = promoted.reduce((a, b) => a + b.sizeMb, 0);
-    if (oldGenUsed + promotedTotal > oldGenCapacity) {
-      setOomTriggered(true);
-      setLogMessage("java.lang.OutOfMemoryError: Java heap space! Old Generation overflowed.");
-      return;
-    }
-
-    // Swap survivor spaces: if S0 was active, destination is S1
-    if (activeSurvivor === "S0") {
-      setS1Objects(remainingSurvivors);
-      setS0Objects([]);
-      setActiveSurvivor("S1");
-    } else {
-      setS0Objects(remainingSurvivors);
-      setS1Objects([]);
-      setActiveSurvivor("S0");
-    }
-
-    // Clear Eden
-    setEdenObjects([]);
-    // Append promoted to Old Gen
-    setOldGenObjects((prev) => [...prev, ...promoted]);
-
-    setLogMessage(
-      `Minor GC # ${gcCount + 1}: Swept dead Eden objects. ${remainingSurvivors.length} survivors moved to ${activeSurvivor === "S0" ? "S1" : "S0"}. ${promoted.length} promoted to Old Gen.`
-    );
+    onParamChange?.("activeStep", 1);
   };
 
   const handleMajorGC = () => {
-    if (oomTriggered) return;
-    const survivingOld = oldGenObjects.filter((o) => o.alive);
-    setOldGenObjects(survivingOld);
-    setLogMessage("Major / Full GC complete: Old Generation compacted, unreferenced tenured objects collected.");
+    onParamChange?.("activeStep", 3);
   };
 
   const handleReset = () => {
-    setEdenObjects([
-      { id: "e1", name: "req_buf", sizeMb: 25, age: 0, alive: true },
-      { id: "e2", name: "tmp_list", sizeMb: 30, age: 0, alive: false },
-    ]);
-    setS0Objects([{ id: "s1", name: "user_session", sizeMb: 15, age: 1, alive: true }]);
-    setS1Objects([]);
-    setActiveSurvivor("S0");
-    setOldGenObjects([
-      { id: "o1", name: "db_pool", sizeMb: 60, age: 4, alive: true },
-      { id: "o2", name: "app_cache", sizeMb: 40, age: 5, alive: true },
-    ]);
-    setMetaspaceUsedMb(42);
-    setGcCount(0);
-    setOomTriggered(false);
-    setLogMessage("JVM memory reset to initial baseline.");
+    onParamChange?.("activeStep", 0);
   };
 
   return (
-    <div className="space-y-4 text-slate-200">
+    <div className="space-y-4 text-slate-800">
       {/* Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => handleAllocate(25)}
@@ -169,29 +140,31 @@ export default function JVMMemoryVisualizer({
           <button
             onClick={handleMinorGC}
             disabled={oomTriggered}
-            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow transition"
+            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow transition inline-flex items-center gap-1.5"
           >
-            🧹 Run Minor GC
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Run Minor GC</span>
           </button>
           <button
             onClick={handleMajorGC}
             disabled={oomTriggered}
-            className="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow transition"
+            className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow transition inline-flex items-center gap-1.5"
           >
-            🔥 Run Major / Full GC
+            <Flame className="w-3.5 h-3.5" />
+            <span>Run Major / Full GC</span>
           </button>
         </div>
 
         <button
           onClick={handleReset}
-          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg border border-slate-700 transition"
+          className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs rounded-lg border border-slate-300 transition"
         >
           Reset JVM
         </button>
       </div>
 
       {oomTriggered && (
-        <div className="p-3 bg-rose-950/60 border border-rose-600 rounded-xl text-xs text-rose-200 font-mono flex items-center gap-2">
+        <div className="p-3 bg-rose-50 border border-rose-600 rounded-xl text-xs text-rose-800 font-mono flex items-center gap-2">
           <span className="text-lg">💥</span>
           <span>CRITICAL: java.lang.OutOfMemoryError: Java heap space. Tenured generation exceeded max heap bound!</span>
         </div>
@@ -200,24 +173,24 @@ export default function JVMMemoryVisualizer({
       {/* JVM Memory Sections Grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         {/* Young Generation (Eden + S0 + S1) - 6 cols */}
-        <div className="md:col-span-6 space-y-3 bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+        <div className="md:col-span-6 space-y-3 bg-white border border-slate-200 rounded-xl p-3.5">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+            <span className="text-xs font-bold text-cyan-700 uppercase tracking-wider">
               Young Generation (Young Gen)
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">Minor GC Realm</span>
+            <span className="text-[10px] text-slate-600 font-mono">Minor GC Realm</span>
           </div>
 
           {/* Eden Space */}
-          <div className="space-y-1.5 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <div className="space-y-1.5 bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div className="flex justify-between text-xs">
-              <span className="font-semibold text-slate-200">Eden Space</span>
-              <span className="font-mono text-cyan-300 text-[11px]">
+              <span className="font-semibold text-slate-800">Eden Space</span>
+              <span className="font-mono text-cyan-700 text-[11px]">
                 {edenUsed} / {edenCapacity} MB ({Math.round((edenUsed / edenCapacity) * 100)}%)
               </span>
             </div>
             {/* Progress bar */}
-            <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
               <div
                 className={`h-full transition-all duration-300 ${
                   edenUsed / edenCapacity > 0.8 ? "bg-amber-500" : "bg-cyan-500"
@@ -235,8 +208,8 @@ export default function JVMMemoryVisualizer({
                     key={obj.id}
                     className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
                       obj.alive
-                        ? "bg-cyan-950/80 text-cyan-300 border-cyan-800"
-                        : "bg-rose-950/60 text-rose-300 border-rose-900 line-through"
+                        ? "bg-cyan-50 text-cyan-700 border-cyan-200"
+                        : "bg-rose-50 text-rose-700 border-rose-200 line-through"
                     }`}
                   >
                     {obj.name} ({obj.sizeMb}M, age:{obj.age})
@@ -251,8 +224,8 @@ export default function JVMMemoryVisualizer({
             <div
               className={`p-2.5 rounded-lg border transition ${
                 activeSurvivor === "S0"
-                  ? "border-emerald-600/70 bg-emerald-950/20 text-emerald-200"
-                  : "border-slate-800 bg-slate-950/40 text-slate-500"
+                  ? "border-emerald-600/70 bg-emerald-50 text-emerald-800"
+                  : "border-slate-200 bg-slate-50 text-slate-500"
               }`}
             >
               <div className="flex justify-between font-bold text-[11px] mb-1">
@@ -264,7 +237,7 @@ export default function JVMMemoryVisualizer({
                   <span className="text-[10px] italic opacity-60">Empty</span>
                 ) : (
                   s0Objects.map((o) => (
-                    <span key={o.id} className="text-[9px] font-mono bg-emerald-900/60 px-1 rounded">
+                    <span key={o.id} className="text-[9px] font-mono bg-emerald-100 px-1 rounded">
                       {o.name} (a:{o.age})
                     </span>
                   ))
@@ -275,8 +248,8 @@ export default function JVMMemoryVisualizer({
             <div
               className={`p-2.5 rounded-lg border transition ${
                 activeSurvivor === "S1"
-                  ? "border-emerald-600/70 bg-emerald-950/20 text-emerald-200"
-                  : "border-slate-800 bg-slate-950/40 text-slate-500"
+                  ? "border-emerald-600/70 bg-emerald-50 text-emerald-800"
+                  : "border-slate-200 bg-slate-50 text-slate-500"
               }`}
             >
               <div className="flex justify-between font-bold text-[11px] mb-1">
@@ -288,7 +261,7 @@ export default function JVMMemoryVisualizer({
                   <span className="text-[10px] italic opacity-60">Empty</span>
                 ) : (
                   s1Objects.map((o) => (
-                    <span key={o.id} className="text-[9px] font-mono bg-emerald-900/60 px-1 rounded">
+                    <span key={o.id} className="text-[9px] font-mono bg-emerald-100 px-1 rounded">
                       {o.name} (a:{o.age})
                     </span>
                   ))
@@ -299,23 +272,23 @@ export default function JVMMemoryVisualizer({
         </div>
 
         {/* Old Generation & Metaspace - 6 cols */}
-        <div className="md:col-span-6 space-y-3 bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+        <div className="md:col-span-6 space-y-3 bg-white border border-slate-200 rounded-xl p-3.5">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+            <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
               Old Gen (Tenured) & Metaspace
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">Major GC Realm</span>
+            <span className="text-[10px] text-slate-600 font-mono">Major GC Realm</span>
           </div>
 
           {/* Old Gen Space */}
-          <div className="space-y-1.5 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <div className="space-y-1.5 bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div className="flex justify-between text-xs">
-              <span className="font-semibold text-slate-200">Tenured Generation</span>
-              <span className="font-mono text-amber-300 text-[11px]">
+              <span className="font-semibold text-slate-800">Tenured Generation</span>
+              <span className="font-mono text-amber-700 text-[11px]">
                 {oldGenUsed} / {oldGenCapacity} MB ({Math.round((oldGenUsed / oldGenCapacity) * 100)}%)
               </span>
             </div>
-            <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+            <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
               <div
                 className={`h-full transition-all duration-300 ${
                   oldGenUsed / oldGenCapacity > 0.85 ? "bg-rose-500" : "bg-amber-500"
@@ -327,7 +300,7 @@ export default function JVMMemoryVisualizer({
               {oldGenObjects.map((obj) => (
                 <span
                   key={obj.id}
-                  className="text-[10px] font-mono px-2 py-0.5 rounded border bg-amber-950/60 text-amber-300 border-amber-800"
+                  className="text-[10px] font-mono px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200"
                 >
                   {obj.name} ({obj.sizeMb}MB, age:{obj.age})
                 </span>
@@ -336,20 +309,20 @@ export default function JVMMemoryVisualizer({
           </div>
 
           {/* Metaspace (Non-Heap) */}
-          <div className="space-y-1.5 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+          <div className="space-y-1.5 bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div className="flex justify-between text-xs">
-              <span className="font-semibold text-slate-200">Metaspace (Native Class Metadata)</span>
-              <span className="font-mono text-purple-300 text-[11px]">
+              <span className="font-semibold text-slate-800">Metaspace (Native Class Metadata)</span>
+              <span className="font-mono text-purple-700 text-[11px]">
                 {metaspaceUsedMb} / {metaspaceCapacity} MB
               </span>
             </div>
-            <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
               <div
                 className="h-full bg-purple-500 transition-all duration-300"
                 style={{ width: `${(metaspaceUsedMb / metaspaceCapacity) * 100}%` }}
               />
             </div>
-            <div className="text-[10px] text-slate-400 font-mono">
+            <div className="text-[10px] text-slate-600 font-mono">
               Stores Loaded Classes (java.lang.String, etc.), Method Bytecode &amp; Constant Pools.
             </div>
           </div>
@@ -357,8 +330,8 @@ export default function JVMMemoryVisualizer({
       </div>
 
       {/* Info / Log Footer */}
-      <div className="p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-slate-400 flex items-center gap-2">
-        <span className="text-cyan-400">ℹ</span>
+      <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-600 flex items-center gap-2">
+        <span className="text-cyan-700">ℹ</span>
         <span>{logMessage}</span>
       </div>
     </div>

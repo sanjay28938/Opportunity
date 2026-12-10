@@ -19,7 +19,7 @@ A pre-configured demo student has already been seeded into the database:
 To re-seed or refresh this demo account at any time:
 ```powershell
 # From the backend directory:
-.venv\Scripts\python scripts/seed_demo_user.py
+venv\Scripts\python scripts/seed_demo_user.py
 ```
 
 ---
@@ -32,7 +32,7 @@ To re-seed or refresh this demo account at any time:
 cd d:\Opportunity\backend
 
 # 1. Activate virtual environment
-.venv\Scripts\Activate.ps1
+venv\Scripts\Activate.ps1
 
 # 2. Run database migrations to latest schema
 alembic upgrade head
@@ -87,7 +87,7 @@ To develop or demo offline without making any calls to Google Gemini:
 Backend tests run against an isolated in-memory database and never modify `opportunity.db`:
 ```powershell
 cd d:\Opportunity\backend
-.venv\Scripts\python -m pytest -v
+venv\Scripts\python -m pytest -v
 ```
 *Current test suite: 45 passed tests covering JWT auth, cascading account deletion, login rate limiting, security headers, quota limits, AI client exponential backoff on 429, and template fallbacks.*
 

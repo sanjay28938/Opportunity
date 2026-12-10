@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+import logging
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
@@ -11,7 +12,9 @@ from app.schemas.community import (
     ProblemSolutionResponse,
 )
 from app.services import community_service
+from app.services.error_utils import safe_http_exception
 
+logger = logging.getLogger("opportunity.community")
 router = APIRouter(prefix="/community", tags=["community"])
 
 
@@ -37,7 +40,13 @@ def list_campus_problems(
             college_id=college_id,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise safe_http_exception(
+            status.HTTP_400_BAD_REQUEST,
+            "Invalid community problem request.",
+            e,
+            logger=logger,
+            context="community",
+        ) from e
 
 
 @router.post(
@@ -54,7 +63,13 @@ def post_campus_problem(
     try:
         return community_service.create_problem(db=db, user=current_user, payload=payload)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise safe_http_exception(
+            status.HTTP_400_BAD_REQUEST,
+            "Invalid community problem request.",
+            e,
+            logger=logger,
+            context="community",
+        ) from e
 
 
 @router.get(
@@ -71,7 +86,13 @@ def get_campus_problem_detail(
     try:
         return community_service.get_problem(db=db, user=current_user, problem_id=problem_id)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Community problem not found.",
+            e,
+            logger=logger,
+            context="community.get_problem",
+        ) from e
 
 
 @router.post(
@@ -94,7 +115,13 @@ def post_problem_solution(
             payload=payload,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise safe_http_exception(
+            status.HTTP_400_BAD_REQUEST,
+            "Invalid community problem request.",
+            e,
+            logger=logger,
+            context="community",
+        ) from e
 
 
 @router.post(
@@ -115,4 +142,10 @@ def accept_problem_solution(
             solution_id=solution_id,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+        raise safe_http_exception(
+            status.HTTP_403_FORBIDDEN,
+            "Not authorized to accept this solution.",
+            e,
+            logger=logger,
+            context="community.accept_solution",
+        ) from e

@@ -1,0 +1,689 @@
+{
+  "total_domains": 5,
+  "total_days_audited": 70,
+  "total_concepts_audited": 214,
+  "total_tasks_audited": 73,
+  "domain_summaries": {
+    "Python Developer": {
+      "days_count": 14,
+      "tasks_count": 17,
+      "concepts_count": 42,
+      "total_word_count": 9208,
+      "days_with_tasks": 14,
+      "capstones_verified": 2,
+      "days_audit": [
+        {
+          "day_number": 1,
+          "day_id": 1,
+          "title": "Python Runtime Model, Script Execution & Dynamic Memory",
+          "concepts_count": 3,
+          "tasks_count": 2,
+          "word_count": 575,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 2,
+          "title": "Control Flow, Logical Operators & Indefinite Iteration",
+          "concepts_count": 3,
+          "tasks_count": 2,
+          "word_count": 606,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 3,
+          "title": "Functions, Scopes & Parameter Mechanics",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 671,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 4,
+          "title": "Sequence Data Structures: Lists, Tuples & Memory Mutation",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 719,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 5,
+          "title": "Hash-Based Collections: Dictionaries & Sets",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 696,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 6,
+          "title": "Comprehensions & Advanced Iteration",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 631,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 7,
+          "title": "Week 1 Consolidation, Architecture Defense & Project: Student Gradebook Analytics",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 599,
+          "status": "PASS"
+        },
+        {
+          "day_number": 1,
+          "day_id": 8,
+          "title": "Robust Programming: Exception Handling & Defensive Design",
+          "concepts_count": 3,
+          "tasks_count": 2,
+          "word_count": 640,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 9,
+          "title": "File I/O, Context Managers & JSON/CSV Serialization",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 658,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 10,
+          "title": "Modular Architecture: Modules, Packages & Virtual Environments",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 637,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 11,
+          "title": "Object-Oriented Python I: Classes, Instances & Methods",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 694,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 12,
+          "title": "Object-Oriented Python II: Encapsulation, Composition & Dunder Methods",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 709,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 13,
+          "title": "Consuming Web APIs & HTTP Requests",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 698,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 14,
+          "title": "Comprehensive Capstone Project: Personal Finance & Analytics CLI",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 675,
+          "status": "PASS"
+        }
+      ]
+    },
+    "Java Developer": {
+      "days_count": 14,
+      "tasks_count": 14,
+      "concepts_count": 42,
+      "total_word_count": 9595,
+      "days_with_tasks": 14,
+      "capstones_verified": 2,
+      "days_audit": [
+        {
+          "day_number": 1,
+          "day_id": 547,
+          "title": "Java Ecosystem: JDK, JRE, JVM, Bytecode & First Program",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 586,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 548,
+          "title": "Data Types, Memory Layout (Stack vs Heap) & Operators",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 601,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 549,
+          "title": "Control Flow: Branching, Modern Switch Expressions & Iteration Loops",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 669,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 550,
+          "title": "Strings, String Constant Pool, Immutability & StringBuilder",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 704,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 551,
+          "title": "Array Fundamentals: 1D & 2D Contiguous Memory Allocation",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 673,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 552,
+          "title": "Java Collections Framework I: ArrayList vs Arrays & Iterators",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 655,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 553,
+          "title": "Week 1 Assessment & Project: CLI Transaction Ledger",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 625,
+          "status": "PASS"
+        },
+        {
+          "day_number": 1,
+          "day_id": 554,
+          "title": "OOP Foundations: Classes, Objects, Fields, Constructors & this",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 724,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 555,
+          "title": "OOP Encapsulation, Access Modifiers & Java Packages",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 702,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 556,
+          "title": "OOP Inheritance (extends, super) & Method Overriding",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 727,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 557,
+          "title": "Polymorphism, Abstraction & Interfaces (implements)",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 707,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 558,
+          "title": "Java Collections Framework II: HashMap & HashSet",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 763,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 559,
+          "title": "Robust Systems: Exception Handling (try, catch, finally, Custom Exceptions)",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 734,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 560,
+          "title": "Week 2 Assessment & Project: OOP Banking & Payment Processing System",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 725,
+          "status": "PASS"
+        }
+      ]
+    },
+    "Full Stack Web Developer": {
+      "days_count": 14,
+      "tasks_count": 14,
+      "concepts_count": 45,
+      "total_word_count": 9768,
+      "days_with_tasks": 14,
+      "capstones_verified": 2,
+      "days_audit": [
+        {
+          "day_number": 1,
+          "day_id": 183,
+          "title": "How the Web Works: DNS, HTTP Protocols & HTML5 Semantics",
+          "concepts_count": 4,
+          "tasks_count": 1,
+          "word_count": 825,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 184,
+          "title": "Modern CSS Layouts I: Box Model, Specificity & The Cascade",
+          "concepts_count": 4,
+          "tasks_count": 1,
+          "word_count": 925,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 185,
+          "title": "Modern CSS Layouts II: Flexbox & 2D CSS Grid Responsive Systems",
+          "concepts_count": 4,
+          "tasks_count": 1,
+          "word_count": 875,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 186,
+          "title": "JavaScript Foundations: Variables, Types, Functions & Scope",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 596,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 187,
+          "title": "The Document Object Model (DOM): Selecting & Manipulating Elements",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 594,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 188,
+          "title": "DOM Events, Event Listeners & Client-Side Form Validation",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 652,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 189,
+          "title": "Week 1 Assessment & Project: Interactive Dynamic Single-Page App",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 580,
+          "status": "PASS"
+        },
+        {
+          "day_number": 1,
+          "day_id": 190,
+          "title": "Asynchronous JavaScript: Event Loop, Promises & async/await",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 636,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 191,
+          "title": "Consuming APIs: fetch(), REST Principles, JSON & HTTP Headers",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 655,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 192,
+          "title": "Backend Fundamentals: Introduction to Backend APIs & Routing",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 654,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 193,
+          "title": "Relational Database Essentials: SQL Queries (SELECT, INSERT, UPDATE, DELETE, JOIN)",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 687,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 194,
+          "title": "Backend Database Integration: Connecting API Routes to a SQL Database",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 715,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 195,
+          "title": "Full-Stack Integration: Connecting Frontend fetch() to Backend DB API + CORS",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 680,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 196,
+          "title": "Week 2 Assessment & Project: End-to-End Full-Stack CRUD Application",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 694,
+          "status": "PASS"
+        }
+      ]
+    },
+    "Data Analyst": {
+      "days_count": 14,
+      "tasks_count": 14,
+      "concepts_count": 43,
+      "total_word_count": 9821,
+      "days_with_tasks": 14,
+      "capstones_verified": 2,
+      "days_audit": [
+        {
+          "day_number": 1,
+          "day_id": 365,
+          "title": "Foundations of Analytics: Business Metrics, KPIs & The Analytics Lifecycle",
+          "concepts_count": 4,
+          "tasks_count": 1,
+          "word_count": 949,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 366,
+          "title": "Advanced Spreadsheet Modeling: Dynamic Formulas & Logic (IF, AND, OR)",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 642,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 367,
+          "title": "Advanced Lookups & Cleaning: XLOOKUP, INDEX/MATCH & Text Manipulation",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 680,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 368,
+          "title": "Relational Databases for Analysts: Tables, Primary Keys & SQL Query Basics",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 659,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 369,
+          "title": "SQL Aggregation & Grouping: COUNT, SUM, AVG, GROUP BY & HAVING",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 656,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 370,
+          "title": "Multi-Table SQL Analysis: INNER JOIN, LEFT JOIN & Data Reconciliation",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 705,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 371,
+          "title": "Week 1 Assessment & Project: E-Commerce Sales Performance SQL & Excel Audit",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 620,
+          "status": "PASS"
+        },
+        {
+          "day_number": 1,
+          "day_id": 372,
+          "title": "Python for Analytics I: Python Syntax Refresher, Jupyter & NumPy Arrays",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 677,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 373,
+          "title": "Python for Analytics II: Introduction to Pandas DataFrames & Series",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 648,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 374,
+          "title": "Data Wrangling with Pandas: Filtering, Missing Values & GroupBy",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 653,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 375,
+          "title": "Exploratory Data Analysis (EDA): Summary Statistics & Outlier Detection",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 684,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 376,
+          "title": "Data Visualization Principles: Chart Selection, Matplotlib & Seaborn",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 686,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 377,
+          "title": "Business Intelligence Dashboards: Power BI Visualizations, DAX Measures & Executive Storytelling",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 846,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 378,
+          "title": "Week 2 Assessment & Project: End-to-End Customer Churn Investigation & Executive Insight Report",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 716,
+          "status": "PASS"
+        }
+      ]
+    },
+    "Forward Deployed Engineer (FDE)": {
+      "days_count": 14,
+      "tasks_count": 14,
+      "concepts_count": 42,
+      "total_word_count": 9597,
+      "days_with_tasks": 14,
+      "capstones_verified": 2,
+      "days_audit": [
+        {
+          "day_number": 1,
+          "day_id": 729,
+          "title": "The FDE Role: Bridging Client Business Problems & Enterprise Software Architecture",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 720,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 730,
+          "title": "Enterprise Communication Protocols: HTTP Methods, Headers, REST & JSON",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 630,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 731,
+          "title": "Tabular & Semi-Structured Data Ingestion: Stream Reading CSV, JSON Lines & Large Files",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 681,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 732,
+          "title": "Data Cleaning, Validation & Schema Normalization (Pydantic Contracts)",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 661,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 733,
+          "title": "Entity Resolution: Deterministic Matching Keys vs Fuzzy Record Linkage",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 685,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 734,
+          "title": "Database Persistence: SQL Schema Design, Foreign Keys & Atomic Transactions",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 646,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 735,
+          "title": "Week 1 Assessment & Project: Automated Client Data Ingestion & Deduplication Pipeline",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 607,
+          "status": "PASS"
+        },
+        {
+          "day_number": 1,
+          "day_id": 736,
+          "title": "Resilient API Engineering: Connection Timeouts, Exponential Backoff & Jitter",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 709,
+          "status": "PASS"
+        },
+        {
+          "day_number": 2,
+          "day_id": 737,
+          "title": "Event-Driven Architecture & Webhooks: Building Receivers & Verifying HMAC Signatures",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 709,
+          "status": "PASS"
+        },
+        {
+          "day_number": 3,
+          "day_id": 738,
+          "title": "Asynchronous Task Processing: Decoupling Blocking Ingestion with Queues & DLQs",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 634,
+          "status": "PASS"
+        },
+        {
+          "day_number": 4,
+          "day_id": 739,
+          "title": "Polyglot Integration: Bridging SQL Transactions with Cache / Fast-Lookup Stores & Cache Invalidation Invariants",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 871,
+          "status": "PASS"
+        },
+        {
+          "day_number": 5,
+          "day_id": 740,
+          "title": "Packaging Deployable Services with Docker & Environment Parity",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 672,
+          "status": "PASS"
+        },
+        {
+          "day_number": 6,
+          "day_id": 741,
+          "title": "Production Observability: Structured JSON Logging, /healthz Probes & Client SLAs",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 701,
+          "status": "PASS"
+        },
+        {
+          "day_number": 7,
+          "day_id": 742,
+          "title": "Comprehensive Capstone Project: Deploying a Resilient Client Sync Agent",
+          "concepts_count": 3,
+          "tasks_count": 1,
+          "word_count": 671,
+          "status": "PASS"
+        }
+      ]
+    }
+  },
+  "deficiencies_found": []
+}

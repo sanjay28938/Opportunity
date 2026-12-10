@@ -15,6 +15,12 @@ class DomainResponse(BaseModel):
     name: str
     description: str
     skills: list[SkillResponse] = []
-    created_at: datetime
+    status: str = "ACTIVE"
+    category: str = "software_engineering"
+    is_enrollable: bool = True
+    curriculum_ready: bool = True
+    suggested_competencies: list[str] = []
+    created_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+

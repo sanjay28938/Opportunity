@@ -219,6 +219,7 @@ def seed_test_curriculum_day(db: Session, domain_id: int = 2):
             estimated_minutes=10,
             is_core=True,
             difficulty="basic",
+            status="published",
             content_blocks=[
                 {
                     "type": "points",

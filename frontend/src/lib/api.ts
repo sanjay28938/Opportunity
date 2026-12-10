@@ -1,5 +1,24 @@
 import { getToken, clearSession } from "./auth";
 import {
+  AssistantAgentsResponse,
+  AssistantApprovalListResponse,
+  AssistantConversation,
+  AssistantConversationDetail,
+  AssistantConversationListResponse,
+  AssistantHealth,
+  AssistantTurnResult,
+} from "@/types/assistant";
+import {
+  StudentPreparationRoadmapData,
+  StudentTailoredResumeData,
+  TopicLearningModuleData,
+  PracticeEvaluationResult,
+  ProjectDefenseGuideItem,
+  MockInterviewSessionData,
+  MockInterviewAnswerEvaluation,
+  StudentRecruitmentDashboardData,
+} from "@/types/recruitment";
+import {
   User,
   Profile,
   SignupPayload,
@@ -22,6 +41,8 @@ import {
   CollegeDashboardResponse,
   DiagnosticStartResponse,
   CurrentTestSessionResponse,
+  BeginnerStartResponse,
+  BeginnerAdaptiveStartResponse,
   AnswerSubmitRequest,
   AnswerSubmitResponse,
   DiagnosticResult,
@@ -87,6 +108,28 @@ import {
   BoardReportReviewPayload,
   BoardReportItem,
   CollegeIdeasStats,
+  AdaptiveLearningPathResponse,
+  RemediationQueueResponse,
+  PrerequisiteDiagnosisResponse,
+  TierAdjustmentResponse,
+  BadgeItem,
+  UserBadgeItem,
+  StudentCompetencyProfileResponse,
+  CohortHealthSummaryResponse,
+  ConceptBottlenecksResponse,
+  AtRiskStudentsResponse,
+  PlacementReadinessResponse,
+  CompanyItem,
+  JobPostingItem,
+  CandidateSearchResponse,
+  JobApplicationItem,
+  CandidateInvitationItem,
+  SubscriptionTierItem,
+  UserSubscriptionStatusResponse,
+  CollegePackageResponse,
+  StudentPilotFeedbackPayload,
+  StudentPilotFeedbackItem,
+  CohortOverviewResponse,
 } from "@/types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -176,10 +219,20 @@ export const authApi = {
 
   changePassword: async (
     payload: ChangePasswordPayload
-  ): Promise<{ status: string; message: string }> => {
-    return apiFetch<{ status: string; message: string }>("/auth/change-password", {
+  ): Promise<{ status: string; message: string; access_token?: string; token_type?: string }> => {
+    return apiFetch<{ status: string; message: string; access_token?: string; token_type?: string }>(
+      "/auth/change-password",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  logout: async (allSessions = false): Promise<{ status: string; message: string }> => {
+    return apiFetch<{ status: string; message: string }>("/auth/logout", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ all_sessions: allSessions }),
     });
   },
 };
@@ -189,12 +242,27 @@ export const domainApi = {
     return apiFetch<Domain[]>("/domains");
   },
 
+  listRegistryAll: async (): Promise<Domain[]> => {
+    return apiFetch<Domain[]>("/domains/registry/all");
+  },
+
   get: async (id: number): Promise<Domain> => {
     return apiFetch<Domain>(`/domains/${id}`);
   },
 };
 
 export const adminApi = {
+  getPilotCohortOverview: async (
+    domainId?: number,
+    collegeId?: number | null,
+  ): Promise<CohortOverviewResponse> => {
+    const params = new URLSearchParams();
+    if (domainId) params.append("domain_id", domainId.toString());
+    if (collegeId) params.append("college_id", collegeId.toString());
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    return apiFetch<CohortOverviewResponse>(`/admin/pilot/cohort-overview${qs}`);
+  },
+
   listColleges: async (): Promise<College[]> => {
     return apiFetch<College[]>("/admin/colleges");
   },
@@ -418,12 +486,24 @@ export const profileApi = {
     domain_id: number | null;
     target_role: string | null;
     duration_months: number | null;
+    current_semester?: number | null;
+    degree_duration_years?: number | null;
+    hours_per_week?: number | null;
+    usable_weeks_per_semester?: number;
+    remaining_semesters?: number | null;
+    starting_knowledge?: string | null;
   }> => {
     return apiFetch<{
       onboarding_completed: boolean;
       domain_id: number | null;
       target_role: string | null;
       duration_months: number | null;
+      current_semester?: number | null;
+      degree_duration_years?: number | null;
+      hours_per_week?: number | null;
+      usable_weeks_per_semester?: number;
+      remaining_semesters?: number | null;
+      starting_knowledge?: string | null;
     }>("/profile/onboarding-status");
   },
 
@@ -481,6 +561,33 @@ export const diagnosticApi = {
   start: async (): Promise<DiagnosticStartResponse> => {
     return apiFetch<DiagnosticStartResponse>("/diagnostic/start", {
       method: "POST",
+    });
+  },
+
+  startAsBeginner: async (domainId?: number | null): Promise<BeginnerStartResponse> => {
+    return apiFetch<BeginnerStartResponse>("/diagnostic/start-as-beginner", {
+      method: "POST",
+      body: JSON.stringify({ domain_id: domainId ?? null }),
+    });
+  },
+
+  startBeginnerCheck: async (domainId?: number | null): Promise<BeginnerAdaptiveStartResponse> => {
+    return apiFetch<BeginnerAdaptiveStartResponse>("/diagnostic/start-beginner-check", {
+      method: "POST",
+      body: JSON.stringify({ domain_id: domainId ?? null }),
+    });
+  },
+
+  submitAdaptiveAnswer: async (payload: {
+    test_id: number;
+    question_id: number;
+    selected_answer?: string | null;
+    is_skipped?: boolean;
+    time_spent_seconds?: number;
+  }): Promise<AnswerSubmitResponse> => {
+    return apiFetch<AnswerSubmitResponse>("/diagnostic/adaptive-answer", {
+      method: "POST",
+      body: JSON.stringify(payload),
     });
   },
 
@@ -618,6 +725,20 @@ export const activityApi = {
 export const portfolioApi = {
   getPortfolio: async (planId: number): Promise<PortfolioResponse> => {
     return apiFetch<PortfolioResponse>(`/plans/${planId}/portfolio`);
+  },
+
+  getMyPortfolio: async (): Promise<any> => {
+    return apiFetch<any>("/portfolio/me");
+  },
+
+  issueCredential: async (projectId: number): Promise<any> => {
+    return apiFetch<any>(`/portfolio/credentials/issue/${projectId}`, {
+      method: "POST",
+    });
+  },
+
+  verifyCredential: async (credentialId: string): Promise<any> => {
+    return apiFetch<any>(`/portfolio/verify/${credentialId}`);
   },
 };
 
@@ -912,6 +1033,27 @@ export const curriculumApi = {
     });
   },
 
+  submitPilotFeedback: async (
+    dayId: number,
+    payload: StudentPilotFeedbackPayload
+  ): Promise<StudentPilotFeedbackItem> => {
+    return apiFetch<StudentPilotFeedbackItem>(`/curriculum/days/${dayId}/pilot-feedback`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getPilotFeedback: async (dayId: number): Promise<StudentPilotFeedbackItem | null> => {
+    try {
+      return await apiFetch<StudentPilotFeedbackItem>(`/curriculum/days/${dayId}/pilot-feedback`);
+    } catch (err: any) {
+      if (err.status === 404 || err.message?.includes("404")) {
+        return null;
+      }
+      throw err;
+    }
+  },
+
   triggerSemesterRollover: async (): Promise<SemesterRolloverResult> => {
     return apiFetch<SemesterRolloverResult>("/curriculum/path/rollover", {
       method: "POST",
@@ -974,19 +1116,51 @@ export const curriculumApi = {
     return apiFetch<any[]>("/curriculum/understanding/review/due");
   },
 
+  getSpacedReviewChallenge: async (reviewId: number): Promise<{
+    review_id: number;
+    concept_id: string;
+    can_take: boolean;
+    challenge_token?: string | null;
+    expires_at?: string | null;
+    reason?: string | null;
+    message?: string | null;
+    questions: Array<{
+      id: number;
+      question: string;
+      options: string[];
+      order_index: number;
+    }>;
+  }> => {
+    return apiFetch<any>(`/curriculum/understanding/review/${reviewId}/challenge`);
+  },
+
   submitSpacedReview: async (
     reviewId: number,
-    score: number,
+    payload:
+      | {
+          challenge_token?: string;
+          answers?: Array<{ question_id: number; selected_option_index: number }>;
+          confidence_rating?: number;
+          score?: number;
+          submission_payload?: Record<string, any>;
+          feedback_notes?: string;
+        }
+      | number,
     submissionPayload?: Record<string, any>,
     feedbackNotes?: string
   ): Promise<any> => {
+    const body =
+      typeof payload === "number"
+        ? {
+            score: payload,
+            submission_payload: submissionPayload,
+            feedback_notes: feedbackNotes,
+          }
+        : payload;
+
     return apiFetch<any>(`/curriculum/understanding/review/${reviewId}/submit`, {
       method: "POST",
-      body: JSON.stringify({
-        score,
-        submission_payload: submissionPayload,
-        feedback_notes: feedbackNotes,
-      }),
+      body: JSON.stringify(body),
     });
   },
 };
@@ -1535,5 +1709,384 @@ export const ideaBoardApi = {
     });
   },
 };
+
+export const projectApi = {
+  getCatalog: async (domainId?: number): Promise<any[]> => {
+    const query = domainId ? `?domain_id=${domainId}` : "";
+    return apiFetch<any[]>(`/projects/catalog${query}`);
+  },
+
+  getTemplate: async (slug: string): Promise<any> => {
+    return apiFetch<any>(`/projects/catalog/${slug}`);
+  },
+
+  enroll: async (slug: string): Promise<any> => {
+    return apiFetch<any>(`/projects/enroll/${slug}`, {
+      method: "POST",
+    });
+  },
+
+  getMyProjects: async (): Promise<any[]> => {
+    return apiFetch<any[]>("/projects/my-projects");
+  },
+
+  getProject: async (id: number): Promise<any> => {
+    return apiFetch<any>(`/projects/${id}`);
+  },
+
+  autosaveFile: async (id: number, payload: { path: string; content: string; expected_workspace_version: number }): Promise<any> => {
+    return apiFetch<any>(`/projects/${id}/files`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getFileContent: async (id: number, path: string): Promise<{ path: string; content: string; hash: string }> => {
+    return apiFetch<{ path: string; content: string; hash: string }>(`/projects/${id}/files/${path}`);
+  },
+
+  testMilestone: async (id: number, index: number): Promise<any> => {
+    return apiFetch<any>(`/projects/${id}/milestones/${index}/test`, {
+      method: "POST",
+    });
+  },
+
+  submitMilestone: async (id: number, index: number, attemptId: number): Promise<any> => {
+    return apiFetch<any>(`/projects/${id}/milestones/${index}/submit?attempt_id=${attemptId}`, {
+      method: "POST",
+    });
+  },
+
+  submitDefense: async (id: number, answers: Record<string, string>): Promise<any> => {
+    return apiFetch<any>(`/projects/${id}/defense`, {
+      method: "POST",
+      body: JSON.stringify({ answers }),
+    });
+  },
+
+  reviewProject: async (id: number, payload: { review_type: string; rubric_evaluation: Record<string, number>; comments: string; decision: string }): Promise<any> => {
+    return apiFetch<any>(`/projects/${id}/review`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+};
+
+export function isDomainInAuthoring(d?: { name?: string } | null): boolean {
+  if (!d || !d.name) return false;
+  const norm = d.name.toLowerCase();
+  return norm.includes("forward deployed") || norm.trim() === "fde";
+}
+
+export const adaptiveApi = {
+  getLearningPath: (domainId: number) =>
+    apiFetch<AdaptiveLearningPathResponse>(`/api/adaptive/learning-path?domain_id=${domainId}`),
+  getRemediationQueue: () =>
+    apiFetch<RemediationQueueResponse>("/api/adaptive/remediation-queue"),
+  diagnosePrerequisites: (conceptId: string) =>
+    apiFetch<PrerequisiteDiagnosisResponse>(`/api/adaptive/diagnose-prerequisites?concept_id=${conceptId}`, { method: "POST" }),
+  evaluateTier: (payload: { user_id: number; concept_id: string; latest_score: number; detected_misconceptions?: string[] }) =>
+    apiFetch<TierAdjustmentResponse>("/api/adaptive/evaluate-tier", { method: "POST", body: JSON.stringify(payload) }),
+};
+
+export const badgeApi = {
+  getCatalog: () =>
+    apiFetch<BadgeItem[]>("/api/badges/catalog"),
+  getMyBadges: () =>
+    apiFetch<UserBadgeItem[]>("/api/badges/my-badges"),
+  getMyCompetencyProfile: () =>
+    apiFetch<StudentCompetencyProfileResponse>("/api/badges/competency-profile"),
+  getStudentCompetencyProfile: (userId: number) =>
+    apiFetch<StudentCompetencyProfileResponse>(`/api/badges/competency-profile/${userId}`),
+};
+
+export const collegeIntelligenceApi = {
+  getHealthSummary: (collegeId: number) =>
+    apiFetch<CohortHealthSummaryResponse>(`/api/college-intelligence/${collegeId}/health`),
+  getBottlenecks: (collegeId: number) =>
+    apiFetch<ConceptBottlenecksResponse>(`/api/college-intelligence/${collegeId}/bottlenecks`),
+  getAtRiskStudents: (collegeId: number) =>
+    apiFetch<AtRiskStudentsResponse>(`/api/college-intelligence/${collegeId}/at-risk`),
+  getPlacementReadiness: (collegeId: number) =>
+    apiFetch<PlacementReadinessResponse>(`/api/college-intelligence/${collegeId}/placement-readiness`),
+};
+
+export const talentApi = {
+  searchCandidates: (params: { domainId?: number; minCui?: number; minProjects?: number; requiresCredentials?: boolean; minReadiness?: number }) => {
+    const q = new URLSearchParams();
+    if (params.domainId) q.set("domain_id", String(params.domainId));
+    if (params.minCui !== undefined) q.set("min_cui", String(params.minCui));
+    if (params.minProjects !== undefined) q.set("min_projects", String(params.minProjects));
+    if (params.requiresCredentials) q.set("requires_credentials", "true");
+    if (params.minReadiness !== undefined) q.set("min_readiness", String(params.minReadiness));
+    return apiFetch<CandidateSearchResponse>(`/api/talent/search?${q.toString()}`);
+  },
+  listJobs: (domainId?: number) =>
+    apiFetch<JobPostingItem[]>(domainId ? `/api/talent/jobs?domain_id=${domainId}` : "/api/talent/jobs"),
+  getJob: (jobId: number) =>
+    apiFetch<JobPostingItem>(`/api/talent/jobs/${jobId}`),
+  applyToJob: (jobId: number, coverNote?: string) =>
+    apiFetch<JobApplicationItem>(`/api/talent/jobs/${jobId}/apply`, {
+      method: "POST",
+      body: JSON.stringify({ cover_note: coverNote }),
+    }),
+};
+
+export const subscriptionApi = {
+  getTiers: () =>
+    apiFetch<SubscriptionTierItem[]>("/api/subscriptions/tiers"),
+  getMyStatus: () =>
+    apiFetch<UserSubscriptionStatusResponse>("/api/subscriptions/my-status"),
+  claimCollegeSeat: (packageCode: string) =>
+    apiFetch<UserSubscriptionStatusResponse>("/api/subscriptions/claim-college-seat", {
+      method: "POST",
+      body: JSON.stringify({ package_code: packageCode }),
+    }),
+};
+
+export const recruitmentApi = {
+  hrSignup: (payload: any) =>
+    apiFetch<any>("/recruitment/hr-signup", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getColleges: () =>
+    apiFetch<Array<{ id: number; name: string; city: string; college_code?: string }>>("/recruitment/colleges"),
+
+
+  getHRRequests: (status?: string) =>
+    apiFetch<any[]>(status ? `/recruitment/admin/hr-requests?status=${status}` : "/recruitment/admin/hr-requests"),
+
+  approveHRRequest: (requestId: number, notes?: string) =>
+    apiFetch<any>(`/recruitment/admin/hr-requests/${requestId}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ admin_notes: notes }),
+    }),
+
+  rejectHRRequest: (requestId: number, notes?: string) =>
+    apiFetch<any>(`/recruitment/admin/hr-requests/${requestId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ admin_notes: notes }),
+    }),
+
+  getAdminShortlists: (status?: string) =>
+    apiFetch<any[]>(status ? `/recruitment/admin/shortlists?status=${status}` : "/recruitment/admin/shortlists"),
+
+  reviewAdminShortlist: (shortlistId: number, action: "approve" | "reject", notes?: string) =>
+    apiFetch<any>(`/recruitment/admin/shortlists/${shortlistId}/review`, {
+      method: "POST",
+      body: JSON.stringify({ action, admin_notes: notes }),
+    }),
+
+  adminModifyCandidate: (shortlistId: number, studentId: number, action: "add" | "remove") =>
+    apiFetch<{ success: boolean; student_id: number; status: string; action: string }>(
+      `/recruitment/admin/shortlists/${shortlistId}/candidates/${studentId}?action=${action}`,
+      { method: "POST" }
+    ),
+
+  getHRDashboard: () =>
+    apiFetch<any>("/recruitment/hr/dashboard"),
+
+  analyzeJD: (payload: { job_title?: string; jd_text: string }) =>
+    apiFetch<any>("/recruitment/analyze-jd", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  createRequest: (payload: any) =>
+    apiFetch<any>("/recruitment/requests", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getRequests: () =>
+    apiFetch<any[]>("/recruitment/requests"),
+
+  getRequestDetail: (requestId: number) =>
+    apiFetch<any>(`/recruitment/requests/${requestId}`),
+
+  matchCandidates: (requestId: number, threshold?: number) =>
+    apiFetch<any[]>(
+      threshold !== undefined
+        ? `/recruitment/requests/${requestId}/candidates?threshold=${threshold}`
+        : `/recruitment/requests/${requestId}/candidates`
+    ),
+
+  submitShortlist: (requestId: number, studentIds: number[], notes?: string) =>
+    apiFetch<any>(`/recruitment/requests/${requestId}/shortlist`, {
+      method: "POST",
+      body: JSON.stringify({ student_ids: studentIds, notes }),
+    }),
+
+  getRequestShortlist: (requestId: number) =>
+    apiFetch<any | null>(`/recruitment/requests/${requestId}/shortlist`),
+
+  getCandidatePortfolio: (studentId: number, requestId?: number) =>
+    apiFetch<any>(
+      requestId
+        ? `/recruitment/candidates/${studentId}/portfolio?request_id=${requestId}`
+        : `/recruitment/candidates/${studentId}/portfolio`
+    ),
+
+  createAssessment: (requestId: number, payload: any) =>
+    apiFetch<any>(`/recruitment/requests/${requestId}/assessments`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getAssessments: (requestId: number) =>
+    apiFetch<any[]>(`/recruitment/requests/${requestId}/assessments`),
+
+  scheduleInterview: (requestId: number, payload: any) =>
+    apiFetch<any>(`/recruitment/requests/${requestId}/interviews`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateInterview: (interviewId: number, payload: any) =>
+    apiFetch<any>(`/recruitment/interviews/${interviewId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  getInterviews: (requestId: number) =>
+    apiFetch<any[]>(`/recruitment/requests/${requestId}/interviews`),
+
+  getStudentDashboard: () =>
+    apiFetch<StudentRecruitmentDashboardData>("/recruitment/student/dashboard"),
+
+  getStudentPreparationRoadmap: (requestId: number) =>
+    apiFetch<StudentPreparationRoadmapData>(`/recruitment/student/jobs/${requestId}/preparation-roadmap`),
+
+  generateStudentRoadmap: (requestId: number) =>
+    apiFetch<StudentPreparationRoadmapData>(`/recruitment/student/jobs/${requestId}/roadmap/generate`, {
+      method: "POST",
+    }),
+
+  updateStudentChecklist: (requestId: number, checklistState: Record<string, boolean>) =>
+    apiFetch<{ success: boolean; checklist_state: Record<string, boolean> }>(`/recruitment/student/jobs/${requestId}/checklist`, {
+      method: "PUT",
+      body: JSON.stringify({ checklist_state: checklistState }),
+    }),
+
+  getStudentTailoredResume: (requestId: number) =>
+    apiFetch<StudentTailoredResumeData>(`/recruitment/student/jobs/${requestId}/tailored-resume`),
+
+  generateStudentResume: (requestId: number) =>
+    apiFetch<StudentTailoredResumeData>(`/recruitment/student/jobs/${requestId}/resume/generate`, {
+      method: "POST",
+    }),
+
+  updateStudentResume: (requestId: number, payload: any) =>
+    apiFetch<StudentTailoredResumeData>(`/recruitment/student/jobs/${requestId}/resume`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  regenerateResumeSection: (requestId: number, section: string, customInstruction?: string) =>
+    apiFetch<StudentTailoredResumeData>(`/recruitment/student/jobs/${requestId}/resume/regenerate-section`, {
+      method: "POST",
+      body: JSON.stringify({ section, custom_instruction: customInstruction }),
+    }),
+
+  addResumeExternalItem: (requestId: number, item: any) =>
+    apiFetch<StudentTailoredResumeData>(`/recruitment/student/jobs/${requestId}/resume/external-item`, {
+      method: "POST",
+      body: JSON.stringify(item),
+    }),
+
+  approveStudentResume: (requestId: number) =>
+    apiFetch<{ success: boolean; approved: boolean }>(`/recruitment/student/jobs/${requestId}/approve-resume`, {
+      method: "POST",
+    }),
+
+  getTopicModule: (requestId: number, topicKey: string) =>
+    apiFetch<TopicLearningModuleData>(`/recruitment/student/jobs/${requestId}/topics/${encodeURIComponent(topicKey)}`),
+
+  submitPractice: (requestId: number, payload: { topic_key: string; question_id: string; submission: string }) =>
+    apiFetch<PracticeEvaluationResult>(`/recruitment/student/jobs/${requestId}/practice/submit`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getProjectDefense: (requestId: number) =>
+    apiFetch<{ projects: ProjectDefenseGuideItem[] }>(`/recruitment/student/jobs/${requestId}/project-defense`),
+
+  startMockInterview: (requestId: number, roundType: string = "technical") =>
+    apiFetch<MockInterviewSessionData>(`/recruitment/student/jobs/${requestId}/mock-interview/start?round_type=${roundType}`, {
+      method: "POST",
+    }),
+
+  submitMockInterviewAnswer: (requestId: number, payload: { session_id: number; question_index: number; answer: string }) =>
+    apiFetch<MockInterviewAnswerEvaluation>(`/recruitment/student/jobs/${requestId}/mock-interview/submit`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getMockInterviewSession: (requestId: number, sessionId: number) =>
+    apiFetch<MockInterviewSessionData>(`/recruitment/student/jobs/${requestId}/mock-interview/${sessionId}`),
+};
+
+export const assistantApi = {
+  getHealth: () => apiFetch<AssistantHealth>("/assistant/health"),
+
+  getAgents: () => apiFetch<AssistantAgentsResponse>("/assistant/agents"),
+
+  listConversations: (limit: number = 30) =>
+    apiFetch<AssistantConversationListResponse>(`/assistant/conversations?limit=${limit}`),
+
+  createConversation: (payload: { title?: string; mode?: "explain" | "execute"; agent_id?: string | null }) =>
+    apiFetch<AssistantConversation>("/assistant/conversations", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getConversation: (conversationId: number) =>
+    apiFetch<AssistantConversationDetail>(`/assistant/conversations/${conversationId}`),
+
+  deleteConversation: (conversationId: number) =>
+    apiFetch<{ status: string; id: number }>(`/assistant/conversations/${conversationId}`, {
+      method: "DELETE",
+    }),
+
+  sendMessage: (
+    conversationId: number,
+    payload: { content: string; agent_id?: string | null; mode?: "explain" | "execute" }
+  ) =>
+    apiFetch<AssistantTurnResult>(`/assistant/conversations/${conversationId}/messages`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getApprovals: (statusFilter?: string) =>
+    apiFetch<AssistantApprovalListResponse>(
+      `/assistant/approvals${statusFilter ? `?status_filter=${statusFilter}` : ""}`
+    ),
+
+  approve: (approvalId: number) =>
+    apiFetch<{ id: number; tool: string; status: string; result: Record<string, unknown> }>(
+      `/assistant/approvals/${approvalId}/approve`,
+      { method: "POST" }
+    ),
+
+  reject: (approvalId: number) =>
+    apiFetch<{ id: number; tool: string; status: string }>(`/assistant/approvals/${approvalId}/reject`, {
+      method: "POST",
+    }),
+
+  getKnowledgeStatus: () =>
+    apiFetch<{ documents: number; chunks: number; by_visibility: Record<string, number> }>(
+      "/assistant/knowledge/status"
+    ),
+
+  reindexKnowledge: () =>
+    apiFetch<{ status: string; documents: number; created: number; updated: number; unchanged: number }>(
+      "/assistant/knowledge/reindex",
+      { method: "POST" }
+    ),
+};
+
+
 
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authApi, profileApi } from "@/lib/api";
-import { setToken, setUser } from "@/lib/auth";
+import { clearSession, setToken, setUser, syncServerSession } from "@/lib/auth";
 import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -30,6 +30,7 @@ export default function LoginPage() {
         password,
       });
 
+      await syncServerSession(tokenResponse.access_token);
       setToken(tokenResponse.access_token);
 
       // 2. Fetch authenticated user data
@@ -51,6 +52,14 @@ export default function LoginPage() {
         router.push("/college/dashboard");
         return;
       }
+      if (currentUser.role === "hr") {
+        router.push("/hr/dashboard");
+        return;
+      }
+      if (currentUser.role === "hr_pending") {
+        router.push("/hr/pending");
+        return;
+      }
 
       // 5. Route student based on profile status
       const existingProfile = await profileApi.getProfile();
@@ -60,6 +69,7 @@ export default function LoginPage() {
         router.push("/onboarding");
       }
     } catch (err: any) {
+      clearSession();
       setError(err.message || "Invalid email or password. Please try again.");
     } finally {
       setLoading(false);

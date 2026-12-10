@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AlertTriangle, Zap } from "lucide-react";
 
 interface BucketNode {
   key: string;
@@ -29,9 +30,20 @@ export default function HashMapBucketsVisualizer({
   params = {},
   activeStep = 0,
   reducedMotion = false,
+  onParamChange,
 }: HashMapBucketsVisualizerProps) {
   const [capacity, setCapacity] = useState(params.capacity || 8);
   const treeifyThreshold = params.treeify_threshold || 8;
+
+  // Single Source of Truth: derive active bucket and trace step directly from activeStep prop
+  const effectiveStep = Math.min(Math.max(activeStep ?? 0, 0), 3);
+  const stepConfigs = [
+    { bucket: 2, key: "user_id", log: "Step 1: Hash calculation: hash('user_id') = 18 -> Index: 18 % 8 = Bucket 2." },
+    { bucket: 4, key: "role", log: "Step 2: Key 'role' placed in Bucket 4 via hash remainder indexing." },
+    { bucket: 6, key: "status", log: "Step 3: Key 'status' placed in Bucket 6 with collision-free O(1) slot allocation." },
+    { bucket: 1, key: "points", log: "Step 4: Key 'points' resolved in Bucket 1. Collision resolution via linked chaining." },
+  ];
+  const cfg = stepConfigs[effectiveStep];
 
   const [inputKey, setInputKey] = useState("apple");
   const [inputValue, setInputValue] = useState("100");
@@ -60,6 +72,10 @@ export default function HashMapBucketsVisualizer({
   const [logMessage, setLogMessage] = useState(
     "HashMap initialized. Insert key-value pairs or query existing keys to trace bucket index calculation."
   );
+
+  const activeBucket = highlightBucket !== null ? highlightBucket : cfg.bucket;
+  const activeKey = highlightKey !== null ? highlightKey : cfg.key;
+  const activeLog = logMessage !== "HashMap initialized. Insert key-value pairs or query existing keys to trace bucket index calculation." ? logMessage : cfg.log;
 
   const totalEntries = buckets.reduce((acc, b) => acc + b.length, 0);
   const loadFactor = (totalEntries / capacity).toFixed(2);
@@ -164,23 +180,23 @@ export default function HashMapBucketsVisualizer({
   };
 
   return (
-    <div className="space-y-4 text-slate-200">
+    <div className="space-y-4 text-slate-800">
       {/* Top Input & Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
             value={inputKey}
             onChange={(e) => setInputKey(e.target.value)}
             placeholder="Key"
-            className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono text-cyan-300 w-28 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono text-cyan-700 w-28 focus:outline-none focus:ring-1 focus:ring-cyan-500"
           />
           <input
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder="Value"
-            className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono text-emerald-300 w-24 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-mono text-emerald-700 w-24 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
           <button
             onClick={handlePut}
@@ -196,23 +212,25 @@ export default function HashMapBucketsVisualizer({
           </button>
           <button
             onClick={handleForceCollisions}
-            className="px-2.5 py-1 bg-amber-600/80 hover:bg-amber-500 text-white text-xs rounded-lg transition"
+            className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition inline-flex items-center gap-1"
           >
-            💥 Force Collisions
+            <Zap className="w-3.5 h-3.5" />
+            <span>Force Collisions</span>
           </button>
           {parseFloat(loadFactor) >= 0.75 && (
             <button
               onClick={handleResize}
-              className="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg animate-pulse"
+              className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg animate-pulse inline-flex items-center gap-1"
             >
-              ⚠️ Rehash (2x)
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Rehash (2x)</span>
             </button>
           )}
         </div>
 
         <button
           onClick={handleReset}
-          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg border border-slate-700"
+          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs rounded-lg border border-slate-300"
         >
           Reset
         </button>
@@ -220,49 +238,50 @@ export default function HashMapBucketsVisualizer({
 
       {/* Metrics Header */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
-        <div className="bg-slate-900 border border-slate-800 p-2.5 rounded-lg">
-          <span className="text-slate-400 block text-[10px]">Bucket Capacity</span>
-          <span className="text-cyan-400 font-bold text-sm">{capacity}</span>
+        <div className="bg-white border border-slate-200 p-2.5 rounded-lg">
+          <span className="text-slate-600 block text-[10px]">Bucket Capacity</span>
+          <span className="text-cyan-700 font-bold text-sm">{capacity}</span>
         </div>
-        <div className="bg-slate-900 border border-slate-800 p-2.5 rounded-lg">
-          <span className="text-slate-400 block text-[10px]">Total Key-Values</span>
-          <span className="text-emerald-400 font-bold text-sm">{totalEntries}</span>
+        <div className="bg-white border border-slate-200 p-2.5 rounded-lg">
+          <span className="text-slate-600 block text-[10px]">Total Key-Values</span>
+          <span className="text-emerald-700 font-bold text-sm">{totalEntries}</span>
         </div>
-        <div className="bg-slate-900 border border-slate-800 p-2.5 rounded-lg">
-          <span className="text-slate-400 block text-[10px]">Load Factor</span>
-          <span className={`font-bold text-sm ${parseFloat(loadFactor) >= 0.75 ? "text-rose-400" : "text-amber-300"}`}>
+        <div className="bg-white border border-slate-200 p-2.5 rounded-lg">
+          <span className="text-slate-600 block text-[10px]">Load Factor</span>
+          <span className={`font-bold text-sm ${parseFloat(loadFactor) >= 0.75 ? "text-rose-700" : "text-amber-700"}`}>
             {loadFactor} / 0.75
           </span>
         </div>
-        <div className="bg-slate-900 border border-slate-800 p-2.5 rounded-lg">
-          <span className="text-slate-400 block text-[10px]">Hash Index Formula</span>
-          <span className="text-purple-300 font-bold text-xs">hash(k) % {capacity}</span>
+        <div className="bg-white border border-slate-200 p-2.5 rounded-lg">
+          <span className="text-slate-600 block text-[10px]">Hash Index Formula</span>
+          <span className="text-purple-700 font-bold text-xs">hash(k) % {capacity}</span>
         </div>
       </div>
 
       {/* Buckets Array & Collision Chains */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2.5 overflow-x-auto">
-        <div className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 overflow-x-auto">
+        <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
           Node&lt;K,V&gt;[] table (Buckets Array)
         </div>
 
         <div className="space-y-2">
           {buckets.map((bucket, bIdx) => {
-            const isTarget = highlightBucket === bIdx;
+            const isTarget = activeBucket === bIdx;
             const isTreeified = bucket.length >= treeifyThreshold;
 
             return (
               <div
                 key={bIdx}
-                className={`flex items-center gap-2 p-2 rounded-lg border transition ${
+                onClick={() => onParamChange?.("activeStep", bIdx % 4)}
+                className={`flex items-center gap-2 p-2 rounded-lg border transition cursor-pointer ${
                   isTarget
-                    ? "border-cyan-500 bg-cyan-950/30"
-                    : "border-slate-800 bg-slate-950/60"
+                    ? "border-cyan-500 bg-cyan-50"
+                    : "border-slate-200 bg-slate-50 hover:border-slate-300"
                 }`}
               >
                 {/* Bucket Slot */}
-                <div className="w-20 min-w-[80px] font-mono text-xs flex items-center justify-between px-2 py-1 bg-slate-900 rounded border border-slate-700/80">
-                  <span className="text-cyan-400 font-bold">[{bIdx}]</span>
+                <div className="w-20 min-w-[80px] font-mono text-xs flex items-center justify-between px-2 py-1 bg-white rounded border border-slate-300">
+                  <span className="text-cyan-700 font-bold">[{bIdx}]</span>
                   <span className="text-[10px] text-slate-500">{bucket.length}</span>
                 </div>
 
@@ -273,7 +292,7 @@ export default function HashMapBucketsVisualizer({
                 {bucket.length === 0 ? (
                   <span className="text-[11px] font-mono text-slate-600 italic">null</span>
                 ) : isTreeified ? (
-                  <div className="flex items-center gap-1.5 bg-rose-950/40 border border-rose-700/60 px-3 py-1 rounded text-xs font-mono text-rose-200">
+                  <div className="flex items-center gap-1.5 bg-rose-50 border border-rose-300 px-3 py-1 rounded text-xs font-mono text-rose-800">
                     <span>🌳 TreeNode (Red-Black Tree, count={bucket.length})</span>
                   </div>
                 ) : (
@@ -285,12 +304,12 @@ export default function HashMapBucketsVisualizer({
                           <div
                             className={`px-2 py-1 rounded text-xs font-mono border transition ${
                               isMatch
-                                ? "border-emerald-500 bg-emerald-950/80 text-emerald-200 font-bold shadow-md shadow-emerald-900/50"
-                                : "border-slate-700 bg-slate-900 text-slate-300"
+                                ? "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold shadow-md shadow-xs"
+                                : "border-slate-300 bg-white text-slate-700"
                             }`}
                           >
-                            <span className="text-cyan-300">{node.key}</span>:{" "}
-                            <span className="text-emerald-300">{node.value}</span>
+                            <span className="text-cyan-700">{node.key}</span>:{" "}
+                            <span className="text-emerald-700">{node.value}</span>
                           </div>
                           {nIdx < bucket.length - 1 && (
                             <span className="text-slate-600 font-mono text-xs">➔</span>
@@ -308,15 +327,15 @@ export default function HashMapBucketsVisualizer({
       </div>
 
       {searchStatus && (
-        <div className="p-2.5 bg-emerald-950/30 border border-emerald-700/50 rounded-lg text-xs font-mono text-emerald-300">
+        <div className="p-2.5 bg-emerald-50 border border-emerald-300 rounded-lg text-xs font-mono text-emerald-700">
           ✓ {searchStatus}
         </div>
       )}
 
       {/* Info / Log Footer */}
-      <div className="p-2.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-slate-400 flex items-center gap-2">
-        <span className="text-cyan-400">ℹ</span>
-        <span>{logMessage}</span>
+      <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-600 flex items-center gap-2">
+        <span className="text-cyan-700">ℹ</span>
+        <span>{activeLog}</span>
       </div>
     </div>
   );

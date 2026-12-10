@@ -5,16 +5,25 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  Calendar,
   Check,
+  Clock,
   Compass,
+  Layers,
   Sparkles,
   GraduationCap,
   Award,
   CheckCircle2,
 } from "lucide-react";
-import { profileApi, domainApi, authApi } from "@/lib/api";
-import { isAuthenticated, getUser } from "@/lib/auth";
-import { Domain, SkillLevel, SelfRatedSkill, User, Profile } from "@/types";
+import { profileApi, domainApi, authApi, isDomainInAuthoring } from "@/lib/api";
+import { isAuthenticated } from "@/lib/auth";
+import {
+  Domain,
+  SkillLevel,
+  SelfRatedSkill,
+  StartingKnowledgeLevel,
+  User,
+} from "@/types";
 import DomainDiscoveryModal from "@/components/DomainDiscoveryModal";
 import { Card } from "@/components/ui/Card";
 import { AlertBanner } from "@/components/ui/AlertBanner";
@@ -243,22 +252,36 @@ function getProgramSetsInfo(course: string, year: number, domainName?: string): 
 }
 
 const COURSE_OPTIONS = [
-  "BCA",
-  "MCA",
+  { code: "BCA", label: "BCA — Bachelor of Computer Applications", years: 3, totalSemesters: 6 },
+  { code: "MCA", label: "MCA — Master of Computer Applications", years: 2, totalSemesters: 4 },
+] as const;
+
+const STARTING_KNOWLEDGE_OPTIONS: {
+  value: StartingKnowledgeLevel;
+  summary: string;
+}[] = [
+  { value: "Beginner", summary: "New to core syntax & fundamentals; step-by-step scaffolding." },
+  { value: "Intermediate", summary: "Comfortable with core concepts; ready for APIs & projects." },
+  { value: "Advanced", summary: "Strong practical skills; focus on architecture & systems." },
+  { value: "Master", summary: "Deep specialization, performance tuning & capstone rigor." },
 ];
 
-function getYearOptions(course: string) {
-  if ((course || "").toUpperCase().includes("MCA")) {
-    return [
-      { value: 1, label: "1st Year (1st / 2nd Sem)" },
-      { value: 2, label: "2nd Year / Final Year (3rd / 4th Sem)" },
-    ];
-  }
-  return [
-    { value: 1, label: "1st Year (1st / 2nd Sem)" },
-    { value: 2, label: "2nd Year (3rd / 4th Sem)" },
-    { value: 3, label: "3rd Year / Final Year (5th / 6th Sem)" },
-  ];
+function getMaxSemesters(course: string): number {
+  return (course || "").toUpperCase().includes("MCA") ? 4 : 6;
+}
+
+function getSemesterOptions(course: string) {
+  const maxSem = getMaxSemesters(course);
+  return Array.from({ length: maxSem }, (_, idx) => {
+    const sem = idx + 1;
+    const year = Math.ceil(sem / 2);
+    return {
+      value: sem,
+      year,
+      label: `Semester ${sem}`,
+      sublabel: `Year ${year}`,
+    };
+  });
 }
 
 function OnboardingContent() {
@@ -275,12 +298,26 @@ function OnboardingContent() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [domains, setDomains] = useState<Domain[]>([]);
 
-  // Step 1: Academic Profile
+  // Step 1: Academic Profile & Semester Context
   const [fullName, setFullName] = useState("");
   const [collegeName, setCollegeName] = useState("");
   const [course, setCourse] = useState("BCA");
-  const [yearOfStudy, setYearOfStudy] = useState<number>(1);
+  const [currentSemester, setCurrentSemester] = useState<number | null>(null);
+  const [hoursPerWeek, setHoursPerWeek] = useState<number>(15);
+  const [usableWeeksPerSemester, setUsableWeeksPerSemester] = useState<number>(18);
+  const [startingKnowledge, setStartingKnowledge] = useState<StartingKnowledgeLevel | null>(null);
+  const [degreeSwitchNotice, setDegreeSwitchNotice] = useState<string | null>(null);
+  const [existingUnconfirmedNotice, setExistingUnconfirmedNotice] = useState(false);
   const [shortGoal, setShortGoal] = useState("");
+
+  const maxSemesters = getMaxSemesters(course);
+  const degreeDurationYears = course.toUpperCase().includes("MCA") ? 2 : 3;
+  const yearOfStudy = currentSemester ? Math.ceil(currentSemester / 2) : 1;
+  const remainingSemesters =
+    currentSemester !== null && currentSemester >= 1 && currentSemester <= maxSemesters
+      ? maxSemesters - currentSemester + 1
+      : null;
+  const availableHoursPerSemester = usableWeeksPerSemester * hoursPerWeek;
 
   // Step 2: Domain
   const [selectedDomainId, setSelectedDomainId] = useState<number | null>(null);
@@ -306,7 +343,7 @@ function OnboardingContent() {
         // Fetch current user and domain list in parallel
         const [me, domainList] = await Promise.all([
           authApi.getMe(),
-          domainApi.list(),
+          domainApi.listRegistryAll().catch(() => domainApi.list()),
         ]);
         setCurrentUser(me);
         setDomains(domainList);
@@ -315,23 +352,72 @@ function OnboardingContent() {
           setCollegeName(me.college_name);
         }
 
+        const isEnrollableDomain = (d: Domain) =>
+          d.is_enrollable && !isDomainInAuthoring(d) && d.status !== "COMING_SOON" && d.status !== "AUTHORING_ONLY";
+
         // Check if there is an existing profile
-        const existingProfile = await profileApi.getProfile();
+        const existingProfile = await profileApi.getProfile().catch(() => null);
         if (existingProfile) {
           if (existingProfile.college_name) setCollegeName(existingProfile.college_name);
-          if (existingProfile.course) setCourse(existingProfile.course);
-          if (existingProfile.year_of_study) setYearOfStudy(existingProfile.year_of_study);
+          const resolvedCourse = (existingProfile.course || "").toUpperCase().includes("MCA")
+            ? "MCA"
+            : "BCA";
+          setCourse(resolvedCourse);
+
+          // Never silently fabricate Semester 1 for existing profiles with missing semester
+          const allowedMax = getMaxSemesters(resolvedCourse);
+          if (
+            typeof existingProfile.current_semester === "number" &&
+            existingProfile.current_semester >= 1 &&
+            existingProfile.current_semester <= allowedMax
+          ) {
+            setCurrentSemester(existingProfile.current_semester);
+          } else {
+            setCurrentSemester(null);
+            setExistingUnconfirmedNotice(true);
+          }
+
+          if (
+            typeof existingProfile.hours_per_week === "number" &&
+            existingProfile.hours_per_week >= 5 &&
+            existingProfile.hours_per_week <= 30
+          ) {
+            setHoursPerWeek(existingProfile.hours_per_week);
+          }
+          if (
+            typeof existingProfile.usable_weeks_per_semester === "number" &&
+            existingProfile.usable_weeks_per_semester >= 16 &&
+            existingProfile.usable_weeks_per_semester <= 20
+          ) {
+            setUsableWeeksPerSemester(existingProfile.usable_weeks_per_semester);
+          }
+          if (existingProfile.starting_knowledge) {
+            setStartingKnowledge(existingProfile.starting_knowledge);
+            setIsTotalBeginner(existingProfile.starting_knowledge === "Beginner");
+          }
+
           if (existingProfile.short_goal) setShortGoal(existingProfile.short_goal);
           if (existingProfile.duration_months) {
             setDurationMonths(existingProfile.duration_months);
           }
           if (existingProfile.domain_id) {
-            setSelectedDomainId(existingProfile.domain_id);
+            const enrolledDomain = domainList.find((d) => d.id === existingProfile.domain_id);
+            if (enrolledDomain && isEnrollableDomain(enrolledDomain)) {
+              setSelectedDomainId(existingProfile.domain_id);
+            } else {
+              const firstActive = domainList.find(isEnrollableDomain);
+              if (firstActive) setSelectedDomainId(firstActive.id);
+            }
           } else if (existingProfile.target_role && domainList.length > 0) {
             const found = domainList.find(
               (d) => d.name.toLowerCase() === existingProfile.target_role.toLowerCase()
             );
-            if (found) setSelectedDomainId(found.id);
+            if (found && isEnrollableDomain(found)) {
+              setSelectedDomainId(found.id);
+            } else {
+              const firstActive = domainList.find(isEnrollableDomain);
+              if (firstActive) setSelectedDomainId(firstActive.id);
+            }
           }
 
           if (existingProfile.self_rated_skills && existingProfile.self_rated_skills.length > 0) {
@@ -342,7 +428,12 @@ function OnboardingContent() {
             setRatedSkills(skillMap);
           }
         } else if (domainList.length > 0) {
-          setSelectedDomainId(domainList[0].id);
+          const firstActive = domainList.find(isEnrollableDomain);
+          if (firstActive) {
+            setSelectedDomainId(firstActive.id);
+          } else {
+            setSelectedDomainId(domainList[0].id);
+          }
         }
 
         // Support direct step jump if triggered via change domain (e.g., ?step=2)
@@ -393,10 +484,54 @@ function OnboardingContent() {
   };
 
   // Validation before proceeding between steps
+  const handleSelectCourse = (nextCourse: string) => {
+    const nextMax = getMaxSemesters(nextCourse);
+    setCourse(nextCourse);
+    setError(null);
+    if (currentSemester !== null && currentSemester > nextMax) {
+      const prevSem = currentSemester;
+      setCurrentSemester(null);
+      setDegreeSwitchNotice(
+        `Semester ${prevSem} exceeds ${nextCourse}'s 1-${nextMax} limit. Please select your current ${nextCourse} semester.`
+      );
+    } else {
+      setDegreeSwitchNotice(null);
+    }
+  };
+
   const handleNextFromStep1 = () => {
     setError(null);
-    if (!collegeName.trim()) {
-      setError("Please provide your college name.");
+    if (!collegeName.trim() || collegeName.trim().length < 2) {
+      setError("Please provide your college name (at least 2 characters).");
+      return;
+    }
+    if (course !== "BCA" && course !== "MCA") {
+      setError("Please choose either BCA or MCA as your degree program.");
+      return;
+    }
+    if (
+      currentSemester === null ||
+      !Number.isInteger(currentSemester) ||
+      currentSemester < 1 ||
+      currentSemester > maxSemesters
+    ) {
+      setError(`Please select a valid semester (1-${maxSemesters}) for ${course}.`);
+      return;
+    }
+    if (!Number.isInteger(hoursPerWeek) || hoursPerWeek < 5 || hoursPerWeek > 30) {
+      setError("Weekly study hours must be a whole number between 5 and 30.");
+      return;
+    }
+    if (
+      !Number.isInteger(usableWeeksPerSemester) ||
+      usableWeeksPerSemester < 16 ||
+      usableWeeksPerSemester > 20
+    ) {
+      setError("Usable study weeks per semester must be between 16 and 20.");
+      return;
+    }
+    if (!startingKnowledge) {
+      setError("Please select your starting knowledge level (Beginner, Intermediate, Advanced, or Master).");
       return;
     }
     setStep(2);
@@ -409,10 +544,20 @@ function OnboardingContent() {
       return;
     }
     const domainObj = domains.find((d) => d.id === selectedDomainId);
-    if (domainObj) {
-      const pSets = getProgramSetsInfo(course, yearOfStudy, domainObj.name);
-      setDurationMonths(Math.max(5, pSets.setCount * 2));
+    if (!domainObj || !domainObj.is_enrollable || isDomainInAuthoring(domainObj) || domainObj.status === "AUTHORING_ONLY") {
+      setError(
+        "The Forward Deployed Engineer track is currently in authoring. Please select one of the active tracks: Java Developer, Python Developer, Full Stack Web Developer, or Data Analyst."
+      );
+      return;
     }
+    if (domainObj.status === "COMING_SOON") {
+      setError(
+        `The ${domainObj.name} track is coming soon. Enrollment is currently open for active tracks: Java Developer, Python Developer, Full Stack Web Developer, and Data Analyst.`
+      );
+      return;
+    }
+    const pSets = getProgramSetsInfo(course, yearOfStudy, domainObj.name);
+    setDurationMonths(Math.max(5, pSets.setCount * 2));
     setStep(3);
   };
 
@@ -428,8 +573,35 @@ function OnboardingContent() {
 
   // Final submission of profile
   const handleFinalSubmit = async () => {
-    if (!currentDomain) {
-      setError("No domain selected.");
+    if (
+      currentSemester === null ||
+      currentSemester < 1 ||
+      currentSemester > maxSemesters
+    ) {
+      setError(`Please select a valid semester (1-${maxSemesters}) for ${course}.`);
+      setStep(1);
+      return;
+    }
+    if (!Number.isInteger(hoursPerWeek) || hoursPerWeek < 5 || hoursPerWeek > 30) {
+      setError("Weekly study hours must be between 5 and 30.");
+      setStep(1);
+      return;
+    }
+    if (!startingKnowledge) {
+      setError("Please select your starting knowledge level.");
+      setStep(1);
+      return;
+    }
+    if (!currentDomain || !currentDomain.is_enrollable || isDomainInAuthoring(currentDomain) || currentDomain.status === "AUTHORING_ONLY") {
+      setError(
+        "The Forward Deployed Engineer track is currently in authoring. Please select one of the active tracks: Java Developer, Python Developer, Full Stack Web Developer, or Data Analyst."
+      );
+      return;
+    }
+    if (currentDomain.status === "COMING_SOON") {
+      setError(
+        `The ${currentDomain.name} track is coming soon. Enrollment is currently open for active tracks: Java Developer, Python Developer, Full Stack Web Developer, and Data Analyst.`
+      );
       return;
     }
 
@@ -449,7 +621,9 @@ function OnboardingContent() {
       await profileApi.upsertProfile({
         college_name: collegeName.trim(),
         course: course.trim(),
-        year_of_study: Number(yearOfStudy),
+        year_of_study: yearOfStudy,
+        degree_duration_years: degreeDurationYears,
+        current_semester: currentSemester,
         target_role: currentDomain.name,
         domain_id: currentDomain.id,
         duration_months: durationMonths,
@@ -457,7 +631,9 @@ function OnboardingContent() {
         self_rated_skills: selfRatedArray,
         skills: flatSkills,
         interests: [currentDomain.name, "Software Development"],
-        hours_per_week: 15,
+        hours_per_week: hoursPerWeek,
+        usable_weeks_per_semester: usableWeeksPerSemester,
+        starting_knowledge: startingKnowledge,
         short_goal: shortGoal.trim() ? shortGoal.trim() : null,
       });
 
@@ -537,47 +713,207 @@ function OnboardingContent() {
               </span>
             </div>
 
+            {existingUnconfirmedNotice && currentSemester === null && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                <strong className="font-bold block">Confirm Your Current Semester</strong>
+                <span>
+                  Your existing profile does not have a confirmed semester yet. Please select your exact current semester and starting knowledge level below so your schedule is accurately calibrated.
+                </span>
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Degree / Course <span className="text-red-500">*</span>
+                Degree / Program <span className="text-red-500">*</span>
               </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {COURSE_OPTIONS.map((opt) => {
+                  const isSelected = course === opt.code;
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => handleSelectCourse(opt.code)}
+                      aria-pressed={isSelected}
+                      className={`p-3.5 rounded-xl border-2 text-left transition-all ${
+                        isSelected
+                          ? "border-indigo-600 bg-indigo-50/50 text-slate-900 shadow-2xs"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-extrabold text-sm text-slate-900">{opt.code}</span>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          {opt.years} Years &bull; {opt.totalSemesters} Semesters
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1">{opt.label}</p>
+                    </button>
+                  );
+                })}
+              </div>
+              {degreeSwitchNotice && (
+                <p className="mt-2 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                  {degreeSwitchNotice}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="onboarding-semester-select"
+                  className="block text-xs font-semibold text-slate-700 uppercase tracking-wider"
+                >
+                  Current Semester ({course}: 1–{maxSemesters}) <span className="text-red-500">*</span>
+                </label>
+                {remainingSemesters !== null && (
+                  <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
+                    {remainingSemesters} {remainingSemesters === 1 ? "semester" : "semesters"} remaining
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {getSemesterOptions(course).map((sOpt) => {
+                  const active = currentSemester === sOpt.value;
+                  return (
+                    <button
+                      key={sOpt.value}
+                      type="button"
+                      onClick={() => {
+                        setCurrentSemester(sOpt.value);
+                        setDegreeSwitchNotice(null);
+                      }}
+                      aria-pressed={active}
+                      className={`px-3 py-2.5 rounded-xl border text-left transition-all ${
+                        active
+                          ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
+                          : "border-slate-200 bg-white text-slate-800 hover:border-indigo-300"
+                      }`}
+                    >
+                      <div className="text-xs font-bold">{sOpt.label}</div>
+                      <div className={`text-[11px] ${active ? "text-indigo-100" : "text-slate-500"}`}>
+                        {sOpt.sublabel}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
               <select
-                value={course}
+                id="onboarding-semester-select"
+                aria-label="Current Semester"
+                value={currentSemester ?? ""}
                 onChange={(e) => {
-                  const val = e.target.value;
-                  setCourse(val);
-                  if (val === "MCA" && yearOfStudy > 2) {
-                    setYearOfStudy(2);
-                  }
+                  const val = e.target.value ? Number(e.target.value) : null;
+                  setCurrentSemester(val);
+                  setDegreeSwitchNotice(null);
                 }}
-                className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                className="sr-only"
               >
-                {COURSE_OPTIONS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
+                <option value="">Select semester...</option>
+                {getSemesterOptions(course).map((sOpt) => (
+                  <option key={sOpt.value} value={sOpt.value}>
+                    {sOpt.label} ({sOpt.sublabel})
                   </option>
                 ))}
               </select>
-              <div className="mt-1.5 text-[11px] text-slate-500">
-                OpportunityAI is built specifically for BCA and MCA students with multi-semester curriculum sets.
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="onboarding-hours-input"
+                    className="text-xs font-semibold text-slate-700 uppercase tracking-wider flex items-center gap-1.5"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Weekly Study Hours (5–30) <span className="text-red-500">*</span></span>
+                  </label>
+                </div>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="range"
+                    min={5}
+                    max={30}
+                    value={Math.min(30, Math.max(5, Number(hoursPerWeek) || 15))}
+                    onChange={(e) => setHoursPerWeek(Number(e.target.value))}
+                    aria-label="Weekly Study Hours Slider"
+                    className="flex-1 accent-indigo-600 cursor-pointer"
+                  />
+                  <input
+                    id="onboarding-hours-input"
+                    type="number"
+                    min={5}
+                    max={30}
+                    value={hoursPerWeek}
+                    onChange={(e) => setHoursPerWeek(Number(e.target.value))}
+                    className="w-20 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900 text-center focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Dedicated study hours per week (5 to 30 hrs).
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="onboarding-usable-weeks"
+                    className="text-xs font-semibold text-slate-700 uppercase tracking-wider flex items-center gap-1.5"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Usable Weeks / Sem (16–20)</span>
+                  </label>
+                  <span className="text-xs font-bold text-indigo-700">{usableWeeksPerSemester} wks</span>
+                </div>
+                <input
+                  id="onboarding-usable-weeks"
+                  type="range"
+                  min={16}
+                  max={20}
+                  value={usableWeeksPerSemester}
+                  onChange={(e) => setUsableWeeksPerSemester(Number(e.target.value))}
+                  className="w-full accent-indigo-600 cursor-pointer"
+                />
+                <p className="text-[11px] text-slate-600">
+                  1 semester = 6 months (26 calendar weeks) &bull;{" "}
+                  <strong className="text-slate-900">{availableHoursPerSemester} hrs/sem</strong>{" "}
+                  available ({usableWeeksPerSemester} &times; {hoursPerWeek})
+                </p>
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                Current Year of Study <span className="text-red-500">*</span>
+                Starting Knowledge Level <span className="text-red-500">*</span>
               </label>
-              <select
-                value={yearOfStudy}
-                onChange={(e) => setYearOfStudy(Number(e.target.value))}
-                className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-              >
-                {getYearOptions(course).map((y) => (
-                  <option key={y.value} value={y.value}>
-                    {y.label}
-                  </option>
-                ))}
-              </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {STARTING_KNOWLEDGE_OPTIONS.map((opt) => {
+                  const selected = startingKnowledge === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        setStartingKnowledge(opt.value);
+                        setIsTotalBeginner(opt.value === "Beginner");
+                      }}
+                      aria-pressed={selected}
+                      className={`p-3 rounded-xl border-2 text-left transition-all ${
+                        selected
+                          ? "border-indigo-600 bg-indigo-50/50 shadow-2xs"
+                          : "border-slate-200 bg-white hover:border-indigo-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold text-slate-900">{opt.value}</span>
+                        {selected && <Check className="w-3.5 h-3.5 text-indigo-600" />}
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1 leading-snug">{opt.summary}</p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div>
@@ -652,36 +988,79 @@ function OnboardingContent() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {domains.map((d) => {
+                const isAuthoring = isDomainInAuthoring(d) || d.status === "AUTHORING_ONLY";
+                const isComingSoon = d.status === "COMING_SOON";
+                const isEnrollable = d.is_enrollable && !isAuthoring && !isComingSoon;
                 const isSelected = selectedDomainId === d.id;
                 return (
                   <div
                     key={d.id}
-                    onClick={() => setSelectedDomainId(d.id)}
-                    className={`p-5 rounded-2xl border-2 cursor-pointer transition-all relative ${
-                      isSelected
-                        ? "border-indigo-600 bg-indigo-50/40 shadow-sm"
-                        : "border-slate-200 hover:border-indigo-300 bg-white"
+                    onClick={() => {
+                      if (isEnrollable) {
+                        setSelectedDomainId(d.id);
+                      }
+                    }}
+                    className={`p-5 rounded-2xl border-2 transition-all relative ${
+                      !isEnrollable
+                        ? "border-slate-200 bg-slate-50/70 opacity-65 cursor-not-allowed"
+                        : isSelected
+                        ? "border-indigo-600 bg-indigo-50/40 shadow-sm cursor-pointer"
+                        : "border-slate-200 hover:border-indigo-300 bg-white cursor-pointer"
                     }`}
                   >
                     <div className="flex items-start justify-between mb-2">
-                      <h3 className="font-bold text-slate-900 text-base">
-                        {d.name}
-                      </h3>
-                      <div
-                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                          isSelected
-                            ? "border-indigo-600 bg-indigo-600 text-white text-xs"
-                            : "border-slate-300 bg-white"
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-bold text-slate-900 text-base">
+                          {d.name}
+                        </h3>
+                        {isAuthoring && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
+                            Curriculum in Authoring
+                          </span>
+                        )}
+                        {isComingSoon && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-full">
+                            Proposed Track • Coming Soon
+                          </span>
+                        )}
+                        {isEnrollable && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full">
+                            Active Track • 26 Weeks Ready
+                          </span>
+                        )}
                       </div>
+                      {isEnrollable && (
+                        <div
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                            isSelected
+                              ? "border-indigo-600 bg-indigo-600 text-white text-xs"
+                              : "border-slate-300 bg-white"
+                          }`}
+                        >
+                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                        </div>
+                      )}
                     </div>
                     <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed mb-3">
-                      {d.description}
+                      {isAuthoring
+                        ? "This specialized track is currently in active curriculum development. Enrollment is temporarily paused while lessons and units are being authored."
+                        : isComingSoon
+                        ? d.description || "This proposed domain is under curriculum development and will be available in an upcoming release."
+                        : d.description}
                     </p>
-                    <div className="text-[11px] font-semibold text-indigo-600 bg-indigo-50/80 px-2.5 py-1 rounded-md inline-block">
-                      {d.skills?.length || 0} Core Skills
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <div className="text-[11px] font-semibold text-indigo-600 bg-indigo-50/80 px-2.5 py-1 rounded-md inline-block">
+                        {isAuthoring
+                          ? "In Authoring"
+                          : isComingSoon
+                          ? `${d.suggested_competencies?.length || 0} Proposed Competencies`
+                          : `${d.skills?.length || 0} Core Skills`}
+                      </div>
+                      {d.category && (
+                        <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                          {d.category}
+                        </span>
+                      )}
                     </div>
                   </div>
                 );
@@ -724,25 +1103,26 @@ function OnboardingContent() {
               <button
                 type="button"
                 onClick={handleMarkBeginner}
-                className={`text-xs px-3 py-1.5 rounded-lg border font-medium transition-all ${
+                className={`text-xs px-3.5 py-2 rounded-xl border font-semibold transition-all ${
                   isTotalBeginner
-                    ? "bg-amber-100 border-amber-300 text-amber-900"
-                    : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                    ? "bg-amber-100 border-amber-300 text-amber-900 shadow-2xs"
+                    : "border-slate-200 text-slate-700 hover:bg-slate-50"
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-                  <span>I&apos;m starting from scratch</span>
+                  <span>I&apos;m starting from scratch (Beginner)</span>
                 </span>
               </button>
             </div>
 
             {isTotalBeginner && (
-              <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>
-                  No problem! Your roadmap will introduce each foundational concept from zero before progressing to advanced patterns.
-                </span>
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-950 flex items-start gap-2.5">
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="font-semibold block text-amber-900">Zero prior coding experience assumed!</strong>
+                  <span>Your personalized roadmap will begin directly at Week 1 Day 1 with foundational syntax, visual mental models, and step-by-step guidance.</span>
+                </div>
               </div>
             )}
 
@@ -831,10 +1211,15 @@ function OnboardingContent() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
                 <div>
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Program Calibration: <span className="text-indigo-600 font-bold">{course} (Year {yearOfStudy})</span>
+                    Program Calibration:{" "}
+                    <span className="text-indigo-600 font-bold">
+                      {course} &bull; Semester {currentSemester} of {maxSemesters} (Year {yearOfStudy})
+                    </span>
                   </p>
                   <h3 className="text-sm font-semibold text-slate-800 mt-1">
-                    {programSets.setCount} Semester Sets &bull; {programSets.tierLabel} Tiers &bull; ~{programSets.weeklyHours} hrs/week
+                    {remainingSemesters ?? programSets.setCount} Remaining Semesters &bull; {hoursPerWeek} hrs/week &bull;{" "}
+                    {availableHoursPerSemester} hrs/sem ({usableWeeksPerSemester} usable wks) &bull;{" "}
+                    <span className="text-indigo-700">{startingKnowledge}</span>
                   </h3>
                 </div>
                 <span className="text-xs px-3 py-1 rounded-full font-bold bg-indigo-50 border border-indigo-200 text-indigo-700">
@@ -845,10 +1230,10 @@ function OnboardingContent() {
               <div className="p-4 bg-indigo-50/70 border border-indigo-200/80 rounded-2xl text-xs text-indigo-950 space-y-2">
                 <div className="flex items-center gap-2 font-bold text-indigo-900">
                   <GraduationCap className="w-5 h-5 text-indigo-600 shrink-0" />
-                  <span>OpportunityAI Multi-Semester Model</span>
+                  <span>OpportunityAI Multi-Semester Model (6 Months / 26 Calendar Weeks per Semester)</span>
                 </div>
                 <p className="leading-relaxed text-indigo-900/90">
-                  {programSets.description} Inside each set, units become weeks and days using our structured <strong>7-day daily drills rhythm</strong>.
+                  {programSets.description} Calibrated to <strong>{usableWeeksPerSemester} usable study weeks</strong> per semester ({availableHoursPerSemester} total study hours per semester across {remainingSemesters ?? programSets.setCount} remaining semesters), starting at <strong>{startingKnowledge}</strong> level.
                 </p>
               </div>
 
@@ -920,7 +1305,7 @@ function OnboardingContent() {
             </p>
 
             <div className="bg-slate-50/70 rounded-2xl p-5 border border-slate-200 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-4 pb-3 border-b border-slate-200/80">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-3 border-b border-slate-200/80">
                 <div>
                   <span className="text-slate-400 block font-medium">Student</span>
                   <span className="font-semibold text-slate-800 text-sm">{fullName}</span>
@@ -930,12 +1315,31 @@ function OnboardingContent() {
                   <span className="font-semibold text-slate-800 text-sm">{collegeName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block font-medium">Degree &amp; Year</span>
+                  <span className="text-slate-400 block font-medium">Degree &amp; Semester</span>
                   <span className="font-semibold text-slate-800 text-sm">
-                    {course} (Year {yearOfStudy})
+                    {course} ({degreeDurationYears}Y) &bull; Semester {currentSemester} of {maxSemesters}
                   </span>
                 </div>
                 <div>
+                  <span className="text-slate-400 block font-medium">Remaining Semesters</span>
+                  <span className="font-semibold text-slate-800 text-sm">
+                    {remainingSemesters} {remainingSemesters === 1 ? "Semester" : "Semesters"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block font-medium">Study Capacity</span>
+                  <span className="font-semibold text-slate-800 text-sm">
+                    {hoursPerWeek} hrs/week &times; {usableWeeksPerSemester} wks = {availableHoursPerSemester} hrs/sem
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block font-medium">Starting Knowledge</span>
+                  <span className="font-semibold text-indigo-700 text-sm inline-flex items-center gap-1">
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>{startingKnowledge}</span>
+                  </span>
+                </div>
+                <div className="sm:col-span-2">
                   <span className="text-slate-400 block font-medium">Chosen Track</span>
                   <span className="font-semibold text-indigo-700 text-sm">
                     {currentDomain?.name}
@@ -951,7 +1355,7 @@ function OnboardingContent() {
                   const pSets = getProgramSetsInfo(course, yearOfStudy, currentDomain?.name);
                   return (
                     <span className="inline-block px-3 py-1 rounded-full font-bold bg-indigo-100 text-indigo-900">
-                      {pSets.setCount} Semester Sets ({pSets.tierLabel}) &bull; ~{pSets.weeklyHours} hrs/week
+                      {pSets.setCount} Semester Sets ({pSets.tierLabel}) &bull; {hoursPerWeek} hrs/week ({availableHoursPerSemester} hrs/sem)
                     </span>
                   );
                 })()}
@@ -1001,7 +1405,7 @@ function OnboardingContent() {
                   </>
                 ) : (
                   <>
-                    <span>Complete Onboarding &amp; Start Diagnostic</span>
+                    <span>Complete Onboarding &amp; Start Learning</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </>
                 )}

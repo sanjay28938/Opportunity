@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getToken, getUser, clearSession } from "@/lib/auth";
+import { authApi } from "@/lib/api";
 import { UserRole } from "@/types";
 import NotificationBell from "./NotificationBell";
 import {
@@ -20,7 +21,27 @@ import {
   LogIn,
   UserPlus,
   Lightbulb,
+  Briefcase,
+  Building2,
+  CheckCircle,
+  Clock,
+  Plus,
+  Zap,
+  BookOpen,
+  FolderKanban,
+  Award,
+  Bot,
 } from "lucide-react";
+
+interface NavLinkItem {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  exact: boolean;
+  title?: string;
+  matchPrefixes?: string[];
+  excludePrefixes?: string[];
+}
 
 export default function Navbar() {
   const router = useRouter();
@@ -45,7 +66,12 @@ export default function Navbar() {
     setMobileMenuOpen(false);
   }, [pathname]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Clear local session even if token already expired on the server
+    }
     clearSession();
     setIsLoggedIn(false);
     setUserRole(null);
@@ -54,10 +80,32 @@ export default function Navbar() {
     router.push("/login");
   };
 
-  const getRoleNavLinks = () => {
+  const isLinkActive = (link: NavLinkItem): boolean => {
+    if (link.excludePrefixes?.some((prefix) => pathname.startsWith(prefix))) {
+      return false;
+    }
+    if (link.matchPrefixes?.some((prefix) => pathname === prefix || pathname.startsWith(prefix))) {
+      return true;
+    }
+    return link.exact ? pathname === link.href : pathname.startsWith(link.href);
+  };
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
+
+  const getRoleNavLinks = (): NavLinkItem[] => {
     if (userRole === "head_admin") {
       return [
         { href: "/admin", label: "Admin Console", icon: Shield, exact: false },
+        { href: "/assistant", label: "AI Assistant", icon: Bot, exact: true },
+        { href: "/admin/hr-approvals", label: "HR Approvals", icon: Building2, exact: true },
+        { href: "/admin/shortlists", label: "Shortlists", icon: CheckCircle, exact: true },
         { href: "/ideas", label: "Idea Board", icon: Lightbulb, exact: false },
         { href: "/community", label: "Problem Hub", icon: Code2, exact: true },
       ];
@@ -65,15 +113,56 @@ export default function Navbar() {
     if (userRole === "college_admin") {
       return [
         { href: "/college/dashboard", label: "Campus Roster", icon: GraduationCap, exact: true },
+        { href: "/assistant", label: "AI Assistant", icon: Bot, exact: true },
+        { href: "/admin/shortlists", label: "Shortlists", icon: CheckCircle, exact: true },
         { href: "/college/ideas", label: "Ideas & Moderation", icon: Lightbulb, exact: true },
         { href: "/community", label: "Problem Hub", icon: Code2, exact: true },
       ];
     }
-    // student default
+    if (userRole === "hr") {
+      return [
+        { href: "/hr/dashboard", label: "Recruiter Hub", icon: Briefcase, exact: true },
+        { href: "/hr/requests/new", label: "Post Drive", icon: Plus, exact: true },
+      ];
+    }
+    if (userRole === "hr_pending") {
+      return [
+        { href: "/hr/pending", label: "Verification Status", icon: Clock, exact: true },
+      ];
+    }
+    // student default — complete end-to-end learning & career journey
     return [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
-      { href: "/ideas", label: "Idea Board", icon: Lightbulb, exact: false },
-      { href: "/community", label: "Problem Hub", icon: Code2, exact: true },
+      {
+        href: "/today",
+        label: "Today",
+        title: "Today's Daily Drill",
+        icon: Zap,
+        exact: false,
+        matchPrefixes: ["/today", "/curriculum/day"],
+      },
+      {
+        href: "/curriculum",
+        label: "Curriculum",
+        title: "Semester Plan, Weeks & Spaced Revision",
+        icon: BookOpen,
+        exact: false,
+        matchPrefixes: ["/curriculum", "/plan"],
+        excludePrefixes: ["/curriculum/day"],
+      },
+      { href: "/projects", label: "Projects", icon: FolderKanban, exact: false },
+      {
+        href: "/portfolio",
+        label: "Portfolio",
+        title: "Verified Portfolio & Credentials",
+        icon: Award,
+        exact: false,
+        matchPrefixes: ["/portfolio", "/verify"],
+      },
+      { href: "/recruitment", label: "Placements", icon: Briefcase, exact: false },
+      { href: "/ideas", label: "Ideas", icon: Lightbulb, exact: false },
+      { href: "/community", label: "Community", icon: Code2, exact: true },
+      { href: "/assistant", label: "AI Assistant", icon: Bot, exact: true },
       { href: "/profile", label: "Profile", icon: User, exact: true },
     ];
   };
@@ -84,17 +173,17 @@ export default function Navbar() {
     <header className="border-b border-slate-200/90 bg-white/95 backdrop-blur shadow-2xs sticky top-0 z-50">
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+        <Link href="/" className="flex items-center gap-2 shrink-0 group">
           <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-xs group-hover:bg-indigo-700 transition-colors">
             O
           </div>
-          <span className="font-bold text-xl tracking-tight text-slate-900">
+          <span className="font-bold text-lg xl:text-xl tracking-tight text-slate-900">
             Opportunity<span className="text-indigo-600">AI</span>
           </span>
         </Link>
 
-        {/* Desktop Navigation Links (>= 1024px) */}
-        <nav className="hidden lg:flex items-center gap-2 lg:gap-2.5">
+        {/* Desktop Navigation Links (>= 1280px) */}
+        <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-0.5 2xl:gap-1 min-w-0">
           {isLoggedIn ? (
             <>
               {mustChangePassword && (
@@ -109,14 +198,14 @@ export default function Navbar() {
 
               {roleLinks.map((link) => {
                 const Icon = link.icon;
-                const isActive = link.exact
-                  ? pathname === link.href
-                  : pathname.startsWith(link.href);
+                const isActive = isLinkActive(link);
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                    title={link.title || link.label}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`inline-flex items-center gap-1 text-xs font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isActive
                         ? "bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs"
                         : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
@@ -130,14 +219,17 @@ export default function Navbar() {
 
               <Link
                 href="/settings"
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                title="Settings"
+                aria-label="Settings"
+                aria-current={pathname === "/settings" ? "page" : undefined}
+                className={`inline-flex items-center justify-center p-2 rounded-lg transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                   pathname === "/settings"
                     ? "bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs"
                     : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
                 }`}
               >
-                <Settings className={`w-3.5 h-3.5 ${pathname === "/settings" ? "text-indigo-600" : "text-slate-500"}`} />
-                <span>Settings</span>
+                <Settings className={`w-4 h-4 ${pathname === "/settings" ? "text-indigo-600" : "text-slate-500"}`} />
+                <span className="sr-only">Settings</span>
               </Link>
 
               <div className="pl-1 pr-1 border-l border-slate-200 shrink-0">
@@ -146,7 +238,7 @@ export default function Navbar() {
 
               <button
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100/80 border border-rose-200/80 px-3 py-1.5 rounded-lg transition-colors shadow-2xs whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100/80 border border-rose-200/80 px-2.5 py-1.5 rounded-lg transition-colors shadow-2xs whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
               >
                 <LogOut className="w-3.5 h-3.5 text-rose-600" />
                 <span>Log Out</span>
@@ -172,22 +264,24 @@ export default function Navbar() {
           )}
         </nav>
 
-        {/* Mobile & Tablet Header Right Controls (< 1024px) */}
-        <div className="flex lg:hidden items-center gap-2">
+        {/* Mobile & Tablet Header Right Controls (< 1280px) */}
+        <div className="flex xl:hidden items-center gap-2">
           {isLoggedIn && <NotificationBell />}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
-            className="p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200/80"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            className="p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             {mobileMenuOpen ? <X className="w-5 h-5 text-slate-700" /> : <Menu className="w-5 h-5 text-slate-700" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile & Tablet Drawer / Dropdown Navigation (< 1024px) */}
+      {/* Mobile & Tablet Drawer / Dropdown Navigation (< 1280px) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200/90 bg-white px-4 py-3.5 space-y-1.5 shadow-lg">
+        <div id="mobile-nav-drawer" className="xl:hidden border-t border-slate-200/90 bg-white px-4 py-3.5 space-y-1.5 shadow-lg max-h-[calc(100vh-4rem)] overflow-y-auto">
           {isLoggedIn ? (
             <>
               {mustChangePassword && (
@@ -203,22 +297,21 @@ export default function Navbar() {
 
               {roleLinks.map((link) => {
                 const Icon = link.icon;
-                const isActive = link.exact
-                  ? pathname === link.href
-                  : pathname.startsWith(link.href);
+                const isActive = isLinkActive(link);
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-2.5 text-sm font-semibold px-3 py-2 rounded-lg transition-colors ${
+                    className={`flex items-center gap-2.5 text-sm font-semibold px-3 py-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                       isActive
                         ? "bg-indigo-50 text-indigo-700 border border-indigo-200/80"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <Icon className={`w-4 h-4 ${isActive ? "text-indigo-600" : "text-slate-500"}`} />
-                    <span>{link.label}</span>
+                    <span>{link.title || link.label}</span>
                   </Link>
                 );
               })}

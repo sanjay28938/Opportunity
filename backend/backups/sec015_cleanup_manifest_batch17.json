@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "action": "sec015_admin_sprawl_deactivate",
+  "applied_at": "2026-12-09T17:55:22.512083+00:00",
+  "migration_025_active": true,
+  "records": [
+    {
+      "user_id": 22,
+      "email": "admin_1795010165@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 25,
+      "email": "admin_1795010982@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 28,
+      "email": "admin_1795011012@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 31,
+      "email": "admin_1795011080@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 35,
+      "email": "admin_1795011127@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 39,
+      "email": "admin_1795011363@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 52,
+      "email": "admin_1dd8d1@opportunity.internal",
+      "classification": "confirmed_smoke_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 53,
+      "email": "admin_1795017178@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 58,
+      "email": "admin_1795025098@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 62,
+      "email": "admin_1795025191@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 66,
+      "email": "admin_1795025287@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 70,
+      "email": "admin_1795025364@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 74,
+      "email": "admin_1795025594@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 78,
+      "email": "admin_1795200212@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 82,
+      "email": "admin_1795201636@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 86,
+      "email": "admin_1795202084@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 90,
+      "email": "admin_1795202613@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 94,
+      "email": "admin_1795204049@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 98,
+      "email": "admin_1795248853@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 102,
+      "email": "admin_1795370109@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 106,
+      "email": "admin_1795377679@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    },
+    {
+      "user_id": 110,
+      "email": "admin_1795381183@opportunity.ai",
+      "classification": "confirmed_e2e_test",
+      "prior_is_active": true,
+      "new_is_active": false,
+      "prior_token_version": null,
+      "new_token_version": 2
+    }
+  ]
+}

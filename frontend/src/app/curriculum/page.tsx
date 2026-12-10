@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { curriculumApi } from "@/lib/api";
-import { isAuthenticated } from "@/lib/auth";
-import { CurriculumWeek, CurriculumDay } from "@/types/curriculum";
+import { enforceRoleAccess } from "@/lib/auth";
+import { CurriculumWeek, CurriculumDay, StudentPathResponse } from "@/types/curriculum";
 import SpacedReviewQueueCard from "@/components/curriculum/SpacedReviewQueueCard";
 import {
   Check,
@@ -16,17 +16,20 @@ import {
   ChevronRight,
   AlertCircle,
   Calendar,
+  GraduationCap,
+  FolderKanban,
+  Award,
 } from "lucide-react";
 
 export default function CurriculumRoadmapPage() {
   const router = useRouter();
   const [weeks, setWeeks] = useState<CurriculumWeek[]>([]);
+  const [studentPath, setStudentPath] = useState<StudentPathResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isAuthenticated()) {
-      router.push("/login");
+    if (!enforceRoleAccess(router, ["student", "head_admin"])) {
       return;
     }
 
@@ -34,8 +37,12 @@ export default function CurriculumRoadmapPage() {
       try {
         setLoading(true);
         setError(null);
-        const data = await curriculumApi.getWeeks();
+        const [data, pathData] = await Promise.all([
+          curriculumApi.getWeeks(),
+          curriculumApi.getStudentPath().catch(() => null),
+        ]);
         setWeeks(data);
+        setStudentPath(pathData);
       } catch (err: any) {
         if (err.status === 401) {
           router.push("/login");
@@ -112,14 +119,14 @@ export default function CurriculumRoadmapPage() {
             <span className="text-slate-800 font-semibold">Curriculum</span>
           </div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-            Curriculum Roadmap
+            Semester Curriculum &amp; Revision
           </h1>
           <p className="text-slate-600 text-sm mt-1">
-            Structured week-by-week curriculum with daily drills, interactive visuals, and hands-on practice.
+            Structured week-by-week semester roadmap with daily drills, interactive visuals, and spaced repetition.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/today"
             className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition shadow-xs flex items-center gap-2"
@@ -128,8 +135,101 @@ export default function CurriculumRoadmapPage() {
             <span>Today&apos;s Drill</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
+          <Link
+            href="/projects"
+            className="px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs rounded-xl transition shadow-2xs flex items-center gap-1.5"
+          >
+            <FolderKanban className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Projects</span>
+          </Link>
+          <Link
+            href="/portfolio"
+            className="px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs rounded-xl transition shadow-2xs flex items-center gap-1.5"
+          >
+            <Award className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Portfolio</span>
+          </Link>
         </div>
       </div>
+
+      {/* R-13 Semester Learning Plan Context */}
+      {studentPath && (
+        <div className="bg-gradient-to-r from-indigo-50/90 via-blue-50/70 to-slate-50 rounded-2xl border border-indigo-200/80 p-5 sm:p-6 shadow-xs mb-6 space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  <span>
+                    {studentPath.program_code} &middot; Semester {studentPath.current_semester || 1} of{" "}
+                    {studentPath.total_semesters || (studentPath.program_code === "MCA" ? 4 : 6)}
+                  </span>
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200">
+                  {studentPath.domain_name}
+                </span>
+                {studentPath.starting_knowledge && (
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 capitalize">
+                    Level: {studentPath.starting_knowledge}
+                  </span>
+                )}
+              </div>
+              <h2 className="text-lg font-bold text-slate-900">
+                Active Semester Study Budget &amp; Pathway Sets
+              </h2>
+              <p className="text-xs text-slate-600">
+                {studentPath.remaining_semesters ?? studentPath.set_count} remaining semester
+                {(studentPath.remaining_semesters ?? studentPath.set_count) === 1 ? "" : "s"} &middot;{" "}
+                <strong>{studentPath.weekly_study_hours || 10} hrs/week</strong> &times;{" "}
+                <strong>{studentPath.usable_weeks_per_semester} usable weeks</strong>{" "}
+                ({studentPath.available_study_hours_per_semester || (studentPath.weekly_study_hours || 10) * studentPath.usable_weeks_per_semester} study hrs / 6-month semester)
+              </p>
+            </div>
+            <Link
+              href="/onboarding"
+              className="shrink-0 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-indigo-700 border border-indigo-200 text-xs font-bold transition shadow-2xs self-start md:self-center"
+            >
+              Adjust Semester &amp; Hours
+            </Link>
+          </div>
+
+          {studentPath.sets && studentPath.sets.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+              {studentPath.sets.map((s) => {
+                const isActiveSet = s.set_number === studentPath.current_set_number;
+                return (
+                  <div
+                    key={s.id}
+                    className={`rounded-xl p-3 border text-xs transition ${
+                      isActiveSet
+                        ? "bg-white border-indigo-300 ring-1 ring-indigo-200 shadow-2xs"
+                        : "bg-white/70 border-slate-200/80 text-slate-600"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-bold text-slate-900">Set {s.set_number}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          s.status === "completed"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : s.status === "unlocked"
+                            ? "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                            : "bg-slate-100 text-slate-500 border border-slate-200"
+                        }`}
+                      >
+                        {s.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600">
+                      {Math.round(s.hours)}h total &middot; {s.units?.length || 0} units
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Progress Summary Card */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">

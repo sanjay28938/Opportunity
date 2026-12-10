@@ -147,13 +147,21 @@ def test_college_admin_provisioning_and_forced_password_gate(client, db_session)
     assert chg_res.status_code == 200
     assert chg_res.json()["status"] == "ok"
 
-    # Verification via /auth/me shows must_change_password is now False
+    # SEC-009: Password change invalidates previously issued JWTs (401)
     me_after = client.get("/auth/me", headers=admin_headers)
-    assert me_after.status_code == 200
-    assert me_after.json()["must_change_password"] is False
+    assert me_after.status_code == 401
 
-    # Now protected endpoints are unblocked
-    prot_res2 = client.get("/college-admin/my-college", headers=admin_headers)
+    # Re-authenticate with new password and verify must_change_password is now False
+    reauth_res = client.post(
+        "/auth/login",
+        json={"email": "dean_tech@demo.edu", "password": "PermanentSecurePass123!"},
+    )
+    assert reauth_res.status_code == 200
+    assert reauth_res.json()["must_change_password"] is False
+    fresh_admin_headers = {"Authorization": f"Bearer {reauth_res.json()['access_token']}"}
+
+    # Now protected endpoints are unblocked with fresh token
+    prot_res2 = client.get("/college-admin/my-college", headers=fresh_admin_headers)
     assert prot_res2.status_code == 200
     assert prot_res2.json()["college"]["name"] == "Demo Institute of Technology"
 
@@ -202,10 +210,10 @@ def test_deactivated_admin_cannot_login_or_call_api(client, db_session):
     assert login_attempt.status_code == 403
     assert "deactivated" in login_attempt.json()["detail"].lower()
 
-    # Existing JWT token is rejected on subsequent calls
+    # SEC-009: Deactivation invalidates existing JWT token immediately (401 Unauthorized)
     api_attempt = client.get("/college-admin/my-college", headers=admin_headers)
-    assert api_attempt.status_code == 403
-    assert "deactivated" in api_attempt.json()["detail"].lower()
+    assert api_attempt.status_code == 401
+    assert "invalidated" in api_attempt.json()["detail"].lower()
 
     # Head admin reactivates account
     react_res = client.patch(

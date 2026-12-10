@@ -120,6 +120,9 @@ class QuickCheckQuestionGradedResult(BaseModel):
     correct_option_index: int
     is_correct: bool
     explanation: str
+    distinct_score: int = 0
+    legacy_score: int = 0
+    is_completed: bool = False
 
 
 class QuickCheckGradeResponse(BaseModel):
@@ -144,7 +147,21 @@ class TaskHintResponse(BaseModel):
 class DayTaskResponse(BaseModel):
     id: int
     task_key: str
-    task_type: Literal["predict_output", "debug", "write_code", "short_explanation", "notepad", "written", "mini_build"]
+    task_type: Literal[
+        "predict_output",
+        "debug",
+        "write_code",
+        "sql_query",
+        "spreadsheet_analysis",
+        "data_analysis",
+        "dashboard_design",
+        "systems_integration",
+        "full_stack_build",
+        "short_explanation",
+        "notepad",
+        "written",
+        "mini_build",
+    ]
     title: str
     statement: str
     requires_concepts: list[str]
@@ -152,6 +169,8 @@ class DayTaskResponse(BaseModel):
     starter_code: str | None = None
     expected_output: str | None = None
     order_index: int
+    domain_id: int | None = None
+    language: Literal["python", "javascript", "sql", "java", "spreadsheet"] | None = None
     unlocked_hints: list[TaskHintResponse] = Field(default_factory=list)
     reference_solution: str | None = None  # None until attempt submitted
 
@@ -198,6 +217,7 @@ class CodeRunResult(BaseModel):
 class TaskGradeRequest(BaseModel):
     code: str = Field(..., min_length=1, description="Student solution code to grade")
     language: str = Field(default="python", description="Programming language")
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0, description="Optional self-reported confidence before execution")
 
 
 class TaskGradeResult(BaseModel):
@@ -211,6 +231,7 @@ class TaskGradeResult(BaseModel):
     feedback: str = Field(default="")
     execution_time_ms: float = Field(default=0.0)
     reference_solution: str | None = None
+    calibration: dict[str, Any] | None = Field(default=None, description="Optional single-attempt calibration reflection")
 
 
 # ============================================================================
@@ -355,6 +376,38 @@ class StudentReflectionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class StudentPilotFeedbackCreate(BaseModel):
+    lesson_clarity: int = Field(..., ge=1, le=5, description="1-5 rating of lesson explanation clarity")
+    topic_difficulty: int = Field(..., ge=1, le=5, description="1-5 rating of topic difficulty")
+    practical_usefulness: int = Field(..., ge=1, le=5, description="1-5 rating of practical career usefulness")
+    task_difficulty: int = Field(..., ge=1, le=5, description="1-5 rating of daily coding task difficulty")
+    hints_quality: int = Field(..., ge=1, le=5, description="1-5 rating of progressive hints helpfulness")
+    evaluation_feedback_quality: int = Field(..., ge=1, le=5, description="1-5 rating of auto-grader error feedback")
+    concept_confidence: int = Field(..., ge=1, le=5, description="1-5 rating of overall concept mastery confidence")
+    technical_problems: str | None = Field(default=None, description="Any platform or runtime technical problems encountered")
+    suggestions: str | None = Field(default=None, description="Actionable suggestions for improving this day's curriculum")
+
+
+class StudentPilotFeedbackResponse(BaseModel):
+    id: int
+    user_id: int
+    domain_id: int
+    day_id: int
+    lesson_clarity: int
+    topic_difficulty: int
+    practical_usefulness: int
+    task_difficulty: int
+    hints_quality: int
+    evaluation_feedback_quality: int
+    concept_confidence: int
+    technical_problems: str | None = None
+    suggestions: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # ============================================================================
 # 6. TODAY'S DRILL SUMMARY SCHEMA (Dashboard Widget)
 # ============================================================================
@@ -420,6 +473,16 @@ class StudentPathResponse(BaseModel):
     status: str
     current_set_number: int
     sets: list[StudentPathSetResponse]
+    current_semester: int | None = None
+    degree_duration_years: int | None = None
+    total_semesters: int | None = None
+    remaining_semesters: int | None = None
+    weekly_study_hours: int | None = None
+    usable_weeks_per_semester: int = 18
+    available_study_hours_per_semester: int | None = None
+    calendar_months_per_semester: int = 6
+    calendar_weeks_per_semester: int = 26
+    starting_knowledge: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

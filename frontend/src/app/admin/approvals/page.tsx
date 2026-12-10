@@ -212,8 +212,8 @@ export default function AdminApprovalsPage() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold animate-in slide-in-from-bottom">
-          <Bell className="w-4 h-4 text-emerald-400" />
+        <div className="fixed bottom-6 right-6 z-50 bg-white text-slate-900 border border-slate-200 px-5 py-3 rounded-2xl shadow-lg flex items-center gap-3 text-xs font-semibold animate-in slide-in-from-bottom">
+          <Bell className="w-4 h-4 text-emerald-600" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -253,13 +253,13 @@ export default function AdminApprovalsPage() {
             onClick={() => setActiveSection("cohorts")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
               activeSection === "cohorts"
-                ? "bg-slate-900 text-white shadow-xs"
+                ? "bg-indigo-600 text-white shadow-xs"
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
             }`}
           >
             <Users className="w-3.5 h-3.5" />
             <span>Cohort Launch Requests</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-700 text-slate-200">
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeSection === "cohorts" ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-700"}`}>
               {requests.length}
             </span>
           </button>

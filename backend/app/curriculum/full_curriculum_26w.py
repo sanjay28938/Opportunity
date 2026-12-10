@@ -266,36 +266,66 @@ def _generate_day_topics_for_week(
         "Hands-On Mini-Project Build",
         "Weekly Synthesis, Review & Coding Assessment",
     ]
-    subtopic_prefixes = [
-        "Architectural Principles & Theoretical Models",
-        "Syntactic Structures & Line-by-Line Mechanics",
-        "Production Practices & Defensive Verification",
-    ]
+    if domain_id == 2:
+        from app.curriculum.python_knowledge import PYTHON_WEEK_BLUEPRINTS, synthesize_python_concept
+        if 1 <= week_num <= len(PYTHON_WEEK_BLUEPRINTS):
+            w_bp = PYTHON_WEEK_BLUEPRINTS[week_num - 1]
+            if 1 <= day_num <= len(w_bp["days"]):
+                d_bp = w_bp["days"][day_num - 1]
+                topics = []
+                for idx, t_title in enumerate(d_bp["topics"]):
+                    t_id = f"d{domain_id}_w{week_num}d{day_num}_c{idx + 1}"
+                    c_data = synthesize_python_concept(week_num, day_num, t_title, d_bp["title"], w_bp["title"])
+                    topics.append({
+                        "id": t_id,
+                        "title": c_data["title"],
+                        "minutes": 30,
+                        "theory": c_data["paragraphs"][0],
+                        "example": c_data["example_code"],
+                        "visualizer": c_data["visualizer"],
+                        "task_statement": c_data["problem_statement"],
+                        "starter_code": c_data["starter_code"],
+                        "expected_output": c_data["expected_output"],
+                    })
+                return topics
 
     clean_title = week_title.split(":")[0].strip()
     topics = []
+    day_titles = [
+        "Core Concepts & Architecture Foundations",
+        "Mechanics, Syntax & Working Examples",
+        "Advanced Patterns, Rules & Edge Cases",
+        "Practical Implementation & Program Design",
+        "Integration, Debugging & Performance",
+        "Hands-On Mini-Project Build",
+        "Weekly Synthesis, Review & Coding Assessment",
+    ]
+    day_name = day_titles[day_num - 1] if 1 <= day_num <= 7 else f"Day {day_num}"
+    aspects = ["Architecture & Dataflow", "Syntax & Implementation", "Production Invariants"]
+
     for idx in range(3):
         t_id = f"d{domain_id}_w{week_num}d{day_num}_c{idx + 1}"
-        t_title = f"{subtopic_prefixes[idx]} ({clean_title})"
+        t_title = f"{clean_title} — {day_name}: {aspects[idx]}"
 
-        # Code snippet tailored for domain
         if domain_id == 3:
-            example_code = f"// Full Stack: {clean_title} - Day {day_num}\nfunction verifyConcept_{week_num}_{day_num}() {{\n  const topic = '{t_title}';\n  console.log('Verified: ' + topic);\n  return true;\n}}\nverifyConcept_{week_num}_{day_num}();"
-            task_starter = f"# Full Stack Verification for Week {week_num} Day {day_num}\ndef solve():\n    return 'Verified: Week {week_num} Day {day_num}'\n\nprint(solve())\n"
+            example_code = f"// Full Stack: {clean_title} - Day {day_num}\nexport function verifyModule_{week_num}_{day_num}() {{\n  const moduleName = '{clean_title}';\n  return {{ status: 'ACTIVE', module: moduleName }};\n}}"
+            task_starter = f"# Solution for {clean_title} Day {day_num}\ndef solve():\n    return {{'status': 'SUCCESS', 'day': {day_num}}}\n\nprint(solve())\n"
+            exp_out = f"{{'status': 'SUCCESS', 'day': {day_num}}}"
         else:
-            example_code = f"# Example: {t_title}\ndef demonstrate_{week_num}_{day_num}():\n    print('Executing verification for Week {week_num} Day {day_num}')\n    return True\n\nprint(demonstrate_{week_num}_{day_num}())"
-            task_starter = f"# Solution for Week {week_num} Day {day_num}\ndef solve():\n    return 'Verified: Week {week_num} Day {day_num}'\n\nprint(solve())\n"
+            example_code = f"# Technical Implementation: {t_title}\ndef run_pipeline_{week_num}_{day_num}():\n    return {{'module': '{clean_title}', 'day': {day_num}, 'status': 'OPTIMIZED'}}\n\nprint(run_pipeline_{week_num}_{day_num}())"
+            task_starter = f"# Solution for {clean_title} Day {day_num}\ndef solve():\n    return {{'status': 'SUCCESS', 'day': {day_num}}}\n\nprint(solve())\n"
+            exp_out = f"{{'status': 'SUCCESS', 'day': {day_num}}}"
 
         topics.append({
             "id": t_id,
             "title": t_title,
             "minutes": 25 + idx * 5,
-            "theory": f"In-depth analysis of {week_title} focusing on {t_title.lower()}. Understand operational trade-offs, internal engine mechanics, design patterns, and defensive verification in production full-stack systems.",
+            "theory": f"Technical analysis of {clean_title} focusing on {aspects[idx].lower()}. Covers operational trade-offs, internal runtime mechanics, design patterns, and defensive verification in production systems.",
             "example": example_code,
             "visualizer": visualizer,
-            "task_statement": f"Implement a working solution demonstrating {t_title.lower()} for Week {week_num} Day {day_num}.",
+            "task_statement": f"Implement a verified solution demonstrating {aspects[idx].lower()} for {clean_title}.",
             "starter_code": task_starter,
-            "expected_output": f"Verified: Week {week_num} Day {day_num}",
+            "expected_output": exp_out,
         })
     return topics
 

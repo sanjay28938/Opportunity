@@ -224,36 +224,41 @@ def seed_data_analyst_curriculum(db: Session) -> dict[str, int]:
                     select(QuickCheckQuestion).where(QuickCheckQuestion.concept_id == c_obj.id)
                 ).scalars().all()
 
+                qc1 = concept_data["qc1"]
+                qc2 = concept_data["qc2"]
+
                 if not existing_q:
                     q1 = QuickCheckQuestion(
                         concept_id=c_obj.id,
                         order_index=1,
-                        question=f"In {concept_data['title']}, what is the primary analytical objective?",
-                        options=[
-                            concept_data["paragraphs"][0][:140] if concept_data.get("paragraphs") else "Data transformation",
-                            "To bypass schema validation and cause silent calculation errors",
-                            "To truncate all numerical precision to zero",
-                            "To delete the database backup files automatically",
-                        ],
-                        correct_option_index=0,
-                        explanation=f"{concept_data['title']} enforces rigorous data standards and accurate calculation.",
+                        question=qc1["question"],
+                        options=qc1["options"],
+                        correct_option_index=qc1["correct_option_index"],
+                        explanation=qc1["explanation"],
                     )
                     q2 = QuickCheckQuestion(
                         concept_id=c_obj.id,
                         order_index=2,
-                        question=f"What real-world problem does {concept_data['title']} directly resolve?",
-                        options=[
-                            "Unbounded server CPU utilization during sleep mode",
-                            concept_data["problem_solved"][:140],
-                            "Disabling network connectivity on client workstations",
-                            "Deleting customer records without transaction logs",
-                        ],
-                        correct_option_index=1,
-                        explanation=f"Directly solves: {concept_data['problem_solved'][:120]}.",
+                        question=qc2["question"],
+                        options=qc2["options"],
+                        correct_option_index=qc2["correct_option_index"],
+                        explanation=qc2["explanation"],
                     )
                     db.add(q1)
                     db.add(q2)
                     counts["questions"] += 2
+                else:
+                    if len(existing_q) >= 1:
+                        existing_q[0].question = qc1["question"]
+                        existing_q[0].options = qc1["options"]
+                        existing_q[0].correct_option_index = qc1["correct_option_index"]
+                        existing_q[0].explanation = qc1["explanation"]
+                    if len(existing_q) >= 2:
+                        existing_q[1].question = qc2["question"]
+                        existing_q[1].options = qc2["options"]
+                        existing_q[1].correct_option_index = qc2["correct_option_index"]
+                        existing_q[1].explanation = qc2["explanation"]
+                    db.flush()
 
             # Day Task
             existing_task = db.execute(

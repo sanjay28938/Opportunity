@@ -7,6 +7,11 @@ from app.api.deps import get_db, get_current_user
 from app.config import settings
 from app.models.user import User
 from app.models.profile import Profile
+from app.models.domain import Domain
+from app.services.profile_service import is_domain_in_authoring
+from app.services.error_utils import safe_http_exception, safe_validation_detail
+
+logger = logging.getLogger("opportunity.curriculum")
 from app.schemas.curriculum import (
     CurriculumWeekResponse,
     CurriculumDayResponse,
@@ -23,6 +28,8 @@ from app.schemas.curriculum import (
     TaskGradeResult,
     StudentReflectionCreate,
     StudentReflectionResponse,
+    StudentPilotFeedbackCreate,
+    StudentPilotFeedbackResponse,
     TodaysDrillResponse,
     StudentPathResponse,
     SemesterRolloverResponse,
@@ -70,9 +77,26 @@ def trigger_semester_rollover(
     return SemesterRolloverResponse(**res)
 
 
+def _raise_if_domain_in_authoring(db: Session, target_domain_id: int) -> None:
+    from app.services.domain_registry import DomainStatus, get_domain_registry_entry
+
+    entry = get_domain_registry_entry(target_domain_id)
+    if entry and entry.status == DomainStatus.AUTHORING_ONLY:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The Forward Deployed Engineer curriculum is currently in authoring. Your profile is preserved. Please switch to an active track from your dashboard.",
+        )
+
+    domain_obj = db.get(Domain, target_domain_id)
+    if domain_obj and is_domain_in_authoring(domain_obj.name):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The Forward Deployed Engineer curriculum is currently in authoring. Your profile is preserved. Please switch to an active track from your dashboard.",
+        )
+
+
 @router.get(
     "/weeks",
-
     response_model=list[CurriculumWeekResponse],
     status_code=status.HTTP_200_OK,
     summary="List curriculum weeks and day unlock statuses for current student",
@@ -91,12 +115,76 @@ def list_curriculum_weeks(
             # Fallback to domain 2 (Python Developer) or first domain if not enrolled
             target_domain_id = 2
 
+    _raise_if_domain_in_authoring(db, target_domain_id)
+
     return curriculum_service.get_curriculum_weeks_for_student(
         db=db,
         user_id=current_user.id,
         domain_id=target_domain_id,
         allow_draft=settings.ALLOW_DRAFT_CONTENT,
     )
+
+
+@router.post(
+    "/days/{day_id}/pilot-feedback",
+    response_model=StudentPilotFeedbackResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Record student daily feedback across the 9 dimensions for the 14-day pilot",
+)
+@router.post(
+    "/pilot-feedback/{day_id}",
+    response_model=StudentPilotFeedbackResponse,
+    status_code=status.HTTP_200_OK,
+    include_in_schema=False,
+)
+def submit_pilot_feedback(
+    day_id: int,
+    payload: StudentPilotFeedbackCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> StudentPilotFeedbackResponse:
+    try:
+        return curriculum_service.save_student_pilot_feedback(
+            db=db,
+            user_id=current_user.id,
+            day_id=day_id,
+            payload=payload,
+        )
+    except ValueError as exc:
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Curriculum item not found.",
+            exc,
+            logger=logger,
+            context="curriculum",
+        ) from exc
+
+
+@router.get(
+    "/days/{day_id}/pilot-feedback",
+    response_model=StudentPilotFeedbackResponse | None,
+    status_code=status.HTTP_200_OK,
+    summary="Get current student's pilot feedback for a specific day",
+)
+@router.get(
+    "/pilot-feedback/{day_id}",
+    response_model=StudentPilotFeedbackResponse | None,
+    status_code=status.HTTP_200_OK,
+    include_in_schema=False,
+)
+def get_pilot_feedback(
+    day_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> StudentPilotFeedbackResponse | None:
+    feedback = curriculum_service.get_student_pilot_feedback(
+        db=db,
+        user_id=current_user.id,
+        day_id=day_id,
+    )
+    if not feedback:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Feedback not found for this day")
+    return feedback
 
 
 @router.get(
@@ -116,6 +204,8 @@ def get_curriculum_day(
     if not target_domain_id:
         profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
         target_domain_id = profile.domain_id if (profile and profile.domain_id) else 2
+
+    _raise_if_domain_in_authoring(db, target_domain_id)
 
     day_detail = curriculum_service.get_curriculum_day_detail(
         db=db,
@@ -155,7 +245,13 @@ def mark_concept_completed(
             "completed_at": prog.completed_at.isoformat() if prog.completed_at else None,
         }
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Curriculum item not found.",
+            exc,
+            logger=logger,
+            context="curriculum",
+        ) from exc
 
 
 @router.post(
@@ -178,7 +274,13 @@ def grade_quick_check(
             selected_option_index=payload.selected_option_index,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Curriculum item not found.",
+            exc,
+            logger=logger,
+            context="curriculum",
+        ) from exc
 
 
 @router.post(
@@ -209,7 +311,15 @@ def unlock_task_hint(
             attempt_text=attempt_text,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid hint unlock request.",
+                logger=logger,
+                context="curriculum.unlock_task_hint",
+            ),
+        ) from exc
 
 
 @router.post(
@@ -232,7 +342,13 @@ def submit_task_attempt(
             attempt_text=payload.attempt_text,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Curriculum item not found.",
+            exc,
+            logger=logger,
+            context="curriculum",
+        ) from exc
 
 
 @router.post(
@@ -257,7 +373,13 @@ def run_task_code(
             stdin_input=payload.stdin_input,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Curriculum item not found.",
+            exc,
+            logger=logger,
+            context="curriculum",
+        ) from exc
 
 
 @router.post(
@@ -279,9 +401,30 @@ def grade_task_code(
             task_id=task_id,
             code=payload.code,
             language=payload.language,
+            confidence=payload.confidence,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Curriculum item not found.",
+            exc,
+            logger=logger,
+            context="curriculum",
+        ) from exc
+
+
+@router.get(
+    "/calibration/longitudinal",
+    status_code=status.HTTP_200_OK,
+    summary="Get longitudinal calibration metrics (requires at least 5 distinct evaluated tasks)",
+)
+def get_longitudinal_calibration(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    from app.services.understanding_service import compute_longitudinal_calibration
+    return compute_longitudinal_calibration(db=db, user_id=current_user.id)
+
 
 
 @router.post(
@@ -305,7 +448,13 @@ def record_day_reflection(
             what_confused=payload.what_confused,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Curriculum item not found.",
+            exc,
+            logger=logger,
+            context="curriculum",
+        ) from exc
 
 
 @router.get(

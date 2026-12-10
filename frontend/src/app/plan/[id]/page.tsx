@@ -239,12 +239,12 @@ export default function PlanDetailPage() {
     <div className="max-w-5xl mx-auto pb-20">
       {/* Toast Error Alert */}
       {toastError && (
-        <div className="fixed bottom-6 right-6 z-50 bg-rose-900 text-white px-4 py-3 rounded-xl shadow-xl border border-rose-700 flex items-center gap-3 text-sm animate-in fade-in">
-          <AlertCircle className="w-4 h-4 text-rose-200 shrink-0" />
-          <span>{toastError}</span>
+        <div className="fixed bottom-6 right-6 z-50 bg-rose-50 text-rose-900 px-4 py-3 rounded-xl shadow-lg border border-rose-200 flex items-center gap-3 text-sm animate-in fade-in">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span className="font-medium">{toastError}</span>
           <button
             onClick={() => setToastError(null)}
-            className="text-white hover:text-rose-200 font-bold ml-2 p-1"
+            className="text-rose-600 hover:text-rose-900 font-bold ml-2 p-1"
             aria-label="Dismiss error"
           >
             <X className="w-4 h-4" />
@@ -253,14 +253,41 @@ export default function PlanDetailPage() {
       )}
 
       {/* Top Navigation & Breadcrumbs */}
-      <div className="mb-6 flex items-center justify-between">
-        <Link
-          href="/dashboard"
-          className="text-sm font-medium text-slate-500 hover:text-indigo-600 transition-colors inline-flex items-center gap-1.5"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Dashboard</span>
-        </Link>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/dashboard"
+            className="text-sm font-medium text-slate-500 hover:text-indigo-600 transition-colors inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Dashboard</span>
+          </Link>
+          <span className="text-slate-300">|</span>
+          <Link
+            href="/curriculum"
+            className="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg hover:bg-indigo-100 transition-colors"
+          >
+            Semester Curriculum
+          </Link>
+          <Link
+            href="/today"
+            className="text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-50 transition-colors"
+          >
+            Today&apos;s Drill
+          </Link>
+          <Link
+            href={`/plan/${plan.id}/syllabus`}
+            className="text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-50 transition-colors"
+          >
+            Full Syllabus
+          </Link>
+          <Link
+            href={`/plan/${plan.id}/portfolio`}
+            className="text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-50 transition-colors"
+          >
+            Resume &amp; Portfolio
+          </Link>
+        </div>
 
         <span className="text-xs text-slate-500">
           Generated on{" "}
@@ -681,7 +708,8 @@ export default function PlanDetailPage() {
           <div className="mb-4">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
               <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <span>⏱️</span> 20-Day Assessment Checkpoints
+                <Clock className="w-5 h-5 text-indigo-600" />
+                <span>20-Day Assessment Checkpoints</span>
               </h2>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
                 {checkpointSchedule.length} Evaluation Milestones (Every 20 Days)

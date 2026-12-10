@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -24,10 +25,36 @@ from app.schemas.understanding import (
     SpacedReviewItemResponse,
     SpacedReviewSubmitRequest,
     SpacedReviewSubmitResponse,
+    SpacedReviewChallengeResponse,
+    SpacedReviewChallengeQuestion,
 )
-from app.services import understanding_service, misconception_service
+from app.services import understanding_service, misconception_service, curriculum_service
+from app.services.error_utils import safe_http_exception
 
+logger = logging.getLogger("opportunity.understanding")
 router = APIRouter(prefix="/curriculum/understanding", tags=["understanding"])
+
+
+def _ensure_student_concept_published(
+    db: Session,
+    concept_id: str,
+    *,
+    require_db_row: bool = False,
+) -> None:
+    """Rejects student access to draft, archived, or non-publishable concepts."""
+    concept = db.get(Concept, concept_id)
+    if not concept:
+        if require_db_row:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Concept '{concept_id}' not found.",
+            )
+        return
+    if not curriculum_service.is_concept_published_for_student(concept, db=db):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Concept '{concept_id}' not found.",
+        )
 
 
 @router.post(
@@ -41,26 +68,18 @@ def submit_understanding_evidence(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> UnderstandingRecordResponse:
-    # Verify concept exists
-    concept = db.get(Concept, payload.concept_id)
-    if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Concept '{payload.concept_id}' not found.",
-        )
+    # Verify concept exists and satisfies student publication policy
+    _ensure_student_concept_published(db, payload.concept_id, require_db_row=True)
 
-    record = understanding_service.record_understanding_evidence(
-        db=db,
-        user_id=current_user.id,
-        concept_id=payload.concept_id,
-        attempt_type=payload.attempt_type,
-        score=payload.score,
-        passed=payload.passed,
-        submission_payload=payload.submission_payload,
-        feedback_details=payload.feedback_details,
+    # SEC-002: Never trust client-supplied scores, passed flags, or mastery claims.
+    # CUI evidence must originate strictly from server-side assessment engines.
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            "Direct client submission of understanding scores and mastery flags is disabled. "
+            "Complete server-graded curriculum tasks, project milestones, or signed spaced-review challenges."
+        ),
     )
-    db.commit()
-    return record
 
 
 @router.get(
@@ -80,6 +99,7 @@ def get_understanding_record(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> UnderstandingRecordResponse:
+    _ensure_student_concept_published(db, concept_id, require_db_row=False)
     record = db.execute(
         select(ConceptUnderstandingRecord).where(
             ConceptUnderstandingRecord.user_id == current_user.id,
@@ -155,6 +175,7 @@ def submit_student_feedback(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> StudentFeedbackResponse:
+    _ensure_student_concept_published(db, payload.concept_id, require_db_row=False)
     feedback = StudentUnderstandingFeedback(
         user_id=current_user.id,
         concept_id=payload.concept_id,
@@ -214,7 +235,54 @@ def get_due_spaced_reviews(
         .order_by(SpacedReviewItem.due_date.asc())
     ).scalars().all()
 
-    return due_items
+    return [
+        item
+        for item in due_items
+        if (db.get(Concept, item.concept_id) is None)
+        or curriculum_service.get_published_concept_for_student(db, item.concept_id) is not None
+    ]
+
+
+@router.get(
+    "/review/{review_id}/challenge",
+    response_model=SpacedReviewChallengeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get objective recall questions and cryptographic challenge token for a due spaced review",
+)
+@router.get(
+    "/reviews/{review_id}/challenge",
+    response_model=SpacedReviewChallengeResponse,
+    status_code=status.HTTP_200_OK,
+    include_in_schema=False,
+)
+def get_spaced_review_challenge_endpoint(
+    review_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> SpacedReviewChallengeResponse:
+    try:
+        challenge_data = understanding_service.get_review_recall_challenge(
+            db=db,
+            user_id=current_user.id,
+            review_id=review_id,
+        )
+        return SpacedReviewChallengeResponse(**challenge_data)
+    except PermissionError as pe:
+        raise safe_http_exception(
+            status.HTTP_403_FORBIDDEN,
+            "Not authorized to access this spaced review.",
+            pe,
+            logger=logger,
+            context="understanding.spaced_review",
+        ) from pe
+    except ValueError as ve:
+        raise safe_http_exception(
+            status.HTTP_400_BAD_REQUEST,
+            "Invalid or expired spaced review request.",
+            ve,
+            logger=logger,
+            context="understanding.spaced_review",
+        ) from ve
 
 
 @router.post(
@@ -240,15 +308,29 @@ def submit_spaced_review_endpoint(
             db=db,
             user_id=current_user.id,
             review_id=review_id,
-            score=payload.score,
+            challenge_token=payload.challenge_token,
+            answers=payload.answers,
+            confidence_rating=payload.confidence_rating,
             submission_payload=payload.submission_payload,
             feedback_notes=payload.feedback_notes,
         )
         db.commit()
     except PermissionError as pe:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(pe))
+        raise safe_http_exception(
+            status.HTTP_403_FORBIDDEN,
+            "Not authorized to access this spaced review.",
+            pe,
+            logger=logger,
+            context="understanding.spaced_review",
+        ) from pe
     except ValueError as ve:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
+        raise safe_http_exception(
+            status.HTTP_400_BAD_REQUEST,
+            "Invalid or expired spaced review request.",
+            ve,
+            logger=logger,
+            context="understanding.spaced_review",
+        ) from ve
 
     msg = (
         f"Recall successful! Repetition {completed_review.repetition_number} completed. Next review in {next_item.interval_days} days."
@@ -260,7 +342,7 @@ def submit_spaced_review_endpoint(
         review_id=completed_review.id,
         concept_id=completed_review.concept_id,
         status=completed_review.status,
-        score=completed_review.last_score or payload.score,
+        score=completed_review.last_score if completed_review.last_score is not None else 0.0,
         passed=passed,
         repetition_number=completed_review.repetition_number,
         next_review_id=next_item.id if next_item else None,
@@ -284,6 +366,7 @@ def get_concept_pedagogy(
     import dataclasses
     from app.curriculum.pedagogy_registry import get_pedagogy_content
 
+    _ensure_student_concept_published(db, concept_id, require_db_row=False)
     content = get_pedagogy_content(concept_id, tier)
     if not content:
         raise HTTPException(

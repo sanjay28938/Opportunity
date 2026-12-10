@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React from "react";
 
 type JoinType = "INNER" | "LEFT" | "RIGHT" | "FULL";
 
@@ -11,12 +11,18 @@ interface SQLJoinsVisualizerProps {
   onParamChange?: (k: string, v: any) => void;
 }
 
+const JOIN_TYPES: JoinType[] = ["INNER", "LEFT", "RIGHT", "FULL"];
+
 export default function SQLJoinsVisualizer({
   params = {},
   activeStep = 0,
   reducedMotion = false,
+  onParamChange,
 }: SQLJoinsVisualizerProps) {
-  const [joinType, setJoinType] = useState<JoinType>(params.join_type || "INNER");
+  const stepIndex = Math.abs(activeStep ?? 0) % JOIN_TYPES.length;
+  const joinType: JoinType = params.join_type && JOIN_TYPES.includes(params.join_type)
+    ? params.join_type
+    : JOIN_TYPES[stepIndex];
 
   // Table A: Employees
   const employees = [
@@ -81,19 +87,19 @@ export default function SQLJoinsVisualizer({
   };
 
   return (
-    <div className="space-y-4 text-slate-200">
+    <div className="space-y-4 text-slate-800">
       {/* Join Type Selector Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Join Type:</span>
-          {(["INNER", "LEFT", "RIGHT", "FULL"] as const).map((t) => (
+          <span className="text-xs text-slate-600 font-semibold uppercase tracking-wider">Join Type:</span>
+          {JOIN_TYPES.map((t, idx) => (
             <button
               key={t}
-              onClick={() => setJoinType(t)}
+              onClick={() => onParamChange?.("activeStep", idx)}
               className={`px-3 py-1 text-xs rounded-lg font-mono font-bold transition ${
                 joinType === t
-                  ? "bg-cyan-600 text-white shadow-md shadow-cyan-900/50"
-                  : "bg-slate-800 text-slate-400 hover:text-white"
+                  ? "bg-cyan-600 text-white shadow-md shadow-xs"
+                  : "bg-slate-100 text-slate-600 hover:text-slate-900"
               }`}
             >
               {t} JOIN
@@ -101,7 +107,7 @@ export default function SQLJoinsVisualizer({
           ))}
         </div>
 
-        <span className="text-xs font-mono text-cyan-400">
+        <span className="text-xs font-mono text-cyan-700">
           Result: {joinedRows.length} rows returned
         </span>
       </div>
@@ -109,14 +115,14 @@ export default function SQLJoinsVisualizer({
       {/* Side-by-Side Source Tables & Venn Visualization */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         {/* Table A (Employees) - 4 cols */}
-        <div className="md:col-span-4 bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
-          <div className="flex justify-between items-center border-b border-slate-800 pb-1 text-xs">
-            <span className="font-bold text-cyan-400 font-mono">Table A: employees</span>
+        <div className="md:col-span-4 bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+          <div className="flex justify-between items-center border-b border-slate-200 pb-1 text-xs">
+            <span className="font-bold text-cyan-700 font-mono">Table A: employees</span>
             <span className="text-slate-500 text-[10px]">4 rows</span>
           </div>
           <table className="w-full text-xs font-mono text-left">
             <thead>
-              <tr className="text-slate-500 border-b border-slate-800 text-[10px]">
+              <tr className="text-slate-500 border-b border-slate-200 text-[10px]">
                 <th className="py-1">id</th>
                 <th>name</th>
                 <th>dept_id</th>
@@ -124,10 +130,10 @@ export default function SQLJoinsVisualizer({
             </thead>
             <tbody>
               {employees.map((e) => (
-                <tr key={e.emp_id} className="border-b border-slate-800/60 text-slate-300">
-                  <td className="py-1 text-slate-400">{e.emp_id}</td>
-                  <td className="text-white">{e.name}</td>
-                  <td className="text-cyan-300">{e.dept_id !== null ? e.dept_id : "NULL"}</td>
+                <tr key={e.emp_id} className="border-b border-slate-200 text-slate-700">
+                  <td className="py-1 text-slate-600">{e.emp_id}</td>
+                  <td className="text-slate-900">{e.name}</td>
+                  <td className="text-cyan-700">{e.dept_id !== null ? e.dept_id : "NULL"}</td>
                 </tr>
               ))}
             </tbody>
@@ -135,8 +141,8 @@ export default function SQLJoinsVisualizer({
         </div>
 
         {/* Interactive Venn Diagram - 4 cols */}
-        <div className="md:col-span-4 bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col items-center justify-center">
-          <div className="text-[10px] text-slate-400 font-mono uppercase tracking-wider mb-2">
+        <div className="md:col-span-4 bg-white border border-slate-200 rounded-xl p-3 flex flex-col items-center justify-center">
+          <div className="text-[10px] text-slate-600 font-mono uppercase tracking-wider mb-2">
             Venn Intersection Model
           </div>
           <svg viewBox="0 0 200 110" className="w-48 h-28">
@@ -145,8 +151,8 @@ export default function SQLJoinsVisualizer({
               cx="75"
               cy="55"
               r="45"
-              fill={joinType === "LEFT" || joinType === "FULL" ? "#0284c7" : "#1e293b"}
-              fillOpacity={joinType === "LEFT" || joinType === "FULL" ? "0.6" : "0.3"}
+              fill={joinType === "LEFT" || joinType === "FULL" ? "#0284c7" : "#f1f5f9"}
+              fillOpacity={joinType === "LEFT" || joinType === "FULL" ? "0.8" : "0.9"}
               stroke="#0284c7"
               strokeWidth="2"
             />
@@ -155,8 +161,8 @@ export default function SQLJoinsVisualizer({
               cx="125"
               cy="55"
               r="45"
-              fill={joinType === "RIGHT" || joinType === "FULL" ? "#8b5cf6" : "#1e293b"}
-              fillOpacity={joinType === "RIGHT" || joinType === "FULL" ? "0.6" : "0.3"}
+              fill={joinType === "RIGHT" || joinType === "FULL" ? "#8b5cf6" : "#f1f5f9"}
+              fillOpacity={joinType === "RIGHT" || joinType === "FULL" ? "0.8" : "0.9"}
               stroke="#8b5cf6"
               strokeWidth="2"
             />
@@ -165,42 +171,54 @@ export default function SQLJoinsVisualizer({
               <path
                 d="M 100,19 A 45,45 0 0,1 100,91 A 45,45 0 0,1 100,19"
                 fill="#10b981"
-                fillOpacity="0.7"
+                fillOpacity="0.85"
               />
             )}
-            <text x="50" y="58" fill="#94a3b8" fontSize="10" fontWeight="bold">
+            <text
+              x="50"
+              y="58"
+              fill={joinType === "LEFT" || joinType === "FULL" ? "#ffffff" : "#475569"}
+              fontSize="10"
+              fontWeight="bold"
+            >
               A
             </text>
             <text x="96" y="58" fill="#ffffff" fontSize="9" fontWeight="bold">
               ∩
             </text>
-            <text x="142" y="58" fill="#94a3b8" fontSize="10" fontWeight="bold">
+            <text
+              x="142"
+              y="58"
+              fill={joinType === "RIGHT" || joinType === "FULL" ? "#ffffff" : "#475569"}
+              fontSize="10"
+              fontWeight="bold"
+            >
               B
             </text>
           </svg>
-          <div className="text-[10px] font-mono text-emerald-400 mt-1 font-semibold">
+          <div className="text-[10px] font-mono text-emerald-700 mt-1 font-semibold">
             {joinType} JOIN active
           </div>
         </div>
 
         {/* Table B (Departments) - 4 cols */}
-        <div className="md:col-span-4 bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
-          <div className="flex justify-between items-center border-b border-slate-800 pb-1 text-xs">
-            <span className="font-bold text-purple-400 font-mono">Table B: departments</span>
+        <div className="md:col-span-4 bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+          <div className="flex justify-between items-center border-b border-slate-200 pb-1 text-xs">
+            <span className="font-bold text-purple-700 font-mono">Table B: departments</span>
             <span className="text-slate-500 text-[10px]">3 rows</span>
           </div>
           <table className="w-full text-xs font-mono text-left">
             <thead>
-              <tr className="text-slate-500 border-b border-slate-800 text-[10px]">
+              <tr className="text-slate-500 border-b border-slate-200 text-[10px]">
                 <th className="py-1">dept_id</th>
                 <th>dept_name</th>
               </tr>
             </thead>
             <tbody>
               {departments.map((d) => (
-                <tr key={d.dept_id} className="border-b border-slate-800/60 text-slate-300">
-                  <td className="py-1 text-cyan-300">{d.dept_id}</td>
-                  <td className="text-white">{d.dept_name}</td>
+                <tr key={d.dept_id} className="border-b border-slate-200 text-slate-700">
+                  <td className="py-1 text-cyan-700">{d.dept_id}</td>
+                  <td className="text-slate-900">{d.dept_name}</td>
                 </tr>
               ))}
             </tbody>
@@ -211,7 +229,7 @@ export default function SQLJoinsVisualizer({
       {/* SQL Query & Combined Result Table */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* SQL Code Box */}
-        <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 font-mono text-xs text-cyan-300">
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 font-mono text-xs text-cyan-700">
           <span className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1 font-bold">
             Generated SQL Query:
           </span>
@@ -219,13 +237,13 @@ export default function SQLJoinsVisualizer({
         </div>
 
         {/* Joined Results Table */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-2 overflow-x-auto">
-          <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider block border-b border-slate-800 pb-1">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2 overflow-x-auto">
+          <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider block border-b border-slate-200 pb-1">
             Joined Result Set
           </span>
           <table className="w-full text-xs font-mono text-left">
             <thead>
-              <tr className="text-slate-500 border-b border-slate-800 text-[10px]">
+              <tr className="text-slate-500 border-b border-slate-200 text-[10px]">
                 <th className="py-1">emp_id</th>
                 <th>name</th>
                 <th>dept_id</th>
@@ -236,10 +254,10 @@ export default function SQLJoinsVisualizer({
               {joinedRows.map((r, idx) => (
                 <tr
                   key={idx}
-                  className={`border-b border-slate-800/60 ${
+                  className={`border-b border-slate-200 ${
                     r.matchType === "both"
-                      ? "text-emerald-300 bg-emerald-950/20"
-                      : "text-amber-300 bg-amber-950/20"
+                      ? "text-emerald-700 bg-emerald-50"
+                      : "text-amber-700 bg-amber-50"
                   }`}
                 >
                   <td className="py-1">{String(r.emp_id)}</td>

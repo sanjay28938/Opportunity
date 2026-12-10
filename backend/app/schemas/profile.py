@@ -4,6 +4,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 TargetRoleType = str
 SkillLevel = Literal["Basic", "Intermediate", "Advanced"]
+StartingKnowledgeLevel = Literal["Beginner", "Intermediate", "Advanced", "Master"]
+
+_STARTING_KNOWLEDGE_CANONICAL: dict[str, StartingKnowledgeLevel] = {
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced",
+    "master": "Master",
+}
 
 
 class SelfRatedSkill(BaseModel):
@@ -78,15 +86,39 @@ class ProfileUpsertRequest(BaseModel):
     )
     hours_per_week: int = Field(
         default=15,
-        ge=1,
-        le=60,
-        description="Dedicated hours per week available for learning",
+        ge=5,
+        le=30,
+        description="Dedicated hours per week available for learning (5 to 30)",
+    )
+    usable_weeks_per_semester: int | None = Field(
+        default=None,
+        ge=16,
+        le=20,
+        description="Usable study weeks per semester (16 to 20; defaults to 18)",
+    )
+    starting_knowledge: StartingKnowledgeLevel | None = Field(
+        default=None,
+        description="Starting knowledge level: Beginner, Intermediate, Advanced, or Master",
     )
     short_goal: str | None = Field(
         default=None,
         max_length=300,
         description="Brief personal goal or target timeline (max 300 characters)",
     )
+
+    @field_validator("starting_knowledge", mode="before")
+    @classmethod
+    def normalize_starting_knowledge(cls, value: Any) -> StartingKnowledgeLevel | None:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            cleaned = value.strip().lower()
+            if not cleaned:
+                return None
+            canonical = _STARTING_KNOWLEDGE_CANONICAL.get(cleaned)
+            if canonical:
+                return canonical
+        raise ValueError("starting_knowledge must be one of: Beginner, Intermediate, Advanced, Master")
 
     @field_validator("skills")
     @classmethod
@@ -131,11 +163,15 @@ class ProfileUpsertRequest(BaseModel):
                 raise ValueError(f"Current semester for BCA must be between 1 and 6. Received: {self.current_semester}.")
             if self.degree_duration_years is not None and self.degree_duration_years != 3:
                 raise ValueError(f"Degree duration for BCA must be 3 years. Received: {self.degree_duration_years}.")
+            if self.current_semester is not None:
+                self.year_of_study = (self.current_semester + 1) // 2
         elif is_mca:
             if self.current_semester is not None and not (1 <= self.current_semester <= 4):
                 raise ValueError(f"Current semester for MCA must be between 1 and 4. Received: {self.current_semester}.")
             if self.degree_duration_years is not None and self.degree_duration_years != 2:
                 raise ValueError(f"Degree duration for MCA must be 2 years. Received: {self.degree_duration_years}.")
+            if self.current_semester is not None:
+                self.year_of_study = (self.current_semester + 1) // 2
 
         return self
 
@@ -157,6 +193,14 @@ class ProfileResponse(BaseModel):
     target_role: TargetRoleType
     domain_id: int | None = None
     hours_per_week: int
+    usable_weeks_per_semester: int = 18
+    starting_knowledge: StartingKnowledgeLevel | None = None
+    total_semesters: int | None = None
+    remaining_semesters: int | None = None
+    available_study_hours_per_semester: int | None = None
+    total_available_study_hours: int | None = None
+    calendar_months_per_semester: int = 6
+    calendar_weeks_per_semester: int = 26
     short_goal: str | None
     created_at: datetime
     updated_at: datetime
@@ -173,3 +217,9 @@ class OnboardingStatusResponse(BaseModel):
     domain_id: int | None = None
     target_role: str | None = None
     duration_months: int | None = None
+    current_semester: int | None = None
+    degree_duration_years: int | None = None
+    hours_per_week: int | None = None
+    usable_weeks_per_semester: int = 18
+    remaining_semesters: int | None = None
+    starting_knowledge: StartingKnowledgeLevel | None = None

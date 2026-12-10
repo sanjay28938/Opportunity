@@ -107,6 +107,7 @@ def create_test_curriculum(db: Session, domain_id: int = 2) -> tuple[CurriculumW
         estimated_minutes=150,
         prepare_items=["Verify Python installed", "Open VS Code"],
         recap_questions=[],
+        status="published",
     )
     day2 = CurriculumDay(
         week_id=week.id,
@@ -116,6 +117,7 @@ def create_test_curriculum(db: Session, domain_id: int = 2) -> tuple[CurriculumW
         estimated_minutes=150,
         prepare_items=["Review Day 1 notes"],
         recap_questions=[{"question": "How to define variable?", "answer": "x = value"}],
+        status="published",
     )
     db.add_all([day1, day2])
     db.flush()
@@ -128,6 +130,7 @@ def create_test_curriculum(db: Session, domain_id: int = 2) -> tuple[CurriculumW
         estimated_minutes=8,
         is_core=True,
         difficulty="basic",
+        status="published",
         content_blocks=[
             {"type": "points", "items": [{"text": "Variables in Python are dynamically typed."}]}
         ],

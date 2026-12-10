@@ -1,0 +1,1270 @@
+# OpportunityAI 14-Day College Pilot — Comprehensive Curriculum Audit Report (Final Revision)
+
+**Document Type:** Curriculum Quality Audit & Pedagogical Review  
+**Pilot Target:** 14-Day Accelerated College Student Pilot (25–30 Students per College)  
+**Curriculum Scope:** 5 Active Domains, 70 Daily Modules Total  
+**Approved Roles Evaluated:** Student, College Admin, Head Admin  
+**Status:** Confidential — Final Audit & Planning Review Only *(Zero source code, database records, seed files, visualizers, or frontend files modified)*
+
+---
+
+## 1. Executive Summary & Quality Status Overview
+
+This report provides the final, reconciled, and exhaustive audit of the **OpportunityAI 14-day college curriculum**. 
+
+### The Core Finding: Moving Beyond Word Counts & Database Presence
+In our initial inspection, certain domains were considered complete simply because database records existed with large character counts. However, this second in-depth review reveals that **volume and database presence do not equal educational completeness or professional alignment**:
+
+- **Python Developer (`domain_id: 2`)**: The database contains 50,000+ characters per day across Weeks 1 and 2, but the curriculum spends all 14 days solely on introductory procedural syntax (variables, booleans, string methods, basic loops, and primitive functions). A student completing this curriculum never encounters **dictionaries, sets, comprehensions, exception handling, object-oriented programming (OOP), file I/O, packages, virtual environments, or consuming REST APIs**. It is rated **Needs Curriculum Restructuring**.
+- **Java Developer (`domain_id: 1`)**: The existing curriculum covers primitives, operators, conditionals, and arrays, but completely omits **core Object-Oriented Programming (classes, objects, encapsulation, inheritance, polymorphism, abstraction, interfaces), the Java Collections Framework (`ArrayList`, `HashMap`), exception handling (`try-catch-finally`), and unit testing**. Furthermore, it currently provides only 3 MCQs per day (42 total across 14 days), violating our minimum standard. It is rated **Needs Major Expansion**.
+- **Full Stack Web Developer (`domain_id: 3`)**: The existing curriculum is **100% HTML and CSS**. It contains **zero JavaScript, zero DOM manipulation, zero event handling, zero asynchronous programming (`fetch`/`async-await`), zero backend APIs, and zero SQL/relational database integration**. A student cannot be considered a "Full Stack Developer" without building full-stack applications. It is rated **Needs Full-Stack Reconstruction**.
+- **Data Analyst (`domain_id: 4`)**: The existing curriculum is **100% spreadsheet formulas and lifecycle theory**. It contains **zero relational SQL queries, zero Python for analytics (Pandas and NumPy), zero statistical exploratory data analysis, and zero dashboard visualization**. It is rated **Needs Analytics Expansion**.
+- **Forward Deployed Engineer (`domain_id: 5`)**: The existing database rows are synthetic template placeholders with encoding artifacts (`Customer Discovery...  Foundations & Structural Architecture`). It is rated **Must Be Authored from Scratch**.
+
+### Master Quality Status Tally (All 70 Modules)
+
+```
++------------------------------------+------------+-------------+--------------------+-------------------------+
+| Domain                             | Total Days | EXCELLENT   | NEEDS RESTRUCTURING| MUST BE AUTHORED        |
++------------------------------------+------------+-------------+--------------------+-------------------------+
+| 1. Python Developer                | 14 Days    | 0 Days      | 14 Days            | 0 Days                  |
+| 2. Java Developer                  | 14 Days    | 0 Days      | 14 Days            | 0 Days                  |
+| 3. Full Stack Web Developer        | 14 Days    | 0 Days      | 14 Days            | 0 Days                  |
+| 4. Data Analyst                    | 14 Days    | 0 Days      | 14 Days            | 0 Days                  |
+| 5. Forward Deployed Engineer (FDE) | 14 Days    | 0 Days      | 0 Days             | 14 Days                 |
++------------------------------------+------------+-------------+--------------------+-------------------------+
+| TOTAL                              | 70 Modules | 0 Modules   | 56 Modules         | 14 Modules              |
++------------------------------------+------------+-------------+--------------------+-------------------------+
+```
+
+---
+
+## 2. Technical Accuracy & Language Realities Review
+
+To maintain engineering integrity, all technical explanations across the curriculum must adhere to verified language specifications and avoid superficial generalities:
+
+1. **Python Memory Model & CPython Qualifiers**:
+   - *CPython vs Language Specification*: Small integer caching (`-5` to `256`), string interning of identifier-like literals, reference counting, and the Global Interpreter Lock (GIL) are explicitly qualified as **CPython implementation details**, not universal Python language guarantees across PyPy, Jython, or GraalPy.
+   - *List Memory Representation*: In Python, lists do **not** store primitive values contiguously in memory. A Python list is an internal contiguous array of **pointers (references)** to heap-allocated `PyObject` structures. Modifying or reordering a list mutates the pointer array, while the underlying objects maintain independent memory addresses.
+2. **Java Memory & Object Invariants**:
+   - In Java, primitive types (`int`, `double`, `boolean`) store actual bit-patterns on the stack frame (or inside the object body on the heap), whereas reference types store object memory references.
+   - The Integer Cache (`-128` to `127`) in `java.lang.Integer` is explicitly analyzed to prevent students from assuming `==` can reliably compare boxed objects.
+3. **Web Architecture & Security Separation**:
+   - **JWT Authentication vs HMAC Webhook Signatures**: The curriculum strictly distinguishes user session authentication from machine-to-machine payload verification. A JSON Web Token (JWT) is a compact URL-safe token carrying base64-encoded user claims and signatures for stateless user sessions. Webhook HMAC verification is a symmetric cryptographic check where the sender hashes the raw request body with a shared secret key using HMAC-SHA256 and attaches the hex digest in a header (e.g. `X-Signature-256`), allowing the receiving worker to verify payload integrity and origin without an active identity session. The `JWTAuthFlowVisualizer` must **never** be used to represent HMAC webhook verification.
+4. **Tempered Performance & Operational Guarantees**:
+   - Dictionary and hash map lookups are qualified as **average-case $O(1)$ time complexity**, dependent on hash distribution and collision resistance, with worst-case $O(n)$ degradation under pathological collisions.
+   - API response latencies are not promised as "instantaneous"; students are taught to handle DNS latency, network packet drops, and HTTP timeout exceptions defensively.
+
+---
+
+## 3. Verified Visual Learning Taxonomy & Disk Inspection
+
+Following physical inspection of all 39 component files in `frontend/src/components/curriculum/visualizers/`, the visual learning experiences are classified into four precise categories. **No WebGL or Three.js 3D canvas is currently integrated into the repository.** Components featuring isometric CSS transforms are explicitly labeled as **2.5D Isometric Layered Models**:
+
+```
++-----------------------------------------------------------------------------------------------------------------------+
+|                                        VERIFIED VISUAL LEARNING TAXONOMY                                              |
++---+-----------------------------------+-------------------------------------------------------------------------------+
+| 1 | 2.5D Isometric Layered Models     | CSS perspective/skew/rotate transforms (`rotate-x-12 skew-y-3`) with real-    |
+|   |                                   | time parameter sliders and active layer highlighting.                         |
++---+-----------------------------------+-------------------------------------------------------------------------------+
+| 2 | 2D Interactive Steppers & State   | State-driven SVG/HTML interfaces with playback controls (play, pause, step-   |
+|   | Machines                          | forward, step-backward, speed multipliers) and variable inspection tables.    |
++---+-----------------------------------+-------------------------------------------------------------------------------+
+| 3 | Multi-Tier Interactive            | Dynamic multi-hop simulations modeling request/response latencies, async task |
+|   | Simulations                       | dispatch, or queue worker dead-letter flows.                                  |
++---+-----------------------------------+-------------------------------------------------------------------------------+
+| 4 | Static Structural Architecture    | Mermaid.js or SVG topological blueprints illustrating system boundaries and   |
+|   | Diagrams                          | package/module relationships.                                                 |
++---+-----------------------------------+-------------------------------------------------------------------------------+
+```
+
+### Component Inventory & Physical Verification Matrix
+
+| Component Name | Physical File Location on Disk | Verified Technical Type | Inspection Findings & Integration Status |
+| :--- | :--- | :--- | :--- |
+| `CSSBoxModelVisualizer` | `packC/CSSBoxModelVisualizer.tsx` (10.2 KB) | **2.5D Isometric Layered Model** | Uses CSS 3D transforms (`transform -rotate-6 rotate-x-12 skew-y-3`), sliders for margin/border/padding, and `box-sizing` toggle. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `JVMMemoryVisualizer` | `packB/JVMMemoryVisualizer.tsx` (13.5 KB) | **2D Interactive Stepper** | Visualizes Eden, Survivor S0/S1, Old Gen, and Metaspace with step-by-step object promotion and GC cycle logs. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `VariableReferenceMemoryVisualizer` | `packA/VariableReferenceMemoryVisualizer.tsx` (12.4 KB) | **2D Interactive Stepper** | Interactive pointer arrows from stack frames to heap objects; traces variable reassignment and mutability. *Status: File exists on disk; integrated in Python.* |
+| `HTTPRequestResponseVisualizer` | `packC/HTTPRequestResponseVisualizer.tsx` (19.6 KB) | **Multi-Tier Interactive Simulation** | Multi-hop lifecycle: Client $\rightarrow$ DNS $\rightarrow$ Server $\rightarrow$ DB with latency and status breakdown. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `DOMTreeVisualizer` | `packC/DOMTreeVisualizer.tsx` (8.1 KB) | **2D Interactive Diagram** | Collapsible hierarchical tree representation of HTML elements. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `FlexboxGridLayoutVisualizer` | `packC/FlexboxGridLayoutVisualizer.tsx` (7.9 KB) | **2D Interactive Stepper** | Interactive controls for main-axis/cross-axis alignment, `justify-content`, `align-items`, and grid tracks. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `TableOperationsVisualizer` | `packD/TableOperationsVisualizer.tsx` (10.3 KB) | **2D Interactive Stepper** | Step-by-step table scanning, column projection, and VLOOKUP coordinate traversal. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `ExcelGridVisualizer` | `packD/ExcelGridVisualizer.tsx` (8.8 KB) | **2D Interactive Sandbox** | Interactive spreadsheet grid with relative vs absolute cell reference toggles. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `ExecutionCallStackVisualizer` | `packA/ExecutionCallStackVisualizer.tsx` (12.3 KB) | **2D Interactive Stepper** | Visualizes function call frames pushing and popping on the call stack with local variables. *Status: File exists on disk; integrated in Python.* |
+| `LoopExecutionFlowVisualizer` | `packA/LoopExecutionFlowVisualizer.tsx` (8.2 KB) | **2D Interactive Stepper** | Iteration state table updating variable values across loop cycles. *Status: File exists on disk; integrated in Python.* |
+| `ArrayMemoryLayoutVisualizer` | `packA/ArrayMemoryLayoutVisualizer.tsx` (7.6 KB) | **2D Interactive Diagram** | Visualizes contiguous byte blocks and index offset calculations $O(1)$. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `DataPipelineOrchestratorVisualizer` | `packE/DataPipelineOrchestratorVisualizer.tsx` (5.6 KB) | **Multi-Tier Interactive Simulation** | State transitions across multi-stage data pipelines (Raw $\rightarrow$ Clean $\rightarrow$ Aggregated). *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `DockerContainerEngineVisualizer` | `packC/DockerContainerEngineVisualizer.tsx` (5.3 KB) | **Static Structural Architecture** | Layered container diagram illustrating image layers, container read-write layers, and port bindings. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `EnterpriseIntegrationVisualizer` | `packE/EnterpriseIntegrationVisualizer.tsx` (4.6 KB) | **Multi-Tier Interactive Simulation** | Connects legacy source systems through queues to processing workers and database stores. *Status: File exists on disk; requires route wiring, prop validation, and interactive integration testing.* |
+| `HMACSignatureVerificationVisualizer` | *Non-existent* | **2D Interactive Stepper** | Required for FDE Day 9 (Webhooks). *Status: Must Be Created from Scratch.* |
+
+---
+
+## 4. Reconciled Authoring & Integration Workload Calculations
+
+To eliminate contradictions, the authoring and engineering workload across all 70 modules is reconciled exactly:
+
+```
++--------------------------+-----------------+-----------------------+---------------------+-----------------------+
+| Domain                   | Total Modules   | Modules Retained &    | Modules Requiring   | Modules Requiring     |
+|                          |                 | Restructured          | New Authoring       | Visual Integration    |
++--------------------------+-----------------+-----------------------+---------------------+-----------------------+
+| Python Developer         | 14 Modules      | 5 Modules (Days 1-3,7)| 9 Modules (Days 4-6,| 9 Modules             |
+|                          |                 |                       | 8-13, 14)           |                       |
++--------------------------+-----------------+-----------------------+---------------------+-----------------------+
+| Java Developer           | 14 Modules      | 7 Modules (Days 1-5,  | 7 Modules (Days 6,  | 14 Modules            |
+|                          |                 | 7, 14)                | 8-13)               |                       |
++--------------------------+-----------------+-----------------------+---------------------+-----------------------+
+| Full Stack Web Developer | 14 Modules      | 4 Modules (Days 1-3,  | 10 Modules (Days 4-6| 14 Modules            |
+|                          |                 | 7)                    | 8-14)               |                       |
++--------------------------+-----------------+-----------------------+---------------------+-----------------------+
+| Data Analyst             | 14 Modules      | 4 Modules (Days 1-3,  | 10 Modules (Days 4-6| 14 Modules            |
+|                          |                 | 7)                    | 8-14)               |                       |
++--------------------------+-----------------+-----------------------+---------------------+-----------------------+
+| Forward Deployed Eng     | 14 Modules      | 0 Modules             | 14 Modules (Days    | 14 Modules (13 exist, |
+|                          |                 |                       | 1-14 from scratch)  | 1 to be created)      |
++--------------------------+-----------------+-----------------------+---------------------+-----------------------+
+| EXACT RECONCILED TOTALS  | 70 Modules      | 20 Modules Retained & | 50 Modules Newly    | 65 Visual Wireups     |
+|                          |                 | Restructured          | Authored            | & 1 New Component     |
++--------------------------+-----------------+-----------------------+---------------------+-----------------------+
+```
+
+### Assessment Question Workload Calculations
+- **Required Pilot Total**: 12 standard days $\times 10$ MCQs + 2 assessment days $\times 15$ MCQs = **150 MCQs per domain** $\times 5\text{ domains} = \mathbf{750\text{ MCQs}}$.
+- **Existing in Database**:
+  - Python: 246 existing MCQs (prune and retain 60 high-quality syntax questions; author 90 new questions covering collections, exceptions, OOP, and APIs).
+  - Java: 42 existing MCQs (expand and upgrade 20; author 130 new questions covering OOP, Collections, and Exceptions).
+  - Full Stack: 102 existing MCQs (retain 35 covering HTML/CSS; author 115 new questions covering JS, DOM, APIs, and SQL).
+  - Data Analyst: 102 existing MCQs (retain 35 covering spreadsheets; author 115 new questions covering SQL, Pandas, and EDA).
+  - FDE: 42 existing template MCQs (discard all 42 generic questions; author all 150 questions from scratch).
+- **Exact MCQ Reconciliation**:
+  - Existing MCQs retained & upgraded: $60 + 20 + 35 + 35 + 0 = \mathbf{150\text{ MCQs}}$.
+  - Brand-new MCQs to be authored from scratch: $90 + 130 + 115 + 115 + 150 = \mathbf{600\text{ MCQs}}$.
+  - Grand total verified MCQs in pilot: $150 \text{ (retained \& upgraded)} + 600 \text{ (newly authored)} = \mathbf{750\text{ MCQs}}$.
+  *(Note on previous discrepancy: The prior estimate of 580 accidentally double-counted 20 retained Java questions. The correct, mathematically reconciled total of newly authored MCQs is 600).*
+
+---
+
+## 5. Detailed Educational Specifications for All 70 Modules
+
+---
+
+### DOMAIN 1: Python Developer (`domain_id: 2`)
+
+#### Day 1 (Week 1, Day 1): Python Runtime Model, Script Execution & Dynamic Memory
+- **Topic & Subtopics**: CPython VM architecture, bytecode (`.pyc`), interpreter loop, standard streams (`sys.stdout`), variables, pointer references, memory addresses (`id()`).
+- **Learning Objectives**: Understand how CPython executes code; master the variable-as-pointer reference model; inspect memory addresses.
+- **Prerequisites**: Basic computer literacy; understanding of file paths.
+- **Detailed Concepts to Teach**: Source code $\rightarrow$ Bytecode $\rightarrow$ Virtual Machine pipeline; PyObject header (type pointer + reference count); immutable small integer caching (`-5` to `256`) as a CPython-specific optimization; variable reassignment rebinding pointers rather than mutating memory blocks.
+- **Practical Examples**: Script comparing `id(a)` and `id(b)` before and after integer reassignment; inspecting memory identity across variables.
+- **Working Coding Exercises**: Write a script that parses command-line arguments using `sys.argv`, prints system telemetry, and returns exit code 0 on success or 1 on failure.
+- **Real-World Applications**: Understanding the CPython pointer model prevents unintended object mutation bugs in high-scale data services.
+- **Visual Learning Requirement**: `VariableReferenceMemoryVisualizer` (**2D Interactive Stepper** — File exists on disk; integrated).
+- **Common Mistakes**: Assuming variables are physical "boxes" holding data rather than pointer references to heap-allocated objects.
+- **Daily Practical Outcome**: Working script that prints system telemetry and inspects memory references.
+- **Assessment Requirement**: 10 MCQs (4 options, verified answer, full explanation for all choices).
+- **Authoring Gaps**: Consolidate existing Days 1 and 2 in database; prune extraneous theory.
+- **Status**: **Needs Restructuring**
+
+#### Day 2 (Week 1, Day 2): Control Flow, Logical Operators & Indefinite Iteration
+- **Topic & Subtopics**: `if`/`elif`/`else`, truthy/falsy values, short-circuit evaluation (`and`/`or`), `while` loops, loop invariants, sentinel values.
+- **Learning Objectives**: Construct multi-branch conditional logic; avoid infinite loops; implement sentinel loop patterns.
+- **Prerequisites**: Day 1 variables and boolean data types.
+- **Detailed Concepts to Teach**: Boolean truth-value testing across built-in types; short-circuit evaluation preventing `ZeroDivisionError`; loop termination guarantees; maintaining invariant state across indefinite loop iterations.
+- **Practical Examples**: Interactive sentinel accumulator loop terminating on user command; input sanitation with defensive branching.
+- **Working Coding Exercises**: Build a menu-driven banking CLI loop that repeatedly prompts for user actions until an explicit exit command is entered.
+- **Real-World Applications**: Input validation loops in CLI tools and connection retry loops.
+- **Visual Learning Requirement**: `ControlFlowVisualizer` (**2D Interactive Stepper** — File exists on disk; integrated).
+- **Common Mistakes**: Omitting counter increments inside `while` loop bodies, resulting in infinite execution.
+- **Daily Practical Outcome**: Interactive CLI menu with robust exit conditions.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Consolidate existing Days 4, 8, and 9.
+- **Status**: **Needs Restructuring**
+
+#### Day 3 (Week 1, Day 3): Functions, Scopes & Parameter Mechanics
+- **Topic & Subtopics**: `def`, positional vs keyword arguments, default parameters, mutable default traps, `return` values, LEGB scope rules.
+- **Learning Objectives**: Write modular pure functions; prevent mutable default bugs; navigate local vs global scope.
+- **Prerequisites**: Day 2 control flow.
+- **Detailed Concepts to Teach**: Function objects; call stack frames; evaluation-time default binding; `None` sentinel pattern; local, enclosing, global, built-in (LEGB) variable lookup rules.
+- **Practical Examples**: Refactoring a broken function using a mutable default list into the idiomatic `None` check.
+- **Working Coding Exercises**: Implement a tax calculation module containing pure mathematical functions with type hints and docstrings.
+- **Real-World Applications**: Writing reusable, side-effect-free utility functions in backend pipelines.
+- **Visual Learning Requirement**: `FunctionCallLifecycleVisualizer` (**2D Interactive Stepper** — File exists on disk; integrated).
+- **Common Mistakes**: Using `def append_to(item, target=[])` where `target` persists across calls.
+- **Daily Practical Outcome**: Library of verified, pure transformation functions with docstrings.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Consolidate existing Days 12 and 13.
+- **Status**: **Needs Restructuring**
+
+#### Day 4 (Week 1, Day 4): Sequence Data Structures: Lists, Tuples & Memory Mutation
+- **Topic & Subtopics**: Lists (dynamic arrays), indexing, slicing (`[start:stop:step]`), in-place mutation vs concatenation, tuples (immutable records), unpacking.
+- **Learning Objectives**: Manipulate sequence collections; understand dynamic array resizing; use tuple unpacking.
+- **Prerequisites**: Day 1 memory reference model, Day 3 functions.
+- **Detailed Concepts to Teach**: Lists as contiguous arrays of object pointers; dynamic over-allocation amortized growth $O(1)$; tuple immutability guaranteeing integrity; sequence unpacking.
+- **Practical Examples**: Processing log entries using tuple unpacking; implementing list deduplication.
+- **Working Coding Exercises**: Write a function that cleans a list of messy transaction strings, filters invalid rows, and returns sorted numeric tuples.
+- **Real-World Applications**: Batching and transforming structured query records in backend workers.
+- **Visual Learning Requirement**: `ArrayMemoryLayoutVisualizer` (**2D Interactive Diagram** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Assuming `list.sort()` returns a new sorted list (it mutates in place and returns `None`).
+- **Daily Practical Outcome**: Working data cleaning script transforming raw sequences into structured records.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Restructuring**
+
+#### Day 5 (Week 1, Day 5): Hash-Based Collections: Dictionaries & Sets
+- **Topic & Subtopics**: Key-value pairs, hash tables, hashability requirements, dictionary methods (`.get()`, `.items()`, `.setdefault()`), sets and set operations (union, intersection, difference).
+- **Learning Objectives**: Master average-case $O(1)$ lookups; use dictionaries for structured data representation; perform set mathematics.
+- **Prerequisites**: Day 4 sequence data structures.
+- **Detailed Concepts to Teach**: Hash functions; hash collisions; dictionary key immutability constraints; open addressing / compact dict layout in modern Python.
+- **Practical Examples**: Frequency counter for words in a text document; finding common active users across two sets.
+- **Working Coding Exercises**: Build a user cache utility using dictionary lookups with fallback defaults using `.get()`.
+- **Real-World Applications**: In-memory caching, indexing records, and representing JSON API responses.
+- **Visual Learning Requirement**: `HashMapBucketsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Attempting to use a mutable list as a dictionary key (`TypeError: unhashable type: 'list'`).
+- **Daily Practical Outcome**: Word frequency analysis engine with average $O(1)$ lookups.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Restructuring**
+
+#### Day 6 (Week 1, Day 6): Comprehensions & Advanced Iteration
+- **Topic & Subtopics**: List comprehensions, dict comprehensions, set comprehensions, filtering with `if`, `enumerate()`, `zip()`, generator expressions preview.
+- **Learning Objectives**: Write idiomatic Python transformations; eliminate boilerplate accumulator loops; combine iterators.
+- **Prerequisites**: Day 4 and Day 5 collections.
+- **Detailed Concepts to Teach**: Declarative vs imperative syntax; memory overhead of comprehensions vs lazy generator evaluation; zip exhaustion.
+- **Practical Examples**: Transforming raw user dictionaries into sanitized email lookups in a single comprehension.
+- **Working Coding Exercises**: Refactor a 25-line nested loop script into three clean, readable list and dictionary comprehensions.
+- **Real-World Applications**: Data transformation pipelines in ETL jobs and web framework serializers.
+- **Visual Learning Requirement**: `LoopExecutionFlowVisualizer` (**2D Interactive Stepper** — File exists on disk; integrated).
+- **Common Mistakes**: Writing unreadable triple-nested comprehensions that violate PEP 20.
+- **Daily Practical Outcome**: Refactored data transformation utility module.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Restructuring**
+
+#### Day 7 (Week 1, Day 7): Week 1 Consolidation, Architecture Defense & Project
+- **Topic & Subtopics**: Synthesis of Python data structures, memory models, functions, comprehensions, and modular CLI design.
+- **Learning Objectives**: Synthesize Week 1 concepts into a complete data aggregation CLI tool; defend code decisions.
+- **Prerequisites**: Days 1–6 complete.
+- **Detailed Concepts to Teach**: Separation of concerns; clean CLI interfaces; architectural tradeoffs between memory usage and execution speed.
+- **Practical Examples**: Complete architectural walkthrough of a modular CLI reporting engine.
+- **Working Coding Exercises**: Build an in-memory Sales Data Aggregator CLI tool that accepts arguments, processes data, and outputs summary statistics.
+- **Real-World Applications**: Internal enterprise automation and analytics CLI tooling.
+- **Visual Learning Requirement**: `ExecutionCallStackVisualizer` (**2D Interactive Stepper** — File exists on disk; integrated).
+- **Common Mistakes**: Mixing CLI user input/output handling directly inside core calculation functions.
+- **Daily Practical Outcome**: Functional CLI aggregator script with automated test cases.
+- **Assessment Requirement**: **15 MCQs** covering all Week 1 topics with full explanations for all options.
+- **Authoring Gaps**: Upgrade existing Day 7 project to leverage dictionaries and comprehensions.
+- **Status**: **Needs Restructuring**
+
+#### Day 8 (Week 2, Day 1): Robust Programming: Exception Handling & Defensive Design
+- **Topic & Subtopics**: `try`, `except`, `else`, `finally`, raising exceptions (`raise`), built-in exception hierarchy, creating custom exception classes.
+- **Learning Objectives**: Write crash-proof code; handle specific failure modes; clean up resources with `finally`.
+- **Prerequisites**: Week 1 functions and control flow.
+- **Detailed Concepts to Teach**: EAFP (Easier to Ask for Forgiveness than Permission) vs LBYL; exception propagation up the call stack; custom exception inheritance.
+- **Practical Examples**: Safe numeric input parser with graceful retry on `ValueError`.
+- **Working Coding Exercises**: Build a robust financial calculator that handles division by zero, invalid input types, and negative numbers with custom exceptions.
+- **Real-World Applications**: Writing resilient backend servers that log and handle bad client payloads without crashing.
+- **Visual Learning Requirement**: `ExceptionFlowVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Using bare `except:` which accidentally catches `KeyboardInterrupt` and `SystemExit`.
+- **Daily Practical Outcome**: Resilient data conversion utility that logs errors to an audit list.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Restructuring**
+
+#### Day 9 (Week 2, Day 2): File I/O, Context Managers & JSON/CSV Serialization
+- **Topic & Subtopics**: `open()`, file modes (`r`, `w`, `a`), context managers (`with` statement), `json.loads()`/`json.dumps()`, `csv.reader`/`csv.DictReader`.
+- **Learning Objectives**: Read and write files safely; prevent resource leaks; parse and generate JSON and CSV data.
+- **Prerequisites**: Day 8 exception handling.
+- **Detailed Concepts to Teach**: Operating system file descriptors; buffer flushing; context manager protocol (`__enter__`, `__exit__`); encoding standards (`utf-8`).
+- **Practical Examples**: Reading a JSON configuration file, modifying parameters, and writing an updated CSV report.
+- **Working Coding Exercises**: Write a script that parses a dirty CSV file, cleans records, and writes structured JSON output with error logging.
+- **Real-World Applications**: Reading config files, persisting application state, and handling user uploads.
+- **Visual Learning Requirement**: `CodeTraceVisualizer` (**2D Interactive Stepper** — File exists on disk; integrated).
+- **Common Mistakes**: Opening files without `with`, risking file descriptor leaks on unhandled exceptions.
+- **Daily Practical Outcome**: Script that parses a dirty CSV file, cleans records, and writes structured JSON.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Restructuring**
+
+#### Day 10 (Week 2, Day 3): Modular Architecture: Modules, Packages & Virtual Environments
+- **Topic & Subtopics**: `import`, `from ... import`, module search path (`sys.path`), `__init__.py`, virtual environments (`venv`), installing packages with `pip`.
+- **Learning Objectives**: Organize code into multi-file projects; manage third-party dependencies; prevent dependency conflicts.
+- **Prerequisites**: Day 9 file handling.
+- **Detailed Concepts to Teach**: Python import cache (`sys.modules`); namespace encapsulation; virtual environment isolation; pinning dependencies in `requirements.txt`.
+- **Practical Examples**: Creating a multi-file project with a utility package and a main runner script.
+- **Working Coding Exercises**: Structure a multi-module Python project, configure a virtual environment, and install external dependencies cleanly.
+- **Real-World Applications**: Standard project structuring for production Python microservices.
+- **Visual Learning Requirement**: `ConceptArchitectureDiagramVisualizer` (**Static Structural Architecture** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Creating circular imports where module A imports B while B imports A.
+- **Daily Practical Outcome**: Modular multi-file Python package configured with `requirements.txt`.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Restructuring**
+
+#### Day 11 (Week 2, Day 4): Object-Oriented Python I: Classes, Instances & Methods
+- **Topic & Subtopics**: Class definition (`class`), instance instantiation, `__init__` constructor, instance variables vs class variables, `self` parameter.
+- **Learning Objectives**: Model real-world entities using classes; understand `self` binding; encapsulate state and behavior.
+- **Prerequisites**: Week 1 functions and dictionaries.
+- **Detailed Concepts to Teach**: Classes as blueprints; instances as heap objects; method invocation passing `self` implicitly; class vs instance attributes.
+- **Practical Examples**: Modeling a `BankAccount` class with deposit, withdraw, and transaction logging methods.
+- **Working Coding Exercises**: Implement a complete `Student` and `Course` domain model with enrollment methods and capacity checks.
+- **Real-World Applications**: Building domain models in web frameworks (Django models, SQLAlchemy ORMs).
+- **Visual Learning Requirement**: `OOPObjectsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Accidental class variable mutation affecting all instances (e.g. `items = []` at class level).
+- **Daily Practical Outcome**: Working domain class with encapsulated state and validation methods.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Restructuring**
+
+#### Day 12 (Week 2, Day 5): Object-Oriented Python II: Encapsulation, Composition & Dunder Methods
+- **Topic & Subtopics**: Private attributes (`_` and `__`), properties (`@property`), composition vs inheritance, string representations (`__str__`, `__repr__`).
+- **Learning Objectives**: Enforce data encapsulation; prefer composition over inheritance; customize object string printing.
+- **Prerequisites**: Day 11 OOP I.
+- **Detailed Concepts to Teach**: Name mangling (`__attribute`); getters/setters via properties; object introspection; special dunder methods (`__len__`, `__eq__`).
+- **Practical Examples**: Implementing a `Customer` class containing multiple `Account` objects via composition.
+- **Working Coding Exercises**: Implement an `Order` domain model that calculates totals dynamically using `@property` and formats output using `__repr__`.
+- **Real-World Applications**: Designing clean, maintainable enterprise software domain architectures.
+- **Visual Learning Requirement**: `OOPObjectsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Over-inheriting from multiple complex base classes when simple composition is cleaner.
+- **Daily Practical Outcome**: Domain model enforcing invariant validation via `@property` decorators.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Restructuring**
+
+#### Day 13 (Week 2, Day 6): Consuming Web APIs & HTTP Requests
+- **Topic & Subtopics**: Client-server model, REST endpoints, HTTP methods (GET, POST), status codes, query parameters, making requests with the `requests` library.
+- **Learning Objectives**: Send HTTP requests from Python; parse returned JSON responses; handle HTTP error codes gracefully.
+- **Prerequisites**: Day 9 JSON handling, Day 8 exceptions.
+- **Detailed Concepts to Teach**: HTTP request/response headers; status code categories (2xx success, 4xx client error, 5xx server error); handling connection timeouts.
+- **Practical Examples**: Fetching live weather or currency exchange data from a public REST API and extracting key metrics.
+- **Working Coding Exercises**: Write an API consumer script that queries a REST endpoint, handles network timeouts gracefully, and extracts structured fields.
+- **Real-World Applications**: Integrating with third-party microservices (Stripe, Twilio, GitHub APIs).
+- **Visual Learning Requirement**: `HTTPRequestResponseVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Not checking `response.status_code` or `response.raise_for_status()` before parsing JSON.
+- **Daily Practical Outcome**: Working Python script that fetches, validates, and reports data from a live REST API.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Restructuring**
+
+#### Day 14 (Week 2, Day 7): Comprehensive Capstone Project & 14-Day Cumulative Assessment
+- **Topic & Subtopics**: Full synthesis: OOP domain modeling, file/JSON loading, external API integration, error recovery, and unit testing basics (`pytest`).
+- **Learning Objectives**: Build, test, and defend a complete production-style Python application; take cumulative exam.
+- **Prerequisites**: Days 1–13 complete.
+- **Detailed Concepts to Teach**: End-to-end software integration; test-driven validation; clean architecture; offline mock alternatives.
+- **Practical Examples**: Complete architectural walkthrough of the capstone project.
+- **Working Coding Exercises**: Build an automated Currency Converter & Portfolio Tracker that fetches live rates (with offline JSON mock fallback), persists user balances to JSON, and passes a suite of 5 automated unit tests.
+- **Real-World Applications**: Demonstrating true junior developer competence in entry-level hiring assessments.
+- **Visual Learning Requirement**: `ExecutionCallStackVisualizer` (**2D Interactive Stepper** — File exists on disk; integrated).
+- **Common Mistakes**: Hardcoding API keys or file paths directly in logic rather than configuration.
+- **Daily Practical Outcome**: Fully tested, working multi-file project with documentation and passing unit tests.
+- **Assessment Requirement**: **15 MCQs** covering all 14 days with full explanations for all options.
+- **Authoring Gaps**: Upgrade existing Day 14 project to full OOP and API testing standard.
+- **Status**: **Needs Restructuring**
+
+---
+
+### DOMAIN 2: Java Developer (`domain_id: 1`)
+
+#### Day 1 (Week 1, Day 1): Java Ecosystem: JDK, JRE, JVM, Bytecode & First Program
+- **Topic & Subtopics**: JDK vs JRE vs JVM, bytecode compilation (`javac`), `public static void main(String[] args)`, ClassLoader subsystem.
+- **Learning Objectives**: Understand the WORA (Write Once, Run Anywhere) execution model; compile and execute Java programs via terminal; deconstruct the `main()` method.
+- **Prerequisites**: Basic terminal navigation.
+- **Detailed Concepts to Teach**: Source code (`.java`) $\rightarrow$ Bytecode (`.class`) $\rightarrow$ JVM JIT execution; ClassLoader verification; breakdown of `public`, `static`, `void`, `main`.
+- **Practical Examples**: Writing and compiling `HelloWorld.java` via command line; observing bytecode with `javap -c`.
+- **Working Coding Exercises**: Write a Java CLI application that prints formatted system environment properties and handles empty command-line argument arrays safely.
+- **Real-World Applications**: Foundation for all enterprise Java backends and Android development.
+- **Visual Learning Requirement**: `JVMMemoryVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Filename mismatch with `public class` declaration; forgetting `static` in `main()` signature.
+- **Daily Practical Outcome**: Compiled and executed standalone Java application with argument handling.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 3 MCQs to 10; add common-mistake blocks; integrate `JVMMemoryVisualizer`.
+- **Status**: **Needs Improvement**
+
+#### Day 2 (Week 1, Day 2): Data Types, Memory Layout (Stack vs Heap) & Operators
+- **Topic & Subtopics**: 8 primitive types, memory bit widths, variable declaration, IEEE 754 floating-point, arithmetic/relational operators, operator precedence.
+- **Learning Objectives**: Distinguish primitive stack storage from heap objects; master type casting rules; prevent integer overflow.
+- **Prerequisites**: Day 1 JVM architecture.
+- **Detailed Concepts to Teach**: Primitive storage in stack frames; signed two's complement integer overflow; operator precedence; widening vs narrowing casting.
+- **Practical Examples**: Demonstrating integer overflow wrapping around to negative numbers; precision loss in `double` arithmetic.
+- **Working Coding Exercises**: Implement a unit conversion calculator enforcing strict type casting and boundary checks.
+- **Real-World Applications**: High-throughput trading systems where memory footprints and arithmetic precision are critical.
+- **Visual Learning Requirement**: `ArrayMemoryLayoutVisualizer` (**2D Interactive Diagram** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Assuming Java throws an exception on integer overflow (it silently wraps around).
+- **Daily Practical Outcome**: Working mathematical calculation engine with verified casting bounds.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 3 MCQs to 10; add bit-width memory diagrams.
+- **Status**: **Needs Improvement**
+
+#### Day 3 (Week 1, Day 3): Control Flow: Branching, Modern Switch Expressions & Iteration Loops
+- **Topic & Subtopics**: `if`/`else`, modern switch expressions (Java 14+ `->` syntax, `yield`), `for`, `while`, `do-while` loops, `break`, `continue`.
+- **Learning Objectives**: Write clean branching logic; eliminate accidental fall-through in switch; master loop invariants.
+- **Prerequisites**: Day 2 operators and types.
+- **Detailed Concepts to Teach**: Boolean evaluation; switch table jumps; modern arrow syntax eliminating `break`; loop invariant conditions; labeled break statements.
+- **Practical Examples**: Refactoring classic verbose switch statements into modern arrow expressions.
+- **Working Coding Exercises**: Build a command-line transaction categorizer that routes financial entries to processing blocks using modern switch expressions.
+- **Real-World Applications**: State machine routing in enterprise microservices.
+- **Visual Learning Requirement**: `ControlFlowVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Forgetting `break` in classic switch statements leading to accidental fall-through.
+- **Daily Practical Outcome**: Clean state-machine routing program with modern switch syntax.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 3 MCQs to 10; add modern switch comparisons.
+- **Status**: **Needs Improvement**
+
+#### Day 4 (Week 1, Day 4): Strings, String Constant Pool, Immutability & StringBuilder
+- **Topic & Subtopics**: `String` immutability, String Constant Pool (SCP) in Heap, string literals vs `new String()`, `.equals()` vs `==`, `StringBuilder` buffer performance.
+- **Learning Objectives**: Understand why Strings are immutable; compare strings correctly using `.equals()`; optimize concatenation with `StringBuilder`.
+- **Prerequisites**: Day 2 memory model.
+- **Detailed Concepts to Teach**: String Constant Pool deduplication; memory leaks from string interning; why `==` compares references and `.equals()` compares content; `StringBuilder` capacity doubling.
+- **Practical Examples**: Benchmark test comparing 10,000 string concatenations (`+`) vs `StringBuilder.append()`.
+- **Working Coding Exercises**: Write a high-performance string sanitizer that cleans and reformats customer records using `StringBuilder`.
+- **Real-World Applications**: High-volume log parsing and API payload generation without memory churn.
+- **Visual Learning Requirement**: `VariableReferenceMemoryVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Using `==` to compare String values in conditional checks.
+- **Daily Practical Outcome**: Verified string processing utility comparing reference vs value equality.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 3 MCQs to 10; add String Pool memory diagrams.
+- **Status**: **Needs Improvement**
+
+#### Day 5 (Week 1, Day 5): Array Fundamentals: 1D & 2D Contiguous Memory Allocation
+- **Topic & Subtopics**: Array declaration, instantiation, default values, memory layout, indexing, `ArrayIndexOutOfBoundsException`, 2D and jagged arrays.
+- **Learning Objectives**: Allocate and traverse fixed-size arrays; understand multidimensional arrays as arrays of references; avoid bounds exceptions.
+- **Prerequisites**: Day 2 primitive types, Day 3 loops.
+- **Detailed Concepts to Teach**: Contiguous memory indexing formula; zero-default initialization; multidimensional array reference structure; jagged array creation.
+- **Practical Examples**: Matrix transposition algorithm and search over 2D grid data.
+- **Working Coding Exercises**: Implement a spreadsheet grid processor that computes row and column totals across a 2D integer matrix.
+- **Real-World Applications**: Image buffer processing, game boards, and tabular data caches.
+- **Visual Learning Requirement**: `ArrayMemoryLayoutVisualizer` (**2D Interactive Diagram** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Off-by-one errors accessing `array[array.length]`.
+- **Daily Practical Outcome**: Working 2D matrix calculation and manipulation utility.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 3 MCQs to 10; add jagged array diagrams.
+- **Status**: **Needs Improvement**
+
+#### Day 6 (Week 1, Day 6): Java Collections Framework I: ArrayList vs Arrays & Iterators
+- **Topic & Subtopics**: Limitations of fixed arrays, `ArrayList` dynamic resizing, type safety with Generics (`<T>`), Autoboxing/Unboxing traps, `Iterator`.
+- **Learning Objectives**: Master dynamic collections; understand generic type constraints; traverse collections using iterators.
+- **Prerequisites**: Day 5 arrays, Day 4 wrapper objects.
+- **Detailed Concepts to Teach**: Internal growth mechanism ($1.5\times$ capacity expansion); wrapper autoboxing overhead; `ConcurrentModificationException` during iteration.
+- **Practical Examples**: Filtering active customer accounts from a dynamically growing `ArrayList<Customer>`.
+- **Working Coding Exercises**: Build a dynamic inventory manager that supports adding, searching, and removing stock items using `ArrayList`.
+- **Real-World Applications**: Managing dynamic lists of entities in web applications and backend databases.
+- **Visual Learning Requirement**: `ArrayMemoryLayoutVisualizer` (**2D Interactive Diagram** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Removing items from an `ArrayList` inside a standard `for-each` loop without using an `Iterator`.
+- **Daily Practical Outcome**: Working inventory manager supporting dynamic element addition and safe deletion.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author `ArrayList` module).
+
+#### Day 7 (Week 1, Day 7): Week 1 Assessment & Project: CLI Transaction Ledger
+- **Topic & Subtopics**: Full synthesis of Week 1: JVM execution, data types, control flow, strings, arrays, and `ArrayList`.
+- **Learning Objectives**: Build a complete transaction ledger application; pass comprehensive Week 1 exam.
+- **Prerequisites**: Days 1–6 complete.
+- **Detailed Concepts to Teach**: Architectural separation of input parsing, business calculation, and output formatting in Java.
+- **Practical Examples**: Complete architectural walkthrough of a modular transaction management system.
+- **Working Coding Exercises**: End-to-end Project: Build a Terminal Transaction Ledger that parses commands, stores records in an `ArrayList`, performs calculations, and prints formatted receipts.
+- **Real-World Applications**: Core transactional processing in financial systems.
+- **Visual Learning Requirement**: `ExecutionCallStackVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Placing all logic inside a single monolithic `main()` method.
+- **Daily Practical Outcome**: Functional, verified Java CLI transaction management system.
+- **Assessment Requirement**: **15 MCQs** covering all Week 1 topics with full explanations for all options.
+- **Authoring Gaps**: Upgrade existing Day 7 project and expand MCQs from 3 to 15.
+- **Status**: **Needs Improvement**
+
+#### Day 8 (Week 2, Day 1): OOP Foundations: Classes, Objects, Fields, Constructors & `this`
+- **Topic & Subtopics**: Classes as blueprints, object instantiation with `new`, instance variables, constructor overloading, default constructors, `this` keyword.
+- **Learning Objectives**: Create custom Java classes; initialize state using constructors; distinguish heap objects from reference variables.
+- **Prerequisites**: Week 1 methods and collections.
+- **Detailed Concepts to Teach**: Heap memory allocation; constructor execution sequence; variable shadowing and `this.field` resolution.
+- **Practical Examples**: Modeling an `Account` class with balance tracking and constructor chaining.
+- **Working Coding Exercises**: Implement a `Vehicle` domain class with overloaded constructors, state validation, and descriptive methods.
+- **Real-World Applications**: Defining domain entities across enterprise Spring Boot applications.
+- **Visual Learning Requirement**: `OOPObjectsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Assuming the default no-arg constructor is provided even after defining a parameterized constructor.
+- **Daily Practical Outcome**: Working domain class with constructor validation and instance methods.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author OOP fundamentals).
+
+#### Day 9 (Week 2, Day 2): OOP Encapsulation, Access Modifiers & Java Packages
+- **Topic & Subtopics**: Information hiding, access modifiers (`private`, default/package-private, `protected`, `public`), getter/setter methods, package organization.
+- **Learning Objectives**: Protect internal object state; apply principle of least privilege; organize code into clean packages.
+- **Prerequisites**: Day 8 classes and objects.
+- **Detailed Concepts to Teach**: Encapsulation invariants; protecting mutable internal state (defensive copying); package hierarchy and directory structures.
+- **Practical Examples**: Encapsulating sensitive fields (e.g. credit card CVV) with validation inside setter methods.
+- **Working Coding Exercises**: Implement a secure `UserProfile` class that validates passwords, formats names, and prevents direct field access.
+- **Real-World Applications**: Enforcing business rules and security policies in enterprise domains.
+- **Visual Learning Requirement**: `ConceptArchitectureDiagramVisualizer` (**Static Structural Architecture** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Providing raw getters for mutable objects (like `Date` or `ArrayList`), allowing external callers to mutate private state.
+- **Daily Practical Outcome**: Securely encapsulated class package with defensive getters and setters.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Encapsulation module).
+
+#### Day 10 (Week 2, Day 3): OOP Inheritance (`extends`, `super`) & Method Overriding
+- **Topic & Subtopics**: Code reuse, superclasses and subclasses, `extends` keyword, `super()` constructor calls, method overriding (`@Override`), `final` classes/methods.
+- **Learning Objectives**: Build class hierarchies; extend existing functionality; override methods cleanly.
+- **Prerequisites**: Day 9 encapsulation.
+- **Detailed Concepts to Teach**: Is-A relationships; constructor chaining across inheritance trees; method overriding vs method overloading rules; Object class methods (`toString()`, `equals()`).
+- **Practical Examples**: Creating an `Employee` superclass with specialized `Manager` and `Engineer` subclasses.
+- **Working Coding Exercises**: Build a geometric shape hierarchy where subclasses (`Circle`, `Rectangle`) override `calculateArea()`.
+- **Real-World Applications**: Framework extension (extending base controllers or repository classes in Spring).
+- **Visual Learning Requirement**: `OOPObjectsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Forgetting to call `super()` or violating method signature rules when overriding.
+- **Daily Practical Outcome**: Verified class hierarchy with polymorphic area calculations.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Inheritance module).
+
+#### Day 11 (Week 2, Day 4): Polymorphism, Abstraction & Interfaces (`implements`)
+- **Topic & Subtopics**: Dynamic method dispatch, abstract classes (`abstract`), interfaces (`interface`, `implements`), multiple interface implementation, default methods.
+- **Learning Objectives**: Decouple interface from implementation; program to interfaces; leverage runtime polymorphism.
+- **Prerequisites**: Day 10 inheritance.
+- **Detailed Concepts to Teach**: V-table and dynamic method binding; abstract class vs interface distinctions; contract-driven programming.
+- **Practical Examples**: Implementing a `PaymentProcessor` interface with `CreditCardPayment` and `PayPalPayment` implementations.
+- **Working Coding Exercises**: Build an export system where a single exporter interface supports both CSV and JSON output formatters.
+- **Real-World Applications**: Dependency Injection and pluggable enterprise architectures.
+- **Visual Learning Requirement**: `OOPObjectsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Attempting to instantiate an abstract class or interface directly with `new`.
+- **Daily Practical Outcome**: Contract-driven payment processing system with runtime implementation switching.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Polymorphism & Interfaces).
+
+#### Day 12 (Week 2, Day 5): Java Collections Framework II: `HashMap` & `HashSet`
+- **Topic & Subtopics**: Key-value mapping, hashing mechanics, `hashCode()` and `equals()` contract, bucket array, collision resolution, `HashSet`.
+- **Learning Objectives**: Master fast key-value lookups; implement the `hashCode`/`equals` contract; use sets for deduplication.
+- **Prerequisites**: Day 6 ArrayList, Day 11 interfaces.
+- **Detailed Concepts to Teach**: How `HashMap` works internally (hash function, bucket index, linked list / red-black tree binning); contract between `equals()` and `hashCode()`.
+- **Practical Examples**: Caching user profiles in a `HashMap<String, UserProfile>` by user ID.
+- **Working Coding Exercises**: Build a fast phonebook search engine using `HashMap` and verify that custom key objects properly implement `hashCode()`.
+- **Real-World Applications**: Caching layers, fast entity lookups, and session management in web backends.
+- **Visual Learning Requirement**: `HashMapBucketsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Overriding `equals()` without overriding `hashCode()`, causing lost entries in `HashMap`.
+- **Daily Practical Outcome**: Working key-value cache demonstrating proper hashing mechanics.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author HashMap module).
+
+#### Day 13 (Week 2, Day 6): Robust Systems: Exception Handling (`try`, `catch`, `finally`, Custom Exceptions)
+- **Topic & Subtopics**: `Throwable` hierarchy, checked vs unchecked exceptions, `try-catch-finally`, try-with-resources (`AutoCloseable`), custom exceptions.
+- **Learning Objectives**: Prevent crashes through exception handling; distinguish checked from unchecked exceptions; manage resources safely.
+- **Prerequisites**: Day 10 inheritance, Day 8 OOP.
+- **Detailed Concepts to Teach**: JVM call stack unwinding during exceptions; compiler enforcement of checked exceptions (`IOException`); try-with-resources resource cleanup.
+- **Practical Examples**: Safe file reader catching `FileNotFoundException` with automatic stream closure.
+- **Working Coding Exercises**: Implement a banking withdrawal method that throws a custom `InsufficientFundsException` with detailed balance information.
+- **Real-World Applications**: Building crash-resilient enterprise microservices and transactional backends.
+- **Visual Learning Requirement**: `ExceptionFlowVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Catching `Exception` or `Throwable` blindly and swallowing errors with an empty catch block.
+- **Daily Practical Outcome**: Resilient banking operation module with custom checked exceptions.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Exception handling module).
+
+#### Day 14 (Week 2, Day 7): Week 2 Assessment & Project: OOP Banking & Payment Processing System
+- **Topic & Subtopics**: Full synthesis of 14-day Java engineering: OOP hierarchy, encapsulation, interfaces, collections (`ArrayList`, `HashMap`), and exceptions.
+- **Learning Objectives**: Build, test, and defend a complete enterprise-style Java system; pass cumulative 14-day exam.
+- **Prerequisites**: Days 1–13 complete.
+- **Detailed Concepts to Teach**: Multi-class architectural integration; clean interface contracts; defensive exception handling.
+- **Practical Examples**: Complete architectural walkthrough of a payment processing domain.
+- **Working Coding Exercises**: Final Capstone: Build an OOP Banking & Payment Processing System that manages accounts, processes transactions across polymorphic accounts, caches lookups, and validates invariants.
+- **Real-World Applications**: Demonstrating core Java competence for entry-level backend software engineering roles.
+- **Visual Learning Requirement**: `JVMMemoryVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Violating Liskov Substitution Principle when designing subclass overrides.
+- **Daily Practical Outcome**: Fully tested, multi-class Java domain model with comprehensive test coverage.
+- **Assessment Requirement**: **15 MCQs** covering all 14 days with full explanations for all options.
+- **Authoring Gaps**: Upgrade existing Day 14 project and expand MCQs from 3 to 15.
+- **Status**: **Needs Improvement**
+
+---
+
+### DOMAIN 3: Full Stack Web Developer (`domain_id: 3`)
+
+#### Day 1 (Week 1, Day 1): How the Web Works: DNS, HTTP Protocols & HTML5 Semantics
+- **Topic & Subtopics**: Client-server model, DNS lookup, IP addresses, HTTP request/response methods, HTML5 document structure, semantic tags.
+- **Learning Objectives**: Understand web request lifecycles; inspect network packets in browser DevTools; build semantic document trees.
+- **Prerequisites**: Basic web browsing experience.
+- **Detailed Concepts to Teach**: DNS resolution flow; TCP handshake; HTTP headers and status codes (200, 301, 404, 500); semantic HTML (`<main>`, `<nav>`, `<article>`) vs generic `<div>`.
+- **Practical Examples**: Inspecting HTTP headers and asset downloads in Chrome DevTools Network tab.
+- **Working Coding Exercises**: Build a semantic HTML5 article page with navigation landmarks, accessible headings, and valid schema tags.
+- **Real-World Applications**: Search engine optimization (SEO) and web accessibility (WCAG) compliance.
+- **Visual Learning Requirement**: `HTTPRequestResponseVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Skipping heading hierarchy levels (`h1` directly to `h4`), breaking screen-reader navigation.
+- **Daily Practical Outcome**: Clean, semantic HTML5 document verified with W3C standards.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 8 MCQs to 10; wire `HTTPRequestResponseVisualizer`.
+- **Status**: **Needs Improvement**
+
+#### Day 2 (Week 1, Day 2): Modern CSS Layouts I: 2.5D Box Model, Specificity & The Cascade
+- **Topic & Subtopics**: The CSS Box Model (margin, border, padding, content), `box-sizing: border-box`, specificity scoring (`(inline, id, class, tag)`), inheritance.
+- **Learning Objectives**: Master box dimensions; prevent layout overflow; resolve styling cascade conflicts predictably.
+- **Prerequisites**: Day 1 HTML structure.
+- **Detailed Concepts to Teach**: `content-box` vs `border-box` calculation formulas; margin collapse mechanics; CSS specificity weights; avoiding `!important`.
+- **Practical Examples**: Calculating total element footprint under different `box-sizing` declarations.
+- **Working Coding Exercises**: Style a product card component ensuring exact padding and border containment without parent container overflow.
+- **Real-World Applications**: Pixel-perfect component styling across design systems.
+- **Visual Learning Requirement**: `CSSBoxModelVisualizer` (**2.5D Isometric Layered Model** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Neglecting `box-sizing: border-box`, causing inputs with padding to break out of parent grids.
+- **Daily Practical Outcome**: Robust, overflow-free component card layout.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 8 MCQs to 10; integrate `CSSBoxModelVisualizer`.
+- **Status**: **Needs Improvement**
+
+#### Day 3 (Week 1, Day 3): Modern CSS Layouts II: Flexbox & 2D CSS Grid Responsive Systems
+- **Topic & Subtopics**: Flexbox (main-axis, cross-axis, `justify-content`, `align-items`), CSS Grid (`grid-template-columns`, `fr` units, `gap`), responsive media queries.
+- **Learning Objectives**: Build 1D and 2D responsive layouts; center elements effortlessly; create adaptive mobile-first grids.
+- **Prerequisites**: Day 2 CSS Box Model.
+- **Detailed Concepts to Teach**: Flexbox alignment along primary and perpendicular axes; Grid fractional units (`fr`); explicit vs implicit grids; mobile-first `@media` breakpoints.
+- **Practical Examples**: Building a responsive navbar with Flexbox and a responsive dashboard card layout with Grid.
+- **Working Coding Exercises**: Build a responsive media grid that transitions from 1 column on mobile to 3 columns on desktop using CSS Grid.
+- **Real-World Applications**: Modern responsive user interfaces across phones, tablets, and desktop displays.
+- **Visual Learning Requirement**: `FlexboxGridLayoutVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Confusing `justify-content` with `align-items` when `flex-direction: column` is declared.
+- **Daily Practical Outcome**: Responsive navigation header and responsive grid layout.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 8 MCQs to 10; integrate `FlexboxGridLayoutVisualizer`.
+- **Status**: **Needs Improvement**
+
+#### Day 4 (Week 1, Day 4): JavaScript Foundations: Variables, Types, Functions & Scope
+- **Topic & Subtopics**: `let`, `const`, primitive types, reference types, arrow functions (`=>`), function scope, block scope, template literals.
+- **Learning Objectives**: Write modern ES6+ JavaScript; understand variable hoisting and block scoping; write arrow functions.
+- **Prerequisites**: Day 1–3 HTML/CSS fundamentals.
+- **Detailed Concepts to Teach**: `const` vs `let` (preventing re-assignment, mutable contents); primitive vs object reference equality; lexical scope; template literals.
+- **Practical Examples**: Refactoring legacy `var` code to modern ES6 `const`/`let` with arrow functions.
+- **Working Coding Exercises**: Implement a collection of mathematical and string manipulation utility functions with input validation.
+- **Real-World Applications**: Client-side logic execution across modern web applications.
+- **Visual Learning Requirement**: `ExecutionCallStackVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Assuming `const obj = {}` prevents object properties from being mutated.
+- **Daily Practical Outcome**: JavaScript utility library with verified pure functions.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author JS foundations).
+
+#### Day 5 (Week 1, Day 5): The Document Object Model (DOM): Selecting & Manipulating Elements
+- **Topic & Subtopics**: DOM tree hierarchy, `document.querySelector`, `querySelectorAll`, modifying text (`textContent`), changing styles, creating and appending elements.
+- **Learning Objectives**: Access and mutate DOM elements programmatically; dynamically render content from JavaScript data arrays.
+- **Prerequisites**: Day 4 JavaScript foundations, Day 1 HTML.
+- **Detailed Concepts to Teach**: DOM as an in-memory object tree; performance implications of DOM reflows; safe `textContent` vs insecure `innerHTML` (XSS risks).
+- **Practical Examples**: Dynamically generating an HTML list from a JavaScript array of product objects.
+- **Working Coding Exercises**: Build a dynamic task list where items are constructed and injected into the DOM from an array.
+- **Real-World Applications**: Client-side rendering across modern web dashboards.
+- **Visual Learning Requirement**: `DOMTreeVisualizer` (**2D Interactive Diagram** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Using `innerHTML` with unsanitized user inputs, exposing the application to Cross-Site Scripting (XSS).
+- **Daily Practical Outcome**: Dynamic list renderer injecting elements programmatically into the DOM.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author DOM module).
+
+#### Day 6 (Week 1, Day 6): DOM Events, Event Listeners & Client-Side Form Validation
+- **Topic & Subtopics**: `addEventListener`, event object (`e`), `e.preventDefault()`, event bubbling and delegation, client-side input validation.
+- **Learning Objectives**: Handle user interactions; intercept form submissions; validate input data before network transmission.
+- **Prerequisites**: Day 5 DOM manipulation.
+- **Detailed Concepts to Teach**: Event lifecycle (capture, target, bubble); event delegation on parent containers; form submit interception with `e.preventDefault()`.
+- **Practical Examples**: Intercepting form submission to validate email format and password strength with dynamic error messages.
+- **Working Coding Exercises**: Build an interactive registration form that performs real-time client-side validation and renders dynamic error messages.
+- **Real-World Applications**: User authentication forms and interactive web forms.
+- **Visual Learning Requirement**: `CodeTraceVisualizer` (**2D Interactive Stepper** — File exists on disk; integrated).
+- **Common Mistakes**: Forgetting `e.preventDefault()`, causing the browser to trigger a full-page reload on form submission.
+- **Daily Practical Outcome**: Interactive form with real-time validation and dynamic error banners.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author DOM Events module).
+
+#### Day 7 (Week 1, Day 7): Week 1 Assessment & Project: Interactive Dynamic Single-Page App
+- **Topic & Subtopics**: Full synthesis: Semantic HTML, modern CSS layouts (Grid/Flexbox), JavaScript DOM manipulation, and event handling.
+- **Learning Objectives**: Build and deploy an interactive client-side single-page application; pass Week 1 assessment.
+- **Prerequisites**: Days 1–6 complete.
+- **Detailed Concepts to Teach**: Architecture of frontend applications; state management in client memory; separation of UI rendering from data state.
+- **Practical Examples**: Complete architectural walkthrough of an interactive Kanban-style task board.
+- **Working Coding Exercises**: End-to-end Project: Build an Interactive Task Board where users can add, toggle completion, filter, and delete tasks dynamically with state stored in memory.
+- **Real-World Applications**: Frontend interactive web applications (Trello, Notion-style task lists).
+- **Visual Learning Requirement**: `DOMTreeVisualizer` (**2D Interactive Diagram** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Storing application state directly inside DOM element attributes rather than in JavaScript data objects.
+- **Daily Practical Outcome**: Fully functional, verified Single-Page Task Board.
+- **Assessment Requirement**: **15 MCQs** covering all Week 1 topics with full explanations for all options.
+- **Authoring Gaps**: Upgrade existing Day 7 project to include JavaScript DOM and expand MCQs from 6 to 15.
+- **Status**: **Needs Improvement**
+
+#### Day 8 (Week 2, Day 1): Asynchronous JavaScript: Event Loop, Promises & `async`/`await`
+- **Topic & Subtopics**: Synchronous vs asynchronous execution, single-threaded runtime, Call Stack, Web APIs, Callback Queue, Promises, `async`/`await`.
+- **Learning Objectives**: Understand the JavaScript concurrency model; eliminate callback hell using Promises; write clean asynchronous code with `async`/`await`.
+- **Prerequisites**: Day 4 JavaScript functions.
+- **Detailed Concepts to Teach**: Event loop mechanics; microtask vs macrotask queue; Promise states (pending, fulfilled, rejected); error handling with `try-catch` inside `async` functions.
+- **Practical Examples**: Simulating delayed server responses with `setTimeout` wrapped in a Promise; executing sequential asynchronous steps.
+- **Working Coding Exercises**: Write an asynchronous pipeline that fetches two simulated data sources sequentially, handles errors, and returns combined results.
+- **Real-World Applications**: Fetching data from backend databases and APIs without freezing the user interface.
+- **Visual Learning Requirement**: `EventLoopVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Forgetting to `await` a Promise-returning function, resulting in an unfulfilled Promise object instead of the data.
+- **Daily Practical Outcome**: Working asynchronous utility that fetches sequential tasks cleanly.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Async JS module).
+
+#### Day 9 (Week 2, Day 2): Consuming APIs: `fetch()`, REST Principles, JSON & HTTP Headers
+- **Topic & Subtopics**: The `fetch()` API, HTTP request headers (`Content-Type: application/json`), parsing `.json()`, handling HTTP errors, query parameters.
+- **Learning Objectives**: Retrieve and display live data from remote REST endpoints; post data with JSON bodies; handle network errors.
+- **Prerequisites**: Day 8 asynchronous JavaScript.
+- **Detailed Concepts to Teach**: REST architectural constraints; `fetch` promise resolution (why HTTP 404/500 does not reject `fetch`); response parsing stream; CORS introduction.
+- **Practical Examples**: Fetching live user records from a public JSON placeholder API and rendering them into card elements.
+- **Working Coding Exercises**: Build a weather or user directory search widget that queries a REST API and dynamically renders results with loading spinners.
+- **Real-World Applications**: Connecting web frontends to backend services and third-party APIs.
+- **Visual Learning Requirement**: `HTTPRequestResponseVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Assuming `fetch()` rejects on HTTP 404 or 500 (it resolves; you must check `response.ok`).
+- **Daily Practical Outcome**: Working API consumer widget with loading states and error handling.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author API consumption module).
+
+#### Day 10 (Week 2, Day 3): Backend Fundamentals: Introduction to Backend APIs & Routing
+- **Topic & Subtopics**: What is a backend server? Endpoints, route parameters, query strings, request bodies, building simple endpoints in FastAPI or Express/Node.
+- **Learning Objectives**: Understand the backend server role; define GET and POST API routes; return structured JSON payloads.
+- **Prerequisites**: Day 9 REST principles.
+- **Detailed Concepts to Teach**: Backend listening on ports; route handler functions; deserializing JSON request bodies; status code assignment.
+- **Practical Examples**: Creating a lightweight API with `/api/items` (GET) and `/api/items` (POST) routes.
+- **Working Coding Exercises**: Build a simple backend server with three functional endpoints that receive, store in memory, and return item records.
+- **Real-World Applications**: Building API servers powering mobile apps and web frontends.
+- **Visual Learning Requirement**: `MiddlewarePipelineVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Forgetting to parse JSON request bodies before accessing fields on the server.
+- **Daily Practical Outcome**: Running backend server responding to GET and POST requests.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Backend routing module).
+
+#### Day 11 (Week 2, Day 4): Relational Database Essentials: SQL Queries (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `JOIN`)
+- **Topic & Subtopics**: Relational model, tables, primary keys, foreign keys, SQL DML (`SELECT`, `WHERE`, `INSERT`, `UPDATE`, `DELETE`), table `INNER JOIN`.
+- **Learning Objectives**: Write SQL queries to store and retrieve data; filter records; relate two tables with primary and foreign keys.
+- **Prerequisites**: Day 10 backend fundamentals.
+- **Detailed Concepts to Teach**: Tabular relational storage; ACID transaction principles intro; SQL execution order (`FROM` $\rightarrow$ `WHERE` $\rightarrow$ `SELECT`); relational joins.
+- **Practical Examples**: Writing SQL queries to join a `users` table with an `orders` table.
+- **Working Coding Exercises**: Write SQL scripts to create a schema, insert 5 records, update a status field, and query with a `JOIN`.
+- **Real-World Applications**: Persistent data storage across enterprise database systems (PostgreSQL, SQLite).
+- **Visual Learning Requirement**: `SQLJoinsVisualizer` (**2D Interactive Diagram** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Running `DELETE` or `UPDATE` statements without a `WHERE` clause, wiping out entire database tables.
+- **Daily Practical Outcome**: Working SQL script creating tables, querying data, and joining relational entities.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author SQL module).
+
+#### Day 12 (Week 2, Day 5): Backend Database Integration: Connecting API Routes to a SQL Database
+- **Topic & Subtopics**: Database drivers/libraries (e.g. `sqlite3` or ORM basics), executing parameterized queries, SQL injection prevention, returning database rows as JSON.
+- **Learning Objectives**: Connect a backend API to a SQL database; execute parameterized queries; prevent SQL injection vulnerabilities.
+- **Prerequisites**: Day 10 backend APIs, Day 11 SQL.
+- **Detailed Concepts to Teach**: Database connection lifecycle; parameterized queries (`?` or `:val`) vs string interpolation; mapping database cursor rows to JSON dictionaries.
+- **Practical Examples**: Refactoring an in-memory API route to query a persistent SQLite database.
+- **Working Coding Exercises**: Build a backend route that accepts a new user via POST, inserts it into SQLite using parameterized queries, and returns the persisted record.
+- **Real-World Applications**: Secure database-backed API services.
+- **Visual Learning Requirement**: `LayeredArchitectureVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Concatenating user inputs directly into SQL strings, causing critical SQL injection vulnerabilities.
+- **Daily Practical Outcome**: Secure backend API reading from and writing to a persistent SQL database.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author DB integration module).
+
+#### Day 13 (Week 2, Day 6): Full-Stack Integration: Connecting Frontend `fetch()` to Backend DB API + CORS
+- **Topic & Subtopics**: Cross-Origin Resource Sharing (CORS), preflight `OPTIONS` requests, connecting frontend `fetch()` calls to backend endpoints, end-to-end data flow.
+- **Learning Objectives**: Resolve CORS errors; connect frontend forms to backend database APIs; complete the full-stack loop.
+- **Prerequisites**: Day 9 `fetch()`, Day 12 backend database API.
+- **Detailed Concepts to Teach**: Same-Origin Policy (SOP); CORS headers (`Access-Control-Allow-Origin`); preflight handshake; full-stack architecture debugging.
+- **Practical Examples**: Configuring CORS middleware on the backend and triggering an asynchronous `POST` from the frontend.
+- **Working Coding Exercises**: Connect an HTML/JS task form to a backend API, saving data into SQLite and refreshing the UI list without page reload.
+- **Real-World Applications**: The foundational architecture of all modern web applications.
+- **Visual Learning Requirement**: `HTTPRequestResponseVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Blaming the frontend for CORS errors when CORS headers must be configured on the backend server.
+- **Daily Practical Outcome**: Working full-stack connection where UI inputs are persisted in a database via an API.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Full-stack integration module).
+
+#### Day 14 (Week 2, Day 7): Week 2 Assessment & Project: End-to-End Full-Stack CRUD Application
+- **Topic & Subtopics**: Full-stack capstone: Semantic HTML/CSS frontend, asynchronous JavaScript, backend REST API, SQLite database, and full CRUD operations.
+- **Learning Objectives**: Build, test, and defend an end-to-end full-stack application; take cumulative 14-day exam.
+- **Prerequisites**: Days 1–13 complete.
+- **Detailed Concepts to Teach**: End-to-end software integration; debugging network and database errors; clean API design.
+- **Practical Examples**: Full architectural review of an integrated CRUD application.
+- **Working Coding Exercises**: Final Capstone Project: Build an End-to-End Full-Stack Note / Task Manager where users can Create, Read, Update, and Delete records from a web interface backed by an API and SQL database.
+- **Real-World Applications**: Demonstrating true full-stack junior developer competence in technical hiring drives.
+- **Visual Learning Requirement**: `ConceptArchitectureDiagramVisualizer` (**Static Structural Architecture** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Failing to handle network failures gracefully on the client UI.
+- **Daily Practical Outcome**: Fully functional, verified Full-Stack CRUD web application.
+- **Assessment Requirement**: **15 MCQs** covering all 14 days with full explanations for all options.
+- **Authoring Gaps**: Author full capstone project and expand MCQs from 6 to 15.
+- **Status**: **Needs Improvement**
+
+---
+
+### DOMAIN 4: Data Analyst (`domain_id: 4`)
+
+#### Day 1 (Week 1, Day 1): Foundations of Analytics: Business Metrics, KPIs & The Analytics Lifecycle
+- **Topic & Subtopics**: The data analytics value chain, 4 analytics paradigms (Descriptive, Diagnostic, Predictive, Prescriptive), the 6-stage lifecycle, business KPIs.
+- **Learning Objectives**: Deconstruct business problems into analytical questions; identify vanity vs actionable metrics; navigate the 6-stage data lifecycle.
+- **Prerequisites**: Basic business numeracy.
+- **Detailed Concepts to Teach**: The data value chain (Data $\rightarrow$ Information $\rightarrow$ Insight $\rightarrow$ Action); distinguishing correlation from causation; business metric calculations (Conversion Rate, Churn, Customer Acquisition Cost).
+- **Practical Examples**: Case study decomposing e-commerce cart abandonment into measurable KPI stages.
+- **Working Coding Exercises**: Given an e-commerce transaction dataset, calculate conversion rates, average order values, and identify stage drop-offs.
+- **Real-World Applications**: Performance tracking and strategic decision-making in corporate organizations.
+- **Visual Learning Requirement**: `ConceptArchitectureDiagramVisualizer` (**Static Structural Architecture** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Focusing on vanity metrics (raw pageviews) that do not correlate with business revenue.
+- **Daily Practical Outcome**: Business KPI evaluation document and problem decomposition breakdown.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Eliminate repetitive template phrasing in Week 1; expand MCQs from 8 to 10.
+- **Status**: **Needs Improvement**
+
+#### Day 2 (Week 1, Day 2): Advanced Spreadsheet Modeling: Dynamic Formulas & Logic (`IF`, `AND`, `OR`)
+- **Topic & Subtopics**: Cell coordinate addressing, progressive reference modeling (relative `A1`, absolute `$A$1`, mixed `$A1`/`A$1`), logical operators, explicitly taught functions (`SUM`, `AVERAGE`, `COUNT`, `IF`, `AND`, `OR`).
+- **Learning Objectives**: Master progressive cell reference locking; build multi-condition logic models; prevent reference drift when dragging formulas.
+- **Prerequisites**: Day 1 analytics metrics.
+- **Detailed Concepts to Teach**: Relative vs absolute vs mixed cell references; step-by-step locking mechanics; formula dependency trees; preventing circular calculation errors.
+- **Practical Examples**: Building an automated tiered commission schedule table using `$A$1` coordinate locks.
+- **Working Coding Exercises**: Build a customer segmentation workbook calculating order totals with `SUM()`, average basket size with `AVERAGE()`, and customer tier classification with nested `IF(AND())`.
+- **Real-World Applications**: Financial modeling, sales incentive calculations, and automated billing audits.
+- **Visual Learning Requirement**: `ExcelGridVisualizer` (**2D Interactive Sandbox** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Forgetting `$` locks before dragging formulas across rows and columns, corrupting reference ranges.
+- **Daily Practical Outcome**: Working spreadsheet model with dynamic, locked cell references and conditional branching.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 8 MCQs to 10; integrate `ExcelGridVisualizer`.
+- **Status**: **Needs Improvement**
+
+#### Day 3 (Week 1, Day 3): Advanced Lookups & Cleaning: `XLOOKUP`, `INDEX`/`MATCH` & Text Manipulation
+- **Topic & Subtopics**: Modern lookups (`XLOOKUP`, `INDEX`, `MATCH`), text manipulation (`TRIM`, `CLEAN`, `TEXTSPLIT`, `TEXTJOIN`), date intervals (`DATEDIF`), error handling (`IFERROR`).
+- **Learning Objectives**: Perform cross-table data reconciliation; master exact vs approximate lookups; clean whitespace and formatting anomalies.
+- **Prerequisites**: Day 2 spreadsheet formulas.
+- **Detailed Concepts to Teach**: Lookup scan mechanisms; left-lookup limitations of legacy `VLOOKUP`; dynamic array spilling; handling `#N/A` errors cleanly with `IFERROR`; calculating customer age/tenure with `DATEDIF`.
+- **Practical Examples**: Reconciling a messy transaction table against a master price catalog using `XLOOKUP` and `TEXTSPLIT`.
+- **Working Coding Exercises**: Clean a messy customer address table using `TRIM()` and `TEXTJOIN()`, compute tenure in months with `DATEDIF()`, and populate product prices using `XLOOKUP` wrapped in `IFERROR`.
+- **Real-World Applications**: Merging disparate business reports from multiple operational systems.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Omitting the exact-match parameter in lookups, leading to incorrect approximate matches.
+- **Daily Practical Outcome**: Cleaned and reconciled multi-table spreadsheet model with verified lookups.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: Expand existing 8 MCQs to 10; integrate `TableOperationsVisualizer`.
+- **Status**: **Needs Improvement**
+
+#### Day 4 (Week 1, Day 4): Relational Databases for Analysts: Tables, Primary Keys & SQL Query Basics
+- **Topic & Subtopics**: Relational model, tables, columns, rows, primary keys, `SELECT`, `FROM`, `WHERE`, filtering operators (`IN`, `BETWEEN`, `LIKE`), `ORDER BY`, `LIMIT`, SQL dialect variations.
+- **Learning Objectives**: Query structured database tables; filter and sort business records; navigate SQL dialect differences (`LIMIT` vs `TOP` vs `FETCH FIRST`).
+- **Prerequisites**: Day 1–3 tabular data concepts.
+- **Detailed Concepts to Teach**: Database schemas vs flat spreadsheets; SQL clause execution order (`FROM` $\rightarrow$ `WHERE` $\rightarrow$ `SELECT` $\rightarrow$ `ORDER BY` $\rightarrow$ `LIMIT`); dialect variations (`LIMIT` in SQLite/PostgreSQL/MySQL vs `TOP` in T-SQL/SQL Server, `FETCH FIRST n ROWS ONLY` in ANSI SQL); string pattern matching with wildcards (`%`, `_`).
+- **Practical Examples**: Querying an active customer database to find all clients registered in 2026 with purchases $> \$500$.
+- **Working Coding Exercises**: Write SQL queries on an e-commerce database to extract the top 10 highest-value customer transactions in a specific region using dialect-aware syntax.
+- **Real-World Applications**: Extracting operational data directly from production databases (PostgreSQL, MySQL).
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Filtering text columns with `=` instead of `LIKE` when searching for partial substrings.
+- **Daily Practical Outcome**: Tested SQL query file extracting filtered and sorted business records.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author SQL basics module).
+
+#### Day 5 (Week 1, Day 5): SQL Aggregation & Grouping: `COUNT`, `SUM`, `AVG`, `GROUP BY` & `HAVING`
+- **Topic & Subtopics**: Foundational aggregate functions (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`), single and multi-column `GROUP BY`, filtering aggregated results with `HAVING`, handling `NULL` values.
+- **Learning Objectives**: Calculate summary metrics across categories; understand row-collapse mechanics; distinguish `WHERE` from `HAVING` clearly.
+- **Prerequisites**: Day 4 SQL basics.
+- **Detailed Concepts to Teach**: Row collapse during aggregation; execution order: `WHERE` filters raw rows *before* grouping, `HAVING` filters aggregated values *after* grouping; `COUNT(*)` vs `COUNT(column)` with NULL values. *(Note: Advanced grouping sets and rollup are deferred to the 6-month curriculum).*
+- **Practical Examples**: Calculating total sales, transaction counts, and average order values per product department.
+- **Working Coding Exercises**: Write SQL queries to find all product categories that generated over $\$50,000$ in total sales with an average transaction $> \$100$.
+- **Real-World Applications**: Departmental revenue reporting and financial metric aggregation.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Placing aggregate filter conditions inside the `WHERE` clause instead of `HAVING`.
+- **Daily Practical Outcome**: SQL analytical query computing cross-category performance metrics.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author SQL aggregation module).
+
+#### Day 6 (Week 1, Day 6): Multi-Table SQL Analysis: `INNER JOIN`, `LEFT JOIN` & Data Reconciliation
+- **Topic & Subtopics**: Relational joins, foreign keys, `INNER JOIN`, `LEFT JOIN`, dialect differences in outer joins, handling orphaned records, aliasing tables.
+- **Learning Objectives**: Combine data across relational tables; identify missing relationships with `LEFT JOIN`; write clean multi-table queries.
+- **Prerequisites**: Day 5 SQL aggregation.
+- **Detailed Concepts to Teach**: Cartesian products vs join predicates; `INNER JOIN` (intersection) vs `LEFT JOIN` (preserving primary table rows); identifying churned or non-purchasing customers with `IS NULL`; dialect variations (e.g. SQLite lacking full outer join, requiring `UNION` of `LEFT JOIN`s).
+- **Practical Examples**: Joining `customers`, `orders`, and `products` tables to report individual customer purchase histories.
+- **Working Coding Exercises**: Write a multi-table SQL query that reports total spend per customer, including customers who have placed zero orders.
+- **Real-World Applications**: Generating comprehensive 360-degree customer insight reports.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Accidental cartesian products caused by omitted or incorrect `ON` join predicates.
+- **Daily Practical Outcome**: Working multi-table SQL script generating joined customer reporting tables.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author SQL joins module).
+
+#### Day 7 (Week 1, Day 7): Week 1 Assessment & Project: E-Commerce Sales Performance SQL & Excel Audit
+- **Topic & Subtopics**: Full synthesis of Week 1: Business metrics, advanced spreadsheet modeling, lookups, and multi-table SQL queries.
+- **Learning Objectives**: Extract data using SQL; reconcile and model findings in spreadsheets; pass Week 1 assessment.
+- **Prerequisites**: Days 1–6 complete.
+- **Detailed Concepts to Teach**: Data pipeline from SQL extraction to executive spreadsheet presentation; auditing numerical discrepancies.
+- **Practical Examples**: Walkthrough of an end-to-end audit reconciling raw database transactions with reported sales numbers.
+- **Working Coding Exercises**: End-to-End Project: Execute SQL extraction queries on an e-commerce database, export results to a spreadsheet model, apply dynamic lookups and KPI calculations, and format an executive summary.
+- **Real-World Applications**: Standard business intelligence analyst reporting cycle.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Formatting numbers as text in spreadsheets after exporting from SQL, breaking formulas.
+- **Daily Practical Outcome**: Complete, verified SQL query script and reconciled Excel audit workbook.
+- **Assessment Requirement**: **15 MCQs** covering all Week 1 topics with full explanations for all options.
+- **Authoring Gaps**: Upgrade existing Day 7 project to include SQL extraction and expand MCQs from 6 to 15.
+- **Status**: **Needs Improvement**
+
+#### Day 8 (Week 2, Day 1): Python for Analytics I: Python Syntax Refresher, Jupyter & NumPy Arrays
+- **Topic & Subtopics**: Jupyter notebook environment, Python data types refresher, NumPy arrays, array broadcasting, element-wise vectorization.
+- **Learning Objectives**: Use computational notebooks; create and index NumPy arrays; understand vectorization memory mechanics.
+- **Prerequisites**: Week 1 spreadsheet mathematics.
+- **Detailed Concepts to Teach**: NumPy arrays as contiguous C-allocated memory buffers of a single data type, bypassing CPython object pointer indirection and interpreter loop overhead; array broadcasting rules; tempered performance explanation (gains depend on array size, memory bandwidth, and cache locality).
+- **Practical Examples**: Vectorized revenue calculation multiplying unit sales array by price array in one operation.
+- **Working Coding Exercises**: Implement a NumPy vectorization script that calculates sales tax, discounts, and net totals over a 10,000-row transaction array.
+- **Real-World Applications**: Numerical computing foundations in financial analysis and data science.
+- **Visual Learning Requirement**: `ArrayMemoryLayoutVisualizer` (**2D Interactive Diagram** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Iterating over NumPy arrays with standard Python `for` loops, negating vectorization benefits.
+- **Daily Practical Outcome**: Jupyter notebook executing vectorized numerical operations on arrays.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author NumPy module).
+
+#### Day 9 (Week 2, Day 2): Python for Analytics II: Introduction to Pandas DataFrames & Series
+- **Topic & Subtopics**: Pandas `Series` and `DataFrame`, reading CSV files (`pd.read_csv()`), inspecting data (`.head()`, `.info()`, `.describe()`), indexing with `.loc[]` and `.iloc[]`.
+- **Learning Objectives**: Load tabular datasets into Pandas; inspect structural metadata; slice rows and columns using label and positional indexing.
+- **Prerequisites**: Day 8 NumPy arrays.
+- **Detailed Concepts to Teach**: DataFrames as collections of aligned Series; index alignment; label-based `.loc` vs zero-indexed integer `.iloc` indexing.
+- **Practical Examples**: Loading a retail transactions CSV and extracting descriptive statistics across customer age and spend.
+- **Working Coding Exercises**: Load a customer dataset, filter specific column subsets with `.loc`, and generate summary statistical tables with `.describe()`.
+- **Real-World Applications**: The industry standard for tabular data manipulation in Python.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Confusing `.loc` (label-based) with `.iloc` (positional integer index), causing index lookup errors.
+- **Daily Practical Outcome**: Working Python script loading, inspecting, and slicing a CSV dataset.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Pandas intro module).
+
+#### Day 10 (Week 2, Day 3): Data Wrangling with Pandas: Filtering, Missing Values & GroupBy
+- **Topic & Subtopics**: Boolean masking/filtering, handling missing data (`isna()`, `dropna()`, `fillna()`), string manipulation in columns, `.groupby()` aggregation, Copy-on-Write (CoW).
+- **Learning Objectives**: Filter rows with compound boolean conditions; clean missing data responsibly; aggregate metrics by category; understand view vs copy behavior.
+- **Prerequisites**: Day 9 Pandas DataFrames.
+- **Detailed Concepts to Teach**: Boolean vector masks; imputation strategies (mean vs median vs drop) and their statistical risks; Split-Apply-Combine paradigm in `.groupby()`; version-aware explanation of Pandas views vs copies and how Pandas 2.0+ Copy-on-Write (CoW) changes `SettingWithCopyWarning` behavior.
+- **Practical Examples**: Grouping a transactions DataFrame by region and computing total revenue and average transaction value.
+- **Working Coding Exercises**: Write a data wrangling script that handles null values in a customer survey, strips whitespace, and calculates regional satisfaction averages.
+- **Real-World Applications**: Transforming dirty real-world enterprise data into clean analytical datasets.
+- **Visual Learning Requirement**: `DataPipelineOrchestratorVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Chained assignment (`df[col][mask] = val`) causing unpredictable copy/view bugs.
+- **Daily Practical Outcome**: Data cleaning pipeline script exporting sanitized, aggregated metrics.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Data Wrangling module).
+
+#### Day 11 (Week 2, Day 4): Exploratory Data Analysis (EDA): Summary Statistics & Outlier Detection
+- **Topic & Subtopics**: Measures of central tendency (mean, median, mode), dispersion (variance, standard deviation, IQR), detecting outliers (box plots, IQR rule), skewness.
+- **Learning Objectives**: Statistically describe numerical distributions; identify data skewness; detect and evaluate outliers using the IQR method.
+- **Prerequisites**: Day 10 Pandas wrangling.
+- **Detailed Concepts to Teach**: Why the median is robust to outliers while the mean is sensitive; calculating the Interquartile Range ($Q_3 - Q_1$); identifying values outside $1.5 \times \text{IQR}$; normal vs skewed distributions.
+- **Practical Examples**: Detecting fraudulent transaction outliers in a payments dataset using IQR thresholds.
+- **Working Coding Exercises**: Write an EDA script that computes distribution statistics for transaction amounts, flags statistical outliers, and outputs an anomaly report.
+- **Real-World Applications**: Anomaly detection, data quality audits, and credit risk evaluation.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Blindly deleting outliers without investigating whether they represent genuine high-value business events.
+- **Daily Practical Outcome**: EDA report detailing distribution metrics and flagged statistical anomalies.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author EDA module).
+
+#### Day 12 (Week 2, Day 5): Data Visualization Principles: Chart Selection, Matplotlib & Seaborn
+- **Topic & Subtopics**: Visualization grammar, chart selection rules (bar vs line vs scatter vs boxplot), formatting figures with Matplotlib, statistical charting with Seaborn.
+- **Learning Objectives**: Choose the appropriate chart type for the data relationship; generate clean, publication-ready figures; format labels, titles, and legends.
+- **Prerequisites**: Day 11 exploratory data analysis.
+- **Detailed Concepts to Teach**: Chart selection decision tree (trend over time $\rightarrow$ line, distribution $\rightarrow$ histogram/boxplot, relationship $\rightarrow$ scatter, categorical comparison $\rightarrow$ bar); avoiding 3D pie charts and visual distortion.
+- **Practical Examples**: Plotting monthly revenue trends with Matplotlib and categorical box plots of customer spend with Seaborn.
+- **Working Coding Exercises**: Create a Python script generating a 4-panel analytical figure visualizing revenue trends, category breakdown, customer age distribution, and outliers.
+- **Real-World Applications**: Generating visual evidence for executive presentations and automated monthly reports.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Plotting categorical data on a continuous line chart, implying false sequential continuity.
+- **Daily Practical Outcome**: Python visualization script outputting clean, formatted PNG charts.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Data Visualization module).
+
+#### Day 13 (Week 2, Day 6): Business Intelligence Dashboards: Designing Executive KPIs & Storytelling
+- **Topic & Subtopics**: Dashboard design heuristics (visual hierarchy, cognitive load), executive KPI cards, data storytelling frameworks.
+- **Learning Objectives**: Design intuitive dashboard layouts; translate raw metrics into business narratives; apply storytelling frameworks.
+- **Prerequisites**: Day 12 data visualization.
+- **Detailed Concepts to Teach**: Presenting the "5-second rule" and F-pattern scanning as *useful empirical design heuristics and guidelines* (not universal physical laws); contextualizing metrics against targets and prior periods; structuring an analytical narrative (Situation $\rightarrow$ Insight $\rightarrow$ Impact $\rightarrow$ Action).
+- **Practical Examples**: Deconstructing a high-performing e-commerce executive dashboard into KPI cards, trend lines, and categorical drill-downs.
+- **Working Coding Exercises**: Design an executive dashboard layout and write a structured business narrative memo based on an analyzed customer cohort dataset.
+- **Real-World Applications**: Presenting findings to C-suite executives and business stakeholders.
+- **Visual Learning Requirement**: `ConceptArchitectureDiagramVisualizer` (**Static Structural Architecture** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Overcrowding dashboards with 20 charts on one screen, causing visual cognitive overload.
+- **Daily Practical Outcome**: Executive dashboard mockup and written analytical business storytelling memo.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Needs Improvement** (Author Dashboard design module).
+
+#### Day 14 (Week 2, Day 7): Week 2 Assessment & Project: End-to-End Customer Churn Investigation & Executive Insight Report
+- **Topic & Subtopics**: Full synthesis of 14-day Data Analyst curriculum: Business KPIs, SQL queries, Pandas data wrangling, statistical EDA, visualization, and storytelling.
+- **Learning Objectives**: Conduct an end-to-end analytical descriptive and diagnostic investigation; produce reproducible Python notebooks and charts; pass cumulative exam.
+- **Prerequisites**: Days 1–13 complete.
+- **Detailed Concepts to Teach**: End-to-end analytical descriptive methodology (exploring churned vs retained customer distributions, tenure brackets, and spend patterns); data hygiene; reproducible analysis in code. *(Explicitly qualified: This is an analytical and diagnostic investigation, NOT a machine learning predictive modeling project).*
+- **Practical Examples**: Full review of an end-to-end analyst case study from raw CSV to executive deck.
+- **Working Coding Exercises**: Final Capstone Project: Conduct an End-to-End Customer Churn Investigation: Ingest raw data, clean missing values, compute statistical distributions, generate 3 informative charts, and write an executive insight memo with 3 concrete business recommendations.
+- **Real-World Applications**: Demonstrating true data analyst competency in recruitment case-study rounds.
+- **Visual Learning Requirement**: `DataPipelineOrchestratorVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Presenting raw data tables without synthesizing the high-level business takeaway.
+- **Daily Practical Outcome**: Complete, reproducible Jupyter Notebook and executive summary slide document.
+- **Assessment Requirement**: **15 MCQs** covering all 14 days with full explanations for all options.
+- **Authoring Gaps**: Upgrade existing Day 14 project and expand MCQs from 6 to 15.
+- **Status**: **Needs Improvement**
+
+---
+
+### DOMAIN 5: Forward Deployed Engineer (FDE) (`domain_id: 5`)
+
+#### Day 1 (Week 1, Day 1): The FDE Role: Bridging Client Business Problems & Enterprise Software Architecture
+- **Topic & Subtopics**: The FDE engagement lifecycle, FDE vs Pure SWE vs Solutions Architect, Python prerequisites assessment, deconstructing client workflows, mapping system boundaries and interfaces.
+- **Learning Objectives**: Understand the FDE role in enterprise deployments; verify Python prerequisites; map client business workflows into software architectures.
+- **Prerequisites**: Foundational Python proficiency (variables, loops, dictionaries, functions, basic exceptions). Day 1 includes an initial prerequisite diagnostic assessment.
+- **Detailed Concepts to Teach**: Why enterprise software requires bespoke integration; on-premise vs cloud deployment topologies; system boundary definitions; interface contracts; assessing Python prerequisites.
+- **Practical Examples**: Mapping an enterprise hospital patient intake process from legacy paper forms to an automated API ingestion pipeline.
+- **Working Coding Exercises**: Write an architecture specification script that models system nodes, data flow direction, and interface requirements for a multi-system enterprise client.
+- **Real-World Applications**: Real-world deployments at companies like Palantir, Databricks, and enterprise SaaS firms.
+- **Visual Learning Requirement**: `EnterpriseIntegrationVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Focusing on code algorithms before understanding the client's business operational constraints.
+- **Daily Practical Outcome**: System boundary and workflow architecture document for an enterprise integration.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 2 (Week 1, Day 2): Enterprise Communication Protocols: HTTP Methods, Headers, REST & JSON
+- **Topic & Subtopics**: Client-server communication in enterprise stacks, HTTP methods (GET, POST, PUT, DELETE), request headers, status codes (2xx, 4xx, 5xx), JSON validation.
+- **Learning Objectives**: Interface with enterprise REST APIs; construct robust HTTP headers; validate JSON payload structures defensively.
+- **Prerequisites**: Day 1 system architecture and Python prerequisites.
+- **Detailed Concepts to Teach**: Stateless HTTP communication; authentication headers (`Bearer`, `Basic`); status code classifications; JSON serialization/deserialization gotchas.
+- **Practical Examples**: Constructing an authenticated HTTP request with custom tracking headers and parsing multi-nested JSON responses.
+- **Working Coding Exercises**: Build a Python client utility that calls an enterprise REST endpoint, handles token headers, and validates returned JSON schema fields.
+- **Real-World Applications**: Connecting enterprise data pipelines to legacy and cloud web services.
+- **Visual Learning Requirement**: `HTTPRequestResponseVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Failing to inspect HTTP status codes before attempting to access nested JSON keys.
+- **Daily Practical Outcome**: Working Python REST client module with robust error status checking.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 3 (Week 1, Day 3): Tabular & Semi-Structured Data Ingestion: Stream Reading CSV, JSON Lines & Large Files
+- **Topic & Subtopics**: Enterprise data feeds, streaming line-by-line reading, chunking large files, delimiter detection, handling character encodings (`utf-8` vs `latin-1`).
+- **Learning Objectives**: Ingest large enterprise data files without memory exhaustion; handle dirty delimiters and encoding corruptions safely.
+- **Prerequisites**: Day 2 JSON handling.
+- **Detailed Concepts to Teach**: Why naive `read()` exhausts server memory on 5GB files; generator-based line streaming; encoding fallback strategies; CSV dialect sniffing.
+- **Practical Examples**: Streaming a 500,000-line server access log file line by line to calculate total bytes transferred without exceeding 50MB RAM.
+- **Working Coding Exercises**: Build a streaming file parser that ingests dirty CSV and JSONL files, auto-detects delimiters, repairs encoding errors, and yields clean records.
+- **Real-World Applications**: Ingesting continuous transactional dumps and mainframe data exports.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Loading entire multi-gigabyte client dump files into memory with a single read statement.
+- **Daily Practical Outcome**: Memory-efficient streaming data reader utility script.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 4 (Week 1, Day 4): Data Cleaning, Validation & Schema Normalization (Pydantic Contracts)
+- **Topic & Subtopics**: Handling missing values, date format standardizations (`ISO-8601`), schema validation contracts with Pydantic/dataclasses, type coercion.
+- **Learning Objectives**: Convert messy client records into standardized schemas; enforce data integrity with runtime validation contracts.
+- **Prerequisites**: Day 3 streaming ingestion.
+- **Detailed Concepts to Teach**: Defensive programming against untrusted client feeds; boundary assertions; date parsing across international formats (`DD/MM/YYYY` vs `MM/DD/YYYY`).
+- **Practical Examples**: Defining a Pydantic schema for client invoices that validates currency codes, dates, and non-negative amounts.
+- **Working Coding Exercises**: Implement a schema normalization pipeline that receives raw dictionaries, validates fields against a strict contract, and logs validation failures.
+- **Real-World Applications**: Guaranteeing data quality before loading client data into central enterprise warehouses.
+- **Visual Learning Requirement**: `DataPipelineOrchestratorVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Silently dropping invalid records without generating an audit log for client review.
+- **Daily Practical Outcome**: Data validation and normalization engine enforcing strict schema contracts.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 5 (Week 1, Day 5): Entity Resolution: Deterministic Matching Keys vs Fuzzy Record Linkage
+- **Topic & Subtopics**: The entity matching challenge, exact composite matching keys, normalization rules, fuzzy string distance (Levenshtein distance), deduplication confidence scores.
+- **Learning Objectives**: Identify duplicate records across disparate client databases; implement deterministic composite matching keys *before* fuzzy matching; set similarity confidence thresholds.
+- **Prerequisites**: Day 4 data cleaning.
+- **Detailed Concepts to Teach**: Teaching deterministic matching keys (exact normalized tax ID, clean phone + DOB composite keys) first; why fuzzy matching alone causes false positives; Levenshtein edit distance algorithms; setting similarity confidence thresholds.
+- **Practical Examples**: Matching customer records with minor name typos ("Jonathon Doe" vs "Johnathan Doe") after deterministic matching fails.
+- **Working Coding Exercises**: Build an entity resolution script that links client customer records from two separate CSVs, prioritizing exact deterministic matches and falling back to fuzzy scoring with manual review flags.
+- **Real-World Applications**: Creating a single source of truth (Golden Record) across siloed enterprise systems.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Setting fuzzy matching thresholds too low, causing false-positive merges of distinct entities.
+- **Daily Practical Outcome**: Working entity resolution engine matching duplicate records across datasets.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 6 (Week 1, Day 6): Database Persistence: SQL Schema Design, Foreign Keys & Atomic Transactions
+- **Topic & Subtopics**: Storing processed records, relational table design, primary/foreign keys, atomic transactions (`BEGIN`, `COMMIT`, `ROLLBACK`), transaction failure demonstrations.
+- **Learning Objectives**: Persist normalized data to SQL; ensure relational referential integrity; demonstrate transaction rollbacks on failure.
+- **Prerequisites**: Day 4 schema normalization, Day 5 entity resolution.
+- **Detailed Concepts to Teach**: Relational normalization (3NF basics); indexing for lookup performance; atomic transactions; explicit code demonstration showing a deliberate constraint failure triggering `connection.rollback()`, proving zero partial writes persist.
+- **Practical Examples**: Wrapping a multi-table order insert inside a SQL transaction that rolls back automatically if any single line-item fails.
+- **Working Coding Exercises**: Write a database ingestion script in Python using `sqlite3` that creates relational tables, inserts normalized records within a transaction, and rolls back on error.
+- **Real-World Applications**: Guaranteeing transactional consistency when loading client records into enterprise databases.
+- **Visual Learning Requirement**: `TableOperationsVisualizer` (**2D Interactive Stepper** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Committing database writes row-by-row in a loop instead of batching inside a single transaction, degrading performance.
+- **Daily Practical Outcome**: Working transactional database loader with rollback error recovery.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 7 (Week 1, Day 7): Week 1 Assessment & Project: Automated Client Data Ingestion & Deduplication Pipeline
+- **Topic & Subtopics**: Full Week 1 synthesis: Streaming file parsing, schema normalization, entity resolution, and transactional SQL database persistence.
+- **Learning Objectives**: Build, test, and defend an automated enterprise data ingestion pipeline; pass Week 1 assessment.
+- **Prerequisites**: Days 1–6 complete.
+- **Detailed Concepts to Teach**: End-to-end pipeline orchestration; error logging; building production audit trails for client sign-off.
+- **Practical Examples**: Complete architectural walkthrough of an enterprise ingestion agent.
+- **Working Coding Exercises**: End-to-End Project: Build an Automated Data Ingestion Pipeline that reads dirty client transaction dumps, validates schemas, resolves duplicate customer accounts, persists clean rows to SQL, and outputs a verification summary.
+- **Real-World Applications**: The core work of an FDE during initial client deployment sprints.
+- **Visual Learning Requirement**: `EnterpriseIntegrationVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Failing to log skipped rows, making it impossible to audit dropped client transactions.
+- **Daily Practical Outcome**: Tested, working end-to-end client ingestion and deduplication pipeline.
+- **Assessment Requirement**: **15 MCQs** covering all Week 1 topics with full explanations for all options.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 8 (Week 2, Day 1): Resilient API Engineering: Connection Timeouts, Exponential Backoff & Jitter
+- **Topic & Subtopics**: Production network failure modes, connection timeouts vs read timeouts, exponential backoff algorithm, randomized jitter, idempotency keys.
+- **Learning Objectives**: Build resilient HTTP clients; prevent thundering herd problems with jitter; ensure safe request retries with idempotency.
+- **Prerequisites**: Day 2 REST protocols.
+- **Detailed Concepts to Teach**: Why networks fail; rate limits (HTTP 429); backoff formula ($\text{delay} = \text{base} \times 2^{\text{attempt}} + \text{jitter}$); idempotency headers preventing duplicate operations.
+- **Practical Examples**: Demonstrating a client that automatically retries a simulated 503 service with exponential backoff until successful.
+- **Working Coding Exercises**: Implement a resilient HTTP client wrapper in Python that intercepts network timeouts, applies randomized backoff, and respects idempotency keys.
+- **Real-World Applications**: Connecting enterprise integrations to unreliable third-party APIs and client servers.
+- **Visual Learning Requirement**: `HTTPRequestResponseVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Retrying non-idempotent operations (like `POST /payments`) without an idempotency key, causing duplicate charges.
+- **Daily Practical Outcome**: Resilient API client module equipped with exponential backoff and jitter.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 9 (Week 2, Day 2): Event-Driven Architecture & Webhooks: Building Receivers & Verifying HMAC Signatures
+- **Topic & Subtopics**: Webhooks vs polling, building an HTTP webhook receiver endpoint, payload integrity, HMAC-SHA256 signature verification.
+- **Learning Objectives**: Build event-driven webhook receivers; verify cryptographic payload signatures to prevent spoofing; handle asynchronous event notifications.
+- **Prerequisites**: Day 8 resilient APIs.
+- **Detailed Concepts to Teach**: Real-time event push architectures; shared secret keys; recomputing HMAC-SHA256 digests over raw request bytes; constant-time comparison (`hmac.compare_digest`). *(Explicitly qualified: Distinguish HMAC webhook signatures from JWT session authentication).*
+- **Practical Examples**: Simulating a webhook event from a payment provider and verifying the signature header before processing.
+- **Working Coding Exercises**: Build a Python webhook receiver service that validates incoming HMAC-SHA256 signature headers and stores verified event payloads.
+- **Real-World Applications**: Ingesting real-time transactional events from enterprise partners (Stripe, GitHub, Salesforce).
+- **Visual Learning Requirement**: `HMACSignatureVerificationVisualizer` (**2D Interactive Stepper** — **Must Be Created from Scratch**; do not substitute with JWT visualizer).
+- **Common Mistakes**: Parsing JSON before computing the HMAC digest; verification must run on the exact raw bytes received.
+- **Daily Practical Outcome**: Functional webhook listener endpoint with cryptographic signature verification.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch; create new HMAC visualizer.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 10 (Week 2, Day 3): Asynchronous Task Processing: Decoupling Blocking Ingestion with Queues & DLQs
+- **Topic & Subtopics**: The blocking synchronous problem, message queues, Producers, Consumers, worker threads, message acknowledgments, Dead Letter Queues (DLQs).
+- **Learning Objectives**: Decouple ingestion from processing; build asynchronous worker loops; route unrecoverable tasks to Dead Letter Queues.
+- **Prerequisites**: Day 9 webhook events.
+- **Detailed Concepts to Teach**: Why slow processing causes HTTP timeouts; message queue semantics (FIFO, at-least-once delivery); poison pill messages; DLQ isolation.
+- **Practical Examples**: Enqueueing incoming webhook payloads into an in-memory queue while a background worker processes tasks independently.
+- **Working Coding Exercises**: Implement a multi-threaded queue worker in Python where tasks are picked up, processed, acknowledged, or moved to a DLQ on failure.
+- **Real-World Applications**: Standard asynchronous processing architecture across enterprise messaging systems (RabbitMQ, Kafka, AWS SQS).
+- **Visual Learning Requirement**: `DataPipelineOrchestratorVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Acknowledging a message before it is safely persisted, causing data loss if the worker crashes mid-task.
+- **Daily Practical Outcome**: Working asynchronous producer-consumer queue worker with dead-letter queue routing.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 11 (Week 2, Day 4): Polyglot Integration: Bridging SQL Transactions with Cache / Fast-Lookup Stores
+- **Topic & Subtopics**: Polyglot storage architectures, write-through caching, dual-writing pitfalls, cache invalidation, cache-aside consistency, stale reads, recovery patterns.
+- **Learning Objectives**: Understand why enterprise systems use multiple specialized data stores; implement cache-aside invalidation; manage consistency boundaries honestly.
+- **Prerequisites**: Day 6 SQL databases, Day 10 queue processing.
+- **Detailed Concepts to Teach**: Correcting the misconception that SQL transactions automatically guarantee atomic consistency with an external cache! A SQL transaction only guarantees ACID within the relational database. Updating an external cache (like Redis) is a separate network call that can fail independently. Teaching cache-aside, explicit cache invalidation on write, TTL expiry as a safety net, and eventual consistency.
+- **Practical Examples**: Updating an account balance in a relational database and invalidating the corresponding cache key to force a fresh read on the next request.
+- **Working Coding Exercises**: Build a data synchronization service that updates a SQL table and invalidates an in-memory lookup cache cleanly with TTL fallback.
+- **Real-World Applications**: High-throughput enterprise portals serving millions of read requests without overwhelming the primary transactional database.
+- **Visual Learning Requirement**: `EnterpriseIntegrationVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Believing that wrapping an external cache call inside a SQL `connection.commit()` makes the cache update atomic.
+- **Daily Practical Outcome**: Dual-store synchronization service with cache invalidation logic.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 12 (Week 2, Day 5): Packaging Deployable Services with Docker & Environment Parity
+- **Topic & Subtopics**: The "works on my machine" crisis in client environments, Docker fundamentals (what is a container vs VM, image layers, Dockerfile instructions), environment variables, port mappings, volume mounts.
+- **Learning Objectives**: Master Docker fundamentals; containerize a Python service; eliminate client environment discrepancies; inject configuration safely via environment variables.
+- **Prerequisites**: Day 10 background worker.
+- **Detailed Concepts to Teach**: Teaching Docker fundamentals (containers vs VMs, namespaces, cgroups, layered union filesystems) *before* containerization exercises; Dockerfile instructions (`FROM`, `WORKDIR`, `COPY`, `RUN`, `CMD`); non-root execution.
+- **Practical Examples**: Writing a clean Dockerfile that packages an ingestion worker and running it on a mapped port.
+- **Working Coding Exercises**: Write a complete `Dockerfile` and `.dockerignore` for a Python background service, inject `.env` configurations, and document container execution commands.
+- **Real-World Applications**: Deploying integration agents into client on-premise servers and cloud environments cleanly.
+- **Visual Learning Requirement**: `DockerContainerEngineVisualizer` (**Static Structural Architecture** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Hardcoding production secrets and database passwords directly into Docker images.
+- **Daily Practical Outcome**: Verified, deployable Dockerfile configuration for an enterprise service.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 13 (Week 2, Day 6): Production Observability: Structured JSON Logging, `/healthz` Probes & Client SLAs
+- **Topic & Subtopics**: Observability pillars, structured JSON logging vs plaintext logs, health check endpoints (`/healthz`, `/readyz`), latency telemetry, uptime SLAs.
+- **Learning Objectives**: Add production observability to integration services; write structured JSON logs; implement health and readiness probes.
+- **Prerequisites**: Day 12 Docker packaging.
+- **Detailed Concepts to Teach**: Why machine-readable JSON logs are necessary for log aggregators (ELK/Datadog); liveness vs readiness probes; error rate calculation; client Service Level Agreements (SLAs).
+- **Practical Examples**: Implementing a structured logger that outputs timestamp, log-level, correlation ID, and message as a single-line JSON string.
+- **Working Coding Exercises**: Build a service monitoring wrapper that outputs structured JSON logs for all events and exposes a `/healthz` endpoint reporting database and queue status.
+- **Real-World Applications**: Monitoring mission-critical client deployments and meeting enterprise contractual uptime SLAs.
+- **Visual Learning Requirement**: `ConceptArchitectureDiagramVisualizer` (**Static Structural Architecture** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Emitting unstructured multiline print statements that break automated log aggregation pipelines.
+- **Daily Practical Outcome**: Working service module equipped with structured JSON logging and health probes.
+- **Assessment Requirement**: 10 MCQs with full distractor breakdowns.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+#### Day 14 (Week 2, Day 7): Comprehensive Capstone Project & 14-Day Cumulative Assessment: Deploying a Resilient Client Sync Agent
+- **Topic & Subtopics**: Full synthesis of 14-day FDE engineering: Webhook receiving with HMAC validation, async queue processing, SQL database persistence, structured logging, container packaging.
+- **Learning Objectives**: Build, test, containerize, and defend a complete enterprise integration sync agent; pass 14-day cumulative exam.
+- **Prerequisites**: Days 1–13 complete.
+- **Detailed Concepts to Teach**: End-to-end enterprise systems architecture; handling unannounced client outages; defensive production engineering. *(Separating required beginner-level capstone functionality from advanced extensions: Core required functionality is a clean webhook receiver, SQLite persistence, structured logging, and health probe; advanced extensions like distributed queues or multi-stage Docker builds are optional stretch goals).*
+- **Practical Examples**: Complete architectural walkthrough of a production-ready client synchronization service.
+- **Working Coding Exercises**: Final Capstone Project: Build a Resilient Client Sync Agent that receives simulated webhook events, verifies HMAC signatures, queues tasks, updates SQLite records transactionally, emits structured JSON logs, provides a `/healthz` probe, and includes a verified Dockerfile.
+- **Real-World Applications**: Demonstrating true forward deployed engineering competence in enterprise technical interviews.
+- **Visual Learning Requirement**: `EnterpriseIntegrationVisualizer` (**Multi-Tier Interactive Simulation** — File exists on disk; requires route wiring and integration testing).
+- **Common Mistakes**: Lacking rollback mechanisms when client data synchronization fails halfway through a batch.
+- **Daily Practical Outcome**: Complete, containerized enterprise synchronization service with full documentation.
+- **Assessment Requirement**: **15 MCQs** covering all 14 days with full explanations for all options.
+- **Authoring Gaps**: **MISSING IN CURRENT DATABASE WEEKS 1–2**. Author completely from scratch.
+- **Status**: **Must Be Authored from Scratch**
+
+---
+
+## 6. Domain-Wise Readiness Verdict & Missing Content Summary
+
+```
++------------------------------------+-----------------------+-----------------------------------------------------------+
+| Domain                             | Current Readiness     | Core Missing Content & Action Required                    |
++------------------------------------+-----------------------+-----------------------------------------------------------+
+| 1. Python Developer                | NOT READY FOR PILOT   | Missing collections (lists, dicts, sets), comprehensions, |
+|                                    |                       | exceptions, OOP, file I/O, packages, and REST APIs.       |
+|                                    |                       | Action: Restructure 5 days; author 9 new modules; author  |
+|                                    |                       | 90 new MCQs covering advanced developer topics.           |
++------------------------------------+-----------------------+-----------------------------------------------------------+
+| 2. Java Developer                  | NOT READY FOR PILOT   | Missing OOP (classes, inheritance, polymorphism, inter-   |
+|                                    |                       | faces), Collections (ArrayList, HashMap), exceptions;     |
+|                                    |                       | under-assessed (only 3 MCQs/day).                         |
+|                                    |                       | Action: Author 7 new OOP modules; expand MCQs to 150.     |
++------------------------------------+-----------------------+-----------------------------------------------------------+
+| 3. Full Stack Web Developer        | NOT READY FOR PILOT   | Current content is 100% HTML/CSS. Zero JavaScript, zero   |
+|                                    |                       | DOM, zero APIs, zero SQL database integration.            |
+|                                    |                       | Action: Author 10 new modules; expand MCQs to 150.        |
++------------------------------------+-----------------------+-----------------------------------------------------------+
+| 4. Data Analyst                    | NOT READY FOR PILOT   | Current content is 100% spreadsheets. Zero SQL, zero      |
+|                                    |                       | Python (Pandas/NumPy), zero statistical EDA/viz.          |
+|                                    |                       | Action: Author 10 new modules; rewrite Week 1 text.       |
++------------------------------------+-----------------------+-----------------------------------------------------------+
+| 5. Forward Deployed Engineer (FDE) | NOT READY FOR PILOT   | Current DB is 100% synthetic template placeholders with   |
+|                                    |                       | encoding glitches. Zero authentic content.                |
+|                                    |                       | Action: Author all 14 modules from scratch (150 MCQs).    |
++------------------------------------+-----------------------+-----------------------------------------------------------+
+```
+
+---
+
+## 7. Overall Pilot-Readiness Verdict
+
+$$\mathbf{\text{OVERALL PILOT-READINESS VERDICT: NOT READY FOR DEPLOYMENT}}$$
+
+### Summary of Audit Findings
+The OpportunityAI platform has a robust architectural foundation (FastAPI backend, Pydantic validation, Next.js frontend, and 39 visualizer components), but **the curriculum content in its present database state cannot be deployed to college students without compromising educational integrity**:
+1. It presents incomplete skill sets (e.g. teaching Full Stack without JavaScript or Data Analysis without SQL).
+2. It lacks standardized assessment depth (requiring 600 newly authored and 150 upgraded MCQs with 4-choice explanations).
+3. It has not yet wired existing visualizers to the learning modules.
+
+### Next Steps
+Before any student pilot can commence, the **Curriculum Authoring & Restructuring Execution Plan** must be formally approved and executed to author the 50 missing modules, restructure the 20 existing modules, write the 600 required MCQs, and wire the visual learning components.
+
+---
+
+*This concludes the complete revised OpportunityAI 14-Day College Pilot Curriculum Audit Report. In accordance with your instructions, no code, database records, curriculum content, visualizers, or frontend files have been modified. I await your review and explicit approval.*

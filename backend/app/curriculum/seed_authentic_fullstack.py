@@ -350,20 +350,27 @@ def seed_authentic_curriculum_domain3(db: Session) -> dict[str, int]:
                     select(QuickCheckQuestion).where(QuickCheckQuestion.concept_id == c_obj.id)
                 ).scalars().all()
 
-                q1_text = f"In {concept_data['title']}, what is the fundamental purpose?"
-                q1_opts = [
-                    concept_data["definition"][:150],
-                    "To bypass browser security and cause silent memory corruption",
-                    "To disable JavaScript event propagation entirely",
-                    "To transform syntax into untyped binary without compilation",
-                ]
-                q2_text = f"What real-world problem does {concept_data['title']} directly address?"
-                q2_opts = [
-                    "Unbounded CPU utilization during idle states",
-                    concept_data["problem_solved"][:150],
-                    "Disabling stylesheet parsing in web engines",
-                    "Enforcing outdated ECMAScript syntax",
-                ]
+                qc1_data = concept_data.get("qc1", {})
+                q1_text = qc1_data.get("q", f"In {concept_data['title']}, what is the fundamental purpose?")
+                q1_opts = qc1_data.get("opts", [
+                    concept_data.get("definition", "")[:150],
+                    "It forces synchronous WebAssembly execution on every microtask tick.",
+                    "It converts standard HTTP requests to unencrypted raw UDP datagrams.",
+                    "It prevents garbage collection from freeing memory in client sessions.",
+                ])
+                q1_ans = qc1_data.get("ans", 0)
+                q1_exp = qc1_data.get("exp", f"{concept_data['title']} enforces core invariants and predictable execution.")
+
+                qc2_data = concept_data.get("qc2", {})
+                q2_text = qc2_data.get("q", f"What real-world problem does {concept_data['title']} directly address?")
+                q2_opts = qc2_data.get("opts", [
+                    concept_data.get("problem_solved", "")[:150],
+                    "Hardware clock drift across virtualized hypervisors.",
+                    "Complete physical disconnection of transatlantic network cables.",
+                    "Automatic deletion of system files in the operating system root directory.",
+                ])
+                q2_ans = qc2_data.get("ans", 0)
+                q2_exp = qc2_data.get("exp", f"Practical implementation directly solves: {concept_data.get('problem_solved', '')[:120]}.")
 
                 if not existing_q:
                     q1 = QuickCheckQuestion(
@@ -371,16 +378,16 @@ def seed_authentic_curriculum_domain3(db: Session) -> dict[str, int]:
                         order_index=1,
                         question=q1_text,
                         options=q1_opts,
-                        correct_option_index=0,
-                        explanation=f"{concept_data['title']} enforces core invariants and predictable execution.",
+                        correct_option_index=q1_ans,
+                        explanation=q1_exp,
                     )
                     q2 = QuickCheckQuestion(
                         concept_id=c_obj.id,
                         order_index=2,
                         question=q2_text,
                         options=q2_opts,
-                        correct_option_index=1,
-                        explanation=f"Practical implementation directly solves: {concept_data['problem_solved'][:120]}.",
+                        correct_option_index=q2_ans,
+                        explanation=q2_exp,
                     )
                     db.add(q1)
                     db.add(q2)
@@ -389,9 +396,13 @@ def seed_authentic_curriculum_domain3(db: Session) -> dict[str, int]:
                     if len(existing_q) >= 1:
                         existing_q[0].question = q1_text
                         existing_q[0].options = q1_opts
+                        existing_q[0].correct_option_index = q1_ans
+                        existing_q[0].explanation = q1_exp
                     if len(existing_q) >= 2:
                         existing_q[1].question = q2_text
                         existing_q[1].options = q2_opts
+                        existing_q[1].correct_option_index = q2_ans
+                        existing_q[1].explanation = q2_exp
                     db.flush()
 
             # Check / add DayTask
@@ -400,7 +411,20 @@ def seed_authentic_curriculum_domain3(db: Session) -> dict[str, int]:
             ).scalars().first()
 
             task_instructions = f"### Daily Hands-On Practice\n\n{d_practice}\n\n**Everyday Analogy**: {d_everyday}\n\n**Real Problem**: {d_problem}"
-            task_starter = f"// Day {d_num} Practice Drill: {d_title}\n// {d_practice}\nfunction runDailyDrill() {{\n  console.log('Day {d_num} Drill Completed: {d_title}');\n  return true;\n}}\nrunDailyDrill();"
+            
+            task_lang = "html" if w_num == 1 else ("css" if w_num == 2 else ("sql" if w_num in [11, 12] else "javascript"))
+            if task_lang == "html":
+                task_starter = f"<!-- Day {d_num} Hands-On Challenge: {d_title} -->\n<!-- Practice: {d_practice} -->\n<div id=\"challenge\">\n  <h2>{d_title}</h2>\n  <p>Implement structured content here.</p>\n</div>"
+                task_expected = f'<div id="challenge">\n  <h2>{d_title}</h2>\n  <p>Implement structured content here.</p>\n</div>'
+            elif task_lang == "css":
+                task_starter = f"/* Day {d_num} Hands-On Challenge: {d_title} */\n/* Practice: {d_practice} */\n.challenge-card {{\n  display: flex;\n  padding: 1.5rem;\n  border-radius: 0.5rem;\n}}"
+                task_expected = f".challenge-card {{\n  display: flex;\n  padding: 1.5rem;\n  border-radius: 0.5rem;\n}}"
+            elif task_lang == "sql":
+                task_starter = f"-- Day {d_num} Hands-On Challenge: {d_title}\n-- Practice: {d_practice}\nSELECT * FROM daily_records WHERE status = 'completed';"
+                task_expected = "SELECT * FROM daily_records WHERE status = 'completed';"
+            else:
+                task_starter = f"// Day {d_num} Hands-On Challenge: {d_title}\n// Practice: {d_practice}\nexport function solveChallenge() {{\n  return 'Challenge Completed: {d_title}';\n}}\nconsole.log(solveChallenge());"
+                task_expected = f"Challenge Completed: {d_title}"
 
             if not existing_task:
                 task_obj = DayTask(
@@ -411,9 +435,9 @@ def seed_authentic_curriculum_domain3(db: Session) -> dict[str, int]:
                     statement=task_instructions,
                     requires_concepts=[topic["title"] for topic in topics],
                     verification_criteria=f"Verify complete execution of {d_title} practice requirements.",
-                    reference_solution=task_starter.replace("return true;", "return 'Verified Successfully';"),
+                    reference_solution=task_starter,
                     starter_code=task_starter,
-                    expected_output=f"Day {d_num} Drill Completed: {d_title}",
+                    expected_output=task_expected,
                     order_index=1,
                 )
                 db.add(task_obj)
@@ -423,7 +447,7 @@ def seed_authentic_curriculum_domain3(db: Session) -> dict[str, int]:
                 existing_task.title = f"Day {d_num} Drill: {d_title}"
                 existing_task.statement = task_instructions
                 existing_task.starter_code = task_starter
-                existing_task.expected_output = f"Day {d_num} Drill Completed: {d_title}"
+                existing_task.expected_output = task_expected
                 db.flush()
 
     db.commit()

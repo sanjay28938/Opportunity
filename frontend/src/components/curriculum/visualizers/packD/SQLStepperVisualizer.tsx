@@ -91,21 +91,21 @@ export default function SQLStepperVisualizer({
   const activeStageObj = stages.find((s) => s.num === currentStage) || stages[0];
 
   return (
-    <div className="space-y-4 text-slate-200 select-none">
+    <div className="space-y-4 text-slate-800 select-none">
       {/* Top Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-amber-400 font-bold uppercase tracking-wider">
+          <span className="text-xs text-amber-700 font-bold uppercase tracking-wider">
             ⚡ SQL Logical Query Execution Stepper
           </span>
-          <span className="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full border border-amber-500/30 font-mono">
+          <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full border border-amber-500/30 font-mono">
             RDBMS Pipeline
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400 font-mono">Stage:</span>
-          <span className="text-xs text-amber-300 font-mono font-bold">
+          <span className="text-xs text-slate-600 font-mono">Stage:</span>
+          <span className="text-xs text-amber-700 font-mono font-bold">
             {currentStage} of 6: {activeStageObj.keyword}
           </span>
         </div>
@@ -125,67 +125,67 @@ export default function SQLStepperVisualizer({
                 isActive
                   ? "bg-amber-500/15 border-amber-500/80 shadow-lg shadow-amber-500/10 ring-1 ring-amber-400/50"
                   : isPassed
-                  ? "bg-slate-900/70 border-slate-700/60 opacity-80 hover:opacity-100"
-                  : "bg-slate-950/60 border-slate-800/80 opacity-50 hover:opacity-80"
+                  ? "bg-white border-slate-300 opacity-80 hover:opacity-100"
+                  : "bg-slate-50 border-slate-200 opacity-50 hover:opacity-80"
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-mono text-slate-400">Step {stage.num}</span>
-                {isPassed && <span className="text-[10px] text-emerald-400">✓</span>}
-                {isActive && <span className="text-[10px] text-amber-400 animate-pulse">●</span>}
+                <span className="text-[10px] font-mono text-slate-600">Step {stage.num}</span>
+                {isPassed && <span className="text-[10px] text-emerald-700">✓</span>}
+                {isActive && <span className="text-[10px] text-amber-700 animate-pulse">●</span>}
               </div>
               <div
                 className={`text-xs font-bold font-mono truncate ${
-                  isActive ? "text-amber-300" : isPassed ? "text-slate-200" : "text-slate-400"
+                  isActive ? "text-amber-700" : isPassed ? "text-slate-800" : "text-slate-600"
                 }`}
               >
                 {stage.keyword}
               </div>
-              <div className="text-[10px] text-slate-400 truncate mt-0.5">{stage.action}</div>
+              <div className="text-[10px] text-slate-600 truncate mt-0.5">{stage.action}</div>
             </button>
           );
         })}
       </div>
 
       {/* Active Stage Inspector */}
-      <div className="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+      <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-amber-400 font-mono">
+            <span className="text-sm font-bold text-amber-700 font-mono">
               Stage {activeStageObj.num}: {activeStageObj.keyword}
             </span>
-            <span className="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded font-mono">
+            <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-mono">
               {activeStageObj.action}
             </span>
           </div>
 
           <div className="flex items-center gap-3 font-mono text-xs">
-            <span className="text-slate-400">
-              In: <strong className="text-slate-200">{activeStageObj.rowsIn} rows</strong>
+            <span className="text-slate-600">
+              In: <strong className="text-slate-800">{activeStageObj.rowsIn} rows</strong>
             </span>
             <span className="text-slate-500">&rarr;</span>
-            <span className="text-amber-400">
+            <span className="text-amber-700">
               Out: <strong>{activeStageObj.rowsOut} rows</strong>
             </span>
           </div>
         </div>
 
         {/* Code Clause */}
-        <div className="bg-slate-900 p-3 rounded-lg border border-slate-800/80 font-mono text-xs text-amber-200 overflow-x-auto">
+        <div className="bg-white p-3 rounded-lg border border-slate-200 font-mono text-xs text-amber-800 overflow-x-auto">
           {activeStageObj.codeSnippet}
         </div>
 
         {/* Detail */}
-        <p className="text-xs text-slate-300 leading-relaxed">{activeStageObj.detail}</p>
+        <p className="text-xs text-slate-700 leading-relaxed">{activeStageObj.detail}</p>
       </div>
 
       {/* Logic Insight Callout */}
-      <div className="bg-slate-900/80 border border-slate-800 p-3 rounded-xl flex items-center justify-between text-xs">
+      <div className="bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <span className="text-emerald-400 font-bold">🧠 Why This Matters:</span>
-          <span className="text-slate-300">
+          <span className="text-emerald-700 font-bold">🧠 Why This Matters:</span>
+          <span className="text-slate-700">
             SQL is not executed top-to-bottom! WHERE runs before SELECT, which is why aliases like{" "}
-            <code className="text-amber-300 font-mono bg-slate-800 px-1 py-0.5 rounded">total_sales</code> cannot be
+            <code className="text-amber-700 font-mono bg-slate-100 px-1 py-0.5 rounded">total_sales</code> cannot be
             used in the WHERE clause.
           </span>
         </div>

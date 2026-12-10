@@ -75,8 +75,14 @@ def build_plan_user_prompt(profile_data: dict) -> str:
     college_name = profile_data.get("college_name", "College/University")
     course = profile_data.get("course", "B.Tech CSE/IT")
     year_of_study = profile_data.get("year_of_study", 3)
+    current_semester = profile_data.get("current_semester")
+    remaining_semesters = profile_data.get("remaining_semesters")
+    hours_per_week = profile_data.get("hours_per_week")
+    usable_weeks = profile_data.get("usable_weeks_per_semester", 18)
+    available_hours_sem = profile_data.get("available_study_hours_per_semester")
     duration_months = profile_data.get("duration_months", 5)
     starting_level = profile_data.get("starting_level", "beginner")
+    starting_knowledge = profile_data.get("starting_knowledge")
     diagnostic_score = profile_data.get("diagnostic_score")
     roadmap_pattern = profile_data.get("roadmap_pattern")
     if not roadmap_pattern:
@@ -96,15 +102,24 @@ def build_plan_user_prompt(profile_data: dict) -> str:
     expected_weeks = duration_months * 4
     pattern_title = "Pattern 1 (Mastery & Acceleration Track - Score >= 50%)" if roadmap_pattern == "pattern_1" else "Pattern 2 (Foundation Builder Track - Score < 50%)"
 
+    sem_label = f", Semester {current_semester}" if current_semester else ""
+    rem_label = f" ({remaining_semesters} remaining semesters)" if remaining_semesters else ""
+    cap_label = (
+        f"\n- Weekly Study Budget: {hours_per_week} hrs/week ({usable_weeks} usable weeks/sem = {available_hours_sem} available hrs/semester)"
+        if hours_per_week and available_hours_sem
+        else ""
+    )
+    sk_label = f"\n- Onboarding Starting Knowledge Tier: {starting_knowledge}" if starting_knowledge else ""
+
     return f"""STUDENT PROFILE & DIAGNOSTIC CALIBRATION:
 - Target Technical Domain Track: {target_role}
 - Assigned Roadmap Pattern: {roadmap_pattern} ({pattern_title})
 - Program Duration Track: {duration_months} Months ({expected_weeks} weeks, {expected_phases} phases mapping to 20-day checkpoints)
-- Calibrated Diagnostic Starting Level: {starting_level.replace('_', ' ').capitalize()}
+- Calibrated Diagnostic Starting Level: {starting_level.replace('_', ' ').capitalize()}{sk_label}
 - Diagnostic Baseline Score: {score_text}
 - Demonstrated Skill Strengths (>= 75% accuracy): {strengths_str}
 - Focus / Weak Areas (< 50% accuracy): {weak_str}
-- Academic Standing: {course} (Year {year_of_study}) at {college_name}
+- Academic Standing: {course} (Year {year_of_study}{sem_label}{rem_label}) at {college_name}{cap_label}
 
 TASK:
 Generate a single, unified career preparation plan matching the PlanResult schema:

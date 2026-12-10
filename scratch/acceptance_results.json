@@ -1,0 +1,752 @@
+{
+  "checklist": [
+    {
+      "section": "Auth",
+      "item": "Mandatory Consent Enforcement",
+      "status": "PASS",
+      "details": "Rejected signup with consent_given=False (HTTP 400)"
+    },
+    {
+      "section": "Auth",
+      "item": "Invalid College Code Rejection",
+      "status": "PASS",
+      "details": "Rejected invalid college invite code (HTTP 400)"
+    },
+    {
+      "section": "Auth",
+      "item": "Student Registration",
+      "status": "PASS",
+      "details": "Created student ID=106, college_id=1"
+    },
+    {
+      "section": "Auth",
+      "item": "Student Authentication & JWT Issuance",
+      "status": "PASS",
+      "details": "JWT access token successfully issued"
+    },
+    {
+      "section": "Onboarding",
+      "item": "Domain Selection: Java Developer",
+      "status": "PASS",
+      "details": "Successfully enrolled in Domain 1"
+    },
+    {
+      "section": "Onboarding",
+      "item": "Domain Selection: Python Developer",
+      "status": "PASS",
+      "details": "Successfully enrolled in Domain 2"
+    },
+    {
+      "section": "Onboarding",
+      "item": "Domain Selection: Full Stack Web Developer",
+      "status": "PASS",
+      "details": "Successfully enrolled in Domain 3"
+    },
+    {
+      "section": "Onboarding",
+      "item": "Domain Selection: Data Analyst",
+      "status": "PASS",
+      "details": "Successfully enrolled in Domain 4"
+    },
+    {
+      "section": "Curriculum Matrix",
+      "item": "Java Developer (14/14 Days)",
+      "status": "PASS",
+      "details": "14/14 Days Passed All Integrity Invariants"
+    },
+    {
+      "section": "Curriculum Matrix",
+      "item": "Python Developer (14/14 Days)",
+      "status": "PASS",
+      "details": "14/14 Days Passed All Integrity Invariants"
+    },
+    {
+      "section": "Curriculum Matrix",
+      "item": "Full Stack Web Developer (14/14 Days)",
+      "status": "PASS",
+      "details": "14/14 Days Passed All Integrity Invariants"
+    },
+    {
+      "section": "Curriculum Matrix",
+      "item": "Data Analyst (14/14 Days)",
+      "status": "PASS",
+      "details": "14/14 Days Passed All Integrity Invariants"
+    },
+    {
+      "section": "Sandbox",
+      "item": "Host Security Isolation Guard",
+      "status": "PASS",
+      "details": "Blocked arbitrary host execution; required containerized runtime"
+    },
+    {
+      "section": "Sandbox",
+      "item": "Code Execution Sandbox",
+      "status": "PASS",
+      "details": "Code executed in isolated environment with stdout captured"
+    },
+    {
+      "section": "Sandbox",
+      "item": "SQL Query Sandbox Execution",
+      "status": "PASS",
+      "details": "SQL executed against bootstrap schema in-memory SQLite sandbox"
+    },
+    {
+      "section": "Grading",
+      "item": "Task Submission & Auto-Grading",
+      "status": "PASS",
+      "details": "Attempt evaluated, scored, and submitted"
+    },
+    {
+      "section": "Grading",
+      "item": "Solution Unlocking After Submission",
+      "status": "PASS",
+      "details": "Reference solution unlocked for pedagogical comparison"
+    },
+    {
+      "section": "Hints",
+      "item": "30-Character Attempt Prerequisite",
+      "status": "PASS",
+      "details": "Blocked hint unlock with attempt < 30 characters"
+    },
+    {
+      "section": "Hints",
+      "item": "Progressive Hint 1 Unlock",
+      "status": "PASS",
+      "details": "Hint Level 1 unlocked with conceptual clue"
+    },
+    {
+      "section": "Hints",
+      "item": "Sequential Hint Unlocking Enforcement",
+      "status": "PASS",
+      "details": "Blocked skipping Hint 2 to reach Hint 3"
+    },
+    {
+      "section": "Progress",
+      "item": "Sequential Day Unlocking",
+      "status": "PASS",
+      "details": "Day 2 transitioned from locked to available upon Day 1 completion"
+    },
+    {
+      "section": "Feedback",
+      "item": "9-Dimension Feedback Submission",
+      "status": "PASS",
+      "details": "Feedback recorded across all 7 numeric dimensions and 2 text fields"
+    },
+    {
+      "section": "Feedback",
+      "item": "Feedback Retrieval & Hydration",
+      "status": "PASS",
+      "details": "Recorded feedback retrieved for student reflection"
+    },
+    {
+      "section": "Admin",
+      "item": "Head Admin All-Colleges Telemetry",
+      "status": "PASS",
+      "details": "Retrieved all colleges (57 total students)"
+    },
+    {
+      "section": "Admin",
+      "item": "Head Admin College 1 Filter",
+      "status": "PASS",
+      "details": "Filtered to Demo Institute of Technology (17 students)"
+    },
+    {
+      "section": "Admin",
+      "item": "College Admin Scope Enforcement",
+      "status": "PASS",
+      "details": "College Admin strictly restricted to College 1; query override prevented"
+    },
+    {
+      "section": "Security",
+      "item": "Student RBAC Guard",
+      "status": "PASS",
+      "details": "Student query to /admin/pilot returned HTTP 403 Forbidden"
+    },
+    {
+      "section": "Security",
+      "item": "FDE Student Access Restriction",
+      "status": "PASS",
+      "details": "Student access to FDE Domain 5 blocked with HTTP 400 Bad Request"
+    },
+    {
+      "section": "Integrity",
+      "item": "DB Integrity & Historical Preservation",
+      "status": "PASS",
+      "details": "PRAGMA: ok, Snapshots: 2, Hist Attempts: 2"
+    }
+  ],
+  "domain_matrix": {
+    "Java Developer": [
+      {
+        "day_label": "W1D1",
+        "day_id": 547,
+        "title": "Java Ecosystem: JDK, JRE, JVM, Bytecode & First Program",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D2",
+        "day_id": 548,
+        "title": "Data Types, Memory Layout (Stack vs Heap) & Operators",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D3",
+        "day_id": 549,
+        "title": "Control Flow: Branching, Modern Switch Expressions & Iteration Loops",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D4",
+        "day_id": 550,
+        "title": "Strings, String Constant Pool, Immutability & StringBuilder",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D5",
+        "day_id": 551,
+        "title": "Array Fundamentals: 1D & 2D Contiguous Memory Allocation",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D6",
+        "day_id": 552,
+        "title": "Java Collections Framework I: ArrayList vs Arrays & Iterators",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D7",
+        "day_id": 553,
+        "title": "Week 1 Assessment & Project: CLI Transaction Ledger",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D1",
+        "day_id": 554,
+        "title": "OOP Foundations: Classes, Objects, Fields, Constructors & this",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D2",
+        "day_id": 555,
+        "title": "OOP Encapsulation, Access Modifiers & Java Packages",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D3",
+        "day_id": 556,
+        "title": "OOP Inheritance (extends, super) & Method Overriding",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D4",
+        "day_id": 557,
+        "title": "Polymorphism, Abstraction & Interfaces (implements)",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D5",
+        "day_id": 558,
+        "title": "Java Collections Framework II: HashMap & HashSet",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D6",
+        "day_id": 559,
+        "title": "Robust Systems: Exception Handling (try, catch, finally, Custom Exceptions)",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D7",
+        "day_id": 560,
+        "title": "Week 2 Assessment & Project: OOP Banking & Payment Processing System",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      }
+    ],
+    "Python Developer": [
+      {
+        "day_label": "W1D1",
+        "day_id": 1,
+        "title": "Python Runtime Model, Script Execution & Dynamic Memory",
+        "concepts_count": 3,
+        "tasks_count": 2,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D2",
+        "day_id": 2,
+        "title": "Control Flow, Logical Operators & Indefinite Iteration",
+        "concepts_count": 3,
+        "tasks_count": 2,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D3",
+        "day_id": 3,
+        "title": "Functions, Scopes & Parameter Mechanics",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D4",
+        "day_id": 4,
+        "title": "Sequence Data Structures: Lists, Tuples & Memory Mutation",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D5",
+        "day_id": 5,
+        "title": "Hash-Based Collections: Dictionaries & Sets",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D6",
+        "day_id": 6,
+        "title": "Comprehensions & Advanced Iteration",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D7",
+        "day_id": 7,
+        "title": "Week 1 Consolidation, Architecture Defense & Project: Student Gradebook Analytics",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D1",
+        "day_id": 8,
+        "title": "Robust Programming: Exception Handling & Defensive Design",
+        "concepts_count": 3,
+        "tasks_count": 2,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D2",
+        "day_id": 9,
+        "title": "File I/O, Context Managers & JSON/CSV Serialization",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D3",
+        "day_id": 10,
+        "title": "Modular Architecture: Modules, Packages & Virtual Environments",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D4",
+        "day_id": 11,
+        "title": "Object-Oriented Python I: Classes, Instances & Methods",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D5",
+        "day_id": 12,
+        "title": "Object-Oriented Python II: Encapsulation, Composition & Dunder Methods",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D6",
+        "day_id": 13,
+        "title": "Consuming Web APIs & HTTP Requests",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D7",
+        "day_id": 14,
+        "title": "Comprehensive Capstone Project: Personal Finance & Analytics CLI",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      }
+    ],
+    "Full Stack Web Developer": [
+      {
+        "day_label": "W1D1",
+        "day_id": 183,
+        "title": "How the Web Works: DNS, HTTP Protocols & HTML5 Semantics",
+        "concepts_count": 4,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D2",
+        "day_id": 184,
+        "title": "Modern CSS Layouts I: Box Model, Specificity & The Cascade",
+        "concepts_count": 4,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D3",
+        "day_id": 185,
+        "title": "Modern CSS Layouts II: Flexbox & 2D CSS Grid Responsive Systems",
+        "concepts_count": 4,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D4",
+        "day_id": 186,
+        "title": "JavaScript Foundations: Variables, Types, Functions & Scope",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D5",
+        "day_id": 187,
+        "title": "The Document Object Model (DOM): Selecting & Manipulating Elements",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D6",
+        "day_id": 188,
+        "title": "DOM Events, Event Listeners & Client-Side Form Validation",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D7",
+        "day_id": 189,
+        "title": "Week 1 Assessment & Project: Interactive Dynamic Single-Page App",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D1",
+        "day_id": 190,
+        "title": "Asynchronous JavaScript: Event Loop, Promises & async/await",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D2",
+        "day_id": 191,
+        "title": "Consuming APIs: fetch(), REST Principles, JSON & HTTP Headers",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D3",
+        "day_id": 192,
+        "title": "Backend Fundamentals: Introduction to Backend APIs & Routing",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D4",
+        "day_id": 193,
+        "title": "Relational Database Essentials: SQL Queries (SELECT, INSERT, UPDATE, DELETE, JOIN)",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D5",
+        "day_id": 194,
+        "title": "Backend Database Integration: Connecting API Routes to a SQL Database",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D6",
+        "day_id": 195,
+        "title": "Full-Stack Integration: Connecting Frontend fetch() to Backend DB API + CORS",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D7",
+        "day_id": 196,
+        "title": "Week 2 Assessment & Project: End-to-End Full-Stack CRUD Application",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      }
+    ],
+    "Data Analyst": [
+      {
+        "day_label": "W1D1",
+        "day_id": 365,
+        "title": "Foundations of Analytics: Business Metrics, KPIs & The Analytics Lifecycle",
+        "concepts_count": 4,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D2",
+        "day_id": 366,
+        "title": "Advanced Spreadsheet Modeling: Dynamic Formulas & Logic (IF, AND, OR)",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D3",
+        "day_id": 367,
+        "title": "Advanced Lookups & Cleaning: XLOOKUP, INDEX/MATCH & Text Manipulation",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D4",
+        "day_id": 368,
+        "title": "Relational Databases for Analysts: Tables, Primary Keys & SQL Query Basics",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D5",
+        "day_id": 369,
+        "title": "SQL Aggregation & Grouping: COUNT, SUM, AVG, GROUP BY & HAVING",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D6",
+        "day_id": 370,
+        "title": "Multi-Table SQL Analysis: INNER JOIN, LEFT JOIN & Data Reconciliation",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W1D7",
+        "day_id": 371,
+        "title": "Week 1 Assessment & Project: E-Commerce Sales Performance SQL & Excel Audit",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D1",
+        "day_id": 372,
+        "title": "Python for Analytics I: Python Syntax Refresher, Jupyter & NumPy Arrays",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D2",
+        "day_id": 373,
+        "title": "Python for Analytics II: Introduction to Pandas DataFrames & Series",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D3",
+        "day_id": 374,
+        "title": "Data Wrangling with Pandas: Filtering, Missing Values & GroupBy",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D4",
+        "day_id": 375,
+        "title": "Exploratory Data Analysis (EDA): Summary Statistics & Outlier Detection",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D5",
+        "day_id": 376,
+        "title": "Data Visualization Principles: Chart Selection, Matplotlib & Seaborn",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D6",
+        "day_id": 377,
+        "title": "Business Intelligence Dashboards: Power BI Visualizations, DAX Measures & Executive Storytelling",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      },
+      {
+        "day_label": "W2D7",
+        "day_id": 378,
+        "title": "Week 2 Assessment & Project: End-to-End Customer Churn Investigation & Executive Insight Report",
+        "concepts_count": 3,
+        "tasks_count": 1,
+        "zero_leakage": true,
+        "all_hints_valid": true,
+        "status": "PASS"
+      }
+    ]
+  },
+  "student_journey": {},
+  "admin_journey": {},
+  "security_privacy": {},
+  "defects": []
+}

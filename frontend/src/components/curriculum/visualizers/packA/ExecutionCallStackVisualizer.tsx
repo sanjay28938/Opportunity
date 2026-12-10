@@ -203,34 +203,34 @@ export default function ExecutionCallStackVisualizer({
   };
 
   return (
-    <div className="w-full bg-slate-950 text-slate-100 rounded-2xl p-5 border border-slate-800 space-y-5 select-none">
+    <div className="w-full bg-slate-50 text-slate-900 rounded-2xl p-5 border border-slate-200 space-y-5 select-none">
       {/* Top Banner & Status */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className={`w-2 h-2 rounded-full ${isStackOverflow ? "bg-rose-500 animate-ping" : "bg-indigo-400"}`} />
-          <span className="font-mono text-indigo-400 font-bold">CALL STACK:</span>
-          <span className={isStackOverflow ? "text-rose-300 font-bold" : "text-slate-300"}>{logMessage}</span>
+          <span className="font-mono text-indigo-700 font-bold">CALL STACK:</span>
+          <span className={isStackOverflow ? "text-rose-700 font-bold" : "text-slate-700"}>{logMessage}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-slate-400 font-mono">
-            Stack Depth: <strong className={isStackOverflow ? "text-rose-400" : "text-white"}>{frames.length}</strong> / {maxDepth}
+          <span className="text-[10px] text-slate-600 font-mono">
+            Stack Depth: <strong className={isStackOverflow ? "text-rose-700" : "text-slate-900"}>{frames.length}</strong> / {maxDepth}
           </span>
         </div>
       </div>
 
       {/* Main Stack Viewport (grows from bottom up, latest frame on top) */}
       <div
-        className={`bg-slate-900 border rounded-xl p-4 flex flex-col-reverse gap-3 min-h-[280px] transition-colors relative ${
-          isStackOverflow ? "border-rose-600 bg-rose-950/20" : "border-slate-800"
+        className={`bg-white border rounded-xl p-4 flex flex-col-reverse gap-3 min-h-[280px] transition-colors relative ${
+          isStackOverflow ? "border-rose-600 bg-rose-50" : "border-slate-200"
         }`}
       >
         {isStackOverflow && (
-          <div className="absolute inset-0 bg-rose-950/70 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center z-20 rounded-xl">
+          <div className="absolute inset-0 bg-rose-50 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center z-20 rounded-xl">
             <span className="text-4xl mb-2">💥</span>
-            <h4 className="text-base font-black text-rose-200 uppercase tracking-wider">
+            <h4 className="text-base font-black text-rose-800 uppercase tracking-wider">
               RecursionError: Stack Overflow
             </h4>
-            <p className="text-xs text-rose-300 max-w-sm mt-1">
+            <p className="text-xs text-rose-700 max-w-sm mt-1">
               Function calls without proper termination base cases consume all stack memory frames and crash the program runtime.
             </p>
             <button
@@ -250,28 +250,28 @@ export default function ExecutionCallStackVisualizer({
               key={frame.id}
               className={`p-3.5 rounded-xl border transition-all text-xs ${
                 isTop
-                  ? "bg-indigo-950/80 border-indigo-500 shadow-lg ring-1 ring-indigo-500/50"
-                  : "bg-slate-950/70 border-slate-800 opacity-80"
+                  ? "bg-indigo-50 border-indigo-500 shadow-lg ring-1 ring-indigo-500/50"
+                  : "bg-slate-50 border-slate-200 opacity-80"
               }`}
             >
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-sm font-black text-white">{frame.name}</span>
+                  <span className="font-mono text-sm font-black text-slate-900">{frame.name}</span>
                   {isTop && (
-                    <span className="px-2 py-0.2 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <span className="px-2 py-0.2 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-500/30">
                       Active Frame (TOS)
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] text-slate-400 font-mono">
+                <span className="text-[10px] text-slate-600 font-mono">
                   Return to: {frame.returnTo}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono mt-2 bg-slate-900/60 p-2 rounded-lg border border-slate-800/60">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono mt-2 bg-white p-2 rounded-lg border border-slate-200">
                 <div>
                   <span className="text-slate-500">Arguments: </span>
-                  <span className="text-amber-300 font-semibold">
+                  <span className="text-amber-700 font-semibold">
                     {Object.keys(frame.args).length > 0
                       ? JSON.stringify(frame.args).replace(/["{}]/g, "")
                       : "none"}
@@ -279,7 +279,7 @@ export default function ExecutionCallStackVisualizer({
                 </div>
                 <div>
                   <span className="text-slate-500">Locals: </span>
-                  <span className="text-emerald-300 font-semibold">
+                  <span className="text-emerald-700 font-semibold">
                     {Object.keys(frame.locals).length > 0
                       ? JSON.stringify(frame.locals).replace(/["{}]/g, "")
                       : "none"}
@@ -288,9 +288,9 @@ export default function ExecutionCallStackVisualizer({
               </div>
 
               {frame.returnValue !== undefined && (
-                <div className="mt-1.5 text-[10px] font-mono text-purple-300">
+                <div className="mt-1.5 text-[10px] font-mono text-purple-700">
                   <span>↳ Return Value: </span>
-                  <strong className="text-white">{frame.returnValue}</strong>
+                  <strong className="text-slate-900">{frame.returnValue}</strong>
                 </div>
               )}
             </div>
@@ -299,7 +299,7 @@ export default function ExecutionCallStackVisualizer({
       </div>
 
       {/* Controls Bar */}
-      <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
           <button
             onClick={handlePushFrame}
@@ -309,14 +309,14 @@ export default function ExecutionCallStackVisualizer({
           </button>
           <button
             onClick={handlePopFrame}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 transition"
+            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold border border-slate-300 transition"
           >
             &uarr; Return (Pop Frame)
           </button>
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="text-xs text-slate-400 font-medium flex items-center gap-2">
+          <label className="text-xs text-slate-600 font-medium flex items-center gap-2">
             <span>Recursion Depth:</span>
             <input
               type="range"
@@ -326,11 +326,11 @@ export default function ExecutionCallStackVisualizer({
               onChange={(e) => handleRecursionChange(Number(e.target.value))}
               className="accent-indigo-500 cursor-pointer w-24"
             />
-            <span className="font-mono text-white text-xs w-4">{recursionDepth}</span>
+            <span className="font-mono text-slate-900 text-xs w-4">{recursionDepth}</span>
           </label>
           <button
             onClick={handleReset}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition"
+            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-300 transition"
           >
             Reset
           </button>

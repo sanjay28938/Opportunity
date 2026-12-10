@@ -30,21 +30,21 @@ export default function LayeredArchitectureVisualizer({
   }, [activeStep]);
 
   return (
-    <div className="space-y-4 text-slate-200 select-none">
+    <div className="space-y-4 text-slate-800 select-none">
       {/* Top Presets */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-indigo-400 font-bold uppercase tracking-wider">
+          <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
             🏛️ Clean Layered Architecture &amp; Separation of Concerns
           </span>
-          <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-500/30">
+          <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30">
             Router → Controller → Service → Repository
           </span>
         </div>
       </div>
 
       {/* 3D Tiered Stack */}
-      <div className="bg-slate-950 p-6 rounded-2xl border border-slate-800 min-h-[360px] flex flex-col justify-center items-center gap-3">
+      <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200 min-h-[360px] flex flex-col justify-center items-center gap-3">
         {tiers.map((t, idx) => {
           const isSelected = idx === activeTier;
           return (
@@ -53,26 +53,26 @@ export default function LayeredArchitectureVisualizer({
               onClick={() => setActiveTier(idx)}
               className={`cursor-pointer w-full max-w-2xl p-3.5 rounded-xl border transition-all duration-300 flex items-center justify-between ${
                 isSelected
-                  ? "bg-indigo-950/90 border-indigo-400 ring-4 ring-indigo-500/30 scale-102 shadow-xl"
-                  : "bg-slate-900/70 border-slate-800 hover:border-slate-700"
+                  ? "bg-indigo-50 border-indigo-400 ring-4 ring-indigo-500/30 scale-102 shadow-xl"
+                  : "bg-white border-slate-200 hover:border-slate-300"
               }`}
             >
               <div className="flex items-center gap-3">
-                <span className={`w-3 h-3 rounded-full ${isSelected ? "bg-cyan-400 animate-ping" : "bg-slate-700"}`} />
+                <span className={`w-3 h-3 rounded-full ${isSelected ? "bg-cyan-400 animate-ping" : "bg-slate-200"}`} />
                 <div>
-                  <h4 className="text-xs font-bold text-white">{t.name}</h4>
-                  <p className="font-mono text-[10px] text-indigo-300">{t.fn}</p>
+                  <h4 className="text-xs font-bold text-slate-900">{t.name}</h4>
+                  <p className="font-mono text-[10px] text-indigo-700">{t.fn}</p>
                 </div>
               </div>
-              <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">{t.desc}</span>
+              <span className="text-[10px] text-slate-600 font-mono hidden sm:inline">{t.desc}</span>
             </div>
           );
         })}
       </div>
 
       {/* Dependency Rule Card */}
-      <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-xs text-slate-300 leading-relaxed">
-        <span className="font-bold text-indigo-400 uppercase text-[10px] tracking-wider block mb-1">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 text-xs text-slate-700 leading-relaxed">
+        <span className="font-bold text-indigo-700 uppercase text-[10px] tracking-wider block mb-1">
           The Dependency Inversion Principle
         </span>
         High-level business logic (Domain Service) never directly imports low-level database queries or HTTP headers. Controllers parse inputs into typed DTOs, Services enforce business invariants, and Repositories safely encapsulate database connections. Secrets (.env) are parsed upon startup via Zod schemas and never leak to client code!

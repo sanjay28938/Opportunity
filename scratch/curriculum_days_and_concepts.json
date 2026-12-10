@@ -1,0 +1,3145 @@
+{
+  "Python Developer": [
+    {
+      "id": 1,
+      "week_id": 1,
+      "day_number": 1,
+      "title": "Python Runtime Model, Script Execution & Dynamic Memory",
+      "goal": "Master how CPython compiles source into bytecode (.pyc), executes on the virtual evaluation stack, and manages dynamic typing and memory references.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "py_w1d1_setup_runtime",
+          "title": "Python Runtime, Scripts, and Print Output",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_w1d1_variables_memory",
+          "title": "Variables, Dynamic Typing, and Object References",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_w1d1_input_type_casting",
+          "title": "User Input Ingestion and Explicit Type Conversion",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1,
+          "task_key": "py_w1d1_task_predict_output",
+          "task_type": "predict_output",
+          "title": "Daily Challenge: Python Runtime Environment & CPython Virtual Machine",
+          "order_index": 1
+        },
+        {
+          "id": 2,
+          "task_key": "py_w1d1_task_write_converter",
+          "task_type": "write_code",
+          "title": "Write Code: Hourly Wage to Annual Salary Calculator",
+          "order_index": 2
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "week_id": 1,
+      "day_number": 2,
+      "title": "Control Flow, Logical Operators & Indefinite Iteration",
+      "goal": "Master if/elif/else branching trees, boolean logic with short-circuit evaluation, and while loops with loop invariants.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "py_w1d2_arithmetic_precedence",
+          "title": "Arithmetic Operators, Floor Division, Modulo, and Precedence",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_w1d2_string_slicing",
+          "title": "String Indexing, Slicing, and Formatting with F-Strings",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d2_while_loops",
+          "title": "Indefinite Iteration: While Loops, Sentinel Values & Loop Invariants",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 3,
+          "task_key": "py_w1d2_task_predict_slice",
+          "task_type": "predict_output",
+          "title": "Daily Challenge: Variables, Dynamic Memory & Object References",
+          "order_index": 1
+        },
+        {
+          "id": 4,
+          "task_key": "py_w1d2_task_fstring_invoice",
+          "task_type": "write_code",
+          "title": "Write Code: Formatted Order Receipt",
+          "order_index": 2
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "week_id": 1,
+      "day_number": 3,
+      "title": "Functions, Scopes & Parameter Mechanics",
+      "goal": "Master function definitions (def), local vs global vs nonlocal variable scopes (LEGB rule), parameter passing mechanics, and default/keyword arguments.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "py_w1d3_conditionals_flow",
+          "title": "If-Elif-Else Decision Trees and Truthy/Falsy Evaluation",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_w1d3_functions_def",
+          "title": "Function Definitions, Return Semantics & Call Stacks",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d3_scope_params",
+          "title": "LEGB Scope Resolution, Parameter Passing (*args, **kwargs) & Default Mechanics",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 5,
+          "task_key": "py_w1d3_task_debug_falsy",
+          "task_type": "debug",
+          "title": "Daily Challenge: Numeric Types & Arbitrary Precision Arithmetic",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "week_id": 1,
+      "day_number": 4,
+      "title": "Sequence Data Structures: Lists, Tuples & Memory Mutation",
+      "goal": "Master mutable list arrays, memory over-allocation in CPython, immutable tuples, shallow vs deep copying, and sequence operations.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "py_v2_w1d4_lists",
+          "title": "Python Lists & Dynamic Memory Over-Allocation",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d4_tuples",
+          "title": "Tuples, Immutability & Hashability Invariants",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d4_memory_mutation",
+          "title": "Memory Mutation, Aliasing & Shallow vs Deep Copying",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 6,
+          "task_key": "py_w1d4_task_multiplication_table",
+          "task_type": "write_code",
+          "title": "Daily Challenge: Boolean Logic, Truth Value Testing & Short-Circuiting",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "week_id": 1,
+      "day_number": 5,
+      "title": "Hash-Based Collections: Dictionaries & Sets",
+      "goal": "Master hash table mechanics in CPython, compact dictionary memory layouts, set mathematics, and collision resolution via open addressing with perturbation.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "py_v2_w1d5_dicts",
+          "title": "Dictionaries & Compact Hash Table Layout",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d5_sets",
+          "title": "Sets, Mathematical Set Theory & Deduplication",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d5_hash_table_mechanics",
+          "title": "Hash Functions, Collisions & Open Addressing Perturbation",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 7,
+          "task_key": "py_w1d5_task_write_function",
+          "task_type": "write_code",
+          "title": "Daily Challenge: String Interning, Unicode & Immutability",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "week_id": 1,
+      "day_number": 6,
+      "title": "Comprehensions & Advanced Iteration",
+      "goal": "Master list, dictionary, and set comprehensions, lazy generator expressions, the iterator protocol (__iter__, __next__), and itertools.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "py_v2_w1d6_comprehensions",
+          "title": "List, Set & Dictionary Comprehensions with Filtering",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d6_generators",
+          "title": "Generator Functions, yield & The Iterator Protocol",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d6_itertools",
+          "title": "Advanced Iteration Mechanics with itertools",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 8,
+          "task_key": "py_w1d6_task_mini_project",
+          "task_type": "mini_build",
+          "title": "Daily Challenge: Formatted Strings & String Interpolation Performance",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "week_id": 1,
+      "day_number": 7,
+      "title": "Week 1 Consolidation, Architecture Defense & Project: Student Gradebook Analytics",
+      "goal": "Consolidate Week 1 foundations by building a robust CLI Gradebook Analytics system featuring structured data models, statistical computations, and error handling.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "py_v2_w1d7_project_architecture",
+          "title": "CLI Gradebook Data Architecture & Record Modeling",
+          "order_index": 1,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d7_gradebook_implementation",
+          "title": "Statistical Metrics Computation & Report Formatting",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w1d7_defense_review",
+          "title": "Code Review, Defensive Edge Cases & Architectural Defense",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 9,
+          "task_key": "py_w1d7_task_capstone_recap",
+          "task_type": "short_explanation",
+          "title": "Daily Challenge: Weekly Consolidation & CLI Script Architecture",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "week_id": 2,
+      "day_number": 1,
+      "title": "Robust Programming: Exception Handling & Defensive Design",
+      "goal": "Master Python exception hierarchies (BaseException vs Exception), try/except/else/finally execution flows, custom domain exceptions, and defensive contracts.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "py_v2_w2d1_exceptions",
+          "title": "The Exception Hierarchy & try/except/else/finally Flow",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d1_custom_exceptions",
+          "title": "Creating Domain-Specific Custom Exceptions & Exception Chaining",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d1_defensive_design",
+          "title": "Defensive Programming: Assertions, Sentinels & Fail-Fast Principles",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 10,
+          "task_key": "py_w2d1_task_char_frequency",
+          "task_type": "write_code",
+          "title": "Daily Challenge: Conditional Branching & Match-Case Pattern Matching",
+          "order_index": 1
+        },
+        {
+          "id": 11,
+          "task_key": "py_w2d1_task_safe_config_lookup",
+          "task_type": "predict_output",
+          "title": "Predict Output: Nested Dictionary Settings",
+          "order_index": 2
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "week_id": 2,
+      "day_number": 2,
+      "title": "File I/O, Context Managers & JSON/CSV Serialization",
+      "goal": "Master OS file stream interactions, buffer flushing, deterministic resource management via context managers (with), and structured JSON/CSV data exchange.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "py_v2_w2d2_file_streams",
+          "title": "File Streams, Buffer Mechanics & UTF-8 Encodings",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d2_context_managers_with",
+          "title": "Deterministic Cleanup: Context Managers & the with Statement",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d2_json_csv_serialization",
+          "title": "Structured Data Exchange: JSON and CSV Serialization",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 12,
+          "task_key": "py_w2d2_task_common_skills",
+          "task_type": "write_code",
+          "title": "Daily Challenge: While Loops, Invariants & Sentinel Values",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "week_id": 2,
+      "day_number": 3,
+      "title": "Modular Architecture: Modules, Packages & Virtual Environments",
+      "goal": "Master modular Python architecture, sys.path import resolution, package namespaces with __init__.py, absolute vs relative imports, and virtual environment isolation.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "py_v2_w2d3_modules_import_system",
+          "title": "Module Architecture, sys.path & The Import System",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d3_packages_init_py",
+          "title": "Packages, __init__.py & Absolute vs Relative Imports",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d3_virtual_environments_pip",
+          "title": "Virtual Environments, Dependency Pinning & pyproject.toml",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 13,
+          "task_key": "py_w2d3_task_partition_scores",
+          "task_type": "write_code",
+          "title": "Daily Challenge: For Loops, range() Mechanics & Sequence Traversal",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "week_id": 2,
+      "day_number": 4,
+      "title": "Object-Oriented Python I: Classes, Instances & Methods",
+      "goal": "Master object-oriented programming foundations: class definitions, __init__ constructor, instance state, the 'self' reference binding, and instance vs class vs static methods.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "py_v2_w2d4_classes_instances",
+          "title": "Classes as Blueprints, Instance Objects & Attributes",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d4_init_self_mechanics",
+          "title": "Constructor Mechanics (__init__) & The self Invariant",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d4_instance_class_static_methods",
+          "title": "Method Types: Instance, @classmethod & @staticmethod",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 14,
+          "task_key": "py_w2d4_task_flexible_math_sum",
+          "task_type": "write_code",
+          "title": "Daily Challenge: Loop Control Statements: break, continue & else",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "week_id": 2,
+      "day_number": 5,
+      "title": "Object-Oriented Python II: Encapsulation, Composition & Dunder Methods",
+      "goal": "Master advanced OOP principles: encapsulation with @property getters/setters, composition over inheritance, and special dunder methods (__str__, __repr__, __eq__, __len__).",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "py_v2_w2d5_encapsulation_properties",
+          "title": "Encapsulation, Name Mangling & @property Decorators",
+          "order_index": 1,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d5_composition_vs_inheritance",
+          "title": "Composition vs Inheritance & Design Flexibility",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d5_dunder_protocols",
+          "title": "Python Data Model & Essential Dunder Protocols (__repr__, __str__, __eq__, __len__)",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 15,
+          "task_key": "py_w2d5_task_student_ranker",
+          "task_type": "write_code",
+          "title": "Daily Challenge: Function Definitions, Parameters & Return Values",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "week_id": 2,
+      "day_number": 6,
+      "title": "Consuming Web APIs & HTTP Requests",
+      "goal": "Master HTTP communication fundamentals (GET, POST, headers, status codes), consuming REST APIs using urllib/requests, JSON payload parsing, and defensive timeout/retry policies.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "py_v2_w2d6_http_requests",
+          "title": "HTTP Protocols, REST Architecture & Request Methods",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d6_rest_json",
+          "title": "Consuming APIs, Query Parameters & JSON Response Parsing",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d6_api_resilience",
+          "title": "Resilient API Engineering: Timeouts, Status Codes & Exponential Backoff",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 16,
+          "task_key": "py_w2d6_task_gradebook_cli",
+          "task_type": "write_code",
+          "title": "Daily Challenge: Default Parameter Traps & Mutable Defaults",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "week_id": 2,
+      "day_number": 7,
+      "title": "Comprehensive Capstone Project: Personal Finance & Analytics CLI",
+      "goal": "Build an end-to-end Object-Oriented Personal Finance CLI application combining classes, file persistence (JSON/CSV), exception handling, and data analytics reporting.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "py_v2_w2d7_finance_model",
+          "title": "Domain Architecture & Transaction Data Models",
+          "order_index": 1,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d7_cli_engine",
+          "title": "Repository Pattern & Atomic File Persistence",
+          "order_index": 2,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "py_v2_w2d7_capstone_report",
+          "title": "Financial Analytics Engine & Executive CLI Reporting",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 17,
+          "task_key": "py_w2d7_task_week2_synthesis",
+          "task_type": "write_code",
+          "title": "Daily Challenge: Weekly Consolidation: Interactive Console Simulator",
+          "order_index": 1
+        }
+      ]
+    }
+  ],
+  "Java Developer": [
+    {
+      "id": 547,
+      "week_id": 79,
+      "day_number": 1,
+      "title": "Java Ecosystem: JDK, JRE, JVM, Bytecode & First Program",
+      "goal": "Master the architectural difference between JDK, JRE, and JVM, understand how javac generates platform-independent bytecode (.class), and analyze the public static void main execution entry point.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "d1_w1d1_c1",
+          "title": "JDK vs JRE vs JVM: The Java Architecture Ecosystem",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d1_c2",
+          "title": "Bytecode Compilation (javac) and Platform Independence (WORA)",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d1_c3",
+          "title": "Anatomical Breakdown of public static void main(String[] args)",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 550,
+          "task_key": "d1_w1d1_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: JDK, JRE, JVM Architecture & First Program",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 548,
+      "week_id": 79,
+      "day_number": 2,
+      "title": "Data Types, Memory Layout (Stack vs Heap) & Operators",
+      "goal": "Differentiate primitive types from reference types, understand two's complement integer representation, IEEE 754 floating-point precision, and stack vs heap allocation.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "d1_w1d2_c1",
+          "title": "Integer Types (byte, short, int, long) and Two's Complement Storage",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d2_c2",
+          "title": "Floating-Point IEEE 754 Precision (float vs double) and Rounding Errors",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d2_c3",
+          "title": "Character Representation (char, UTF-16 Unicode) and Boolean Logic",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 551,
+          "task_key": "d1_w1d2_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Primitive Data Types, Memory Sizes & Bit Widths",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 549,
+      "week_id": 79,
+      "day_number": 3,
+      "title": "Control Flow: Branching, Modern Switch Expressions & Iteration Loops",
+      "goal": "Master if/else branching, modern Java 14+ switch expressions with arrow syntax, and while/do-while/for loop iteration control.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "d1_w1d3_c1",
+          "title": "Arithmetic Operators, Integer Division and Modulo Arithmetic",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d3_c2",
+          "title": "Relational and Logical Operators with Short-Circuit Evaluation",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d3_c3",
+          "title": "Modern Switch Expressions (Java 14+) vs Traditional Switch",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 552,
+          "task_key": "d1_w1d3_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Java Operators, Precedence & Expressions",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 550,
+      "week_id": 79,
+      "day_number": 4,
+      "title": "Strings, String Constant Pool, Immutability & StringBuilder",
+      "goal": "Understand String immutability in Java, the String Constant Pool inside heap memory, == identity vs .equals() value equality, and high-performance StringBuilder concatenation.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "d1_w1d4_c1",
+          "title": "String Immutability and the String Constant Pool",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d4_c2",
+          "title": "String Methods and Memory Inspection",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d4_c3",
+          "title": "High-Performance Concatenation: StringBuilder vs StringBuffer",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 553,
+          "task_key": "d1_w1d4_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Type Conversion, Casting & Primitive Wrappers",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 551,
+      "week_id": 79,
+      "day_number": 5,
+      "title": "Array Fundamentals: 1D & 2D Contiguous Memory Allocation",
+      "goal": "Master 1D and multidimensional array memory layouts in Java, array initialization syntaxes, index bounds checking (ArrayIndexOutOfBoundsException), and deep copying with System.arraycopy.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "d1_w1d5_c1",
+          "title": "1D Array Allocation, Indexing & Length Field",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d5_c2",
+          "title": "Multidimensional Arrays and Ragged Array Memory Layout",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        },
+        {
+          "id": "d1_w1d5_c3",
+          "title": "Array Utilities: System.arraycopy, Arrays.copyOf & Sorting",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 554,
+          "task_key": "d1_w1d5_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Packages, Classpath Mechanics & JAR Packaging",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 552,
+      "week_id": 79,
+      "day_number": 6,
+      "title": "Java Collections Framework I: ArrayList vs Arrays & Iterators",
+      "goal": "Master the Java Collections Framework architecture, dynamic resizing in ArrayList, generic type parameters, and safe iteration via Iterator to prevent ConcurrentModificationException.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "java_v2_w1d6_arraylist",
+          "title": "ArrayList Architecture & 1.5x Dynamic Resizing",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w1d6_generics",
+          "title": "Generics Fundamentals & Compile-Time Type Safety",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w1d6_iterators",
+          "title": "Iterators & ConcurrentModificationException Prevention",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 555,
+          "task_key": "d1_w1d6_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Mini-Project: Interactive Terminal Currency Converter & Tax Calculator",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 553,
+      "week_id": 79,
+      "day_number": 7,
+      "title": "Week 1 Assessment & Project: CLI Transaction Ledger",
+      "goal": "Consolidate Week 1 Java fundamentals by architecting a structured command-line financial transaction ledger with validated record storage and analytical balance reporting.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "java_v2_w1d7_ledger_model",
+          "title": "Transaction Record Architecture & Data Validation",
+          "order_index": 1,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w1d7_ledger_engine",
+          "title": "Ledger Balance Calculation & Category Filtering",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w1d7_cli_audit",
+          "title": "CLI Menu Loop & Audit Trail Reporting",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 556,
+          "task_key": "d1_w1d7_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Weekly Synthesis, Code Review & Type Invariants Assessment",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 554,
+      "week_id": 80,
+      "day_number": 1,
+      "title": "OOP Foundations: Classes, Objects, Fields, Constructors & this",
+      "goal": "Master Object-Oriented Programming foundations: class definitions, constructor overloading, object instantiation on the JVM heap, and the 'this' keyword reference.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "java_v2_w2d1_classes_objects",
+          "title": "Classes as Type Blueprints & Object State on Heap",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d1_constructors_this",
+          "title": "Constructor Overloading, Default Constructors & this() Chaining",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d1_heap_references",
+          "title": "Object Reference Semantics & Garbage Collection Basics",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 557,
+          "task_key": "d1_w2d1_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Conditional Statements & Branching Logic",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 555,
+      "week_id": 80,
+      "day_number": 2,
+      "title": "OOP Encapsulation, Access Modifiers & Java Packages",
+      "goal": "Master encapsulation principles: access modifiers (private, package-private, protected, public), defensive getter/setter methods, and Java package organization.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "java_v2_w2d2_access_modifiers",
+          "title": "Access Modifiers: private, default, protected, public",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d2_getters_setters",
+          "title": "Defensive Getters, Setters & Mutable Object Leakage",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d2_package_namespaces",
+          "title": "Package Declarations, Import Statements & Directory Parity",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 558,
+          "task_key": "d1_w2d2_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Switch Statements & Modern Switch Expressions",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 556,
+      "week_id": 80,
+      "day_number": 3,
+      "title": "OOP Inheritance (extends, super) & Method Overriding",
+      "goal": "Master class inheritance using 'extends', constructor chaining via 'super()', method overriding with '@Override', dynamic method dispatch, and Object root class methods.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "java_v2_w2d3_extends_super",
+          "title": "Class Inheritance (extends) & super() Constructor Chaining",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d3_override_annotation",
+          "title": "Method Overriding, @Override & Dynamic Method Dispatch",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d3_polymorphic_dispatch",
+          "title": "The java.lang.Object Root Class: toString() & equals()",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 559,
+          "task_key": "d1_w2d3_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Iteration Loops: While, Do-While & For Loops",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 557,
+      "week_id": 80,
+      "day_number": 4,
+      "title": "Polymorphism, Abstraction & Interfaces (implements)",
+      "goal": "Master abstraction principles: abstract classes with abstract methods, interface contracts using 'implements', multiple interface implementation, and modern default methods.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "java_v2_w2d4_abstract_classes",
+          "title": "Abstract Classes & Template Method Pattern",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d4_interfaces_contracts",
+          "title": "Interfaces (implements) as Pure Behavioral Contracts",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d4_multiple_interfaces",
+          "title": "Multiple Interface Implementation & Modern default Methods",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 560,
+          "task_key": "d1_w2d4_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Single-Dimensional and Multidimensional Arrays",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 558,
+      "week_id": 80,
+      "day_number": 5,
+      "title": "Java Collections Framework II: HashMap & HashSet",
+      "goal": "Master hash-based collections in Java: HashMap bucket array internals, collision handling via linked lists and red-black trees (Java 8+), hashCode()/equals() contract, and HashSet deduplication.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "java_v2_w2d5_hashmap_internals",
+          "title": "HashMap Internals: Buckets, Treeification & Load Factor",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d5_hashcode_equals",
+          "title": "The hashCode() and equals() Contract",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d5_hashset_dedup",
+          "title": "HashSet Implementation & Deduplication Mechanics",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 561,
+          "task_key": "d1_w2d5_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: String Immutability & String Constant Pool",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 559,
+      "week_id": 80,
+      "day_number": 6,
+      "title": "Robust Systems: Exception Handling (try, catch, finally, Custom Exceptions)",
+      "goal": "Master Java exception architecture: Throwable hierarchy, Checked exceptions (IOException, SQLException) vs Unchecked runtime exceptions (NullPointerException), try-catch-finally, try-with-resources (AutoCloseable), and custom exceptions.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "java_v2_w2d6_checked_unchecked",
+          "title": "Throwable Hierarchy: Checked vs Unchecked Exceptions",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d6_try_catch_finally",
+          "title": "try-catch-finally Flow & try-with-resources (AutoCloseable)",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d6_custom_exceptions",
+          "title": "Custom Domain Exceptions & Exception Chaining",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 562,
+          "task_key": "d1_w2d6_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Mini-Project: High-Performance Log File Parser & Metric Aggregator",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 560,
+      "week_id": 80,
+      "day_number": 7,
+      "title": "Week 2 Assessment & Project: OOP Banking & Payment Processing System",
+      "goal": "Build an enterprise Object-Oriented Banking & Payment Processing System synthesizing abstract account classes, multiple account types, polymorphic fee processors, and robust exception handling.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "java_v2_w2d7_bank_domain_models",
+          "title": "Banking Domain Model & Abstract Account Hierarchy",
+          "order_index": 1,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d7_polymorphic_accounts",
+          "title": "Polymorphic Payment Processors & Interface Contracts",
+          "order_index": 2,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "java_v2_w2d7_capstone_payment_engine",
+          "title": "Banking Transaction Engine & Exception-Safe Settlement",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 563,
+          "task_key": "d1_w2d7_task",
+          "task_type": "write_code",
+          "title": "Daily Engineering Challenge: Weekly Synthesis, Code Review & Control Flow Assessment",
+          "order_index": 1
+        }
+      ]
+    }
+  ],
+  "Full Stack Web Developer": [
+    {
+      "id": 183,
+      "week_id": 27,
+      "day_number": 1,
+      "title": "How the Web Works: DNS, HTTP Protocols & HTML5 Semantics",
+      "goal": "Master client-server architecture, browser networking (DNS resolution, TCP/TLS handshakes, HTTP request-response cycle), and semantic HTML5 document structures.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "d3_w1d1_c1",
+          "title": "Client & Server Architecture",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d3_w1d1_c2",
+          "title": "Web Browser Engine Architecture",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d3_w1d1_c3",
+          "title": "Domain Name System (DNS) Resolution",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d3_w1d1_c4",
+          "title": "HTTP Protocol & Request-Response Lifecycle",
+          "order_index": 4,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 186,
+          "task_key": "task_w1d1",
+          "task_type": "write_code",
+          "title": "Day 1 Drill: How the web works and your tools",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 184,
+      "week_id": 27,
+      "day_number": 2,
+      "title": "Modern CSS Layouts I: Box Model, Specificity & The Cascade",
+      "goal": "Master the CSS Box Model (margin, border, padding, content-box vs border-box), Cascade rules, specificity calculations, and modern responsive typography.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "d3_w1d2_c1",
+          "title": "The CSS Box Model: Content, Padding, Border, Margin",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d3_w1d2_c2",
+          "title": "Box-Sizing: content-box vs border-box",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d3_w1d2_c3",
+          "title": "The Cascade, Inheritance & Specificity Wars",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d3_w1d2_c4",
+          "title": "CSS Units: Relative (rem, em, %) vs Absolute (px)",
+          "order_index": 4,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 187,
+          "task_key": "task_w1d2",
+          "task_type": "write_code",
+          "title": "Day 2 Drill: HTML structure and text",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 185,
+      "week_id": 27,
+      "day_number": 3,
+      "title": "Modern CSS Layouts II: Flexbox & 2D CSS Grid Responsive Systems",
+      "goal": "Master 1-dimensional Flexbox layouts (main axis, cross axis, justify-content, align-items, flex-grow/shrink) and 2-dimensional CSS Grid systems with grid-template-columns and fr units.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "d3_w1d3_c1",
+          "title": "Flexbox Architecture: Main Axis & Cross Axis",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d3_w1d3_c2",
+          "title": "Flex Item Sizing: flex-grow, flex-shrink & flex-basis",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d3_w1d3_c3",
+          "title": "2D CSS Grid: grid-template-columns & fr Units",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d3_w1d3_c4",
+          "title": "Responsive Web Design: Mobile-First Media Queries",
+          "order_index": 4,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 188,
+          "task_key": "task_w1d3",
+          "task_type": "write_code",
+          "title": "Day 3 Drill: Lists, tables and forms",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 186,
+      "week_id": 27,
+      "day_number": 4,
+      "title": "JavaScript Foundations: Variables, Types, Functions & Scope",
+      "goal": "Master modern JavaScript fundamentals: let/const vs var, primitive types vs reference objects, lexical scope, closures, and arrow functions.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w1d4_js_engine",
+          "title": "JavaScript Runtime Engine, Call Stack & let/const vs var",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w1d4_types_coercion",
+          "title": "Data Types, Type Coercion & Strict Equality (===)",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w1d4_functions_scope",
+          "title": "Arrow Functions, Lexical Scope & Closures",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 189,
+          "task_key": "task_w1d4",
+          "task_type": "write_code",
+          "title": "Day 4 Drill: Semantic HTML and accessibility",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 187,
+      "week_id": 27,
+      "day_number": 5,
+      "title": "The Document Object Model (DOM): Selecting & Manipulating Elements",
+      "goal": "Master the DOM tree structure, querySelector/querySelectorAll, reading and updating element text/HTML/attributes, and dynamic element creation with DocumentFragment.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w1d5_dom_tree",
+          "title": "DOM Tree Architecture & Node Hierarchy",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w1d5_element_selection",
+          "title": "Selecting Elements: querySelector, querySelectorAll & NodeList",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w1d5_dynamic_dom_mutation",
+          "title": "Dynamic DOM Creation, textContent vs innerHTML & DocumentFragment",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 190,
+          "task_key": "task_w1d5",
+          "task_type": "write_code",
+          "title": "Day 5 Drill: Git and GitHub basics",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 188,
+      "week_id": 27,
+      "day_number": 6,
+      "title": "DOM Events, Event Listeners & Client-Side Form Validation",
+      "goal": "Master browser event architecture: event listeners (addEventListener), the Event object, Event Bubbling and Capturing phases, Event Delegation, and client-side form validation.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w1d6_event_delegation",
+          "title": "Event Listeners, Event Object & Event Delegation Pattern",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w1d6_event_loop_bubbling",
+          "title": "Event Propagation: Capturing, Target & Bubbling Phases",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w1d6_form_validation",
+          "title": "Client-Side Form Validation & Constraint Validation API",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 191,
+          "task_key": "task_w1d6",
+          "task_type": "write_code",
+          "title": "Day 6 Drill: Mini-project: personal profile site",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 189,
+      "week_id": 27,
+      "day_number": 7,
+      "title": "Week 1 Assessment & Project: Interactive Dynamic Single-Page App",
+      "goal": "Synthesize Week 1 front-end foundations by building an Interactive Task & Workflow Single-Page Application (SPA) with dynamic DOM rendering, state management, and localStorage persistence.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w1d7_spa_state",
+          "title": "Central Application State & Reactive UI Rendering",
+          "order_index": 1,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w1d7_component_rendering",
+          "title": "Component Rendering & LocalStorage Persistence",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w1d7_project_audit",
+          "title": "Code Review, Accessibility (a11y) & Production Polish",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 192,
+          "task_key": "task_w1d7",
+          "task_type": "write_code",
+          "title": "Day 7 Drill: Revision and recap",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 190,
+      "week_id": 28,
+      "day_number": 1,
+      "title": "Asynchronous JavaScript: Event Loop, Promises & async/await",
+      "goal": "Master JavaScript's asynchronous concurrency model: the single-threaded Event Loop, Call Stack, Web APIs, Task Queue vs Microtask Queue, Promise lifecycle, and async/await syntax.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w2d1_event_loop_microtasks",
+          "title": "The Event Loop, Call Stack & Microtask Priority",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d1_promises_states",
+          "title": "Promise Lifecycle: Pending, Fulfilled, Rejected & .then() Chaining",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d1_async_await_flow",
+          "title": "Syntactic Sugar: async/await & try/catch Error Handling",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 193,
+          "task_key": "task_w2d1",
+          "task_type": "write_code",
+          "title": "Day 8 Drill: Selectors and the cascade",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 191,
+      "week_id": 28,
+      "day_number": 2,
+      "title": "Consuming APIs: fetch(), REST Principles, JSON & HTTP Headers",
+      "goal": "Master the browser Fetch API: making GET and POST requests, handling response.ok and HTTP status codes, parsing JSON bodies, and passing authentication headers.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w2d2_fetch_api",
+          "title": "The Fetch API & The response.ok Invariant",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d2_rest_json_parsing",
+          "title": "POST Requests, Headers & JSON Serialization",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d2_api_error_handling",
+          "title": "Defensive API Error Handling & Loading States",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 194,
+          "task_key": "task_w2d2",
+          "task_type": "write_code",
+          "title": "Day 9 Drill: Box model, units, colors and typography",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 192,
+      "week_id": 28,
+      "day_number": 3,
+      "title": "Backend Fundamentals: Introduction to Backend APIs & Routing",
+      "goal": "Master backend server architecture: HTTP listener sockets, API routing pipelines, request and response lifecycle, middleware functions, and serving JSON endpoints.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w2d3_backend_architecture",
+          "title": "Server Runtime, Listening Ports & TCP Sockets",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d3_api_routing_middleware",
+          "title": "REST Routing, Path Parameters & Middleware Pipelines",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d3_request_response_lifecycle",
+          "title": "Request Parsing & JSON Response Serialization",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 195,
+          "task_key": "task_w2d3",
+          "task_type": "write_code",
+          "title": "Day 10 Drill: Flexbox",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 193,
+      "week_id": 28,
+      "day_number": 4,
+      "title": "Relational Database Essentials: SQL Queries (SELECT, INSERT, UPDATE, DELETE, JOIN)",
+      "goal": "Master relational database fundamentals: tables, columns, primary and foreign keys, writing standard SQL queries (CRUD), and joining tables with INNER and LEFT JOIN.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w2d4_sql_crud",
+          "title": "Relational Database Architecture & SQL CRUD Basics",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d4_relational_schema",
+          "title": "Schema Constraints: Foreign Keys, Indexes & Normalization",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d4_table_joins",
+          "title": "Multi-Table Queries: INNER JOIN & LEFT JOIN Mechanics",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 196,
+          "task_key": "task_w2d4",
+          "task_type": "write_code",
+          "title": "Day 11 Drill: CSS Grid",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 194,
+      "week_id": 28,
+      "day_number": 5,
+      "title": "Backend Database Integration: Connecting API Routes to a SQL Database",
+      "goal": "Master connecting backend application routes to relational databases: database connection drivers, connection pools, parameterized queries to prevent SQL Injection, and transaction management.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w2d5_db_drivers",
+          "title": "Database Drivers, Connection Pools & Environment Secrets",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d5_parameterized_queries",
+          "title": "SQL Injection Prevention & Parameterized Queries",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d5_connection_pooling",
+          "title": "Database Transactions (BEGIN, COMMIT, ROLLBACK) & Error Boundaries",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 197,
+          "task_key": "task_w2d5",
+          "task_type": "write_code",
+          "title": "Day 12 Drill: Responsive design and media queries",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 195,
+      "week_id": 28,
+      "day_number": 6,
+      "title": "Full-Stack Integration: Connecting Frontend fetch() to Backend DB API + CORS",
+      "goal": "Master end-to-end full-stack integration: Cross-Origin Resource Sharing (CORS) preflight OPTIONS requests, end-to-end data pipelines, JWT authorization headers, and environment deployment parity.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w2d6_cors_preflight",
+          "title": "Same-Origin Policy & CORS Preflight (OPTIONS) Lifecycle",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d6_fullstack_data_flow",
+          "title": "End-to-End Full-Stack Data Flow & Error Translation",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d6_jwt_auth_headers",
+          "title": "Authentication Protocols: JWT Tokens & Authorization Bearer Headers",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 198,
+          "task_key": "task_w2d6",
+          "task_type": "write_code",
+          "title": "Day 13 Drill: Mini-project: responsive landing page",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 196,
+      "week_id": 28,
+      "day_number": 7,
+      "title": "Week 2 Assessment & Project: End-to-End Full-Stack CRUD Application",
+      "goal": "Build an end-to-end Full-Stack CRUD Application connecting a responsive frontend UI (DOM, CSS Grid/Flexbox) to a backend REST API with persistent relational database storage and complete error handling.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fs_v2_w2d7_crud_fullstack_model",
+          "title": "Full-Stack CRUD Application Architecture",
+          "order_index": 1,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d7_api_integration",
+          "title": "Frontend Fetch Integration with Optimistic UI Updates",
+          "order_index": 2,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fs_v2_w2d7_capstone_deployment",
+          "title": "Production Readiness: Environment Variables, Security & Production Build",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 199,
+          "task_key": "task_w2d7",
+          "task_type": "write_code",
+          "title": "Day 14 Drill: Revision and recap",
+          "order_index": 1
+        }
+      ]
+    }
+  ],
+  "Data Analyst": [
+    {
+      "id": 365,
+      "week_id": 53,
+      "day_number": 1,
+      "title": "Foundations of Analytics: Business Metrics, KPIs & The Analytics Lifecycle",
+      "goal": "Master the 6-stage data analytics lifecycle (Ask, Prepare, Process, Analyze, Share, Act), differentiate business metrics from operational KPIs, and translate business questions into measurable analytical objectives.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "d4_w1d1_c1",
+          "title": "What is Data Analysis & The 6-Stage Analytics Lifecycle",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d4_w1d1_c2",
+          "title": "Data Analyst vs Data Engineer vs Data Scientist",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d4_w1d1_c3",
+          "title": "Data Analyst vs Business Analyst",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "d4_w1d1_c4",
+          "title": "Business Value of Analytics & Key Financial Metrics (CAC, LTV, Churn)",
+          "order_index": 4,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 368,
+          "task_key": "task_d4_w1d1",
+          "task_type": "write_code",
+          "title": "Day 1 Task: What is Data Analysis & Role Distinctions",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 366,
+      "week_id": 53,
+      "day_number": 2,
+      "title": "Advanced Spreadsheet Modeling: Dynamic Formulas & Logic (IF, AND, OR)",
+      "goal": "Master advanced spreadsheet mechanics: relative vs absolute cell referencing ($A$1), logical branching (IF, AND, OR, IFS), error containment with IFERROR, and financial scenario modeling.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "da_v2_w1d2_cell_referencing",
+          "title": "Cell Referencing: Relative, Absolute ($A$1) & Mixed References",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d2_logical_functions",
+          "title": "Logical Decision Modeling: IF, AND, OR & Nested Conditions",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d2_nested_logic",
+          "title": "Defensive Spreadsheet Engineering: IFERROR & Error Containment",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 369,
+          "task_key": "task_d4_w1d2",
+          "task_type": "write_code",
+          "title": "Day 2 Task: The Four Paradigms of Analytics",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 367,
+      "week_id": 53,
+      "day_number": 3,
+      "title": "Advanced Lookups & Cleaning: XLOOKUP, INDEX/MATCH & Text Manipulation",
+      "goal": "Master modern data lookups with XLOOKUP (and classic INDEX/MATCH), text manipulation functions (TRIM, UPPER, LOWER, TEXTSPLIT), and data reconciliation techniques.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "da_v2_w1d3_xlookup_index_match",
+          "title": "Modern Lookup Mechanics: XLOOKUP vs INDEX/MATCH",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d3_text_cleaning",
+          "title": "Text Cleansing Functions: TRIM, CLEAN, UPPER, PROPER & CONCAT",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d3_data_reconciliation",
+          "title": "Data Reconciliation & Multi-Source Cross-Auditing",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 370,
+          "task_key": "task_d4_w1d3",
+          "task_type": "write_code",
+          "title": "Day 3 Task: The 6-Stage End-to-End Data Lifecycle",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 368,
+      "week_id": 53,
+      "day_number": 4,
+      "title": "Relational Databases for Analysts: Tables, Primary Keys & SQL Query Basics",
+      "goal": "Master relational database architecture for analytics: tables, data types, primary and foreign keys, NULL value semantics, and writing foundational SQL queries (SELECT, FROM, WHERE, ORDER BY, LIMIT).",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "da_v2_w1d4_tables_keys",
+          "title": "Relational Architecture: Tables, Primary Keys & Foreign Keys",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d4_sql_select_filter",
+          "title": "Foundational SQL: SELECT, FROM, WHERE, ORDER BY & LIMIT",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d4_data_types_nulls",
+          "title": "SQL Data Types & Three-Valued Logic (NULL Semantics)",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 371,
+          "task_key": "task_d4_w1d4",
+          "task_type": "write_code",
+          "title": "Day 4 Task: Data Types, Taxonomies & Structures",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 369,
+      "week_id": 53,
+      "day_number": 5,
+      "title": "SQL Aggregation & Grouping: COUNT, SUM, AVG, GROUP BY & HAVING",
+      "goal": "Master SQL analytical aggregation: aggregate functions (COUNT, SUM, AVG, MIN, MAX), dimensionality grouping with GROUP BY, and aggregate filtering with HAVING vs row filtering with WHERE.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "da_v2_w1d5_aggregate_functions",
+          "title": "SQL Aggregate Functions: COUNT, SUM, AVG, MIN, MAX",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d5_group_by_mechanics",
+          "title": "Dimensional Grouping: GROUP BY Mechanics & Rules",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d5_having_vs_where",
+          "title": "Filtering Aggregates: HAVING vs WHERE Clauses",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 372,
+          "task_key": "task_d4_w1d5",
+          "task_type": "write_code",
+          "title": "Day 5 Task: Analytical Problem Formulation & Business KPIs",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 370,
+      "week_id": 53,
+      "day_number": 6,
+      "title": "Multi-Table SQL Analysis: INNER JOIN, LEFT JOIN & Data Reconciliation",
+      "goal": "Master multi-table relational analysis: INNER JOIN, LEFT JOIN, identifying orphaned records with NULL checks, and reconciling transactional data across tables.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "da_v2_w1d6_inner_join",
+          "title": "INNER JOIN: Entity Intersection Across Tables",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d6_left_join_nulls",
+          "title": "LEFT JOIN & Identifying Orphaned Records",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d6_reconciliation_audit",
+          "title": "Cross-Table Data Reconciliation & Join Fan-Out Auditing",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 373,
+          "task_key": "task_d4_w1d6",
+          "task_type": "mini_build",
+          "title": "Day 6 Task: Mini-Project: Analytical Problem Decomposition Case Study",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 371,
+      "week_id": 53,
+      "day_number": 7,
+      "title": "Week 1 Assessment & Project: E-Commerce Sales Performance SQL & Excel Audit",
+      "goal": "Synthesize Week 1 analytical foundations by executing an end-to-end audit of an e-commerce sales database: writing multi-table SQL queries, exporting to Excel, building PivotTables, and calculating business KPIs.",
+      "status": "published",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "da_v2_w1d7_audit_schema",
+          "title": "E-Commerce Database Schema Audit & Query Extraction",
+          "order_index": 1,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d7_sales_kpis",
+          "title": "PivotTable Modeling & Sales Performance KPIs",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w1d7_reconciliation_report",
+          "title": "Financial Reconciliation Audit & Executive Presentation",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 374,
+          "task_key": "task_d4_w1d7",
+          "task_type": "write_code",
+          "title": "Day 7 Task: Weekly Recap & Knowledge Consolidation",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 372,
+      "week_id": 54,
+      "day_number": 1,
+      "title": "Python for Analytics I: Python Syntax Refresher, Jupyter & NumPy Arrays",
+      "goal": "Master Python for data analysis: Jupyter Notebook environments, NumPy contiguous n-dimensional arrays (ndarray), vectorized arithmetic without slow loops, and array slicing.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "da_v2_w2d1_jupyter_numpy",
+          "title": "Jupyter Notebook Architecture & NumPy ndarray Layout",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d1_vectorized_operations",
+          "title": "Vectorized Arithmetic & Broadcasting Mechanics",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d1_array_indexing",
+          "title": "Array Indexing, Slicing & Boolean Masks",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 375,
+          "task_key": "task_d4_w2d1",
+          "task_type": "write_code",
+          "title": "Day 1 Task: Spreadsheet Architecture & Cell References",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 373,
+      "week_id": 54,
+      "day_number": 2,
+      "title": "Python for Analytics II: Introduction to Pandas DataFrames & Series",
+      "goal": "Master the primary Python data analytics library (Pandas): 1D Series, 2D DataFrames with row indexes and column labels, CSV ingestion (read_csv), data inspection, and selection with loc and iloc.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "da_v2_w2d2_series_dataframe",
+          "title": "Pandas Architecture: Series vs DataFrame & Indexing",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d2_csv_loading_inspection",
+          "title": "Data Ingestion (read_csv) & Exploratory Inspection",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d2_loc_iloc_selection",
+          "title": "Data Selection & Slicing: loc[] vs iloc[]",
+          "order_index": 3,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 376,
+          "task_key": "task_d4_w2d2",
+          "task_type": "write_code",
+          "title": "Day 2 Task: Logical & Conditional Formulas",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 374,
+      "week_id": 54,
+      "day_number": 3,
+      "title": "Data Wrangling with Pandas: Filtering, Missing Values & GroupBy",
+      "goal": "Master real-world data wrangling in Pandas: boolean filtering with bitwise operators (&, |), missing value handling (isna, dropna, fillna), and dimensional aggregation with groupby() and .agg().",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "da_v2_w2d3_boolean_filtering",
+          "title": "Boolean Filtering & Conditional Querying",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d3_missing_data_imputation",
+          "title": "Missing Data Hygiene: isna(), dropna() & fillna() Imputation",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d3_pandas_groupby_agg",
+          "title": "Aggregation Engines: groupby() & Multi-Metric .agg()",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 377,
+          "task_key": "task_d4_w2d3",
+          "task_type": "write_code",
+          "title": "Day 3 Task: Lookup & Reference: VLOOKUP to XLOOKUP",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 375,
+      "week_id": 54,
+      "day_number": 4,
+      "title": "Exploratory Data Analysis (EDA): Summary Statistics & Outlier Detection",
+      "goal": "Master Exploratory Data Analysis (EDA): parametric (mean, std) vs non-parametric (median, IQR) summary statistics, outlier detection with the 1.5 * IQR rule, and correlation matrix analysis.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "da_v2_w2d4_descriptive_stats",
+          "title": "Parametric vs Non-Parametric Statistics & Skewness",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d4_outlier_detection_iqr",
+          "title": "Outlier Detection: Tukey's 1.5 * IQR Fences & Z-Scores",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d4_correlation_analysis",
+          "title": "Bivariate Relationships & Pearson vs Spearman Correlation",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 378,
+          "task_key": "task_d4_w2d4",
+          "task_type": "write_code",
+          "title": "Day 4 Task: Text Manipulation & Sanitization Functions",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 376,
+      "week_id": 54,
+      "day_number": 5,
+      "title": "Data Visualization Principles: Chart Selection, Matplotlib & Seaborn",
+      "goal": "Master the grammar of graphics and data visualization: choosing the correct chart type (bar, line, scatter, boxplot), eliminating chart junk, building figures with Matplotlib, and statistical plotting with Seaborn.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "da_v2_w2d5_visualization_grammar",
+          "title": "Chart Selection Heuristics & Edward Tufte's Data-Ink Ratio",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d5_matplotlib_figures",
+          "title": "Matplotlib Object-Oriented API: Figures, Axes & Subplots",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d5_seaborn_statistical_charts",
+          "title": "Statistical Visualizations with Seaborn: Boxplots, Heatmaps & Pairplots",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 379,
+          "task_key": "task_d4_w2d5",
+          "task_type": "write_code",
+          "title": "Day 5 Task: Date & Time Functions for Period Analysis",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 377,
+      "week_id": 54,
+      "day_number": 6,
+      "title": "Business Intelligence Dashboards: Power BI Visualizations, DAX Measures & Executive Storytelling",
+      "goal": "Master modern enterprise Business Intelligence: Power BI interface, Star Schema data modeling, authoring essential DAX measures (CALCULATE, SUM, DIVIDE, time intelligence heuristics), and executive visual storytelling.",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "da_v2_w2d6_powerbi_interface_star_schema",
+          "title": "Power BI Desktop Architecture, Data Modeling & Star Schema",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d6_dax_measures",
+          "title": "Essential DAX Measures: CALCULATE, SUM, DIVIDE & Time Intelligence",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d6_executive_storytelling",
+          "title": "Executive Dashboard Design & Visual Storytelling Heuristics",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 380,
+          "task_key": "task_d4_w2d6",
+          "task_type": "mini_build",
+          "title": "Day 6 Task: Mini-Project: Automated Multi-Table Sales Invoice Auditor",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 378,
+      "week_id": 54,
+      "day_number": 7,
+      "title": "Week 2 Assessment & Project: End-to-End Customer Churn Investigation & Executive Insight Report",
+      "goal": "Execute an end-to-end descriptive and diagnostic customer churn investigation: audit churn across customer tenure cohorts and contract types, perform diagnostic cross-tabulation, quantify revenue risk, and deliver an executive report (strictly non-predictive).",
+      "status": "published",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "da_v2_w2d7_churn_data_prep",
+          "title": "Churn Cohort Modeling & Customer Tenure Segmentation",
+          "order_index": 1,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d7_diagnostic_cross_tab",
+          "title": "Diagnostic Cross-Tabulation & Churn Driver Analysis",
+          "order_index": 2,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "da_v2_w2d7_executive_retention_report",
+          "title": "Revenue At Risk Quantification & Strategic Retention Recommendations",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 381,
+          "task_key": "task_d4_w2d7",
+          "task_type": "write_code",
+          "title": "Day 7 Task: Weekly Recap & Formula Speed Drills",
+          "order_index": 1
+        }
+      ]
+    }
+  ],
+  "Forward Deployed Engineer": [
+    {
+      "id": 729,
+      "week_id": 106,
+      "day_number": 1,
+      "title": "The FDE Role: Bridging Client Business Problems & Enterprise Software Architecture",
+      "goal": "Master the responsibilities of the Forward Deployed Engineer (FDE): operating at the intersection of client problem decomposition, high-level system architecture, data discovery, and production integration.",
+      "status": "authoring_only",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w1d1_role",
+          "title": "The Forward Deployed Engineer (FDE) Role & Operational Mandate",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d1_architecture",
+          "title": "Enterprise System Topology & Integration Patterns",
+          "order_index": 2,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d1_stakeholders",
+          "title": "Client Discovery, Schema Reverse-Engineering & Requirements Scoping",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1824,
+          "task_key": "d5_w1d1_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Foundations & Structural Architecture",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 730,
+      "week_id": 106,
+      "day_number": 2,
+      "title": "Enterprise Communication Protocols: HTTP Methods, Headers, REST & JSON",
+      "goal": "Master enterprise API protocols: HTTP/1.1 and HTTP/2 wire contracts, idempotent HTTP verbs (GET, PUT, DELETE) vs non-idempotent (POST), custom enterprise headers (Correlation-ID, Idempotency-Key), and RESTful payload design.",
+      "status": "authoring_only",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w1d2_http_protocols",
+          "title": "HTTP/1.1 vs HTTP/2 Wire Protocols & Transport Contracts",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d2_rest_contracts",
+          "title": "RESTful Idempotency & Resource Lifecycle (PUT vs PATCH vs POST)",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d2_auth_headers",
+          "title": "Enterprise Authentication: mTLS, API Keys & JWT Bearer Tokens",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1825,
+          "task_key": "d5_w1d2_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Protocol & Data Transformation Models",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 731,
+      "week_id": 106,
+      "day_number": 3,
+      "title": "Tabular & Semi-Structured Data Ingestion: Stream Reading CSV, JSON Lines & Large Files",
+      "goal": "Master memory-efficient data ingestion: streaming multi-gigabyte CSV and JSON Lines (JSONL) files, generator chunking, and handling malformed rows without out-of-memory (OOM) crashes.",
+      "status": "authoring_only",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w1d3_stream_ingestion",
+          "title": "Streaming I/O & Out-Of-Memory (OOM) Prevention",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d3_json_lines",
+          "title": "JSON Lines (JSONL) Architecture & Chunked Batching",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d3_chunked_processing",
+          "title": "Resilient Parsing: Dead-Lettering Malformed Records",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1826,
+          "task_key": "d5_w1d3_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Core Engine Mechanics & Pipeline Execution",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 732,
+      "week_id": 106,
+      "day_number": 4,
+      "title": "Data Cleaning, Validation & Schema Normalization (Pydantic Contracts)",
+      "goal": "Master declarative data validation and schema normalization using Pydantic contracts: type coercion, field validators, custom sanitizers, handling missing data, and enforcing strict enterprise constraints.",
+      "status": "authoring_only",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w1d4_pydantic_contracts",
+          "title": "Declarative Data Contracts & Pydantic BaseModel",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d4_data_validation",
+          "title": "Custom Field Validators & Email/Phone Sanitization",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d4_normalization_rules",
+          "title": "Data Normalization & Schema Conformance Pipelines",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1827,
+          "task_key": "d5_w1d4_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Defensive Validation, Edge Cases & Error Recovery",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 733,
+      "week_id": 106,
+      "day_number": 5,
+      "title": "Entity Resolution: Deterministic Matching Keys vs Fuzzy Record Linkage",
+      "goal": "Master enterprise Entity Resolution (ER): deduplicating client records, deterministic matching keys (exact email/phone/tax-ID matching), fuzzy string matching (Levenshtein distance, Jaro-Winkler), and merging duplicate entity graphs.",
+      "status": "authoring_only",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w1d5_deterministic_matching",
+          "title": "Deterministic Matching Rules & Compound Natural Keys",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d5_fuzzy_matching",
+          "title": "Probabilistic Record Linkage & Fuzzy Distance Algorithms",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d5_deduplication_pipeline",
+          "title": "Entity Golden Record Synthesis & Graph Merging",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1828,
+          "task_key": "d5_w1d5_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Performance Tuning, Caching & Resource Management",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 734,
+      "week_id": 106,
+      "day_number": 6,
+      "title": "Database Persistence: SQL Schema Design, Foreign Keys & Atomic Transactions",
+      "goal": "Master production persistence for integration pipelines: relational schema design, foreign key constraints, atomic multi-table transactions (ACID), and idempotent UPSERT (ON CONFLICT DO UPDATE).",
+      "status": "authoring_only",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w1d6_sql_schema",
+          "title": "Enterprise Relational Schema Design & Key Constraints",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d6_atomic_transactions",
+          "title": "Atomic Multi-Table Transactions (ACID) & Savepoints",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d6_upsert_merge",
+          "title": "Idempotent Persistence: UPSERT (INSERT ... ON CONFLICT DO UPDATE)",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1829,
+          "task_key": "d5_w1d6_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Hands-On Modular Integration Build",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 735,
+      "week_id": 106,
+      "day_number": 7,
+      "title": "Week 1 Assessment & Project: Automated Client Data Ingestion & Deduplication Pipeline",
+      "goal": "Build an end-to-end automated client ingestion and deduplication pipeline: stream reading raw client CSV/JSONL dumps, Pydantic validation, entity resolution deduplication, and atomic SQL UPSERT persistence.",
+      "status": "authoring_only",
+      "week_number": 1,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w1d7_pipeline_architecture",
+          "title": "Pipeline Architecture: Streaming, Validating & Staging",
+          "order_index": 1,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d7_pipeline_implementation",
+          "title": "End-to-End Pipeline Execution with Golden Record Synthesis",
+          "order_index": 2,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w1d7_pipeline_audit",
+          "title": "Pipeline Verification, Metrics & Client Operational Handover",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1830,
+          "task_key": "d5_w1d7_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition \u2014 Production Telemetry, Invariants & Architecture Review",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 736,
+      "week_id": 107,
+      "day_number": 1,
+      "title": "Resilient API Engineering: Connection Timeouts, Exponential Backoff & Jitter",
+      "goal": "Master resilient client integrations: connection vs read timeouts, exponential backoff with full jitter to avoid thundering herds, and circuit breaker patterns to prevent cascade failures.",
+      "status": "authoring_only",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w2d1_timeouts_deadlines",
+          "title": "Connection Timeouts, Read Timeouts & Context Deadlines",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d1_exponential_backoff_jitter",
+          "title": "Exponential Backoff with Full Jitter",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d1_circuit_breakers",
+          "title": "The Circuit Breaker Pattern (Closed, Open, Half-Open)",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1831,
+          "task_key": "d5_w2d1_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Foundations & Structural Architecture",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 737,
+      "week_id": 107,
+      "day_number": 2,
+      "title": "Event-Driven Architecture & Webhooks: Building Receivers & Verifying HMAC Signatures",
+      "goal": "Master real-time event-driven integrations: webhook receivers, verifying cryptographic HMAC-SHA256 signatures, replay attack prevention with timestamp tolerances, and acknowledging events with fast HTTP 200/202 responses.",
+      "status": "authoring_only",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w2d2_event_driven_architecture",
+          "title": "Event-Driven Architecture (EDA) & Webhook Lifecycle",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d2_webhook_receivers",
+          "title": "Cryptographic Authentication: HMAC-SHA256 Signature Verification",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d2_hmac_signatures",
+          "title": "Replay Attack Mitigation & Event Idempotency",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1832,
+          "task_key": "d5_w2d2_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Protocol & Data Transformation Models",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 738,
+      "week_id": 107,
+      "day_number": 3,
+      "title": "Asynchronous Task Processing: Decoupling Blocking Ingestion with Queues & DLQs",
+      "goal": "Master asynchronous distributed task processing: decoupling HTTP ingest from backend processing using message queues (RabbitMQ, Redis Streams, SQS), worker pools, and Dead Letter Queues (DLQs).",
+      "status": "authoring_only",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w2d3_task_queues",
+          "title": "Message Queuing Architecture: Producers, Queues & Consumers",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d3_worker_architecture",
+          "title": "Worker Pools & Message Acknowledgement (ACK/NACK)",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d3_dead_letter_queues",
+          "title": "Dead Letter Queues (DLQs) & Poison Pill Isolation",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1833,
+          "task_key": "d5_w2d3_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Core Engine Mechanics & Pipeline Execution",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 739,
+      "week_id": 107,
+      "day_number": 4,
+      "title": "Polyglot Integration: Bridging SQL Transactions with Cache / Fast-Lookup Stores & Cache Invalidation Invariants",
+      "goal": "Master polyglot persistence architecture: combining ACID relational databases (PostgreSQL/SQLite) with fast-lookup key-value cache stores (Redis), cache-aside patterns, TTL expiration, and strict cache invalidation invariants.",
+      "status": "authoring_only",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w2d4_polyglot_persistence",
+          "title": "Polyglot Architecture: Relational Truth vs Fast-Lookup Cache",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d4_cache_invalidation_invariants",
+          "title": "Cache Invalidation Invariants & The Multi-Store Atomicity Myth",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d4_eventual_consistency",
+          "title": "TTL Expiration Strategies & Cache Stampede Prevention",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1834,
+          "task_key": "d5_w2d4_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Defensive Validation, Edge Cases & Error Recovery",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 740,
+      "week_id": 107,
+      "day_number": 5,
+      "title": "Packaging Deployable Services with Docker & Environment Parity",
+      "goal": "Master production containerization for FDE deployments: Docker architecture (images, containers, layers), multi-stage Dockerfiles to minimize attack surface, environment variable parity, and docker-compose service orchestration.",
+      "status": "authoring_only",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w2d5_docker_containers",
+          "title": "Docker Architecture: Images, Containers & Copy-On-Write Layers",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d5_dockerfile_multi_stage",
+          "title": "Multi-Stage Dockerfiles & Attack Surface Minimization",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d5_environment_parity",
+          "title": "Service Orchestration with Docker Compose & Environment Parity",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1835,
+          "task_key": "d5_w2d5_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Performance Tuning, Caching & Resource Management",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 741,
+      "week_id": 107,
+      "day_number": 6,
+      "title": "Production Observability: Structured JSON Logging, /healthz Probes & Client SLAs",
+      "goal": "Master production observability: structured JSON logging for log aggregation (Datadog, Elastic), Kubernetes liveness and readiness health probes (/healthz, /ready), metrics tracking, and Service Level Agreements (SLAs).",
+      "status": "authoring_only",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w2d6_structured_json_logging",
+          "title": "Structured JSON Logging & Distributed Log Aggregation",
+          "order_index": 1,
+          "difficulty": "basic",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d6_health_probes_readiness",
+          "title": "Kubernetes Health Probes: Liveness (/livez) vs Readiness (/readyz)",
+          "order_index": 2,
+          "difficulty": "intermediate",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d6_metrics_slas",
+          "title": "Service Level Agreements (SLAs), SLOs, SLIs & Error Budgets",
+          "order_index": 3,
+          "difficulty": "intermediate",
+          "tier": "standard",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1836,
+          "task_key": "d5_w2d6_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Hands-On Modular Integration Build",
+          "order_index": 1
+        }
+      ]
+    },
+    {
+      "id": 742,
+      "week_id": 107,
+      "day_number": 7,
+      "title": "Comprehensive Capstone Project: Deploying a Resilient Client Sync Agent",
+      "goal": "Build and deploy a complete production-grade Resilient Client Sync Agent: integrating webhook reception, stream ingestion, Pydantic validation, entity resolution, atomic SQL persistence, cache eviction, and containerized deployment with health probes.",
+      "status": "authoring_only",
+      "week_number": 2,
+      "active_concepts": [
+        {
+          "id": "fde_v2_w2d7_sync_agent_model",
+          "title": "Sync Agent Architecture & State Machine Design",
+          "order_index": 1,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d7_fault_tolerant_pipeline",
+          "title": "Fault-Tolerant Execution: Backoff, Dead-Lettering & Cache Eviction",
+          "order_index": 2,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        },
+        {
+          "id": "fde_v2_w2d7_capstone_audit_observability",
+          "title": "Containerized Deployment, Production Health & Client Acceptance",
+          "order_index": 3,
+          "difficulty": "advanced",
+          "tier": "essential",
+          "is_core": 1
+        }
+      ],
+      "existing_tasks": [
+        {
+          "id": 1837,
+          "task_key": "d5_w2d7_task",
+          "task_type": "write_code",
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems \u2014 Production Telemetry, Invariants & Architecture Review",
+          "order_index": 1
+        }
+      ]
+    }
+  ]
+}

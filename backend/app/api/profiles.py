@@ -30,7 +30,7 @@ def get_current_profile(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Profile not found. Please complete profile onboarding.",
         )
-    return profile
+    return ProfileResponse(**profile_service.serialize_profile_with_context(db, profile))
 
 
 @router.get(
@@ -59,7 +59,7 @@ def upsert_current_profile(
     db: Session = Depends(get_db),
 ) -> ProfileResponse:
     profile = profile_service.upsert_profile(db, current_user.id, payload)
-    return profile
+    return ProfileResponse(**profile_service.serialize_profile_with_context(db, profile))
 
 
 @router.post(
@@ -78,4 +78,4 @@ def change_domain(
         user_id=current_user.id,
         new_domain_id=payload.domain_id,
     )
-    return profile
+    return ProfileResponse(**profile_service.serialize_profile_with_context(db, profile))

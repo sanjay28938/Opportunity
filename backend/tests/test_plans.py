@@ -2,6 +2,14 @@ from unittest.mock import patch
 import pytest
 
 from app.ai.base import AIValidationError
+from app.config import settings
+
+
+@pytest.fixture(autouse=True)
+def _disable_mock_mode_for_ai_pipeline_unit_tests(monkeypatch):
+    """Tests in this file exercise generate_plan's retry/fallback pipeline against mocked GeminiClient."""
+    monkeypatch.setattr(settings, "AI_MOCK_MODE", False)
+    monkeypatch.setenv("AI_MOCK_MODE", "false")
 from app.schemas.plan import (
     PlanResult,
     RolesAnalysis,
@@ -552,6 +560,7 @@ def test_plan_step_curriculum_synchronization(client, db_session):
             title="Day 1: Web Tools",
             goal="VS Code and Browser",
             estimated_minutes=120,
+            status="published",
         )
         day2 = CurriculumDay(
             week_id=week.id,
@@ -559,6 +568,7 @@ def test_plan_step_curriculum_synchronization(client, db_session):
             title="Day 2: HTML Structure",
             goal="Semantic markup",
             estimated_minutes=120,
+            status="published",
         )
         day3 = CurriculumDay(
             week_id=week.id,
@@ -566,6 +576,7 @@ def test_plan_step_curriculum_synchronization(client, db_session):
             title="Day 3: Forms and Tables",
             goal="Inputs and forms",
             estimated_minutes=120,
+            status="published",
         )
         db_session.add_all([day1, day2, day3])
         db_session.commit()

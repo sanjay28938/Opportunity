@@ -31,6 +31,8 @@ import {
   Briefcase,
   XCircle,
 } from "lucide-react";
+import VisualizerHost from "./visualizers/VisualizerHost";
+import { resolveVisualizer, ResolvedVisualizer } from "./visualizers/registry";
 
 function renderCleanText(text: string) {
   if (!text) return null;
@@ -74,7 +76,8 @@ export default function TopicPillarsModal({
   onClose,
   onCompleted,
 }: TopicPillarsModalProps) {
-  const [activePillar, setActivePillar] = useState<"theory" | "example" | "problem">("theory");
+  const [activePillar, setActivePillar] = useState<"theory" | "example" | "visualizer" | "problem">("theory");
+  const resolvedVis = resolveVisualizer(concept, weekNum, dayTitle);
 
   // Extract blocks or synthesize defaults from concept data
   const pointsBlocks = concept.content_blocks?.filter((b: any) => b.type === "points") || [];
@@ -163,21 +166,31 @@ export default function TopicPillarsModal({
     (exampleBlocks[0] as any)?.code ||
     `// Practice Drill: ${concept.title}\nfunction solve() {\n  return 'Verified: ${concept.title}';\n}\nconsole.log(solve());`;
 
+  const isSpreadsheetGuided = task?.task_type === "spreadsheet_analysis" && !(programBlocks[0] as any)?.code;
   const isSQL =
-    defaultStarter.toLowerCase().includes("select ") ||
-    defaultStarter.toLowerCase().includes("create table") ||
-    defaultStarter.toLowerCase().includes("create index") ||
-    defaultStarter.toLowerCase().includes("from customers");
+    !isSpreadsheetGuided &&
+    (defaultStarter.toLowerCase().includes("select ") ||
+      defaultStarter.toLowerCase().includes("create table") ||
+      defaultStarter.toLowerCase().includes("create index") ||
+      defaultStarter.toLowerCase().includes("from customers"));
   const isJavaScript =
-    !isSQL && (
-      defaultStarter.includes("console.log") ||
+    !isSpreadsheetGuided &&
+    !isSQL &&
+    (defaultStarter.includes("console.log") ||
       defaultStarter.includes("function") ||
       defaultStarter.includes("const ") ||
       defaultStarter.includes("let ") ||
-      defaultStarter.includes("export ")
-    );
-  const executionLanguage = isSQL ? "sql" : isJavaScript ? "javascript" : "python";
-  const sandboxLabel = isSQL
+      defaultStarter.includes("export "));
+  const executionLanguage = isSpreadsheetGuided
+    ? "spreadsheet"
+    : isSQL
+    ? "sql"
+    : isJavaScript
+    ? "javascript"
+    : "python";
+  const sandboxLabel = isSpreadsheetGuided
+    ? "Spreadsheet Formula Guided Mode (Non-Executable Preview)"
+    : isSQL
     ? "SQLite In-Memory Sandbox"
     : isJavaScript
     ? "Node.js v22 Sandbox"
@@ -244,6 +257,17 @@ export default function TopicPillarsModal({
     try {
       setIsGrading(true);
       const taskId = task?.id || 1;
+      if (isSpreadsheetGuided && task?.id) {
+        const res = await curriculumApi.submitTaskAttempt(taskId, studentCode);
+        setGradeResult({
+          passed: false,
+          score: 0,
+          feedback:
+            "Spreadsheet formula draft saved in guided mode (automated Excel formula execution is not available). Compare your formulas with the reference solution below.",
+          reference_solution: res.reference_solution || undefined,
+        });
+        return;
+      }
       const res = await curriculumApi.gradeTask(taskId, studentCode, executionLanguage);
       setGradeResult({
         passed: res.passed,
@@ -309,7 +333,7 @@ export default function TopicPillarsModal({
           </div>
         </div>
 
-        {/* 3 Pillars Navigation Bar */}
+        {/* 4 Pillars Navigation Bar */}
         <div className="bg-slate-50 border-b border-slate-200 px-6 py-2.5 flex items-center gap-2 sm:gap-3 overflow-x-auto">
           <button
             onClick={() => setActivePillar("theory")}
@@ -343,6 +367,25 @@ export default function TopicPillarsModal({
           </button>
 
           <button
+            onClick={() => setActivePillar("visualizer")}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition whitespace-nowrap ${
+              activePillar === "visualizer"
+                ? "bg-violet-600 text-white shadow-xs"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>3. Visual Learning</span>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded border uppercase ${
+              activePillar === "visualizer"
+                ? "bg-white/20 text-white border-white/30"
+                : "bg-violet-50 text-violet-700 border-violet-200"
+            }`}>
+              {resolvedVis ? (resolvedVis.meta.kind === "3d" ? "Interactive 3D" : "Interactive") : "Available"}
+            </span>
+          </button>
+
+          <button
             onClick={() => setActivePillar("problem")}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition whitespace-nowrap ${
               activePillar === "problem"
@@ -351,7 +394,7 @@ export default function TopicPillarsModal({
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>3. Hands-on Challenge</span>
+            <span>4. Hands-on Challenge</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded border uppercase ${
               activePillar === "problem"
                 ? "bg-white/20 text-white border-white/30"
@@ -377,6 +420,38 @@ export default function TopicPillarsModal({
                   Concept ID: {concept.id}
                 </span>
               </div>
+
+              {/* Visualizer Discoverability Banner */}
+              {resolvedVis && (
+                <div className="bg-gradient-to-r from-violet-500/10 via-indigo-500/10 to-transparent border border-violet-200/80 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+                  <div className="flex items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-violet-700">Interactive Visualizer Available</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 font-semibold border border-violet-200 uppercase">
+                          {resolvedVis.meta.kind === "3d" ? "Interactive 3D" : "Interactive Simulation"}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-extrabold text-slate-900 mt-0.5">
+                        {resolvedVis.title}
+                      </h4>
+                      <p className="text-xs text-slate-600 line-clamp-1">
+                        {resolvedVis.altText || resolvedVis.meta.description}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setActivePillar("visualizer")}
+                    className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5 shrink-0 self-end sm:self-auto cursor-pointer"
+                  >
+                    <span>Launch Visualizer</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
 
               {/* 1. Core Architectural Overview (Comprehensive Paragraphs) */}
               <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
@@ -593,6 +668,38 @@ export default function TopicPillarsModal({
                 <span>Working Example &amp; Line-by-Line Mechanics</span>
               </div>
 
+              {/* Visualizer Discoverability Banner */}
+              {resolvedVis && (
+                <div className="bg-gradient-to-r from-violet-500/10 via-indigo-500/10 to-transparent border border-violet-200/80 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+                  <div className="flex items-start sm:items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-violet-700">Step Through Code Visually</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 font-semibold border border-violet-200 uppercase">
+                          {resolvedVis.meta.kind === "3d" ? "Interactive 3D" : "Interactive Simulation"}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-extrabold text-slate-900 mt-0.5">
+                        {resolvedVis.title}
+                      </h4>
+                      <p className="text-xs text-slate-600 line-clamp-1">
+                        Step through runtime states, memory allocations, and execution mechanics interactively.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setActivePillar("visualizer")}
+                    className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5 shrink-0 self-end sm:self-auto cursor-pointer"
+                  >
+                    <span>Launch Visualizer</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               {exampleBlocks.length > 0 ? (
                 exampleBlocks.map((b: any, idx: number) => (
                   <div key={idx} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-2xs">
@@ -658,7 +765,7 @@ export default function TopicPillarsModal({
                 </div>
               )}
 
-              <div className="pt-2 flex justify-between">
+              <div className="pt-2 flex justify-between items-center">
                 <button
                   onClick={() => setActivePillar("theory")}
                   className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5"
@@ -666,14 +773,134 @@ export default function TopicPillarsModal({
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back to Theory</span>
                 </button>
-                <button
-                  onClick={() => setActivePillar("problem")}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs"
-                >
-                  <span>Next: Solve Hands-on Challenge</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {resolvedVis && (
+                    <button
+                      onClick={() => setActivePillar("visualizer")}
+                      className="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-xs"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Next: Visual Learning</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setActivePillar("problem")}
+                    className={`px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5 ${
+                      resolvedVis
+                        ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
+                        : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                    }`}
+                  >
+                    <span>Hands-on Challenge</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
+            </div>
+          )}
+
+          {/* PILLAR 3: VISUAL LEARNING */}
+          {activePillar === "visualizer" && (
+            <div className="space-y-6 animate-in fade-in duration-150">
+              {resolvedVis ? (
+                <>
+                  <div className="bg-gradient-to-r from-violet-50 via-indigo-50/70 to-white text-slate-900 rounded-2xl p-5 shadow-xs border border-violet-200">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800 border border-violet-200">
+                            Pillar 3 · Visual Learning
+                          </span>
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">
+                            {resolvedVis.meta.kind === "3d" ? "Interactive 3D Model" : "Interactive Simulation"}
+                          </span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                            ID: {resolvedVis.visualizerId}
+                          </span>
+                        </div>
+                        <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+                          {resolvedVis.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-3xl leading-relaxed">
+                          {resolvedVis.altText || resolvedVis.meta.description}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setActivePillar("theory")}
+                          className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 border border-slate-200 shadow-2xs transition flex items-center gap-1"
+                        >
+                          <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+                          <span>Theory</span>
+                        </button>
+                        <button
+                          onClick={() => setActivePillar("example")}
+                          className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 border border-slate-200 shadow-2xs transition flex items-center gap-1"
+                        >
+                          <Code2 className="w-3.5 h-3.5 text-indigo-600" />
+                          <span>Code</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Visualizer Host Container */}
+                  <div className="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs">
+                    <VisualizerHost
+                      visualizerId={resolvedVis.visualizerId}
+                      params={resolvedVis.params}
+                      steps={resolvedVis.steps}
+                      altText={resolvedVis.altText}
+                      title={resolvedVis.title}
+                    />
+                  </div>
+
+                  {/* Navigation footer */}
+                  <div className="pt-2 flex justify-between items-center">
+                    <button
+                      onClick={() => setActivePillar("example")}
+                      className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span>Back to Code Example</span>
+                    </button>
+                    <button
+                      onClick={() => setActivePillar("problem")}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs transition flex items-center gap-1.5"
+                    >
+                      <span>Proceed to Hands-on Challenge</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="text-center py-16 px-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+                  <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 mx-auto flex items-center justify-center">
+                    <Sparkles className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    Conceptual Topic Focus
+                  </h3>
+                  <p className="text-sm text-slate-500 max-w-md mx-auto">
+                    This unit focuses on formal theory, syntax specifications, and direct challenge execution. Explore the full textbook chapter or proceed directly to the code challenge.
+                  </p>
+                  <div className="flex justify-center gap-3 pt-2">
+                    <button
+                      onClick={() => setActivePillar("theory")}
+                      className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition"
+                    >
+                      Read Theory Deep-Dive
+                    </button>
+                    <button
+                      onClick={() => setActivePillar("problem")}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-xs hover:bg-emerald-700 transition"
+                    >
+                      Start Hands-on Challenge
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -766,25 +993,36 @@ export default function TopicPillarsModal({
 
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div className="flex items-center gap-3">
+                {isSpreadsheetGuided ? (
                   <button
-                    disabled={isRunning || isGrading}
-                    onClick={handleRunCode}
-                    className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 font-bold text-xs sm:text-sm transition flex items-center gap-2 border border-slate-300 shadow-2xs"
-                  >
-                    <Play className="w-3.5 h-3.5 text-slate-600" />
-                    <span>{isRunning ? "Running in Sandbox..." : "Run Code"}</span>
-                  </button>
-
-                  <button
-                    disabled={isRunning || isGrading}
+                    disabled={isRunning || isGrading || !studentCode.trim()}
                     onClick={handleGradeCode}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs"
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>{isGrading ? "Auto-Grading..." : "Auto-Grade & Submit"}</span>
+                    <span>{isGrading ? "Saving Formula Draft..." : "Save Formula Draft & Compare Reference"}</span>
                   </button>
-                </div>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <button
+                      disabled={isRunning || isGrading}
+                      onClick={handleRunCode}
+                      className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 font-bold text-xs sm:text-sm transition flex items-center gap-2 border border-slate-300 shadow-2xs"
+                    >
+                      <Play className="w-3.5 h-3.5 text-slate-600" />
+                      <span>{isRunning ? "Running in Sandbox..." : "Run Code"}</span>
+                    </button>
+
+                    <button
+                      disabled={isRunning || isGrading}
+                      onClick={handleGradeCode}
+                      className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shadow-xs"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{isGrading ? "Auto-Grading..." : "Auto-Grade & Submit"}</span>
+                    </button>
+                  </div>
+                )}
 
                 {gradeResult?.passed && (
                   <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
@@ -881,11 +1119,11 @@ export default function TopicPillarsModal({
 
               <div className="pt-2 flex justify-between">
                 <button
-                  onClick={() => setActivePillar("example")}
+                  onClick={() => setActivePillar(resolvedVis ? "visualizer" : "example")}
                   className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  <span>Back to Code Example</span>
+                  <span>{resolvedVis ? "Back to Visual Learning" : "Back to Code Example"}</span>
                 </button>
                 <button
                   onClick={onClose}

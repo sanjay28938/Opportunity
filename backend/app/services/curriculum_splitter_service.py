@@ -5,6 +5,7 @@ Splits curriculum units into semester-based sets (26 weeks each) based on
 Program, Year of Study, and optional College-specific configurations.
 """
 
+from datetime import datetime, timezone
 from typing import Any, Iterable
 from sqlalchemy import select
 from sqlalchemy.orm import Session

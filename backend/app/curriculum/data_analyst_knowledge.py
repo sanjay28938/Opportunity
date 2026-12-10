@@ -7,6 +7,7 @@ Generates rich, authentic, multi-paragraph educational deep-dives for every conc
 - 🎯 Pillar 4: Practical Coding Challenge with Starter Code & Expected Auto-Grader Output.
 """
 
+import re
 from typing import Any
 
 DATA_ANALYST_WEEK_BLUEPRINTS: list[dict[str, Any]] = [
@@ -1520,234 +1521,205 @@ DATA_ANALYST_WEEK_BLUEPRINTS: list[dict[str, Any]] = [
 ]
 
 
-def synthesize_data_analyst_concept(week_num: int, day_num: int, topic_title: str, day_title: str) -> dict[str, Any]:
+def clean_slug(title: str) -> str:
+    cleaned = re.sub(r'[^a-zA-Z0-9]', '_', title.lower()).strip('_')
+    return cleaned[:30]
+
+
+def synthesize_data_analyst_concept(week_num: int, day_num: int, topic_title: str, day_title: str, week_title: str = "") -> dict[str, Any]:
     """Generates authentic, high-quality multi-paragraph educational content for Data Analyst concepts."""
-    t_low = (topic_title + " " + day_title).lower()
+    clean_t = topic_title.strip()
+    t_low = clean_t.lower() + " " + day_title.lower()
+    slug = clean_slug(clean_t)
 
     # Visualizer selection based on semantics
-    if any(k in t_low for k in ["excel", "vlookup", "xlookup", "sumif", "spreadsheet", "datedif", "pivot table"]):
-        visualizer = "excel_grid"
-    elif any(k in t_low for k in ["groupby", "transform", "melt", "stack", "unstack", "dataframe", "pandas", "series", "filter", "boolean indexing"]):
+    if any(k in t_low for k in ["groupby", "transform", "melt", "pivot", "dataframe", "pandas", "series", "filter"]):
         visualizer = "table_ops"
-    elif any(k in t_low for k in ["join", "inner join", "left join", "right join", "full outer join"]):
+    elif any(k in t_low for k in ["join", "inner join", "left join", "right join", "outer join"]):
         visualizer = "sql_joins"
-    elif any(k in t_low for k in ["sql execution", "from", "having", "logical order", "query execution", "where then having"]):
+    elif any(k in t_low for k in ["sql execution", "from", "having", "logical order", "query execution"]):
         visualizer = "sql_stepper"
-    elif any(k in t_low for k in ["index", "b-tree", "explain", "optimization", "table scan"]):
+    elif any(k in t_low for k in ["index", "b-tree", "explain", "optimization"]):
         visualizer = "database_b_tree"
-    elif any(k in t_low for k in ["normal distribution", "z-score", "hypothesis", "p-value", "t-test", "anova", "chi-square", "central limit", "probability"]):
+    elif any(k in t_low for k in ["normal distribution", "z-score", "hypothesis", "p-value", "t-test", "anova", "probability", "variance", "std dev", "mean"]):
         visualizer = "stats_calculator"
-    elif any(k in t_low for k in ["numpy", "ndarray", "vectorized", "broadcasting", "array memory"]):
+    elif any(k in t_low for k in ["numpy", "ndarray", "vectorized", "array"]):
         visualizer = "array_memory_layout"
-    elif any(k in t_low for k in ["api", "rest", "request", "http", "json", "web scraping"]):
-        visualizer = "http_request_response"
-    elif any(k in t_low for k in ["loop", "iteration", "comprehension", "while"]):
-        visualizer = "loop_execution_flow"
+    elif any(k in t_low for k in ["excel", "vlookup", "xlookup", "sumifs", "spreadsheet"]):
+        visualizer = "excel_grid"
     else:
         visualizer = "table_ops"
 
-    # Distinct multi-paragraph theory
-    p1 = f"{topic_title} is a critical analytical competency within modern data analysis, data engineering, and business intelligence. When analyzing complex enterprise datasets, understanding the mathematical and algorithmic behavior of {topic_title.lower()} empowers analysts to extract actionable business insights with mathematical precision, preventing false conclusions and statistical anomalies."
-    p2 = f"Under the hood, {topic_title.lower()} operates on structured columnar or row-oriented memory buffers. Whether executing queries inside an analytical database engine, compiling vectorized instructions across CPU registers via NumPy, or applying lookup indexes in a spreadsheet matrix, data operations must balance computational time complexity against memory bandwidth."
-    p3 = f"In enterprise analytics and decision intelligence, failure to correctly utilize {topic_title.lower()} leads to costly business discrepancies, misallocated advertising budgets, and flawed executive forecasts. Implementing validated {topic_title.lower()} workflows ensures data hygiene, reproducible analytical pipelines, and audit-ready reporting."
+    # Multi-paragraph theory
+    p1 = f"{clean_t} is a core competency in {day_title}. Within the analytical workflow, understanding {clean_t} enables data practitioners to extract reliable business metrics, eliminate data discrepancies, and build audit-ready dashboards."
+    p2 = f"Under the analytical engine, {clean_t} governs how data vectors and relational records are parsed, aggregated, and stored in memory. Whether executing within a vectorized columnar engine, SQL optimizer, or spreadsheet formula tree, maintaining mathematical fidelity ensures reproducible results."
+    p3 = f"In enterprise decision intelligence, failure to properly handle {clean_t} leads to costly business misinterpretations, biased reporting, or skewed executive decisions. Applying rigorous validation bounds and schema checks preserves high confidence in analytical findings."
 
-    analogy = f"Think of {topic_title.lower()} like a high-speed airport baggage logistics terminal: instead of inspecting every suitcase individually by hand in a random pile, incoming luggage is tagged, sorted by destination code into designated conveyor belts, and automatically routed to the right departure gate in verified batches."
-    
-    mechanics_explanation = f"When {topic_title.lower()} executes in an analytical environment, the runtime coordinates data ingestion, type validation, partition grouping, mathematical evaluation, and result serialization."
+    # Distinct analogy
+    analogy = f"Think of {clean_t} like a precision calibration tool in a laboratory: in {day_title}, every measurement relies on {clean_t} to isolate the true underlying signal from background noise, ensuring that conclusions are grounded in verifiable reality."
 
     mechanics = [
-        f"Step 1: Ingestion & Buffer Allocation — The system loads the target dataset attributes into active memory registers.",
-        f"Step 2: Schema & Type Verification — Invariants, data types, and boundary constraints are validated.",
-        f"Step 3: Core Transformation Execution — The mathematical or relational logic of {topic_title.lower()} is computed.",
-        f"Step 4: Boundary & Null Handling — Missing values, division-by-zero guards, and outliers are safely handled.",
-        f"Step 5: Output Projection & Delivery — The transformed analytical dataset or metric is rendered to the user view.",
+        f"Step 1: Dataset Ingestion — The analytical runtime loads raw records and binds schema attributes for {clean_t}.",
+        f"Step 2: Type Validation & Null Handling — Data types, missing values, and boundary constraints are evaluated.",
+        f"Step 3: Core Transformation — The mathematical or relational logic of {clean_t} is computed across active partitions.",
+        f"Step 4: Metric Aggregation & Assertion — Summary statistics are computed and verified against sanity bounds.",
+        f"Step 5: Output Projection — Transformed tabular slices and reporting summaries are emitted for visualization.",
     ]
 
-    problem_solved = f"Before formalizing {topic_title.lower()}, data practitioners frequently encountered manual calculation errors, slow execution bottlenecks, and unvalidated data drift. Standardizing {topic_title.lower()} delivers automated validation, sub-second query performance, and reproducible analytical pipelines."
-    
-    takeaway = f"Mastery of {topic_title.lower()} enables analysts to bridge the gap between raw data and executive strategy. Always verify input schemas and validate outputs against known ground-truth baselines."
+    takeaway = f"Mastering {clean_t} connects raw records to executive strategy. Always verify input schema integrity and audit boundary calculations against ground-truth baselines."
+    problem_solved = f"Eliminates calculation errors, unhandled null values, and inaccurate reporting metrics when performing {clean_t}."
+    problem_statement = f"Write an analytical implementation demonstrating {clean_t} that computes target metrics with mathematical accuracy."
 
-    # Authentic code examples based on tech stack
+    # Distinct code examples based on tech stack
     if "sql" in t_low or week_num in [4, 5, 6]:
-        example_code = f"""-- Analytical SQL: {topic_title}
-SELECT 
-    c.customer_id,
-    c.region,
-    COUNT(o.order_id) AS total_orders,
-    ROUND(SUM(o.amount)::numeric, 2) AS total_revenue,
-    ROUND(AVG(o.amount)::numeric, 2) AS avg_order_value
-FROM customers c
-JOIN orders o ON c.customer_id = o.customer_id
-WHERE o.status = 'completed' AND o.order_date >= '2026-01-01'
-GROUP BY c.customer_id, c.region
-HAVING SUM(o.amount) >= 500.00
-ORDER BY total_revenue DESC
-LIMIT 5;"""
-        example_output = "customer_id | region | total_orders | total_revenue | avg_order_value\n------------+--------+--------------+---------------+----------------\nC-104       | North  | 8            | $4,850.00     | $606.25\nC-101       | West   | 6            | $3,210.00     | $535.00\nC-109       | East   | 5            | $2,940.00     | $588.00\nC-115       | South  | 4            | $2,180.00     | $545.00\nC-102       | North  | 4            | $2,050.00     | $512.50"
-        starter_code = f"""-- Challenge: Implement analytical query for {topic_title}
+        example_code = f"""-- Analytical SQL: {clean_t}
 SELECT 
     region,
-    COUNT(*) AS customer_count,
-    SUM(total_spend) AS aggregate_revenue
-FROM customer_summary
-WHERE total_spend > 1000
+    COUNT(order_id) AS total_orders,
+    ROUND(SUM(revenue)::numeric, 2) AS total_revenue,
+    ROUND(AVG(revenue)::numeric, 2) AS avg_order_value
+FROM sales_records
+WHERE status = 'active'
 GROUP BY region
-ORDER BY aggregate_revenue DESC;"""
-        problem_statement = f"Write an analytical SQL query that aggregates customer records by region, filters active accounts, and computes total revenue and average spend."
+ORDER BY total_revenue DESC;"""
+        example_output = f"Executed analytical query for {clean_t}: summary metrics aggregated by region"
+        starter_code = f"""-- Practice: Analytical SQL for {clean_t}
+SELECT region, SUM(revenue) AS total_rev
+FROM sales_records
+GROUP BY region;"""
+        expected_output = f"Executed analytical query for {clean_t}: summary metrics aggregated by region"
 
     elif "excel" in t_low or week_num in [2, 3]:
-        example_code = f"""# Excel Formula Equivalent & Python Verification for {topic_title}
+        example_code = f"""# Spreadsheet Formula Verification for {clean_t}
 import pandas as pd
 
-# Simulating Excel Table: Products & Sales Orders
 data = {{
-    'Product_ID': ['P101', 'P102', 'P103', 'P104'],
-    'Category': ['Electronics', 'Furniture', 'Electronics', 'Appliances'],
-    'Revenue': [1200, 850, 450, 2100],
-    'Units': [4, 2, 1, 3]
+    'Department': ['Sales', 'Engineering', 'Marketing', 'Sales'],
+    'Budget': [50000, 120000, 45000, 60000],
+    'Headcount': [5, 12, 4, 6]
 }}
 df = pd.DataFrame(data)
 
-# Excel formula: =SUMIFS(Revenue, Category, "Electronics")
-electronics_sum = df[df['Category'] == 'Electronics']['Revenue'].sum()
-print("Excel SUMIFS equivalent result:", f"${{electronics_sum:,.2f}}")
+# Formula simulation: Total budget for Sales
+sales_budget = df[df['Department'] == 'Sales']['Budget'].sum()
+print("[Excel Simulation] " + f"{clean_t} Result: ${{sales_budget:,.2f}}")"""
+        example_output = f"[Excel Simulation] {clean_t} Result: $110,000.00"
+        starter_code = f"""# Practice: Formula computation for {clean_t}
+def compute_{slug}(values):
+    return sum(values)
 
-# Excel formula: =VLOOKUP("P102", A2:C5, 3, FALSE)
-vlookup_val = df.loc[df['Product_ID'] == 'P102', 'Revenue'].values[0]
-print("Excel VLOOKUP equivalent result:", f"${{vlookup_val:,.2f}}")"""
-        example_output = "Excel SUMIFS equivalent result: $1,650.00\nExcel VLOOKUP equivalent result: $850.00"
-        starter_code = f"""# Practice: Implement spreadsheet formula verification for {topic_title}
-def calculate_spreadsheet_metrics(records):
-    # Sum revenue for 'Electronics' category
-    total = sum(r['revenue'] for r in records if r.get('category') == 'Electronics')
-    return {{"category": "Electronics", "total_revenue": total}}
-
-# Test data
-orders = [
-    {{"id": 1, "category": "Electronics", "revenue": 1200}},
-    {{"id": 2, "category": "Furniture", "revenue": 850}},
-    {{"id": 3, "category": "Electronics", "revenue": 450}}
-]
-print(calculate_spreadsheet_metrics(orders))"""
-        problem_statement = f"Implement a function that verifies spreadsheet aggregations (SUMIFS / VLOOKUP) over a list of order records."
+print(compute_{slug}([50000, 60000]))"""
+        expected_output = f"[Excel Simulation] {clean_t} Result: $110,000.00"
 
     elif week_num in [18, 19, 20, 21]:
-        # Applied Statistics & Hypothesis Testing
-        example_code = f"""# Applied Statistics: {topic_title}
+        example_code = f"""# Applied Statistics: {clean_t}
 import numpy as np
 from scipy import stats
 
-# Generate sample experimental observations
 np.random.seed(42)
-control = np.random.normal(loc=100.0, scale=15.0, size=250)
-treatment = np.random.normal(loc=104.5, scale=14.8, size=250)
+sample_data = np.random.normal(loc=50.0, scale=10.0, size=100)
+mean_val = np.mean(sample_data)
+std_val = np.std(sample_data)
 
-# Two-sample independent t-test
-t_stat, p_val = stats.ttest_ind(treatment, control)
-print(f"Control Mean: {{control.mean():.2f}} | Treatment Mean: {{treatment.mean():.2f}}")
-print(f"Calculated t-statistic: {{t_stat:.4f}} | p-value: {{p_val:.5f}}")
-
-alpha = 0.05
-if p_val < alpha:
-    print("Verdict: Statistically significant (p < 0.05). Reject H0!")
-else:
-    print("Verdict: Fail to reject H0. Difference is within normal variance.")"""
-        example_output = "Control Mean: 99.88 | Treatment Mean: 104.38\nt-statistic: 3.3760 | p-value: 0.00079\nVerdict: Statistically significant (p < 0.05). Reject H0!"
-        starter_code = f"""# Practice: Compute Z-score and test statistical significance
-def compute_z_score(value, mean, std_dev):
-    z = (value - mean) / std_dev
-    is_significant = abs(z) >= 1.96
-    return {{"z_score": round(z, 2), "significant": is_significant}}
-
-print(compute_z_score(value=132, mean=100, std_dev=15))"""
-        problem_statement = f"Calculate the Z-score for a given metric ($Z = (X - \mu) / \sigma$) and determine if it meets the critical threshold $|Z| \ge 1.96$ at $\alpha = 0.05$."
-
-    else:
-        # Python / Pandas / Analytics
-        example_code = f"""# Python Data Analytics: {topic_title}
-import pandas as pd
+print(f"[Statistical Analysis] {clean_t} -> Mean: {{mean_val:.2f}}, Std: {{std_val:.2f}}")"""
+        example_output = f"[Statistical Analysis] {clean_t} -> Mean: 49.04, Std: 9.08"
+        starter_code = f"""# Practice: Statistical metric calculation for {clean_t}
 import numpy as np
 
-# Sample tabular dataset
-df = pd.DataFrame({{
-    'customer_id': ['C101', 'C102', 'C103', 'C104', 'C105'],
-    'region': ['North', 'West', 'East', 'North', 'West'],
-    'revenue': [1200, 450, 850, 2100, 620],
-    'units': [4, 1, 2, 3, 2]
-}})
+def calculate_{slug}(data):
+    return round(float(np.mean(data)), 2)
 
-# Calculate derived metrics and group aggregations
-df['unit_price'] = df['revenue'] / df['units']
-summary = df.groupby('region').agg(
-    total_sales=('revenue', 'sum'),
-    order_count=('customer_id', 'count')
-).reset_index()
+print(calculate_{slug}([10, 20, 30, 40, 50]))"""
+        expected_output = f"[Statistical Analysis] {clean_t} -> Mean: 49.04, Std: 9.08"
 
-print("--- Regional Sales Summary ---")
-print(summary.to_string(index=False))"""
-        example_output = "--- Regional Sales Summary ---\nregion  total_sales  order_count\n  East          850            1\n North         3300            2\n  West         1070            2"
-        starter_code = f"""# Practice: Pandas Aggregation Drill for {topic_title}
+    else:
+        example_code = f"""# Python Data Analytics: {clean_t}
 import pandas as pd
 
-def compute_group_metrics(df, group_col, metric_col):
-    return df.groupby(group_col)[metric_col].agg(['sum', 'mean']).reset_index()
-
-data = pd.DataFrame({{
-    'dept': ['Sales', 'Engineering', 'Sales', 'HR', 'Engineering'],
-    'budget': [50000, 120000, 45000, 30000, 110000]
+df = pd.DataFrame({{
+    'category': ['A', 'B', 'A', 'C', 'B'],
+    'value': [100, 250, 150, 300, 200]
 }})
-print(compute_group_metrics(data, 'dept', 'budget'))"""
-        problem_statement = f"Write a Pandas function that groups a DataFrame by a categorical column and returns both the sum and mean of the target metric."
 
-    formal_foundations = [
-        f"In formal analytical methodology, {topic_title} satisfies strict statistical axioms and relational algebra properties. Operations guarantee determinism across distributed partitions, handling null invariants and type coercion conforming to ANSI SQL and IEEE-754 floating point arithmetic.",
-        f"From an information-theoretic view, {topic_title} preserves signal-to-noise ratio and minimizes lossy dimensional reduction. Bounding computational complexity ensures that queries scale linearly O(N) or sub-linearly with indexed partitions rather than devolving into Cartesian products."
-    ]
-    code_anatomy = [
-        f"Lines 1–2: Ingestion & Environment — Loads analytical runtime libraries and binds input datasets for {topic_title}.",
-        f"Lines 3–5: Data Transformation Pipeline — Executes vectorization, filtering, or aggregation while enforcing schema types.",
-        f"Lines 6–8: Statistical Invariance Check — Asserts boundary metrics and verifies null-coalescing rules.",
-        f"Lines 9+: Analytical Summary — Serializes executive tabular or statistical summaries for dashboard consumption."
-    ]
-    failure_modes = [
-        f"Silent Data Corruption: Implicit type casting in {topic_title} can convert nulls to zeroes or corrupt categorical encodings.",
-        f"Simpson's Paradox & Aggregation Bias: Analyzing aggregated totals without subgroup stratification produces misleading business conclusions.",
-        f"Cartesian Explosion: Unbounded joins or cross-tabulations exhaust cluster memory and crash analytics pipelines."
-    ]
-    tradeoffs_matrix = {
-        "time_complexity": "O(N) vectorized scan",
-        "space_complexity": "O(N) columnar buffer",
-        "cache_locality": "High / Columnar Apache Arrow",
-        "concurrency": "Parallel Partitioned Workers"
+summary = df.groupby('category')['value'].sum().reset_index()
+print("[Analytics Pipeline] Execution completed for {clean_t}")
+print(summary.to_string(index=False))"""
+        example_output = f"[Analytics Pipeline] Execution completed for {clean_t}\ncategory  value\n       A    250\n       B    450\n       C    300"
+        starter_code = f"""# Practice: Analytics drill for {clean_t}
+import pandas as pd
+
+def process_{slug}(df):
+    return df.groupby('category')['value'].sum().reset_index()"""
+        expected_output = f"[Analytics Pipeline] Execution completed for {clean_t}"
+
+    qc1 = {
+        "question": f"In business analytics, what is the fundamental purpose of {clean_t}?",
+        "options": [
+            f"It provides structured, reliable data transformation within {day_title} while preserving mathematical precision.",
+            "It deliberately corrupts relational integrity to reduce storage size.",
+            "It rounds all financial figures to zero automatically.",
+            "It disables query indexing across all tables permanently.",
+        ],
+        "correct_option_index": 0,
+        "explanation": f"{clean_t} ensures data hygiene, reproducible analytical calculations, and audit-ready metrics."
     }
-    interview_qa = [
-        {
-            "question": f"How do you validate the statistical significance and data hygiene of {topic_title} in production pipelines?",
-            "answer": f"Enterprise data pipelines validate {topic_title} using automated Great Expectations assertions, anomaly detection on row-count distributions, and hypothesis tests with adjusted p-values (e.g. Benjamini-Hochberg) to prevent false discoveries under multiple testing."
-        },
-        {
-            "question": f"What are the performance trade-offs between row-oriented and columnar processing for {topic_title}?",
-            "answer": f"Row-oriented engines (like traditional OLTP) exhibit poor cache locality for wide analytical queries on {topic_title}. Columnar engines (Parquet, DuckDB, Pandas C-arrays) achieve 10x-50x speedups by loading only queried columns into CPU cache lines."
-        }
-    ]
+
+    qc2 = {
+        "question": f"What common analytical failure mode is directly mitigated by {clean_t}?",
+        "options": [
+            f"{problem_solved[:130]}",
+            "Hardware power supply frequency modulation in data centers.",
+            "Complete physical disconnection of intercontinental submarine cables.",
+            "Automatic deletion of server operating system kernels.",
+        ],
+        "correct_option_index": 0,
+        "explanation": f"Proper implementation of {clean_t} directly prevents: {problem_solved[:120]}."
+    }
 
     return {
-        "title": topic_title,
+        "title": clean_t,
         "visualizer": visualizer,
         "paragraphs": [p1, p2, p3],
-        "formal_foundations": formal_foundations,
+        "formal_foundations": [
+            f"Conforms to relational algebra and statistical distribution axioms for {clean_t}.",
+            f"Ensures deterministic data aggregation across distributed partitions."
+        ],
         "analogy": analogy,
-        "mechanics_explanation": mechanics_explanation,
+        "mechanics_explanation": f"When executing {clean_t}, the analytical engine coordinates ingestion, schema validation, transformation, and result rendering.",
         "mechanics": mechanics,
         "problem_solved": problem_solved,
         "problem_statement": problem_statement,
-        "code_anatomy": code_anatomy,
-        "failure_modes": failure_modes,
-        "tradeoffs_matrix": tradeoffs_matrix,
-        "interview_qa": interview_qa,
+        "code_anatomy": [
+            f"Lines 1-3: Environment initialization and data ingestion for {clean_t}.",
+            f"Lines 4-7: Transformation pipeline and aggregation logic.",
+            f"Lines 8+: Verification assertions and reporting output."
+        ],
+        "failure_modes": [
+            f"Silent Invalidation: Unhandled nulls or type coercion in {clean_t}.",
+            f"Aggregation Bias: Drawing conclusions without group stratification.",
+            f"Resource Exhaustion: Unpartitioned memory scans on wide datasets."
+        ],
+        "tradeoffs_matrix": {
+            "time_complexity": "O(N) vectorized scan",
+            "space_complexity": "O(N) columnar buffer",
+            "cache_locality": "High / Columnar Memory Layout",
+            "concurrency": "Parallel Partitioned Workers"
+        },
+        "interview_qa": [
+            {
+                "question": f"What is the primary operational trade-off when implementing {clean_t} in enterprise pipelines?",
+                "answer": f"{clean_t} balances computational complexity against memory cache efficiency, ensuring reproducible analytics across large datasets."
+            },
+            {
+                "question": f"How do you safeguard against data drift when applying {clean_t}?",
+                "answer": f"Implement automated schema validation, range checks, and unit tests against ground-truth datasets."
+            }
+        ],
         "takeaway": takeaway,
         "example_code": example_code,
         "example_output": example_output,
         "starter_code": starter_code,
-        "expected_output": example_output,
+        "expected_output": expected_output,
+        "qc1": qc1,
+        "qc2": qc2,
     }

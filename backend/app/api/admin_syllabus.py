@@ -17,6 +17,7 @@ from app.models.profile import Profile
 from app.models.curriculum import CurriculumWeek, CurriculumDay, Concept, DayTask, QuickCheckQuestion
 from app.models.audit_log import AuditLog
 from app.services import domain_builder_service, batch_synthesis_service, review_publish_service
+from app.services.error_utils import safe_validation_detail
 
 logger = logging.getLogger("opportunity.api.admin_syllabus")
 
@@ -1526,7 +1527,15 @@ def estimate_batch_generation_endpoint(
             concept_ids=payload.concept_ids,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.post(
@@ -1550,7 +1559,15 @@ def start_batch_generation_endpoint(
             actor_user=current_user,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.post(
@@ -1568,7 +1585,15 @@ def pause_batch_generation_endpoint(
             actor_user=current_user,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.post(
@@ -1586,7 +1611,15 @@ def resume_batch_generation_endpoint(
             actor_user=current_user,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.post(
@@ -1604,7 +1637,15 @@ def cancel_batch_generation_endpoint(
             actor_user=current_user,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.get(
@@ -1644,7 +1685,15 @@ def get_concept_quality_checks_endpoint(
     try:
         return batch_synthesis_service.validate_existing_concept(db=db, concept_id=concept_id)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Syllabus resource not found.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.post(
@@ -1664,7 +1713,15 @@ def regenerate_single_concept_endpoint(
             actor_user=current_user,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Syllabus resource not found.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 # =========================================================================
@@ -1690,7 +1747,15 @@ def approve_concept_endpoint(
             note=payload.note if payload else None,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.post(
@@ -1712,7 +1777,15 @@ def reject_concept_endpoint(
             note=payload.note,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.put(
@@ -1734,7 +1807,15 @@ def update_concept_content_endpoint(
             actor_user=current_user,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.get(
@@ -1750,7 +1831,15 @@ def validate_week_publish_endpoint(
     try:
         return review_publish_service.validate_week_publish_readiness(db=db, week_id=week_id)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Syllabus resource not found.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.post(
@@ -1770,7 +1859,15 @@ def publish_week_endpoint(
             actor_user=current_user,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.get(
@@ -1786,7 +1883,15 @@ def validate_domain_publish_endpoint(
     try:
         return review_publish_service.validate_domain_publish_readiness(db=db, domain_id=domain_id)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Syllabus resource not found.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 
 @router.post(
@@ -1809,6 +1914,14 @@ def publish_domain_endpoint(
             version_tag=version_tag,
         )
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_validation_detail(
+                exc,
+                fallback="Invalid syllabus operation.",
+                logger=logger,
+                context="admin_syllabus",
+            ),
+        ) from exc
 
 

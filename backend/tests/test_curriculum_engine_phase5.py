@@ -202,6 +202,11 @@ def seed_month1_to_db(db: Session, publish: bool = True) -> Domain:
         weeks = db.execute(select(CurriculumWeek).where(CurriculumWeek.domain_id == domain.id)).scalars().all()
         for w in weeks:
             w.status = "published"
+            for d in w.days:
+                d.status = "published"
+                for c in d.concepts:
+                    if getattr(c, "status", None) != "archived":
+                        c.status = "published"
         db.flush()
 
     return domain
@@ -270,7 +275,7 @@ def test_assembly_service_builds_authored_month_1(db_session: Session):
 
 def test_curriculum_api_endpoints_all_weeks(client: TestClient, db_session: Session):
     """Verifies that the /curriculum endpoints can query weeks 1-4 and days across all weeks."""
-    seed_month1_to_db(db_session)
+    seed_month1_to_db(db_session, publish=True)
     headers = create_auth_headers(db_session, email="month1_api_student@example.com")
 
     # 1. GET /curriculum/weeks

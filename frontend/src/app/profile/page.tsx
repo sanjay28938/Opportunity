@@ -201,11 +201,26 @@ export default function ProfilePage() {
 
           <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              Degree &amp; Year
+              Degree &amp; Semester
             </span>
             <p className="text-slate-900 font-bold text-sm mt-1">
-              {profile.course} (Year {profile.year_of_study})
+              {profile.course}{" "}
+              {profile.current_semester
+                ? `(Semester ${profile.current_semester}${profile.total_semesters ? ` of ${profile.total_semesters}` : ""})`
+                : `(Year ${profile.year_of_study} • Semester unconfirmed)`}
             </p>
+            <p className="text-xs text-slate-600 mt-1">
+              {profile.hours_per_week} hrs/week &bull;{" "}
+              {profile.usable_weeks_per_semester ?? 18} usable weeks/sem (
+              {profile.available_study_hours_per_semester ?? (profile.usable_weeks_per_semester ?? 18) * profile.hours_per_week}{" "}
+              hrs/sem)
+              {profile.remaining_semesters ? ` • ${profile.remaining_semesters} semesters remaining` : ""}
+            </p>
+            {profile.starting_knowledge && (
+              <span className="inline-block mt-2 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">
+                Starting Knowledge: {profile.starting_knowledge}
+              </span>
+            )}
           </div>
         </div>
 

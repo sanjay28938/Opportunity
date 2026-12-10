@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type ExceptionChoice = "none" | "arithmetic" | "null_pointer" | "uncaught";
 
@@ -22,9 +23,9 @@ export default function ExceptionFlowVisualizer({
   params = {},
   activeStep: propActiveStep,
   reducedMotion = false,
+  onParamChange,
 }: ExceptionFlowVisualizerProps) {
   const [selectedException, setSelectedException] = useState<ExceptionChoice>("arithmetic");
-  const [stepIndex, setStepIndex] = useState(0);
 
   // Generate sequence of executed steps based on selectedException
   const getExecutionSteps = (choice: ExceptionChoice): StepInfo[] => {
@@ -73,35 +74,37 @@ export default function ExceptionFlowVisualizer({
   };
 
   const steps = getExecutionSteps(selectedException);
-  const currentStep = steps[Math.min(stepIndex, steps.length - 1)];
+  // Single Source of Truth: derive step directly from activeStep prop
+  const currentStepIndex = Math.min(Math.max(propActiveStep ?? 0, 0), Math.max(0, steps.length - 1));
+  const currentStep = steps[currentStepIndex];
 
   const handleNext = () => {
-    if (stepIndex < steps.length - 1) {
-      setStepIndex((i) => i + 1);
+    if (currentStepIndex < steps.length - 1) {
+      onParamChange?.("activeStep", currentStepIndex + 1);
     }
   };
 
   const handlePrev = () => {
-    if (stepIndex > 0) {
-      setStepIndex((i) => i - 1);
+    if (currentStepIndex > 0) {
+      onParamChange?.("activeStep", currentStepIndex - 1);
     }
   };
 
   const handleReset = () => {
-    setStepIndex(0);
+    onParamChange?.("activeStep", 0);
   };
 
   const handleSelectException = (choice: ExceptionChoice) => {
     setSelectedException(choice);
-    setStepIndex(0);
+    onParamChange?.("activeStep", 0);
   };
 
   return (
-    <div className="space-y-4 text-slate-200">
+    <div className="space-y-4 text-slate-800">
       {/* Top scenario selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Throw Scenario:</span>
+          <span className="text-xs text-slate-600 font-semibold uppercase tracking-wider">Throw Scenario:</span>
           {(
             [
               { id: "none", label: "Clean (No Exception)" },
@@ -116,7 +119,7 @@ export default function ExceptionFlowVisualizer({
               className={`px-2.5 py-1 text-xs rounded-lg font-mono transition ${
                 selectedException === opt.id
                   ? "bg-cyan-600 text-white font-semibold shadow"
-                  : "bg-slate-800 text-slate-400 hover:text-white"
+                  : "bg-slate-100 text-slate-600 hover:text-slate-900"
               }`}
             >
               {opt.label}
@@ -128,24 +131,26 @@ export default function ExceptionFlowVisualizer({
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrev}
-            disabled={stepIndex === 0}
-            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs rounded border border-slate-700"
+            disabled={currentStepIndex === 0}
+            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-xs font-semibold text-slate-700 rounded border border-slate-300 inline-flex items-center gap-1"
           >
-            ◀ Back
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>Back</span>
           </button>
-          <span className="text-xs font-mono text-cyan-400">
-            Step {stepIndex + 1} / {steps.length}
+          <span className="text-xs font-mono text-cyan-700">
+            Step {currentStepIndex + 1} / {steps.length}
           </span>
           <button
             onClick={handleNext}
-            disabled={stepIndex === steps.length - 1}
-            className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-xs font-semibold rounded shadow"
+            disabled={currentStepIndex === steps.length - 1}
+            className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white text-xs font-semibold rounded shadow inline-flex items-center gap-1"
           >
-            Step ▶
+            <span>Step</span>
+            <ChevronRight className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleReset}
-            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs rounded border border-slate-700"
+            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs rounded border border-slate-300"
           >
             Reset
           </button>
@@ -153,10 +158,10 @@ export default function ExceptionFlowVisualizer({
       </div>
 
       {/* Code Display with Active Instruction Highlight */}
-      <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs sm:text-sm overflow-x-auto shadow-inner">
-        <div className="text-slate-500 mb-2 text-[11px] font-sans font-semibold uppercase tracking-wider border-b border-slate-800/80 pb-1.5 flex justify-between">
+      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs sm:text-sm overflow-x-auto shadow-inner">
+        <div className="text-slate-500 mb-2 text-[11px] font-sans font-semibold uppercase tracking-wider border-b border-slate-200 pb-1.5 flex justify-between">
           <span>Java Exception Handling Engine</span>
-          <span className="text-cyan-400">Active Scope: {currentStep.scope.toUpperCase()}</span>
+          <span className="text-cyan-700">Active Scope: {currentStep.scope.toUpperCase()}</span>
         </div>
 
         {[
@@ -189,20 +194,20 @@ export default function ExceptionFlowVisualizer({
               key={line.num}
               className={`flex items-center gap-3 px-2 py-0.5 rounded transition-all duration-150 ${
                 isActive
-                  ? "bg-cyan-950/80 border-l-4 border-cyan-400 text-white font-bold"
+                  ? "bg-cyan-50 border-l-4 border-cyan-400 text-slate-900 font-bold"
                   : isFinally
-                  ? "text-amber-200/90"
+                  ? "text-amber-800/90"
                   : isCatch
-                  ? "text-purple-300/80"
-                  : "text-slate-400"
+                  ? "text-purple-700/80"
+                  : "text-slate-600"
               }`}
             >
-              <span className={`w-6 text-right select-none text-[11px] ${isActive ? "text-cyan-400" : "text-slate-600"}`}>
+              <span className={`w-6 text-right select-none text-[11px] ${isActive ? "text-cyan-700" : "text-slate-600"}`}>
                 {line.num}
               </span>
               <span className="font-mono">{line.text}</span>
               {isActive && (
-                <span className="ml-auto text-[10px] uppercase font-sans font-bold bg-cyan-900/80 text-cyan-200 px-2 py-0.2 rounded border border-cyan-700">
+                <span className="ml-auto text-[10px] uppercase font-sans font-bold bg-cyan-100 text-cyan-800 px-2 py-0.2 rounded border border-cyan-300">
                   Current PC
                 </span>
               )}
@@ -212,12 +217,12 @@ export default function ExceptionFlowVisualizer({
       </div>
 
       {/* Explanation Banner */}
-      <div className="p-3 bg-slate-900 border border-slate-700/80 rounded-xl space-y-1">
-        <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
+      <div className="p-3 bg-white border border-slate-300 rounded-xl space-y-1">
+        <div className="flex items-center gap-2 text-xs font-semibold text-cyan-700">
           <span>🔍 Step Analysis:</span>
-          <span className="font-mono text-white">{currentStep.label}</span>
+          <span className="font-mono text-slate-900">{currentStep.label}</span>
         </div>
-        <p className="text-xs text-slate-300 leading-relaxed">{currentStep.explanation}</p>
+        <p className="text-xs text-slate-700 leading-relaxed">{currentStep.explanation}</p>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@
    1. Theme Variables & Design Tokens
    ======================================================== */
 :root {
+  color-scheme: light;
   /* Brand / Primary Palette (Indigo) */
   --primary-50: #eef2ff;
   --primary-100: #e0e7ff;
@@ -142,6 +143,17 @@ body {
   min-height: 100vh;
   margin: 0;
   padding: 0;
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="switch"]:focus-visible {
+  outline: 2px solid var(--primary-600);
+  outline-offset: 2px;
 }
 
 /* ========================================================

@@ -422,7 +422,26 @@ def generate_and_save_plan(
     )
     diag = db.execute(diag_stmt).scalars().first()
 
-    starting_level = diag.starting_level if diag else "beginner"
+    from app.services.profile_service import (
+        compute_semester_planning_metrics,
+        get_profile_academic_context,
+    )
+
+    acad_ctx = get_profile_academic_context(db, user.id)
+    sem_metrics = compute_semester_planning_metrics(
+        course=profile.course,
+        degree_duration_years=profile.degree_duration_years,
+        current_semester=profile.current_semester,
+        hours_per_week=profile.hours_per_week,
+        usable_weeks_per_semester=acad_ctx["usable_weeks_per_semester"],
+    )
+
+    onboarding_starting = (
+        acad_ctx["starting_knowledge"].lower()
+        if acad_ctx["starting_knowledge"]
+        else "beginner"
+    )
+    starting_level = diag.starting_level if diag else onboarding_starting
     diagnostic_score = diag.percentage if diag else None
     skill_scores = diag.skill_scores if diag else {}
 
@@ -473,6 +492,13 @@ def generate_and_save_plan(
         "duration_months": duration_months,
         "roadmap_pattern": roadmap_pattern,
         "starting_level": starting_level,
+        "starting_knowledge": acad_ctx["starting_knowledge"],
+        "current_semester": profile.current_semester,
+        "degree_duration_years": sem_metrics["degree_duration_years"],
+        "total_semesters": sem_metrics["total_semesters"],
+        "remaining_semesters": sem_metrics["remaining_semesters"],
+        "usable_weeks_per_semester": sem_metrics["usable_weeks_per_semester"],
+        "available_study_hours_per_semester": sem_metrics["available_study_hours_per_semester"],
         "diagnostic_score": diagnostic_score,
         "skill_scores": skill_scores,
         "strengths": strengths,

@@ -3,6 +3,8 @@ import re
 from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
+from app.schemas.safe_url import validate_safe_http_url
+
 
 # Contact detection regexes
 EMAIL_REGEX = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+", re.IGNORECASE)
@@ -179,6 +181,13 @@ class BoardProgressUpdateCreate(BaseModel):
 class TeamSpaceLinkItem(BaseModel):
     title: str = Field(..., min_length=1, max_length=100)
     url: str = Field(..., min_length=1, max_length=500)
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, v: str) -> str:
+        validated = validate_safe_http_url(v, field_name="url", allow_empty=False)
+        assert validated is not None
+        return validated
 
 
 class BoardTeamSpaceUpdate(BaseModel):

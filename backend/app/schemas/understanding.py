@@ -78,10 +78,36 @@ class SpacedReviewItemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class SpacedReviewChallengeQuestion(BaseModel):
+    id: int
+    question: str
+    options: list[str]
+    order_index: int
+
+
+class SpacedReviewChallengeResponse(BaseModel):
+    review_id: int
+    concept_id: str
+    challenge_token: Optional[str] = None
+    expires_at: Optional[datetime] = None
+    can_take: bool
+    reason: Optional[str] = None
+    message: Optional[str] = None
+    questions: list[SpacedReviewChallengeQuestion] = Field(default_factory=list)
+
+
+class SpacedReviewAnswerItem(BaseModel):
+    question_id: int
+    selected_option_index: int
+
+
 class SpacedReviewSubmitRequest(BaseModel):
-    score: float = Field(..., ge=0.0, le=1.0, description="Recall performance score between 0.0 and 1.0")
+    challenge_token: Optional[str] = Field(default=None, description="Cryptographic challenge token issued for this review")
+    answers: Optional[list[SpacedReviewAnswerItem]] = Field(default=None, description="Student answers to objective recall questions")
+    confidence_rating: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Subjective confidence rating, stored as feedback only")
     submission_payload: Optional[dict[str, Any]] = None
     feedback_notes: Optional[str] = None
+    score: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Legacy score field; cannot award retention evidence without objective verification")
 
 
 class SpacedReviewSubmitResponse(BaseModel):

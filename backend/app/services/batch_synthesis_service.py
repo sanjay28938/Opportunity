@@ -237,7 +237,10 @@ def validate_concept_quality(
         "errors": errors,
         "warnings": warnings,
         "checks": {
-            "required_fields": len([e for e in errors if "Missing" in e or "Expected" in e]) == 0,
+            "required_fields": len([
+                e for e in errors
+                if any(k in e.lower() for k in ("missing", "expected", "empty", "visual needed", "no visual diagram"))
+            ]) == 0,
             "no_urls": len(unique_urls) == 0,
             "reading_time": reading_time_mins >= 0.5,
             "reading_time_ok": reading_time_mins >= 0.5,
@@ -285,36 +288,63 @@ def synthesize_concept_content(
 
     # 1. Executive Overview & Formal Definition
     def_para_1 = (
-        f"{concept_title} serves as an authoritative architectural foundation in modern {lang} enterprise engineering. "
-        f"It establishes deterministic runtime semantics, enforces clean state management, and mitigates common concurrency bugs."
+        f"{concept_title} represents a core architectural mechanism in modern {lang} engineering. "
+        f"It establishes deterministic runtime semantics, enforces clean state management, and mitigates latent concurrency and resource hazards."
     )
     def_para_2 = (
-        f"In mission-critical enterprise environments, failure to adhere to {concept_title} invariants leads to latent state degradation, "
-        f"unbounded latency spikes, and unpredictable failure propagation across distributed microservices and data pipelines."
+        f"When architecting production systems, adhering to {concept_title} invariants prevents state degradation, "
+        f"unbounded latency spikes, and cascading failure propagation across distributed microservices and data pipelines."
     )
 
-    # 2. Analogy / Mental Model
-    analogy = (
-        f"Think of {concept_title} like a certified aircraft hydraulic manifold: every control valve has a strict single responsibility, "
-        f"all input pressures are strictly regulated before dispatch, and any anomalous backpressure immediately triggers a deterministic isolation protocol."
-    )
+    # 2. Domain & Concept-Tailored Analogy
+    t_lower = (concept_title + " " + domain_name).lower()
+    if any(k in t_lower for k in ["database", "sql", "index", "b+ tree", "btree", "query", "relation"]):
+        analogy = (
+            f"Think of {concept_title} like a master index in a reference library: rather than scanning every shelf and book from the beginning, "
+            f"the system consults an organized catalog card to jump directly to the exact shelf coordinates in logarithmic time."
+        )
+    elif any(k in t_lower for k in ["http", "request", "api", "network", "socket", "rest", "webhook"]):
+        analogy = (
+            f"Think of {concept_title} like an international registered courier service: the dispatch manifest specifies source and destination "
+            f"addresses, payload integrity is verified upon ingress, and standard status acknowledgments confirm receipt."
+        )
+    elif any(k in t_lower for k in ["html", "css", "dom", "ui", "layout", "render"]):
+        analogy = (
+            f"Think of {concept_title} like structural architectural framing: it establishes the geometric boundaries and load-bearing layout "
+            f"before stylistic finishes and interactive fixtures are attached."
+        )
+    elif any(k in t_lower for k in ["thread", "concurrency", "async", "event loop", "queue"]):
+        analogy = (
+            f"Think of {concept_title} like an air traffic control coordinator: multiple independent flight paths are monitored, "
+            f"ensuring runway access is serialized without collisions or deadlocks."
+        )
+    elif any(k in t_lower for k in ["data", "statistic", "analytic", "pandas", "numpy"]):
+        analogy = (
+            f"Think of {concept_title} like a precision laboratory sensor array: raw environmental observations are filtered, "
+            f"normalized into calibrated units, and verified against baseline reference standards."
+        )
+    else:
+        analogy = (
+            f"Think of {concept_title} like an automated manufacturing quality gate: every incoming component is checked against strict tolerances, "
+            f"processed through calibrated tools, and stamped with traceable verification before advancing to the next assembly stage."
+        )
 
     # 3. Core Mechanics & Sub-Points
     mechanics = [
-        f"Stage 1 (Initialization & Validation): Input parameters for {concept_title} undergo rigorous bounds checks and cryptographic verification.",
-        f"Stage 2 (State Execution & Isolation): Core algorithmic logic executes in an isolated stack frame, ensuring zero leakage into global shared memory.",
-        f"Stage 3 (Resource Finalization & Telemetry): Allocated memory buffers and I/O handles are synchronously released, with metrics emitted to observability pipelines.",
+        f"Stage 1 (Initialization & Bounds Check): Parameters for {concept_title} undergo validation against contract invariants.",
+        f"Stage 2 (Isolated Transformation): Algorithmic logic executes in scoped memory, preventing uncontrolled mutation of shared state.",
+        f"Stage 3 (Resource Finalization & Telemetry): Allocated memory buffers and I/O handles are synchronously released, with metrics emitted.",
     ]
     if is_deep:
         mechanics.append(
-            f"Stage 4 (Bytecode Instruction Dispatch): The {lang} runtime optimizer JIT-compiles {concept_title} instructions into vectorized CPU registers, amortizing allocation overhead."
+            f"Stage 4 (Runtime Optimization): The {lang} runtime optimizer JIT-compiles {concept_title} execution paths into optimized machine registers."
         )
 
     # 4. Sub-Points Points Block
     points_items = [
         {
-            "title": f"Deterministic Invariants of {concept_title}",
-            "text": f"Every execution path must uphold strict state consistency and guarantee no side effects upon unexpected termination.",
+            "title": f"Core Invariants of {concept_title}",
+            "text": f"Every execution path must uphold strict state consistency and guarantee predictable behavior under unexpected conditions.",
             "subpoints": [
                 f"Immutable state references prevent concurrent race conditions.",
                 f"Fail-fast input validation rejects malformed requests before resource allocation.",
@@ -332,41 +362,37 @@ def synthesize_concept_content(
     ]
 
     # 5. Production Examples (2 to 3 examples)
-    ex1_code = (
-        f"// Production Implementation: Standard {concept_title} Pattern in {lang}\n"
-        f"class {concept_title.replace(' ', '')}Manager {{\n"
-        f"    private boolean initialized = false;\n"
-        f"\n"
-        f"    public boolean execute(String payload) {{\n"
-        f"        if (payload == null || payload.isBlank()) {{\n"
-        f"            throw new IllegalArgumentException(\"Invalid payload supplied to {concept_title}\");\n"
-        f"        }}\n"
-        f"        this.initialized = true;\n"
-        f"        return true;\n"
-        f"    }}\n"
-        f"}}\n"
-        f"// Execution invocation\n"
-        f"var manager = new {concept_title.replace(' ', '')}Manager();\n"
-        f"boolean result = manager.execute(\"active_session\");\n"
-        f"System.out.println(\"Status: \" + result);"
-        if "java" in dom_lower
-        else (
-            f"# Production Implementation: Standard {concept_title} Pattern in {lang}\n"
-            f"class {concept_title.replace(' ', '')}Service:\n"
-            f"    def __init__(self) -> None:\n"
-            f"        self._active: bool = False\n"
+    clean_identifier = re.sub(r'[^a-zA-Z0-9]', '', concept_title)
+    if "java" in dom_lower:
+        ex1_code = (
+            f"// Production Implementation: {concept_title} in Java\n"
+            f"public class {clean_identifier}Demo {{\n"
+            f"    private boolean active = false;\n"
             f"\n"
-            f"    def execute(self, payload: str) -> bool:\n"
-            f"        if not payload or not payload.strip():\n"
-            f"            raise ValueError(\"Invalid payload supplied to {concept_title}\")\n"
-            f"        self._active = True\n"
-            f"        return True\n"
+            f"    public boolean processPayload(String payload) {{\n"
+            f"        if (payload == null || payload.isBlank()) {{\n"
+            f"            throw new IllegalArgumentException(\"Payload cannot be empty for {concept_title}\");\n"
+            f"        }}\n"
+            f"        this.active = true;\n"
+            f"        return true;\n"
+            f"    }}\n"
+            f"}}\n"
+            f"// Invocation\n"
+            f"var demo = new {clean_identifier}Demo();\n"
+            f"boolean result = demo.processPayload(\"verified_session\");\n"
+            f"System.out.println(\"Status: \" + result);"
+        )
+    else:
+        ex1_code = (
+            f"# Production Implementation: {concept_title} in {lang}\n"
+            f"def process_{clean_identifier.lower()}_payload(payload: str) -> bool:\n"
+            f"    if not payload or not payload.strip():\n"
+            f"        raise ValueError(\"Payload cannot be empty for {concept_title}\")\n"
+            f"    return True\n"
             f"\n"
-            f"service = {concept_title.replace(' ', '')}Service()\n"
-            f"result = service.execute(\"active_session\")\n"
+            f"result = process_{clean_identifier.lower()}_payload(\"verified_session\")\n"
             f"print(f\"Status: {{result}}\")"
         )
-    )
 
     ex2_code = (
         f"// Defensive Handling: Resilient Boundary Check for {concept_title}\n"

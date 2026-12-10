@@ -88,6 +88,7 @@ def create_test_task(db: Session) -> DayTask:
         estimated_minutes=150,
         prepare_items=[],
         recap_questions=[],
+        status="published",
     )
     db.add(day)
     db.flush()
@@ -324,7 +325,7 @@ def test_api_task_grade_endpoint(client: TestClient, db_session: Session):
     # 2. Grade correct code
     res_pass = client.post(
         f"/curriculum/tasks/{task.id}/grade",
-        json={"code": "print('Square: 49')", "language": "python"},
+        json={"code": "val = 7 * 7\nprint(f'Square: {val}')", "language": "python"},
         headers=headers,
     )
     assert res_pass.status_code == 200

@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { adminApi } from "@/lib/api";
-import { getUser } from "@/lib/auth";
+import { enforceRoleAccess } from "@/lib/auth";
 import {
   CollegeDashboardResponse,
   CollegeAnalyticsResponse,
@@ -59,14 +59,7 @@ export default function CollegeDashboardPage() {
   const [exportingCsv, setExportingCsv] = useState(false);
 
   useEffect(() => {
-    const user = getUser();
-    if (!user) {
-      router.push("/login");
-      return;
-    }
-    if (user.role !== "college_admin" && user.role !== "head_admin") {
-      setError("Access Restricted: This dashboard is reserved for College Administrators.");
-      setLoading(false);
+    if (!enforceRoleAccess(router, ["college_admin", "head_admin"])) {
       return;
     }
     loadData();

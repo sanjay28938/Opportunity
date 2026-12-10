@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
@@ -12,7 +13,9 @@ from app.schemas.checkpoint import (
 )
 from app.services import checkpoint_service
 from app.services.cohort_service import verify_supervised_code
+from app.services.error_utils import safe_http_exception
 
+logger = logging.getLogger("opportunity.checkpoints")
 router = APIRouter(prefix="/plans", tags=["checkpoints"])
 
 
@@ -36,7 +39,13 @@ def get_checkpoint_status(
             user_id=current_user.id,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Checkpoint or study plan not found.",
+            e,
+            logger=logger,
+            context="checkpoints",
+        ) from e
 
 
 @router.get(
@@ -63,7 +72,13 @@ def get_checkpoint_exam(
             user_id=current_user.id,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Checkpoint or study plan not found.",
+            e,
+            logger=logger,
+            context="checkpoints",
+        ) from e
 
 
 @router.post(
@@ -95,7 +110,13 @@ def submit_checkpoint_exam(
             answers=payload.answers,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Checkpoint or study plan not found.",
+            e,
+            logger=logger,
+            context="checkpoints",
+        ) from e
 
 
 @router.get(
@@ -116,4 +137,10 @@ def get_checkpoint_summary(
             user_id=current_user.id,
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Checkpoint or study plan not found.",
+            e,
+            logger=logger,
+            context="checkpoints",
+        ) from e

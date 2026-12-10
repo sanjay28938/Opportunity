@@ -130,6 +130,10 @@ export default function DiagnosticResultPage() {
     );
   }
 
+  const isNotAssessed = result.evaluation_mode === "not_assessed";
+  const isInconclusive = result.evaluation_mode === "inconclusive";
+  const isScored = !isNotAssessed && !isInconclusive;
+
   const levelInfo = getStartingLevelBadge(result.starting_level);
 
   return (
@@ -139,49 +143,95 @@ export default function DiagnosticResultPage() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-6 border-b border-slate-100">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50/80 px-2.5 py-0.5 rounded-full border border-indigo-200/70 mb-1.5">
-              <Compass className="w-3 h-3 text-indigo-600 shrink-0" />
-              <span>Diagnostic Assessment Complete &bull; {result.domain_name}</span>
+              {isNotAssessed ? (
+                <>
+                  <Sparkles className="w-3 h-3 text-emerald-600 shrink-0" />
+                  <span className="text-emerald-800 font-bold">Direct Beginner Entry &bull; {result.domain_name}</span>
+                </>
+              ) : isInconclusive ? (
+                <>
+                  <Compass className="w-3 h-3 text-sky-600 shrink-0" />
+                  <span className="text-sky-800 font-bold">Assessment Inconclusive &bull; {result.domain_name}</span>
+                </>
+              ) : (
+                <>
+                  <Compass className="w-3 h-3 text-indigo-600 shrink-0" />
+                  <span>Diagnostic Assessment Complete &bull; {result.domain_name}</span>
+                </>
+              )}
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Domain Readiness Scorecard
+              {isNotAssessed ? "Day 1 Readiness Orientation" : "Domain Readiness Scorecard"}
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Assessment Attempt ID #{result.test_id}
+              Attempt ID #{result.test_id} &bull; {result.domain_name} Track
             </p>
           </div>
 
-          {/* Primary Score Ring & Percentage */}
-          <div className="flex items-center gap-4 bg-slate-50/80 px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <div className="text-right">
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Overall Score
+          {/* Primary Score or Direct Entry Badge */}
+          {isNotAssessed ? (
+            <div className="flex items-center gap-3 bg-emerald-50 px-5 py-3.5 rounded-2xl border border-emerald-200 shadow-2xs">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5 text-emerald-600" />
               </div>
-              <div className="text-2xl font-black text-slate-900 tracking-tight">
-                {result.score} <span className="text-sm font-semibold text-slate-400">/ {result.total_questions}</span>
+              <div>
+                <div className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
+                  Starting Mode
+                </div>
+                <div className="text-sm font-extrabold text-emerald-950">
+                  Direct Beginner Entry
+                </div>
+                <div className="text-[11px] text-emerald-700">Unassessed &bull; Ready for Day 1</div>
               </div>
             </div>
-            <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
-              <svg className="w-14 h-14 -rotate-90" viewBox="0 0 36 36">
-                <path
-                  className="text-slate-200"
-                  strokeWidth="3.5"
-                  stroke="currentColor"
-                  fill="none"
-                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                />
-                <path
-                  className="text-indigo-600 transition-all duration-1000 ease-out"
-                  strokeDasharray={`${Math.round(result.percentage)}, 100`}
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                  stroke="currentColor"
-                  fill="none"
-                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                />
-              </svg>
-              <span className="absolute text-xs font-black text-slate-900">{Math.round(result.percentage)}%</span>
+          ) : isInconclusive ? (
+            <div className="flex items-center gap-3 bg-sky-50 px-5 py-3.5 rounded-2xl border border-sky-200 shadow-2xs">
+              <div className="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                <Compass className="w-5 h-5 text-sky-600" />
+              </div>
+              <div>
+                <div className="text-[10px] font-bold text-sky-800 uppercase tracking-wider">
+                  Diagnostic Status
+                </div>
+                <div className="text-sm font-extrabold text-sky-950">
+                  Fundamentals Track
+                </div>
+                <div className="text-[11px] text-sky-700">Skipped without penalty</div>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center gap-4 bg-slate-50/80 px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-2xs">
+              <div className="text-right">
+                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  Overall Score
+                </div>
+                <div className="text-2xl font-black text-slate-900 tracking-tight">
+                  {result.score} <span className="text-sm font-semibold text-slate-400">/ {result.total_questions}</span>
+                </div>
+              </div>
+              <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                <svg className="w-14 h-14 -rotate-90" viewBox="0 0 36 36">
+                  <path
+                    className="text-slate-200"
+                    strokeWidth="3.5"
+                    stroke="currentColor"
+                    fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                  />
+                  <path
+                    className="text-indigo-600 transition-all duration-1000 ease-out"
+                    strokeDasharray={`${Math.round(result.percentage || 0)}, 100`}
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    stroke="currentColor"
+                    fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                  />
+                </svg>
+                <span className="absolute text-xs font-black text-slate-900">{Math.round(result.percentage || 0)}%</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Assigned Starting Level Section */}
@@ -192,10 +242,16 @@ export default function DiagnosticResultPage() {
           <div className={`p-5 rounded-2xl border transition-all ${levelInfo.badgeClass}`}>
             <div className="flex items-center gap-2.5 mb-1.5">
               <span className={`w-3 h-3 rounded-full ${levelInfo.dotClass}`}></span>
-              <h2 className="text-xl font-bold text-slate-900">{levelInfo.title}</h2>
+              <h2 className="text-xl font-bold text-slate-900">
+                {isNotAssessed ? "Beginner Track (Direct Entry)" : isInconclusive ? "Beginner Track (Fundamentals Calibrated)" : levelInfo.title}
+              </h2>
             </div>
             <p className="text-sm text-slate-600 leading-relaxed mb-3">
-              {levelInfo.desc}
+              {isNotAssessed
+                ? `Welcome to Day 1! You selected direct beginner entry. Your curriculum begins with the foundational syntax and core primitives of ${result.domain_name}, assuming zero prior coding background.`
+                : isInconclusive
+                ? `All assessment questions were skipped with zero penalty to your score. Your learning path begins with core fundamentals to ensure complete conceptual confidence.`
+                : levelInfo.desc}
             </p>
 
             {/* Conflict Note if self-rating differed from starting test */}
@@ -208,67 +264,85 @@ export default function DiagnosticResultPage() {
           </div>
         </div>
 
-        {/* Difficulty Breakdown Tier Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-          <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold text-slate-600 uppercase">Basic Tier</span>
-              <span className="text-xs font-bold text-emerald-600">{result.score_basic * 10}%</span>
+        {/* Difficulty Breakdown Tier Cards or Orientation Card */}
+        {isScored && result.total_questions >= 10 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+            <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-bold text-slate-600 uppercase">Basic Tier</span>
+                <span className="text-xs font-bold text-emerald-600">{result.score_basic * 10}%</span>
+              </div>
+              <div className="text-xl font-black text-slate-900 mb-2">
+                {result.score_basic} <span className="text-xs font-semibold text-slate-400">/ 10</span>
+              </div>
+              <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
+                  style={{ width: `${result.score_basic * 10}%` }}
+                ></div>
+              </div>
             </div>
-            <div className="text-xl font-black text-slate-900 mb-2">
-              {result.score_basic} <span className="text-xs font-semibold text-slate-400">/ 10</span>
-            </div>
-            <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-              <div
-                className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
-                style={{ width: `${result.score_basic * 10}%` }}
-              ></div>
-            </div>
-          </div>
 
-          <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold text-slate-600 uppercase">Intermediate Tier</span>
-              <span className="text-xs font-bold text-sky-600">{result.score_intermediate * 10}%</span>
+            <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-bold text-slate-600 uppercase">Intermediate Tier</span>
+                <span className="text-xs font-bold text-sky-600">{result.score_intermediate * 10}%</span>
+              </div>
+              <div className="text-xl font-black text-slate-900 mb-2">
+                {result.score_intermediate} <span className="text-xs font-semibold text-slate-400">/ 10</span>
+              </div>
+              <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-sky-500 h-2 rounded-full transition-all duration-500"
+                  style={{ width: `${result.score_intermediate * 10}%` }}
+                ></div>
+              </div>
             </div>
-            <div className="text-xl font-black text-slate-900 mb-2">
-              {result.score_intermediate} <span className="text-xs font-semibold text-slate-400">/ 10</span>
-            </div>
-            <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-              <div
-                className="bg-sky-500 h-2 rounded-full transition-all duration-500"
-                style={{ width: `${result.score_intermediate * 10}%` }}
-              ></div>
-            </div>
-          </div>
 
-          <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-bold text-slate-600 uppercase">Advanced Tier</span>
-              <span className="text-xs font-bold text-violet-600">{result.score_advanced * 10}%</span>
-            </div>
-            <div className="text-xl font-black text-slate-900 mb-2">
-              {result.score_advanced} <span className="text-xs font-semibold text-slate-400">/ 10</span>
-            </div>
-            <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-              <div
-                className="bg-violet-500 h-2 rounded-full transition-all duration-500"
-                style={{ width: `${result.score_advanced * 10}%` }}
-              ></div>
+            <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-bold text-slate-600 uppercase">Advanced Tier</span>
+                <span className="text-xs font-bold text-violet-600">{result.score_advanced * 10}%</span>
+              </div>
+              <div className="text-xl font-black text-slate-900 mb-2">
+                {result.score_advanced} <span className="text-xs font-semibold text-slate-400">/ 10</span>
+              </div>
+              <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-violet-500 h-2 rounded-full transition-all duration-500"
+                  style={{ width: `${result.score_advanced * 10}%` }}
+                ></div>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="mt-6 p-5 rounded-2xl bg-indigo-50/50 border border-indigo-100 flex items-start gap-3">
+            <Sparkles className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold text-slate-900 text-sm mb-1">
+                Foundational Learning Path Activated
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Your roadmap introduces core syntax, variables, and logic from first principles. Each topic features step-by-step theory, interactive visual mental models, code drills, and concept verification checks.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Anti-cheat Indicator & Advisory Note */}
-        <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-slate-500 shrink-0" />
-            <span>Tab switches recorded: <strong className="text-slate-800">{result.tab_switch_count}</strong></span>
+        {result.tab_switch_count > 0 && (
+          <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-slate-500 shrink-0" />
+              <span>Tab switches recorded: <strong className="text-slate-800">{result.tab_switch_count}</strong></span>
+            </div>
+            {result.advisory_note && (
+              <div className="text-slate-500 italic">
+                {result.advisory_note}
+              </div>
+            )}
           </div>
-          <div className="text-slate-500 italic">
-            {result.advisory_note}
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Skill Competency Matrix Section (Real Backend Data) */}
@@ -278,12 +352,12 @@ export default function DiagnosticResultPage() {
             <Layers className="w-4 h-4 text-indigo-600" />
           </div>
           <div>
-            <h3 className="font-bold text-slate-900 text-base">Skill Competency Matrix</h3>
-            <p className="text-xs text-slate-500">Formative evaluation across assessed domain competencies</p>
+            <h3 className="font-bold text-slate-900 text-base">Skill Competency Overview</h3>
+            <p className="text-xs text-slate-500">Domain skills and mastery tracking</p>
           </div>
         </div>
 
-        {result.skill_scores && result.skill_scores.length > 0 ? (
+        {isScored && result.skill_scores && result.skill_scores.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-5">
             {result.skill_scores.map((skill, idx) => {
               const badge =
@@ -328,76 +402,84 @@ export default function DiagnosticResultPage() {
         ) : (
           <div className="mt-5 p-8 text-center bg-slate-50/60 rounded-xl border border-slate-200 text-slate-500">
             <Layers className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-            <p className="font-semibold text-slate-700 text-sm">No individual skill breakdown available</p>
-            <p className="text-xs text-slate-400 mt-1">Overall and tier scores represent your calibrated starting track.</p>
+            <p className="font-semibold text-slate-700 text-sm">
+              {isNotAssessed ? "Direct Beginner Track Active" : "Foundational Track Active"}
+            </p>
+            <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+              {isNotAssessed
+                ? "Individual skill tests were bypassed. All domain competencies will be introduced systematically from zero as you complete daily lessons."
+                : "All domain competencies will be covered step-by-step starting from foundational lessons."}
+            </p>
           </div>
         )}
       </div>
 
-      {/* Skill Strengths & Weak Areas Grid (Only skills with >= 3 questions) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        {/* Strengths Card */}
-        <div className="bg-white rounded-2xl border border-emerald-100 p-6 shadow-xs">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm border border-emerald-200/70">
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
+      {/* Skill Strengths & Weak Areas Grid (Only for scored tests with >= 3 questions) */}
+      {isScored && (result.strengths.length > 0 || result.weak_areas.length > 0) && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          {/* Strengths Card */}
+          <div className="bg-white rounded-2xl border border-emerald-100 p-6 shadow-xs">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm border border-emerald-200/70">
+                <TrendingUp className="w-4 h-4 text-emerald-600" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Demonstrated Strengths</h3>
+                <p className="text-xs text-slate-500">&ge; 75% accuracy (evaluated with &ge; 3 questions)</p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-bold text-slate-900 text-sm">Demonstrated Strengths</h3>
-              <p className="text-xs text-slate-500">&ge; 75% accuracy (evaluated with &ge; 3 questions)</p>
-            </div>
+
+            {result.strengths.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {result.strengths.map((s, idx) => (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{s}</span>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 italic">
+                Foundational topics require structured reinforcement in your upcoming roadmap.
+              </p>
+            )}
           </div>
 
-          {result.strengths.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {result.strengths.map((s, idx) => (
-                <span
-                  key={idx}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{s}</span>
-                </span>
-              ))}
+          {/* Weak Areas Card */}
+          <div className="bg-white rounded-2xl border border-rose-100 p-6 shadow-xs">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-sm border border-rose-200/70">
+                <AlertCircle className="w-4 h-4 text-rose-600" />
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-900 text-sm">Key Focus Areas</h3>
+                <p className="text-xs text-slate-500">&lt; 50% accuracy (prioritized in learning roadmap)</p>
+              </div>
             </div>
-          ) : (
-            <p className="text-xs text-slate-400 italic">
-              Foundational topics require structured reinforcement in your upcoming roadmap.
-            </p>
-          )}
-        </div>
 
-        {/* Weak Areas Card */}
-        <div className="bg-white rounded-2xl border border-rose-100 p-6 shadow-xs">
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-sm border border-rose-200/70">
-              <AlertCircle className="w-4 h-4 text-rose-600" />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-900 text-sm">Key Focus Areas</h3>
-              <p className="text-xs text-slate-500">&lt; 50% accuracy (prioritized in learning roadmap)</p>
-            </div>
+            {result.weak_areas.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {result.weak_areas.map((w, idx) => (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold"
+                  >
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
+                    <span>{w}</span>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 italic">
+                No critical weak areas detected among evaluated domain skills!
+              </p>
+            )}
           </div>
-
-          {result.weak_areas.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {result.weak_areas.map((w, idx) => (
-                <span
-                  key={idx}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold"
-                >
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-                  <span>{w}</span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="text-xs text-slate-400 italic">
-              No critical weak areas detected among evaluated domain skills!
-            </p>
-          )}
         </div>
-      </div>
+      )}
 
       {/* Primary CTA */}
       <div className="bg-white rounded-3xl p-8 sm:p-10 border border-slate-200 shadow-xs text-center">
@@ -405,19 +487,32 @@ export default function DiagnosticResultPage() {
           <Sparkles className="w-6 h-6 text-indigo-600" />
         </div>
         <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight mb-2">
-          Ready to Build Your Career Roadmap?
+          {isNotAssessed ? "Ready to Begin Week 1, Day 1?" : "Ready to Build Your Career Roadmap?"}
         </h2>
         <p className="text-sm text-slate-600 max-w-xl mx-auto mb-6">
-          Your diagnostic benchmark has been saved. Your tailored curriculum will adapt to your starting level:{" "}
-          <strong className="text-indigo-600 capitalize font-bold">{result.starting_level.replace("_", " ")}</strong>.
+          {isNotAssessed
+            ? `Your track in ${result.domain_name} is set to Beginner. Start with your first daily drill!`
+            : `Your diagnostic state has been saved. Your tailored curriculum is calibrated to your starting level: `}
+          {!isNotAssessed && (
+            <strong className="text-indigo-600 capitalize font-bold">{result.starting_level.replace("_", " ")}</strong>
+          )}
         </p>
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2 px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm shadow-xs transition-colors"
-        >
-          <span>Go to My Dashboard</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <Link
+            href="/today"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm shadow-xs transition-colors"
+          >
+            <span>Start Today&apos;s Lesson (Day 1)</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            href="/dashboard"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm shadow-xs transition-colors"
+          >
+            <span>Go to My Dashboard</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
     </div>
   );

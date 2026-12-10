@@ -1,15 +1,12 @@
 "use client";
 
 import { useState } from "react";
-
-interface CheckItem {
-  expected: string;
-  description?: string;
-}
+import { CheckCircle2, Play, XCircle } from "lucide-react";
+import { evaluateSafePlayground, PlaygroundCheckItem, PlaygroundCheckResult } from "@/lib/safePlaygroundEval";
 
 interface CodePlaygroundProps {
   starterCode: string;
-  checks?: CheckItem[];
+  checks?: PlaygroundCheckItem[];
   expectedResult?: any;
 }
 
@@ -20,70 +17,27 @@ export default function CodePlayground({
 }: CodePlaygroundProps) {
   const [code, setCode] = useState(starterCode);
   const [output, setOutput] = useState<string | null>(null);
+  const [exitCode, setExitCode] = useState<number>(0);
   const [isRunning, setIsRunning] = useState(false);
-  const [checkResults, setCheckResults] = useState<{ passed: boolean; message: string }[]>([]);
+  const [checkResults, setCheckResults] = useState<PlaygroundCheckResult[]>([]);
 
   const handleRun = () => {
     setIsRunning(true);
     setCheckResults([]);
 
-    // Client-side execution simulation
     setTimeout(() => {
-      let simulatedOutput = "";
-      try {
-        // Safe line-by-line simulation for typical student scripts
-        const lines = code.split("\n");
-        const printLogs: string[] = [];
-
-        // Check for common print statements
-        for (const line of lines) {
-          const printMatch = line.match(/print\s*\((.*)\)/);
-          if (printMatch) {
-            const inner = printMatch[1].trim();
-            // Evaluate simple expressions or literal strings
-            if ((inner.startsWith('"') && inner.endsWith('"')) || (inner.startsWith("'") && inner.endsWith("'"))) {
-              printLogs.push(inner.slice(1, -1));
-            } else {
-              try {
-                // If it looks like safe math or slicing, evaluate
-                // eslint-disable-next-line no-eval
-                const res = Function(`"use strict"; return (${inner});`)();
-                printLogs.push(String(res));
-              } catch {
-                printLogs.push(inner);
-              }
-            }
-          }
-        }
-
-        simulatedOutput = printLogs.length > 0 ? printLogs.join("\n") : "Program executed successfully (no stdout).";
-      } catch (err: any) {
-        simulatedOutput = `Error: ${err.message}`;
-      }
-
-      setOutput(simulatedOutput);
-
-      // Verify checks if provided
-      if (checks.length > 0) {
-        const results = checks.map((c) => {
-          const passed = simulatedOutput.includes(c.expected);
-          return {
-            passed,
-            message: passed
-              ? `Check passed: output contains "${c.expected}"`
-              : `Check failed: expected "${c.expected}" in stdout`,
-          };
-        });
-        setCheckResults(results);
-      }
-
+      const evalRes = evaluateSafePlayground(code, checks);
+      setOutput(evalRes.output);
+      setExitCode(evalRes.exitCode);
+      setCheckResults(evalRes.checkResults);
       setIsRunning(false);
-    }, 300);
+    }, 150);
   };
 
   const handleReset = () => {
     setCode(starterCode);
     setOutput(null);
+    setExitCode(0);
     setCheckResults([]);
   };
 
@@ -109,7 +63,8 @@ export default function CodePlayground({
             disabled={isRunning}
             className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-2xs transition flex items-center gap-1.5"
           >
-            {isRunning ? "Running..." : "▶ Run Code"}
+            <Play className="w-3.5 h-3.5" />
+            <span>{isRunning ? "Running..." : "Run Code"}</span>
           </button>
         </div>
       </div>
@@ -130,7 +85,9 @@ export default function CodePlayground({
         <div className="space-y-1.5 pt-1">
           <div className="flex justify-between text-[10px] font-mono text-slate-500 uppercase tracking-wider">
             <span>Standard Output (stdout):</span>
-            <span className="text-emerald-700 font-semibold">Exit Code: 0</span>
+            <span className={exitCode === 0 ? "text-emerald-700 font-semibold" : "text-rose-700 font-semibold"}>
+              Exit Code: {exitCode}
+            </span>
           </div>
           <pre className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs font-mono text-slate-800 overflow-x-auto whitespace-pre-wrap">
             {output}
@@ -153,7 +110,11 @@ export default function CodePlayground({
                   : "bg-rose-50 border-rose-200 text-rose-800"
               }`}
             >
-              <span>{r.passed ? "✓" : "✗"}</span>
+              {r.passed ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
               <span>{r.message}</span>
             </div>
           ))}

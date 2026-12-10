@@ -47,6 +47,7 @@ STARTING_LEVEL_OFFSETS: dict[str, int] = {
     "beginner_plus": 5,
     "intermediate": 10,
     "advanced": 18,
+    "master": 18,
 }
 
 
@@ -116,14 +117,27 @@ def assemble_curriculum_roadmap(
     phases: list[RoadmapPhase] = []
 
     for week_num in range(start_week, end_week + 1):
-        if week_num in authored_weeks_map:
-            w = authored_weeks_map[week_num]
+        w = authored_weeks_map.get(week_num)
+        sorted_days = (
+            [
+                d
+                for d in sorted(w.days, key=lambda d: d.day_number)
+                if allow_draft or getattr(d, "status", None) == "published"
+            ]
+            if w
+            else []
+        )
+        if w and (allow_draft or sorted_days):
             steps: list[RoadmapStep] = []
 
-            sorted_days = sorted(w.days, key=lambda d: d.day_number)
             for d in sorted_days:
                 # Step 1: Concepts / Theory drill
-                concept_titles = [c.title for c in d.concepts]
+                concept_titles = [
+                    c.title
+                    for c in d.concepts
+                    if (allow_draft and getattr(c, "status", None) != "archived")
+                    or (not allow_draft and getattr(c, "status", None) == "published")
+                ]
                 theory_q = None
                 theory_a = None
                 if d.recap_questions and isinstance(d.recap_questions, list) and len(d.recap_questions) > 0:
@@ -244,7 +258,9 @@ def generate_intro_text(
     target_role = profile_dict.get("target_role", "Developer")
     level_str = starting_level.replace("_", " ").title()
 
-    if settings.GEMINI_API_KEY and not settings.AI_MOCK_MODE:
+    from app.services.plan_service import is_mock_mode_active
+
+    if settings.GEMINI_API_KEY and not is_mock_mode_active():
         try:
             from app.ai.gemini_client import GeminiClient
             client = GeminiClient(api_key=settings.GEMINI_API_KEY)

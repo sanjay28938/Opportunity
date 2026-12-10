@@ -5,7 +5,12 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.models.user import User
-from app.services.auth_service import decode_access_token, get_user_by_id
+from app.services.auth_service import (
+    decode_access_token,
+    get_user_by_id,
+    get_user_token_version,
+    is_token_revoked,
+)
 from app.services import plan_service
 
 security = HTTPBearer(auto_error=False)
@@ -42,11 +47,26 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if is_token_revoked(db, str(payload.get("jti") or "")):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has been revoked",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     user = get_user_by_id(db, user_id)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User no longer exists",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    current_tv = get_user_token_version(db, user.id)
+    if payload.get("tv") != current_tv:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token has been invalidated",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -98,4 +118,7 @@ require_student = require_role(["student"])
 require_college_admin = require_role(["college_admin"])
 require_head_admin = require_role(["head_admin"])
 require_admin = require_role(["college_admin", "head_admin"])
+require_hr = require_role(["hr", "head_admin"])
+require_hr_or_admin = require_role(["hr", "head_admin", "college_admin"])
+
 

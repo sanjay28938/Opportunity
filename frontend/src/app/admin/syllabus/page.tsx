@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import AdminNav from "@/components/AdminNav";
+import MarkdownRenderer from "@/components/MarkdownRenderer";
 import { getUser } from "@/lib/auth";
 import { syllabusAdminApi, DomainSyllabusSummary } from "@/lib/api";
 import {
@@ -211,6 +212,44 @@ function serializeDynamicBlocks(blocks: DynamicTopicBlock[]): any[] {
   });
 }
 
+function formatBlockItemText(item: any): string {
+  if (item === null || item === undefined) return "";
+  if (typeof item === "string") return item;
+  if (typeof item === "number" || typeof item === "boolean") return String(item);
+  if (typeof item === "object") {
+    if (item.title && item.text) return `${item.title}: ${item.text}`;
+    if (item.text) return String(item.text);
+    if (item.point) return String(item.point);
+    if (item.caption) return String(item.caption);
+    if (item.content) return String(item.content);
+    if (item.term && item.definition) return `${item.term}: ${item.definition}`;
+    const vals = Object.values(item).filter((v) => v !== null && v !== undefined && String(v).trim() !== "");
+    return vals.map((v) => (typeof v === "string" ? v : String(v))).join(" — ");
+  }
+  return String(item);
+}
+
+function formatFailureModeText(item: any): string {
+  if (item === null || item === undefined) return "";
+  if (typeof item === "string") return item;
+  if (typeof item === "object") {
+    if (item.misconception || item.truth || item.correction) {
+      const parts: string[] = [];
+      if (item.misconception) parts.push(`Misconception: ${item.misconception}`);
+      if (item.truth) parts.push(`Reality: ${item.truth}`);
+      if (item.correction) parts.push(`Fix: ${item.correction}`);
+      return parts.join(" | ");
+    }
+    if (item.mistake) {
+      const parts = [String(item.mistake)];
+      if (item.why) parts.push(`Why: ${item.why}`);
+      if (item.correction || item.fix) parts.push(`Fix: ${item.correction || item.fix}`);
+      return parts.join(" — ");
+    }
+  }
+  return formatBlockItemText(item);
+}
+
 function deserializeDynamicBlocks(rawBlocks: any[], fallbackTitle: string): DynamicTopicBlock[] {
   if (!rawBlocks || rawBlocks.length === 0) {
     return [
@@ -231,8 +270,13 @@ function deserializeDynamicBlocks(rawBlocks: any[], fallbackTitle: string): Dyna
   rawBlocks.forEach((b: any, idx: number) => {
     const id = `blk_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`;
     if (b.type === "theory_deep_dive") {
-      const paraText = (b.paragraphs || []).join("\n\n");
-      const mechText = (b.mechanics || []).join("\n");
+      const paras = (b.paragraphs || []).map(formatBlockItemText).filter(Boolean);
+      if (b.analogy) {
+        paras.push(`Mental Model: ${formatBlockItemText(b.analogy)}`);
+      }
+      const paraText = paras.join("\n\n");
+      const mechList = (b.mechanics || b.key_principles || []).map(formatBlockItemText).filter(Boolean);
+      const mechText = mechList.join("\n");
       result.push({
         id,
         type: "notes",
@@ -243,7 +287,7 @@ function deserializeDynamicBlocks(rawBlocks: any[], fallbackTitle: string): Dyna
         result.push({
           id: `${id}_mech`,
           type: "subpoints",
-          title: "Mechanics",
+          title: b.key_principles && !b.mechanics ? "Key Execution Principles" : "Mechanics",
           subpointsText: mechText,
         });
       }
@@ -252,7 +296,7 @@ function deserializeDynamicBlocks(rawBlocks: any[], fallbackTitle: string): Dyna
         id,
         type: "subpoints",
         title: b.title || "",
-        subpointsText: (b.items || []).join("\n"),
+        subpointsText: (b.items || []).map(formatBlockItemText).filter(Boolean).join("\n"),
       });
     } else if (b.type === "example") {
       result.push({
@@ -268,7 +312,7 @@ function deserializeDynamicBlocks(rawBlocks: any[], fallbackTitle: string): Dyna
         type: "diagram",
         title: b.title || "",
         diagramCaption: b.caption || "",
-        diagramText: b.diagram || (b.steps || []).join("\n"),
+        diagramText: b.diagram || (b.steps || []).map(formatBlockItemText).filter(Boolean).join("\n"),
       });
     } else if (b.type === "worked_problem") {
       result.push({
@@ -279,21 +323,19 @@ function deserializeDynamicBlocks(rawBlocks: any[], fallbackTitle: string): Dyna
         problemCode: b.solution_code || b.code || "",
       });
     } else if (b.type === "common_mistakes") {
-      const items = (b.items || []).map((x: any) =>
-        typeof x === "string" ? x : x.mistake ? `${x.mistake}: ${x.correction || x.why || ""}` : JSON.stringify(x)
-      );
+      const items = (b.items || b.mistakes || []).map(formatFailureModeText).filter(Boolean);
       result.push({
         id,
         type: "failures",
         title: b.title || "",
         failuresText: items.join("\n"),
       });
-    } else if (b.type === "takeaway") {
-      const items = b.items || (b.content ? [b.content] : []);
+    } else if (b.type === "takeaway" || b.type === "summary") {
+      const items = (b.items || (b.content ? [b.content] : [])).map(formatBlockItemText).filter(Boolean);
       result.push({
         id,
         type: "takeaways",
-        title: b.title || "",
+        title: b.title || (b.type === "summary" ? "Lesson Summary" : ""),
         takeawaysText: items.join("\n"),
       });
     } else if (b.type === "go_deeper") {
@@ -301,8 +343,8 @@ function deserializeDynamicBlocks(rawBlocks: any[], fallbackTitle: string): Dyna
         id,
         type: "godeeper",
         title: b.title || "",
-        goDeeperInternals: (b.under_the_hood || []).join("\n"),
-        goDeeperTradeoffs: (b.complexity_and_tradeoffs || []).join("\n"),
+        goDeeperInternals: (b.under_the_hood || []).map(formatBlockItemText).filter(Boolean).join("\n"),
+        goDeeperTradeoffs: (b.complexity_and_tradeoffs || []).map(formatBlockItemText).filter(Boolean).join("\n"),
       });
     }
   });
@@ -477,7 +519,7 @@ function renderBlockCard(
             placeholder="// Production code snippet..."
             value={block.codeSnippet || ""}
             onChange={(e) => updateField("codeSnippet", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-emerald-300 rounded-xl p-2.5 font-mono text-xs leading-relaxed"
+            className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl p-2.5 font-mono text-xs leading-relaxed focus:border-emerald-500 outline-none"
           />
           <input
             type="text"
@@ -528,7 +570,7 @@ function renderBlockCard(
             placeholder="// Production resolution code..."
             value={block.problemCode || ""}
             onChange={(e) => updateField("problemCode", e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 text-amber-300 rounded-xl p-2.5 font-mono text-xs"
+            className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl p-2.5 font-mono text-xs focus:border-amber-500 outline-none"
           />
         </div>
       )}
@@ -772,6 +814,7 @@ export default function HeadAdminSyllabusPage() {
   }, [router]);
 
   useEffect(() => {
+    if (getUser()?.role !== "head_admin") return;
     if (selectedDomainId) {
       loadWeeksTree(selectedDomainId);
       setCloneSourceDomainId(selectedDomainId);
@@ -960,6 +1003,7 @@ export default function HeadAdminSyllabusPage() {
   // Domain Builder Phase 2: Batch Generation Handlers
   // -------------------------------------------------------------
   useEffect(() => {
+    if (getUser()?.role !== "head_admin") return;
     if (!selectedDomainId) return;
 
     let timer: NodeJS.Timeout | null = null;
@@ -2029,7 +2073,7 @@ export default function HeadAdminSyllabusPage() {
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <section className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Header Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 pb-6">
           <div>
@@ -2986,7 +3030,7 @@ export default function HeadAdminSyllabusPage() {
                                               {isNotepad ? "NOTEPAD" : "CODE"}
                                             </span>
                                           </div>
-                                          <p className="text-[11px] text-slate-500 line-clamp-1">{task.statement}</p>
+                                          <MarkdownRenderer content={task.statement} compact className="mt-1 text-slate-600 max-h-24 overflow-y-auto pr-1" />
                                         </div>
 
                                         <div className="flex items-center gap-3">
@@ -3031,7 +3075,7 @@ export default function HeadAdminSyllabusPage() {
             })}
           </div>
         )}
-      </main>
+      </section>
 
       {/* ------------------------------------------------------------- */}
       {/* Create Domain Modal */}
@@ -3781,7 +3825,7 @@ export default function HeadAdminSyllabusPage() {
                       rows={3}
                       value={addTaskData.starter_code}
                       onChange={(e) => setAddTaskData({ ...addTaskData, starter_code: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                      className="w-full bg-slate-50 border border-slate-300 text-slate-900 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/20 leading-relaxed"
                     />
                   </div>
 
@@ -4084,7 +4128,7 @@ export default function HeadAdminSyllabusPage() {
                       rows={6}
                       value={editFormData.exampleCode || ""}
                       onChange={(e) => setEditFormData({ ...editFormData, exampleCode: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                      className="w-full bg-slate-50 border border-slate-300 text-slate-900 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/20 leading-relaxed"
                     />
                   </div>
                 </>
@@ -4184,7 +4228,7 @@ export default function HeadAdminSyllabusPage() {
                           rows={5}
                           value={editFormData.starter_code || ""}
                           onChange={(e) => setEditFormData({ ...editFormData, starter_code: e.target.value })}
-                          className="w-full bg-slate-900 border border-slate-800 text-cyan-300 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-500 leading-relaxed"
+                          className="w-full bg-slate-50 border border-slate-300 text-slate-900 font-mono text-xs rounded-xl p-3 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/20 leading-relaxed"
                         />
                       </div>
 
@@ -5235,40 +5279,54 @@ export default function HeadAdminSyllabusPage() {
 
             {/* Quality Summary Bar */}
             {reviewQualityReport && (
-              <div className="px-6 py-2.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] uppercase ${
-                    reviewQualityReport.passed ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"
-                  }`}>
-                    {reviewQualityReport.passed ? "All Checks Passed" : "Quality Issues Detected"}
-                  </span>
-                  <span className="text-slate-500 text-[11px] font-mono">
-                    ~{reviewQualityReport.reading_time_minutes} min read ({reviewQualityReport.word_count} words)
-                  </span>
+              <div className="px-6 py-2.5 bg-slate-50 border-b border-slate-100 space-y-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] uppercase ${
+                      reviewQualityReport.passed ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"
+                    }`}>
+                      {reviewQualityReport.passed ? "All Checks Passed" : "Quality Issues Detected"}
+                    </span>
+                    <span className="text-slate-500 text-[11px] font-mono">
+                      ~{reviewQualityReport.reading_time_minutes} min read ({reviewQualityReport.word_count} words)
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.required_fields ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+                      <span>Req Fields</span>
+                      {reviewQualityReport.checks?.required_fields ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
+                    </span>
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.no_urls ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+                      <span>Zero URLs</span>
+                      {reviewQualityReport.checks?.no_urls ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
+                    </span>
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.reading_time_ok ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}>
+                      <span>8-12m Time</span>
+                      {reviewQualityReport.checks?.reading_time_ok ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <AlertTriangle className="w-3 h-3 text-amber-600 inline" />}
+                    </span>
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.visual_appropriate !== false ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+                      <span>Visual Req</span>
+                      {reviewQualityReport.checks?.visual_appropriate !== false ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
+                    </span>
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.visual_unique ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
+                      <span>Visual Unique</span>
+                      {reviewQualityReport.checks?.visual_unique ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
+                    </span>
+                    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.code_execution_flagged ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600 border border-slate-200"}`}>
+                      <span>Exec Flagged</span>
+                      {reviewQualityReport.checks?.code_execution_flagged ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <Minus className="w-3 h-3 text-slate-400 inline" />}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.required_fields ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
-                    <span>Req Fields</span>
-                    {reviewQualityReport.checks?.required_fields ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
-                  </span>
-                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.no_urls ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
-                    <span>Zero URLs</span>
-                    {reviewQualityReport.checks?.no_urls ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
-                  </span>
-                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.reading_time_ok ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}>
-                    <span>8-12m Time</span>
-                    {reviewQualityReport.checks?.reading_time_ok ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <AlertTriangle className="w-3 h-3 text-amber-600 inline" />}
-                  </span>
-                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.visual_unique ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
-                    <span>Visual Unique</span>
-                    {reviewQualityReport.checks?.visual_unique ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <XCircle className="w-3 h-3 text-rose-500 inline" />}
-                  </span>
-                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${reviewQualityReport.checks?.code_execution_flagged ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600 border border-slate-200"}`}>
-                    <span>Exec Flagged</span>
-                    {reviewQualityReport.checks?.code_execution_flagged ? <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" /> : <Minus className="w-3 h-3 text-slate-400 inline" />}
-                  </span>
-                </div>
+                {reviewQualityReport.errors && reviewQualityReport.errors.length > 0 && (
+                  <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-1.5 text-[11px] text-rose-800 space-y-0.5">
+                    {reviewQualityReport.errors.map((err, eIdx) => (
+                      <div key={eIdx}>• {err}</div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -5453,7 +5511,7 @@ export default function HeadAdminSyllabusPage() {
                               </h4>
                             </div>
                             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                              <pre className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
+                              <pre className="p-3.5 rounded-xl bg-white border border-slate-200 text-slate-900 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap shadow-2xs">
                                 {snippet}
                               </pre>
                               {block.codeOutput && (
@@ -5505,7 +5563,7 @@ export default function HeadAdminSyllabusPage() {
                                 <p className="text-slate-700 leading-relaxed">{probCase}</p>
                               )}
                               {probCode && (
-                                <pre className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-amber-300 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap">
+                                <pre className="p-3 rounded-xl bg-white border border-slate-200 text-slate-900 font-mono text-[11px] overflow-x-auto whitespace-pre-wrap shadow-2xs">
                                   {probCode}
                                 </pre>
                               )}

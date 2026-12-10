@@ -134,7 +134,7 @@ export default function HeadAdminDashboardPage() {
           <button
             onClick={handleExportAll}
             disabled={exporting}
-            className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition shadow-xs flex items-center gap-2 disabled:opacity-50"
+            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-xs flex items-center gap-2 disabled:opacity-50"
           >
             {exporting ? (
               <>
@@ -523,7 +523,7 @@ export default function HeadAdminDashboardPage() {
                 <div className="flex justify-end pt-4 border-t border-slate-100">
                   <button
                     onClick={closeInspection}
-                    className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition"
+                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition"
                   >
                     Close Inspection
                   </button>

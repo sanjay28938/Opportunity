@@ -1,8 +1,7 @@
-"""Seed Demo User Script for OpportunityAI.
+"""Development-only Demo User Script for OpportunityAI.
 
-Creates demo user demo@opportunityai.org with password DemoPassword123!,
-attaches a realistic student profile, and generates a curated plan
-without requiring Gemini API keys.
+Requires ALLOW_DEMO_SEEDING=true in non-production environments and an explicit
+DEMO_USER_PASSWORD matching password policy (never runs in production/staging).
 """
 import os
 import sys
@@ -11,12 +10,15 @@ from pathlib import Path
 
 # Add backend directory to path
 backend_dir = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(backend_dir))
+if str(backend_dir) not in sys.path:
+    sys.path.insert(0, str(backend_dir))
 
+from app.config import is_production_environment, settings
 from app.database import SessionLocal
 from app.models.user import User
 from app.models.profile import Profile
 from app.models.plan import Plan, PlanStep
+from app.schemas.auth import validate_password_policy
 from app.services.auth_service import hash_password, get_user_by_email
 from app.ai.template_generator import generate_template_plan
 from app.services.plan_service import save_plan
@@ -24,10 +26,19 @@ from app.prompts.plan_prompt import PLAN_PROMPT_VERSION, ROADMAP_PROMPT_VERSION
 
 
 def seed_demo_data():
+    if is_production_environment(settings.ENVIRONMENT):
+        raise RuntimeError("Demo seeding is strictly prohibited in production/staging environments.")
+    if os.getenv("ALLOW_DEMO_SEEDING", "").strip().lower() != "true":
+        raise RuntimeError("Set ALLOW_DEMO_SEEDING=true in development before running demo seeders.")
+
+    demo_email = os.getenv("DEMO_USER_EMAIL", "demo@opportunityai.org").strip().lower()
+    demo_password = os.getenv("DEMO_USER_PASSWORD") or ""
+    if not demo_password.strip() or demo_password.strip().lower() == "demopassword123!":
+        raise ValueError("DEMO_USER_PASSWORD must be explicitly configured with a non-default strong password.")
+    validate_password_policy(demo_password)
+
     db = SessionLocal()
     try:
-        demo_email = "demo@opportunityai.org"
-        demo_password = "DemoPassword123!"
 
         # 1. Clean existing demo user if present to ensure clean state
         existing = get_user_by_email(db, demo_email)
@@ -88,7 +99,6 @@ def seed_demo_data():
         print("\n" + "=" * 60)
         print("[OK] Demo user seeded successfully!")
         print(f"   Email:    {demo_email}")
-        print(f"   Password: {demo_password}")
         print(f"   Profile:  Year 3 CSE, Target Role: Web Developer")
         print(f"   Plan ID:  {plan.id} ({len(steps)} steps, 2 completed)")
         print("=" * 60 + "\n")

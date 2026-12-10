@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ideaBoardApi, authApi } from "@/lib/api";
 import { isAuthenticated, getUser } from "@/lib/auth";
+import { sanitizeExternalUrl } from "@/lib/safeUrl";
 import {
   BoardIdeaDetailItem,
   BoardReactionType,
@@ -733,18 +734,28 @@ export default function IdeaDetailPage() {
                 </h4>
                 {idea.team_space?.links && idea.team_space.links.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {idea.team_space.links.map((link, idx) => (
-                      <a
-                        key={idx}
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-between text-xs font-semibold text-indigo-600 transition-colors group"
-                      >
-                        <span className="truncate mr-2">{link.title}</span>
-                        <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 shrink-0" />
-                      </a>
-                    ))}
+                    {idea.team_space.links.map((link, idx) => {
+                      const safeUrl = sanitizeExternalUrl(link.url);
+                      return safeUrl ? (
+                        <a
+                          key={idx}
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-between text-xs font-semibold text-indigo-600 transition-colors group"
+                        >
+                          <span className="truncate mr-2">{link.title}</span>
+                          <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 shrink-0" />
+                        </a>
+                      ) : (
+                        <div
+                          key={idx}
+                          className="p-2.5 rounded-lg border border-rose-200 bg-rose-50/50 flex items-center justify-between text-xs font-semibold text-slate-600"
+                        >
+                          <span className="truncate mr-2">{link.title} (unsafe URL blocked)</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-xs text-slate-400 italic">No resource links shared yet.</p>

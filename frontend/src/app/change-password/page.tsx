@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
-import { getUser, setUser } from "@/lib/auth";
+import { clearSession, getUser, setToken, setUser, syncServerSession } from "@/lib/auth";
 import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -28,6 +28,11 @@ export default function ChangePasswordPage() {
       return;
     }
 
+    if (new TextEncoder().encode(newPassword).length > 72) {
+      setError("New password cannot exceed 72 UTF-8 bytes.");
+      return;
+    }
+
     if (newPassword !== confirmPassword) {
       setError("New passwords do not match.");
       return;
@@ -35,10 +40,15 @@ export default function ChangePasswordPage() {
 
     try {
       setLoading(true);
-      await authApi.changePassword({
+      const res = await authApi.changePassword({
         current_password: currentPassword,
         new_password: newPassword,
       });
+
+      if (res.access_token) {
+        await syncServerSession(res.access_token);
+        setToken(res.access_token);
+      }
 
       setSuccess(true);
 
@@ -56,6 +66,7 @@ export default function ChangePasswordPage() {
         }
       }, 1200);
     } catch (err: any) {
+      clearSession();
       setError(err.message || "Failed to update password. Please verify your current password.");
     } finally {
       setLoading(false);
@@ -110,11 +121,12 @@ export default function ChangePasswordPage() {
             label="New Password"
             required
             minLength={8}
+            maxLength={72}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="••••••••"
             leftIcon={<Lock className="w-4 h-4 text-slate-400" />}
-            helperText="Minimum 8 characters"
+            helperText="Between 8 and 72 bytes"
             autoComplete="new-password"
           />
 
@@ -123,6 +135,7 @@ export default function ChangePasswordPage() {
             label="Confirm New Password"
             required
             minLength={8}
+            maxLength={72}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="••••••••"

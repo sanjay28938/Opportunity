@@ -12,6 +12,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { notificationApi } from "@/lib/api";
+import { sanitizeHref, isExternalHttpUrl } from "@/lib/safeUrl";
 import { NotificationItem } from "@/types";
 
 export default function NotificationBell() {
@@ -166,19 +167,27 @@ export default function NotificationBell() {
                       {n.message}
                     </p>
                     <div className="flex items-center justify-between mt-2 pt-1">
-                      {n.link ? (
-                        <a
-                          href={n.link}
-                          onClick={() => {
-                            if (!n.is_read) handleMarkRead(n.id);
-                            setOpen(false);
-                          }}
-                          className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline inline-flex items-center gap-1"
-                        >
-                          <span>View Details</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </a>
-                      ) : <span />}
+                      {(() => {
+                        const safeNotifHref = n.link
+                          ? sanitizeHref(n.link, { allowRelative: true })
+                          : null;
+                        if (!safeNotifHref) return <span />;
+                        const external = isExternalHttpUrl(safeNotifHref);
+                        return (
+                          <a
+                            href={safeNotifHref}
+                            {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                            onClick={() => {
+                              if (!n.is_read) handleMarkRead(n.id);
+                              setOpen(false);
+                            }}
+                            className="text-[10px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>View Details</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </a>
+                        );
+                      })()}
 
                       {!n.is_read && (
                         <button

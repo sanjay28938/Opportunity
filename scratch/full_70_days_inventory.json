@@ -1,0 +1,2033 @@
+{
+  "Python Developer": [
+    {
+      "day_id": 1,
+      "overall_day": 1,
+      "week_number": 1,
+      "day_number": 1,
+      "title": "Python Runtime Environment & CPython Virtual Machine",
+      "goal": "Understand how CPython compiles source code into bytecode (.pyc) and executes it on the virtual evaluation stack.",
+      "concept_count": 9,
+      "concept_titles": [
+        "Python Runtime, Scripts, and Print Output",
+        "CPython Bytecode Compilation & .pyc Files",
+        "CPython Bytecode Compilation & .pyc Files",
+        "Variables, Dynamic Typing, and Object References",
+        "Python Virtual Evaluation Stack Architecture",
+        "Python Virtual Evaluation Stack Architecture",
+        "User Input Ingestion and Explicit Type Conversion",
+        "Global Interpreter Lock (GIL) Introduction",
+        "Global Interpreter Lock (GIL) Introduction"
+      ],
+      "task_count": 2,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Python Runtime Environment & CPython Virtual Machine",
+          "type": "predict_output",
+          "has_starter": true,
+          "has_sol": true
+        },
+        {
+          "title": "Write Code: Hourly Wage to Annual Salary Calculator",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 21,
+      "visualizers": [
+        "code_trace",
+        "memory_model",
+        "thread_timeline"
+      ]
+    },
+    {
+      "day_id": 2,
+      "overall_day": 2,
+      "week_number": 1,
+      "day_number": 2,
+      "title": "Variables, Dynamic Memory & Object References",
+      "goal": "Learn how Python variables are named pointers to heap-allocated PyObject structs rather than fixed memory slots.",
+      "concept_count": 8,
+      "concept_titles": [
+        "Arithmetic Operators, Floor Division, Modulo, and Precedence",
+        "PyObject Struct & Reference Counting (ob_refcnt)",
+        "PyObject Struct & Reference Counting (ob_refcnt)",
+        "String Indexing, Slicing, and Formatting with F-Strings",
+        "Variable Binding vs In-Place Mutation",
+        "Variable Binding vs In-Place Mutation",
+        "Object Identity (id()) vs Value Equality (==)",
+        "Object Identity (id()) vs Value Equality (==)"
+      ],
+      "task_count": 2,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Variables, Dynamic Memory & Object References",
+          "type": "predict_output",
+          "has_starter": true,
+          "has_sol": true
+        },
+        {
+          "title": "Write Code: Formatted Order Receipt",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 18,
+      "visualizers": [
+        "code_trace",
+        "string_slicing",
+        "variable_reference_memory"
+      ]
+    },
+    {
+      "day_id": 3,
+      "overall_day": 3,
+      "week_number": 1,
+      "day_number": 3,
+      "title": "Numeric Types & Arbitrary Precision Arithmetic",
+      "goal": "Master integers with unbounded precision, IEEE 754 floats, complex numbers, and decimal precision arithmetic.",
+      "concept_count": 7,
+      "concept_titles": [
+        "If-Elif-Else Decision Trees and Truthy/Falsy Evaluation",
+        "Arbitrary Precision Integer Representation in CPython",
+        "Arbitrary Precision Integer Representation in CPython",
+        "Floating Point Representation & Rounding Pitfalls",
+        "Floating Point Representation & Rounding Pitfalls",
+        "High-Precision Arithmetic with decimal.Decimal",
+        "High-Precision Arithmetic with decimal.Decimal"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Numeric Types & Arbitrary Precision Arithmetic",
+          "type": "debug",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 15,
+      "visualizers": [
+        "code_trace",
+        "control_flow"
+      ]
+    },
+    {
+      "day_id": 4,
+      "overall_day": 4,
+      "week_number": 1,
+      "day_number": 4,
+      "title": "Boolean Logic, Truth Value Testing & Short-Circuiting",
+      "goal": "Master Python truthiness rules, logical operators, and short-circuit evaluation semantics.",
+      "concept_count": 7,
+      "concept_titles": [
+        "For Loops, While Loops, Range, and Break/Continue Control",
+        "Truth Value Testing (__bool__ & __len__)",
+        "Truth Value Testing (__bool__ & __len__)",
+        "Short-Circuit Evaluation with and/or",
+        "Short-Circuit Evaluation with and/or",
+        "Bitwise Operators vs Logical Operators",
+        "Bitwise Operators vs Logical Operators"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Boolean Logic, Truth Value Testing & Short-Circuiting",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 15,
+      "visualizers": [
+        "code_trace",
+        "loop_iteration"
+      ]
+    },
+    {
+      "day_id": 5,
+      "overall_day": 5,
+      "week_number": 1,
+      "day_number": 5,
+      "title": "String Interning, Unicode & Immutability",
+      "goal": "Understand UTF-8 encoding, Python string immutability, and runtime string interning optimization.",
+      "concept_count": 7,
+      "concept_titles": [
+        "Function Definitions, Return Statements, Default Arguments, and Call Stack Scope",
+        "String Immutability & Contiguous Memory Allocation",
+        "String Immutability & Contiguous Memory Allocation",
+        "CPython String Interning Mechanics",
+        "CPython String Interning Mechanics",
+        "Unicode Code Points & UTF-8 Encoding/Decoding",
+        "Unicode Code Points & UTF-8 Encoding/Decoding"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: String Interning, Unicode & Immutability",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 15,
+      "visualizers": [
+        "call_stack",
+        "code_trace",
+        "variable_reference_memory"
+      ]
+    },
+    {
+      "day_id": 6,
+      "overall_day": 6,
+      "week_number": 1,
+      "day_number": 6,
+      "title": "Formatted Strings & String Interpolation Performance",
+      "goal": "Benchmark %-formatting, str.format(), and PEP 498 f-strings for runtime speed and readability.",
+      "concept_count": 7,
+      "concept_titles": [
+        "CLI Application Architecture and State Machine Pattern",
+        "F-String Syntax & Expression Evaluation",
+        "F-String Syntax & Expression Evaluation",
+        "Format Specifiers for Numbers & Dates",
+        "Format Specifiers for Numbers & Dates",
+        "F-String Bytecode Optimization vs str.format()",
+        "F-String Bytecode Optimization vs str.format()"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Formatted Strings & String Interpolation Performance",
+          "type": "mini_build",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 15,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 7,
+      "overall_day": 7,
+      "week_number": 1,
+      "day_number": 7,
+      "title": "Weekly Consolidation & CLI Script Architecture",
+      "goal": "Build a structured command-line script utilizing standard I/O, argument validation, and sys.argv.",
+      "concept_count": 7,
+      "concept_titles": [
+        "Week 1 Comprehensive Synthesis and Interview Pitfalls",
+        "Standard Input/Output Streams (sys.stdin/stdout)",
+        "Standard Input/Output Streams (sys.stdin/stdout)",
+        "Command-Line Arguments Parsing with sys.argv",
+        "Command-Line Arguments Parsing with sys.argv",
+        "Exit Codes & Clean Script Termination",
+        "Exit Codes & Clean Script Termination"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Weekly Consolidation & CLI Script Architecture",
+          "type": "short_explanation",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 27,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 8,
+      "overall_day": 8,
+      "week_number": 2,
+      "day_number": 1,
+      "title": "Conditional Branching & Match-Case Pattern Matching",
+      "goal": "Master if/elif/else control flow and structural pattern matching introduced in Python 3.10.",
+      "concept_count": 8,
+      "concept_titles": [
+        "Dictionary Structure, Hashable Keys, and Safe Access",
+        "Conditional Branching Optimization in Bytecode",
+        "Conditional Branching Optimization in Bytecode",
+        "Dictionary Iteration Patterns and Frequency Counting",
+        "PEP 634 Structural Pattern Matching (match-case)",
+        "PEP 634 Structural Pattern Matching (match-case)",
+        "Guards & Destructuring Patterns in match",
+        "Guards & Destructuring Patterns in match"
+      ],
+      "task_count": 2,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Conditional Branching & Match-Case Pattern Matching",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        },
+        {
+          "title": "Predict Output: Nested Dictionary Settings",
+          "type": "predict_output",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 18,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 9,
+      "overall_day": 9,
+      "week_number": 2,
+      "day_number": 2,
+      "title": "While Loops, Invariants & Sentinel Values",
+      "goal": "Implement bounded iteration with while loops, loop invariants, and sentinel value termination.",
+      "concept_count": 8,
+      "concept_titles": [
+        "Set Data Structure, Hashing, and O(1) Membership",
+        "While Loop Execution & Convergence Conditions",
+        "While Loop Execution & Convergence Conditions",
+        "Set Mathematics: Union, Intersection, and Difference",
+        "Sentinel Values for Stream Ingestion",
+        "Sentinel Values for Stream Ingestion",
+        "Infinite Loop Prevention & Timeout Guards",
+        "Infinite Loop Prevention & Timeout Guards"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: While Loops, Invariants & Sentinel Values",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 18,
+      "visualizers": [
+        "code_trace",
+        "oop_objects"
+      ]
+    },
+    {
+      "day_id": 10,
+      "overall_day": 10,
+      "week_number": 2,
+      "day_number": 3,
+      "title": "For Loops, range() Mechanics & Sequence Traversal",
+      "goal": "Understand how for loops iterate over sequences and why range() uses lazy evaluation.",
+      "concept_count": 8,
+      "concept_titles": [
+        "Tuple Immutability, Memory Efficiency, and Hashability",
+        "For Loop Execution Mechanics in CPython",
+        "For Loop Execution Mechanics in CPython",
+        "Extended Sequence Unpacking with Star (*)",
+        "Lazy Evaluation with range() Objects",
+        "Lazy Evaluation with range() Objects",
+        "Enumerate() & Index-Tracking Iteration",
+        "Enumerate() & Index-Tracking Iteration"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: For Loops, range() Mechanics & Sequence Traversal",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 18,
+      "visualizers": [
+        "code_trace",
+        "oop_objects"
+      ]
+    },
+    {
+      "day_id": 11,
+      "overall_day": 11,
+      "week_number": 2,
+      "day_number": 4,
+      "title": "Loop Control Statements: break, continue & else",
+      "goal": "Learn the operational mechanics of break, continue, and the unique for-else construct in Python.",
+      "concept_count": 8,
+      "concept_titles": [
+        "Default Arguments and the Mutable Default Trap",
+        "Early Termination with break",
+        "Early Termination with break",
+        "Variable Arguments: *args and **kwargs Forwarding",
+        "Cycle Skipping with continue",
+        "Cycle Skipping with continue",
+        "The for-else & while-else Construct Mechanics",
+        "The for-else & while-else Construct Mechanics"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Loop Control Statements: break, continue & else",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 18,
+      "visualizers": [
+        "code_trace",
+        "oop_objects"
+      ]
+    },
+    {
+      "day_id": 12,
+      "overall_day": 12,
+      "week_number": 2,
+      "day_number": 5,
+      "title": "Function Definitions, Parameters & Return Values",
+      "goal": "Define reusable functions, understand parameter binding, and return single/multiple values.",
+      "concept_count": 8,
+      "concept_titles": [
+        "LEGB Scope Resolution and Nonlocal Rebinding",
+        "Function Definition Syntax (def) & Code Objects",
+        "Function Definition Syntax (def) & Code Objects",
+        "Anonymous Lambda Functions and Custom Sorting Keys",
+        "Positional vs Keyword Arguments",
+        "Positional vs Keyword Arguments",
+        "Multiple Return Values via Implicit Tuple Packing",
+        "Multiple Return Values via Implicit Tuple Packing"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Function Definitions, Parameters & Return Values",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 18,
+      "visualizers": [
+        "array_memory_layout",
+        "code_trace",
+        "oop_objects"
+      ]
+    },
+    {
+      "day_id": 13,
+      "overall_day": 13,
+      "week_number": 2,
+      "day_number": 6,
+      "title": "Default Parameter Traps & Mutable Defaults",
+      "goal": "Understand why mutable default arguments (like lists or dicts) create persistent state bugs across function calls.",
+      "concept_count": 7,
+      "concept_titles": [
+        "Modular Data Processing Architecture with Collections",
+        "Function Default Evaluation at Definition Time",
+        "Function Default Evaluation at Definition Time",
+        "The Mutable Default Argument Antipattern",
+        "The Mutable Default Argument Antipattern",
+        "Idiomatic None Sentinels for Default Arguments",
+        "Idiomatic None Sentinels for Default Arguments"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Default Parameter Traps & Mutable Defaults",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 15,
+      "visualizers": [
+        "sql_joins"
+      ]
+    },
+    {
+      "day_id": 14,
+      "overall_day": 14,
+      "week_number": 2,
+      "day_number": 7,
+      "title": "Weekly Consolidation: Interactive Console Simulator",
+      "goal": "Combine branching, iteration, and functional decomposition to build an interactive command loop.",
+      "concept_count": 7,
+      "concept_titles": [
+        "Week 2 Collections and Functional Abstraction Synthesis",
+        "Interactive REPL Application Architecture",
+        "Interactive REPL Application Architecture",
+        "Input Sanitization & Type Conversion Guards",
+        "Input Sanitization & Type Conversion Guards",
+        "Modular Function Decomposition & Testing",
+        "Modular Function Decomposition & Testing"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Challenge: Weekly Consolidation: Interactive Console Simulator",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 15,
+      "visualizers": [
+        "code_trace"
+      ]
+    }
+  ],
+  "Java Developer": [
+    {
+      "day_id": 547,
+      "overall_day": 1,
+      "week_number": 1,
+      "day_number": 1,
+      "title": "JDK, JRE, JVM Architecture & First Program",
+      "goal": "Understand the Java compilation pipeline, virtual machine architecture, and write your first Java program.",
+      "concept_count": 3,
+      "concept_titles": [
+        "JDK vs JRE vs JVM: The Java Architecture Ecosystem",
+        "Bytecode Compilation (javac) and Platform Independence (WORA)",
+        "Anatomical Breakdown of public static void main(String[] args)"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: JDK, JRE, JVM Architecture & First Program",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "jvm_memory"
+      ]
+    },
+    {
+      "day_id": 548,
+      "overall_day": 2,
+      "week_number": 1,
+      "day_number": 2,
+      "title": "Primitive Data Types, Memory Sizes & Bit Widths",
+      "goal": "Master the 8 primitive types, two's complement binary representation, and floating point IEEE 754 precision.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Integer Types (byte, short, int, long) and Two's Complement Storage",
+        "Floating-Point IEEE 754 Precision (float vs double) and Rounding Errors",
+        "Character Representation (char, UTF-16 Unicode) and Boolean Logic"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Primitive Data Types, Memory Sizes & Bit Widths",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "jvm_memory"
+      ]
+    },
+    {
+      "day_id": 549,
+      "overall_day": 3,
+      "week_number": 1,
+      "day_number": 3,
+      "title": "Java Operators, Precedence & Expressions",
+      "goal": "Evaluate arithmetic, relational, logical short-circuit, and bitwise operators with operator precedence rules.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Arithmetic Operators, Integer Division and Modulo Arithmetic",
+        "Relational and Logical Operators with Short-Circuit Evaluation",
+        "Bitwise Operations, Bit Shifting (left, right, unsigned right) and Bitmasks"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Java Operators, Precedence & Expressions",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 550,
+      "overall_day": 4,
+      "week_number": 1,
+      "day_number": 4,
+      "title": "Type Conversion, Casting & Primitive Wrappers",
+      "goal": "Differentiate widening vs narrowing conversions, numeric overflow risks, and wrapper autoboxing costs.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Implicit Widening vs Explicit Narrowing Primitive Conversions",
+        "Numeric Overflow, Underflow and Precision Truncation Pitfalls",
+        "Primitive Wrapper Classes, Autoboxing and Unboxing Overhead"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Type Conversion, Casting & Primitive Wrappers",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace",
+        "oop_objects"
+      ]
+    },
+    {
+      "day_id": 551,
+      "overall_day": 5,
+      "week_number": 1,
+      "day_number": 5,
+      "title": "Packages, Classpath Mechanics & JAR Packaging",
+      "goal": "Master package hierarchies, classpath (-cp) configuration, and executable JAR archive packaging.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Package Declarations, Directory Hierarchy and Namespace Protection",
+        "The Java Classpath (-cp): How the JVM Locates .class Blueprints",
+        "Executable JAR Archive Packaging (jar -cvf, META-INF/MANIFEST.MF)"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Packages, Classpath Mechanics & JAR Packaging",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "jvm_memory",
+        "oop_objects"
+      ]
+    },
+    {
+      "day_id": 552,
+      "overall_day": 6,
+      "week_number": 1,
+      "day_number": 6,
+      "title": "Mini-Project: Interactive Terminal Currency Converter & Tax Calculator",
+      "goal": "Build an end-to-end command-line financial calculator applying primitives, operators, and formatted I/O.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Domain Modeling and Precision Strategy for Financial Values",
+        "Tiered Progressive Tax Computation via Branching Logic",
+        "Formatted Receipt Serialization and Defensive Input Validation"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Mini-Project: Interactive Terminal Currency Converter & Tax Calculator",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 553,
+      "overall_day": 7,
+      "week_number": 1,
+      "day_number": 7,
+      "title": "Weekly Synthesis, Code Review & Type Invariants Assessment",
+      "goal": "Consolidate Week 1 primitives, memory models, compilation diagnostics, and algorithmic drills.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Stack vs Heap Memory Allocation for Primitives and References",
+        "Common Java Compilation Errors, Diagnostics and IDE Debugging",
+        "Week 1 Diagnostic Assessment and Rapid-Fire Syntax Drills"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Weekly Synthesis, Code Review & Type Invariants Assessment",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace",
+        "http_request_response",
+        "jvm_memory"
+      ]
+    },
+    {
+      "day_id": 554,
+      "overall_day": 8,
+      "week_number": 2,
+      "day_number": 1,
+      "title": "Conditional Statements & Branching Logic",
+      "goal": "Construct deterministic decision paths using if-else structures and ternary expressions with guard clauses.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Multi-Branch if-else if-else Execution Pathways and Evaluation Order",
+        "Ternary Operator for Compact Expression-Based Branching",
+        "Defensive Boundary Checking and Early Return Guard Clause Pattern"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Conditional Statements & Branching Logic",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 555,
+      "overall_day": 9,
+      "week_number": 2,
+      "day_number": 2,
+      "title": "Switch Statements & Modern Switch Expressions",
+      "goal": "Transition from classic switch fallthrough logic to modern pattern-matching Java 14+ switch expressions.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Classic switch-case Statements and the Fallthrough Trap",
+        "Modern Java 14+ Arrow Switch Expressions and Pattern Matching",
+        "Yielding Values from Multi-Line Switch Blocks and Exhaustiveness"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Switch Statements & Modern Switch Expressions",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace",
+        "oop_objects",
+        "thread_timeline"
+      ]
+    },
+    {
+      "day_id": 556,
+      "overall_day": 10,
+      "week_number": 2,
+      "day_number": 3,
+      "title": "Iteration Loops: While, Do-While & For Loops",
+      "goal": "Execute repetitive sequences with while, do-while, and indexed for loops while avoiding infinite loops.",
+      "concept_count": 3,
+      "concept_titles": [
+        "while vs do-while Loops: Pre-Condition vs Post-Condition Semantics",
+        "Standard Indexed for Loops: Initializer, Condition, and Step Mechanics",
+        "Loop Invariants, Infinite Loop Prevention and Off-by-One Guarding"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Iteration Loops: While, Do-While & For Loops",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "oop_objects"
+      ]
+    },
+    {
+      "day_id": 557,
+      "overall_day": 11,
+      "week_number": 2,
+      "day_number": 4,
+      "title": "Single-Dimensional and Multidimensional Arrays",
+      "goal": "Master array memory layout, contiguous allocation, 2D arrays, and jagged matrices.",
+      "concept_count": 3,
+      "concept_titles": [
+        "1D Array Allocation, Contiguous Memory Layout and Index Bounds Checking",
+        "Multidimensional Arrays (int[][]): Matrices and Jagged Array Allocation",
+        "Matrix Traversal Algorithms, Transposition and Coordinate Bounds Protection"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Single-Dimensional and Multidimensional Arrays",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "array_memory_layout",
+        "jvm_memory"
+      ]
+    },
+    {
+      "day_id": 558,
+      "overall_day": 12,
+      "week_number": 2,
+      "day_number": 5,
+      "title": "String Immutability & String Constant Pool",
+      "goal": "Understand why Strings are immutable, how the String Constant Pool functions, and when to use StringBuilder.",
+      "concept_count": 3,
+      "concept_titles": [
+        "String Immutability Mechanics and Security Benefits in the JVM",
+        "The String Constant Pool (SCP) in Heap Memory and the intern() Method",
+        "StringBuilder vs StringBuffer for High-Throughput Text Concatenation"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: String Immutability & String Constant Pool",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace",
+        "jvm_memory"
+      ]
+    },
+    {
+      "day_id": 559,
+      "overall_day": 13,
+      "week_number": 2,
+      "day_number": 6,
+      "title": "Mini-Project: High-Performance Log File Parser & Metric Aggregator",
+      "goal": "Develop a high-speed CLI log file parser extracting HTTP status codes and computing server error rates.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Parsing Delimited Log Records with String Splitting and Indexing",
+        "Filter and Accumulate HTTP Status Codes and Error Frequencies",
+        "Generating Formatted Summary Reports with StringBuilder"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Mini-Project: High-Performance Log File Parser & Metric Aggregator",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "array_memory_layout",
+        "code_trace",
+        "http_request_response"
+      ]
+    },
+    {
+      "day_id": 560,
+      "overall_day": 14,
+      "week_number": 2,
+      "day_number": 7,
+      "title": "Weekly Synthesis, Code Review & Control Flow Assessment",
+      "goal": "Consolidate control flow structures, branch prediction, and memory-safe string algorithms.",
+      "concept_count": 3,
+      "concept_titles": [
+        "String Memory Footprint and Garbage Collection of Transient Strings",
+        "Branch Prediction, Loop Unrolling and JIT Compiler Optimizations",
+        "Week 2 Diagnostic Assessment and Algorithmic Branching Drills"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Daily Engineering Challenge: Weekly Synthesis, Code Review & Control Flow Assessment",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace",
+        "jvm_memory",
+        "oop_objects"
+      ]
+    }
+  ],
+  "Full Stack Web Developer": [
+    {
+      "day_id": 183,
+      "overall_day": 1,
+      "week_number": 1,
+      "day_number": 1,
+      "title": "Day 1: How the web works and your tools",
+      "goal": "Study: client and server, browser, URL, DNS in simple terms, HTTP request and response, the roles of HTML, CSS and JavaScript; VS Code setup; browser DevTools (Elements and Console).",
+      "concept_count": 4,
+      "concept_titles": [
+        "Client & Server Architecture",
+        "Web Browser Engine Architecture",
+        "Domain Name System (DNS) Resolution",
+        "HTTP Protocol & Request-Response Lifecycle"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 1 Drill: How the web works and your tools",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "dom_tree",
+        "http_request_response"
+      ]
+    },
+    {
+      "day_id": 184,
+      "overall_day": 2,
+      "week_number": 1,
+      "day_number": 2,
+      "title": "Day 2: HTML structure and text",
+      "goal": "Study: document structure (doctype, html, head, body, meta), headings, paragraphs, inline vs block elements, links (absolute and relative paths), images with alt text, comments.",
+      "concept_count": 4,
+      "concept_titles": [
+        "HTML Document Structure (doctype, html, head, body)",
+        "Html",
+        "Head",
+        "Body"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 2 Drill: HTML structure and text",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "dom_tree"
+      ]
+    },
+    {
+      "day_id": 185,
+      "overall_day": 3,
+      "week_number": 1,
+      "day_number": 3,
+      "title": "Day 3: Lists, tables and forms",
+      "goal": "Study: ordered, unordered and nested lists; tables (thead, tbody, colspan); forms (input types, label, select, textarea, button); required and pattern attributes; GET vs POST.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Ordered",
+        "Unordered and nested lists",
+        "HTML Tables (thead, tbody, tr, th, td)",
+        "Tbody"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 3 Drill: Lists, tables and forms",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "loop_execution_flow"
+      ]
+    },
+    {
+      "day_id": 186,
+      "overall_day": 4,
+      "week_number": 1,
+      "day_number": 4,
+      "title": "Day 4: Semantic HTML and accessibility",
+      "goal": "Study: header, nav, main, section, article, aside, footer; heading hierarchy; alt text, label association, keyboard navigation, ARIA basics; SEO basics (title and description).",
+      "concept_count": 4,
+      "concept_titles": [
+        "Header",
+        "Main",
+        "Section",
+        "Article"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 4 Drill: Semantic HTML and accessibility",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "dom_tree"
+      ]
+    },
+    {
+      "day_id": 187,
+      "overall_day": 5,
+      "week_number": 1,
+      "day_number": 5,
+      "title": "Day 5: Git and GitHub basics",
+      "goal": "Study: repository, commit, branch, merge, remote; init, add, commit, status, log, push, pull; .gitignore; writing clear commit messages; static hosting with GitHub Pages.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Repository",
+        "Commit",
+        "Branch",
+        "Merge"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 5 Drill: Git and GitHub basics",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "control_flow"
+      ]
+    },
+    {
+      "day_id": 188,
+      "overall_day": 6,
+      "week_number": 1,
+      "day_number": 6,
+      "title": "Day 6: Mini-project: personal profile site",
+      "goal": "Study: plan the pages and structure; no new concepts.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Specification & Architecture: personal profile site",
+        "Hands-On Implementation & Core Mechanics — personal profile site",
+        "Testing, Deployment & Documentation — personal profile site"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 6 Drill: Mini-project: personal profile site",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 6,
+      "visualizers": [
+        "dom_tree"
+      ]
+    },
+    {
+      "day_id": 189,
+      "overall_day": 7,
+      "week_number": 1,
+      "day_number": 7,
+      "title": "Day 7: Revision and recap",
+      "goal": "Study: recap quiz on HTTP, HTML elements, forms, semantics and Git commands.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Recap & Concept Consolidation — Weekly Review",
+        "Targeted Code Review & Refactoring — Weekly Review",
+        "Forward Look & Upcoming Stack Preparation — Weekly Review"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 7 Drill: Revision and recap",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 6,
+      "visualizers": [
+        "loop_execution_flow"
+      ]
+    },
+    {
+      "day_id": 190,
+      "overall_day": 8,
+      "week_number": 2,
+      "day_number": 1,
+      "title": "Day 8: Selectors and the cascade",
+      "goal": "Study: linking CSS; element, class, id, attribute and descendant selectors; pseudo-classes (hover, focus, nth-child); specificity, the cascade and inheritance.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Linking CSS Stylesheets",
+        "CSS Element Selectors (Type Selectors)",
+        "CSS Class Selectors & Reusable Component Styling",
+        "Attribute & Descendant Selectors in CSS"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 8 Drill: Selectors and the cascade",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "css_box_model"
+      ]
+    },
+    {
+      "day_id": 191,
+      "overall_day": 9,
+      "week_number": 2,
+      "day_number": 2,
+      "title": "Day 9: Box model, units, colors and typography",
+      "goal": "Study: content, padding, border, margin, box-sizing; px, rem, em, %, vw and vh; hex, rgb and hsl colors; font choices, line-height, spacing scale; display and position (relative, absolute, sticky).",
+      "concept_count": 4,
+      "concept_titles": [
+        "Content",
+        "Padding",
+        "Border",
+        "Margin"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 9 Drill: Box model, units, colors and typography",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "css_box_model"
+      ]
+    },
+    {
+      "day_id": 192,
+      "overall_day": 10,
+      "week_number": 2,
+      "day_number": 3,
+      "title": "Day 10: Flexbox",
+      "goal": "Study: main and cross axis, justify-content, align-items, gap, wrap, flex-grow, flex-shrink and flex-basis; common patterns (navbar, centering, card rows).",
+      "concept_count": 4,
+      "concept_titles": [
+        "Main and cross axis",
+        "Justify-content",
+        "Align-items",
+        "Wrap"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 10 Drill: Flexbox",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "css_box_model"
+      ]
+    },
+    {
+      "day_id": 193,
+      "overall_day": 11,
+      "week_number": 2,
+      "day_number": 4,
+      "title": "Day 11: CSS Grid",
+      "goal": "Study: rows and columns, the fr unit, grid-template-areas, auto-fit with minmax, gap, placing items, Grid vs Flexbox.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Rows and columns",
+        "The fr unit",
+        "Grid-template-areas",
+        "Auto-fit with minmax"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 11 Drill: CSS Grid",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "css_box_model"
+      ]
+    },
+    {
+      "day_id": 194,
+      "overall_day": 12,
+      "week_number": 2,
+      "day_number": 5,
+      "title": "Day 12: Responsive design and media queries",
+      "goal": "Study: mobile-first approach, the viewport meta tag, media queries and breakpoints, responsive images, fluid type with clamp, CSS variables, dark mode with prefers-color-scheme.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Mobile-first approach",
+        "The viewport meta tag",
+        "Media queries and breakpoints",
+        "Responsive images"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 12 Drill: Responsive design and media queries",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "variable_reference_memory"
+      ]
+    },
+    {
+      "day_id": 195,
+      "overall_day": 13,
+      "week_number": 2,
+      "day_number": 6,
+      "title": "Day 13: Mini-project: responsive landing page",
+      "goal": "Study: plan the sections (hero, features, pricing, footer); no new concepts.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Specification & Architecture: responsive landing page",
+        "Hands-On Implementation & Core Mechanics — responsive landing page",
+        "Testing, Deployment & Documentation — responsive landing page"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 13 Drill: Mini-project: responsive landing page",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 6,
+      "visualizers": [
+        "css_box_model"
+      ]
+    },
+    {
+      "day_id": 196,
+      "overall_day": 14,
+      "week_number": 2,
+      "day_number": 7,
+      "title": "Day 14: Revision and recap",
+      "goal": "Study: recap quiz on selectors, box model, Flexbox, Grid and media queries.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Recap & Concept Consolidation — Weekly Review",
+        "Targeted Code Review & Refactoring — Weekly Review",
+        "Forward Look & Upcoming Stack Preparation — Weekly Review"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 14 Drill: Revision and recap",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 6,
+      "visualizers": [
+        "css_box_model"
+      ]
+    }
+  ],
+  "Data Analyst": [
+    {
+      "day_id": 365,
+      "overall_day": 1,
+      "week_number": 1,
+      "day_number": 1,
+      "title": "What is Data Analysis & Role Distinctions",
+      "goal": "Understand the definition of analytics and how Data Analysts differ from Data Engineers and Business Analysts.",
+      "concept_count": 4,
+      "concept_titles": [
+        "What is Data Analysis",
+        "Data Analyst vs Data Engineer",
+        "Data Analyst vs Business Analyst",
+        "Business Value of Analytics"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 1 Task: What is Data Analysis & Role Distinctions",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 366,
+      "overall_day": 2,
+      "week_number": 1,
+      "day_number": 2,
+      "title": "The Four Paradigms of Analytics",
+      "goal": "Differentiate Descriptive, Diagnostic, Predictive, and Prescriptive analytical questions.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Descriptive Analytics (What Happened)",
+        "Diagnostic Analytics (Why It Happened)",
+        "Predictive Analytics (What Will Happen)",
+        "Prescriptive Analytics (What Should We Do)"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 2 Task: The Four Paradigms of Analytics",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 367,
+      "overall_day": 3,
+      "week_number": 1,
+      "day_number": 3,
+      "title": "The 6-Stage End-to-End Data Lifecycle",
+      "goal": "Trace data journeys from initial capture and hygiene through exploratory modeling and decision execution.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Data Collection & Ingestion",
+        "Data Cleaning & Normalization",
+        "Exploratory Data Analysis (EDA)",
+        "Visualization & Executive Reporting"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 3 Task: The 6-Stage End-to-End Data Lifecycle",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 368,
+      "overall_day": 4,
+      "week_number": 1,
+      "day_number": 4,
+      "title": "Data Types, Taxonomies & Structures",
+      "goal": "Classify structured, semi-structured, unstructured, qualitative, and quantitative measurement scales.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Structured vs Semi-Structured Data",
+        "Quantitative Data (Discrete vs Continuous)",
+        "Qualitative Data (Nominal vs Ordinal)",
+        "Measurement Scales (Interval vs Ratio)"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 4 Task: Data Types, Taxonomies & Structures",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 369,
+      "overall_day": 5,
+      "week_number": 1,
+      "day_number": 5,
+      "title": "Analytical Problem Formulation & Business KPIs",
+      "goal": "Deconstruct fuzzy business problems into quantifiable metrics and measurable hypotheses.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Formulating Analytical Questions",
+        "Core Business Metrics (LTV, Churn, CAC)",
+        "Data Governance & Ethics Basics",
+        "Avoiding Confirmation Bias"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 5 Task: Analytical Problem Formulation & Business KPIs",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 370,
+      "overall_day": 6,
+      "week_number": 1,
+      "day_number": 6,
+      "title": "Mini-Project: Analytical Problem Decomposition Case Study",
+      "goal": "Formulate a diagnostic analytics brief for an e-commerce platform suffering declining user retention.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Business Problem Decomposition",
+        "Metric Tree Architecture",
+        "Diagnostic Hypothesis Formulation"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 6 Task: Mini-Project: Analytical Problem Decomposition Case Study",
+          "type": "mini_build",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 6,
+      "visualizers": [
+        "stats_calculator",
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 371,
+      "overall_day": 7,
+      "week_number": 1,
+      "day_number": 7,
+      "title": "Weekly Recap & Knowledge Consolidation",
+      "goal": "Consolidate Week 1 analytical paradigms, lifecycle stages, and metric taxonomy.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Recap & Concept Consolidation",
+        "Targeted Code Review & Case Walkthrough",
+        "Forward Look & Upcoming Stack Preparation"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 7 Task: Weekly Recap & Knowledge Consolidation",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 6,
+      "visualizers": [
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 372,
+      "overall_day": 8,
+      "week_number": 2,
+      "day_number": 1,
+      "title": "Spreadsheet Architecture & Cell References",
+      "goal": "Master absolute ($A$1), relative (A1), and mixed ($A1, A$1) cell references and structured tables.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Relative vs Absolute References ($A$1)",
+        "Mixed Reference Math",
+        "Excel Structured Tables (Table1[Column])",
+        "Keyboard Navigation Shortcuts"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 1 Task: Spreadsheet Architecture & Cell References",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "excel_grid"
+      ]
+    },
+    {
+      "day_id": 373,
+      "overall_day": 9,
+      "week_number": 2,
+      "day_number": 2,
+      "title": "Logical & Conditional Formulas",
+      "goal": "Implement robust multi-branch decision trees using IF, AND, OR, and IFS.",
+      "concept_count": 4,
+      "concept_titles": [
+        "IF Statement Fundamentals",
+        "Combining AND & OR Logic",
+        "Nested IF vs Modern IFS",
+        "Error Handling with IFERROR"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 2 Task: Logical & Conditional Formulas",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 374,
+      "overall_day": 10,
+      "week_number": 2,
+      "day_number": 3,
+      "title": "Lookup & Reference: VLOOKUP to XLOOKUP",
+      "goal": "Retrieve records across tables using VLOOKUP, HLOOKUP, and modern XLOOKUP.",
+      "concept_count": 4,
+      "concept_titles": [
+        "VLOOKUP Syntax & Limitations",
+        "Approximate vs Exact Match (FALSE)",
+        "Modern XLOOKUP Advantages",
+        "Two-Way Lookups with INDEX & MATCH"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 3 Task: Lookup & Reference: VLOOKUP to XLOOKUP",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "database_b_tree",
+        "excel_grid"
+      ]
+    },
+    {
+      "day_id": 375,
+      "overall_day": 11,
+      "week_number": 2,
+      "day_number": 4,
+      "title": "Text Manipulation & Sanitization Functions",
+      "goal": "Clean messy raw text columns using TRIM, CONCAT, UPPER/LOWER/PROPER, and SUBSTITUTE.",
+      "concept_count": 4,
+      "concept_titles": [
+        "TRIM & CLEAN for Whitespace",
+        "CONCAT vs Text Join (&)",
+        "UPPER, LOWER, and PROPER Casing",
+        "FIND, LEFT, RIGHT, and MID Slicing"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 4 Task: Text Manipulation & Sanitization Functions",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "sql_joins",
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 376,
+      "overall_day": 12,
+      "week_number": 2,
+      "day_number": 5,
+      "title": "Date & Time Functions for Period Analysis",
+      "goal": "Calculate durations, fiscal quarters, and tenure using DATEDIF, YEAR, MONTH, and EOMONTH.",
+      "concept_count": 4,
+      "concept_titles": [
+        "Date Serial Number Mechanics",
+        "YEAR, MONTH, and DAY Extraction",
+        "DATEDIF for Tenure Calculation",
+        "EOMONTH for Cohort Grouping"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 5 Task: Date & Time Functions for Period Analysis",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 8,
+      "visualizers": [
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 377,
+      "overall_day": 13,
+      "week_number": 2,
+      "day_number": 6,
+      "title": "Mini-Project: Automated Multi-Table Sales Invoice Auditor",
+      "goal": "Build an automated Excel reconciliation sheet cross-referencing order line items against price catalogs.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Multi-Table Formula Auditing",
+        "Dynamic Pricing Lookup Matrix",
+        "Automated Discrepancy Flagging"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 6 Task: Mini-Project: Automated Multi-Table Sales Invoice Auditor",
+          "type": "mini_build",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 6,
+      "visualizers": [
+        "table_ops"
+      ]
+    },
+    {
+      "day_id": 378,
+      "overall_day": 14,
+      "week_number": 2,
+      "day_number": 7,
+      "title": "Weekly Recap & Formula Speed Drills",
+      "goal": "Verify formula fluency across VLOOKUP, XLOOKUP, INDEX/MATCH, and nested logic.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Recap & Concept Consolidation",
+        "Targeted Code Review & Case Walkthrough",
+        "Forward Look & Upcoming Stack Preparation"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Day 7 Task: Weekly Recap & Formula Speed Drills",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 6,
+      "visualizers": [
+        "table_ops"
+      ]
+    }
+  ],
+  "Forward Deployed Engineer": [
+    {
+      "day_id": 729,
+      "overall_day": 1,
+      "week_number": 1,
+      "day_number": 1,
+      "title": "Customer Discovery, Workflow Analysis & Problem Decomposition — Foundations & Structural Architecture",
+      "goal": "Deconstruct enterprise operational pain points, map legacy business workflows, and scope technical solution boundaries. Establish core structural primitives, environmental configuration, and baseline contracts.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Foundations & Structural Architecture: Core Principles & Conceptual Foundations",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Foundations & Structural Architecture: Operational Mechanics & Syntactic Implementation",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Foundations & Structural Architecture: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition — Foundations & Structural Architecture",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "http_request_response"
+      ]
+    },
+    {
+      "day_id": 730,
+      "overall_day": 2,
+      "week_number": 1,
+      "day_number": 2,
+      "title": "Customer Discovery, Workflow Analysis & Problem Decomposition — Protocol & Data Transformation Models",
+      "goal": "Deconstruct enterprise operational pain points, map legacy business workflows, and scope technical solution boundaries. Design message formats, validate payload schemas, and enforce input invariants.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Protocol & Data Transformation Models: Core Principles & Conceptual Foundations",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Protocol & Data Transformation Models: Operational Mechanics & Syntactic Implementation",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Protocol & Data Transformation Models: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition — Protocol & Data Transformation Models",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "http_request_response"
+      ]
+    },
+    {
+      "day_id": 731,
+      "overall_day": 3,
+      "week_number": 1,
+      "day_number": 3,
+      "title": "Customer Discovery, Workflow Analysis & Problem Decomposition — Core Engine Mechanics & Pipeline Execution",
+      "goal": "Deconstruct enterprise operational pain points, map legacy business workflows, and scope technical solution boundaries. Implement core state transitions, algorithmic workflows, and operational handlers.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Core Engine Mechanics & Pipeline Execution: Core Principles & Conceptual Foundations",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Core Engine Mechanics & Pipeline Execution: Operational Mechanics & Syntactic Implementation",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Core Engine Mechanics & Pipeline Execution: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition — Core Engine Mechanics & Pipeline Execution",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "http_request_response"
+      ]
+    },
+    {
+      "day_id": 732,
+      "overall_day": 4,
+      "week_number": 1,
+      "day_number": 4,
+      "title": "Customer Discovery, Workflow Analysis & Problem Decomposition — Defensive Validation, Edge Cases & Error Recovery",
+      "goal": "Deconstruct enterprise operational pain points, map legacy business workflows, and scope technical solution boundaries. Trap transient network faults, handle boundary exceptions, and implement automated failovers.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Defensive Validation, Edge Cases & Error Recovery: Core Principles & Conceptual Foundations",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Defensive Validation, Edge Cases & Error Recovery: Operational Mechanics & Syntactic Implementation",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Defensive Validation, Edge Cases & Error Recovery: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition — Defensive Validation, Edge Cases & Error Recovery",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "http_request_response"
+      ]
+    },
+    {
+      "day_id": 733,
+      "overall_day": 5,
+      "week_number": 1,
+      "day_number": 5,
+      "title": "Customer Discovery, Workflow Analysis & Problem Decomposition — Performance Tuning, Caching & Resource Management",
+      "goal": "Deconstruct enterprise operational pain points, map legacy business workflows, and scope technical solution boundaries. Optimize execution throughput, eliminate memory leaks, and tune concurrency parameters.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Performance Tuning, Caching & Resource Management: Core Principles & Conceptual Foundations",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Performance Tuning, Caching & Resource Management: Operational Mechanics & Syntactic Implementation",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Performance Tuning, Caching & Resource Management: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition — Performance Tuning, Caching & Resource Management",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "http_request_response"
+      ]
+    },
+    {
+      "day_id": 734,
+      "overall_day": 6,
+      "week_number": 1,
+      "day_number": 6,
+      "title": "Customer Discovery, Workflow Analysis & Problem Decomposition — Hands-On Modular Integration Build",
+      "goal": "Deconstruct enterprise operational pain points, map legacy business workflows, and scope technical solution boundaries. Integrate subsystem components into an end-to-end verified production workflow.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Hands-On Modular Integration Build: Core Principles & Conceptual Foundations",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Hands-On Modular Integration Build: Operational Mechanics & Syntactic Implementation",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Hands-On Modular Integration Build: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition — Hands-On Modular Integration Build",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "http_request_response"
+      ]
+    },
+    {
+      "day_id": 735,
+      "overall_day": 7,
+      "week_number": 1,
+      "day_number": 7,
+      "title": "Customer Discovery, Workflow Analysis & Problem Decomposition — Production Telemetry, Invariants & Architecture Review",
+      "goal": "Deconstruct enterprise operational pain points, map legacy business workflows, and scope technical solution boundaries. Audit system metrics, enforce security invariants, and conduct architectural synthesis.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Production Telemetry, Invariants & Architecture Review: Core Principles & Conceptual Foundations",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Production Telemetry, Invariants & Architecture Review: Operational Mechanics & Syntactic Implementation",
+        "Customer Discovery, Workflow Analysis & Problem Decomposition — Production Telemetry, Invariants & Architecture Review: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Customer Discovery, Workflow Analysis & Problem Decomposition — Production Telemetry, Invariants & Architecture Review",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "http_request_response"
+      ]
+    },
+    {
+      "day_id": 736,
+      "overall_day": 8,
+      "week_number": 2,
+      "day_number": 1,
+      "title": "Python Automation & API Scripting for Enterprise Systems — Foundations & Structural Architecture",
+      "goal": "Write resilient Python automation scripts, transform unstructured client data, and handle transient API errors. Establish core structural primitives, environmental configuration, and baseline contracts.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Python Automation & API Scripting for Enterprise Systems — Foundations & Structural Architecture: Core Principles & Conceptual Foundations",
+        "Python Automation & API Scripting for Enterprise Systems — Foundations & Structural Architecture: Operational Mechanics & Syntactic Implementation",
+        "Python Automation & API Scripting for Enterprise Systems — Foundations & Structural Architecture: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems — Foundations & Structural Architecture",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 737,
+      "overall_day": 9,
+      "week_number": 2,
+      "day_number": 2,
+      "title": "Python Automation & API Scripting for Enterprise Systems — Protocol & Data Transformation Models",
+      "goal": "Write resilient Python automation scripts, transform unstructured client data, and handle transient API errors. Design message formats, validate payload schemas, and enforce input invariants.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Python Automation & API Scripting for Enterprise Systems — Protocol & Data Transformation Models: Core Principles & Conceptual Foundations",
+        "Python Automation & API Scripting for Enterprise Systems — Protocol & Data Transformation Models: Operational Mechanics & Syntactic Implementation",
+        "Python Automation & API Scripting for Enterprise Systems — Protocol & Data Transformation Models: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems — Protocol & Data Transformation Models",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 738,
+      "overall_day": 10,
+      "week_number": 2,
+      "day_number": 3,
+      "title": "Python Automation & API Scripting for Enterprise Systems — Core Engine Mechanics & Pipeline Execution",
+      "goal": "Write resilient Python automation scripts, transform unstructured client data, and handle transient API errors. Implement core state transitions, algorithmic workflows, and operational handlers.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Python Automation & API Scripting for Enterprise Systems — Core Engine Mechanics & Pipeline Execution: Core Principles & Conceptual Foundations",
+        "Python Automation & API Scripting for Enterprise Systems — Core Engine Mechanics & Pipeline Execution: Operational Mechanics & Syntactic Implementation",
+        "Python Automation & API Scripting for Enterprise Systems — Core Engine Mechanics & Pipeline Execution: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems — Core Engine Mechanics & Pipeline Execution",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 739,
+      "overall_day": 11,
+      "week_number": 2,
+      "day_number": 4,
+      "title": "Python Automation & API Scripting for Enterprise Systems — Defensive Validation, Edge Cases & Error Recovery",
+      "goal": "Write resilient Python automation scripts, transform unstructured client data, and handle transient API errors. Trap transient network faults, handle boundary exceptions, and implement automated failovers.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Python Automation & API Scripting for Enterprise Systems — Defensive Validation, Edge Cases & Error Recovery: Core Principles & Conceptual Foundations",
+        "Python Automation & API Scripting for Enterprise Systems — Defensive Validation, Edge Cases & Error Recovery: Operational Mechanics & Syntactic Implementation",
+        "Python Automation & API Scripting for Enterprise Systems — Defensive Validation, Edge Cases & Error Recovery: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems — Defensive Validation, Edge Cases & Error Recovery",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 740,
+      "overall_day": 12,
+      "week_number": 2,
+      "day_number": 5,
+      "title": "Python Automation & API Scripting for Enterprise Systems — Performance Tuning, Caching & Resource Management",
+      "goal": "Write resilient Python automation scripts, transform unstructured client data, and handle transient API errors. Optimize execution throughput, eliminate memory leaks, and tune concurrency parameters.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Python Automation & API Scripting for Enterprise Systems — Performance Tuning, Caching & Resource Management: Core Principles & Conceptual Foundations",
+        "Python Automation & API Scripting for Enterprise Systems — Performance Tuning, Caching & Resource Management: Operational Mechanics & Syntactic Implementation",
+        "Python Automation & API Scripting for Enterprise Systems — Performance Tuning, Caching & Resource Management: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems — Performance Tuning, Caching & Resource Management",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 741,
+      "overall_day": 13,
+      "week_number": 2,
+      "day_number": 6,
+      "title": "Python Automation & API Scripting for Enterprise Systems — Hands-On Modular Integration Build",
+      "goal": "Write resilient Python automation scripts, transform unstructured client data, and handle transient API errors. Integrate subsystem components into an end-to-end verified production workflow.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Python Automation & API Scripting for Enterprise Systems — Hands-On Modular Integration Build: Core Principles & Conceptual Foundations",
+        "Python Automation & API Scripting for Enterprise Systems — Hands-On Modular Integration Build: Operational Mechanics & Syntactic Implementation",
+        "Python Automation & API Scripting for Enterprise Systems — Hands-On Modular Integration Build: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems — Hands-On Modular Integration Build",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    },
+    {
+      "day_id": 742,
+      "overall_day": 14,
+      "week_number": 2,
+      "day_number": 7,
+      "title": "Python Automation & API Scripting for Enterprise Systems — Production Telemetry, Invariants & Architecture Review",
+      "goal": "Write resilient Python automation scripts, transform unstructured client data, and handle transient API errors. Audit system metrics, enforce security invariants, and conduct architectural synthesis.",
+      "concept_count": 3,
+      "concept_titles": [
+        "Python Automation & API Scripting for Enterprise Systems — Production Telemetry, Invariants & Architecture Review: Core Principles & Conceptual Foundations",
+        "Python Automation & API Scripting for Enterprise Systems — Production Telemetry, Invariants & Architecture Review: Operational Mechanics & Syntactic Implementation",
+        "Python Automation & API Scripting for Enterprise Systems — Production Telemetry, Invariants & Architecture Review: Production Invariants & Defensive Verification"
+      ],
+      "task_count": 1,
+      "tasks": [
+        {
+          "title": "Forward Deployed Engineer Daily Challenge: Python Automation & API Scripting for Enterprise Systems — Production Telemetry, Invariants & Architecture Review",
+          "type": "write_code",
+          "has_starter": true,
+          "has_sol": true
+        }
+      ],
+      "mcq_count": 3,
+      "visualizers": [
+        "code_trace"
+      ]
+    }
+  ]
+}

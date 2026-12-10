@@ -1,6 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useId } from "react";
+import {
+  CheckCircle2,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
+  Sparkles,
+  XCircle,
+} from "lucide-react";
 
 export interface CodeTraceStep {
   line: number;
@@ -594,25 +604,25 @@ export default function CodeTraceVisualizer({
 
   return (
     <div
-      className={`w-full dark:bg-slate-950 bg-white dark:text-slate-100 text-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 select-none ${transitionClass}`}
+      className={`w-full bg-white text-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 select-none ${transitionClass}`}
       role="region"
       aria-label={`Code Execution Trace Visualizer: ${lessonLabel}`}
     >
       {/* 1. HEADER BAR */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-100 dark:bg-slate-900/90 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2.5">
           <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+          <span className="text-xs font-bold text-slate-800">
             {lessonLabel}
           </span>
-          <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
             {formattedLanguage}
           </span>
         </div>
 
         {/* Predict Mode Toggle */}
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-600 dark:text-slate-300">
+          <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
             <span>Predict Mode</span>
             <button
               type="button"
@@ -623,11 +633,11 @@ export default function CodeTraceVisualizer({
                 setPendingPredictStep(null);
               }}
               className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent ${transitionClass} focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 ${
-                predictMode ? "bg-amber-500" : "bg-slate-300 dark:bg-slate-700"
+                predictMode ? "bg-amber-600" : "bg-slate-300"
               }`}
             >
               <span
-                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-lg ring-0 ${transitionClass} ${
+                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 ${transitionClass} ${
                   predictMode ? "translate-x-4" : "translate-x-0"
                 }`}
               />
@@ -639,45 +649,55 @@ export default function CodeTraceVisualizer({
       {/* 2. PREDICT MODE MODAL / CALLOUT (When pending prediction) */}
       {pendingPredictStep !== null && (
         <div
-          className={`p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 dark:bg-amber-950/40 space-y-3 ${transitionClass}`}
+          className={`p-4 rounded-xl border border-amber-300 bg-amber-50/70 space-y-3 ${transitionClass}`}
           aria-live="polite"
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-lg">🔮</span>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+              <Sparkles className="w-4 h-4 text-amber-700" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800">
                 Predict Mode: What happens next?
               </h4>
             </div>
             {predictionFeedback && (
               <span
-                className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                className={`text-xs font-bold px-2.5 py-1 rounded-full inline-flex items-center gap-1 ${
                   predictionFeedback === "correct"
-                    ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-                    : "bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30"
+                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    : "bg-rose-50 text-rose-700 border border-rose-200"
                 }`}
               >
-                {predictionFeedback === "correct" ? "✓ Correct Prediction!" : "✗ Incorrect - Revealing Step..."}
+                {predictionFeedback === "correct" ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Correct Prediction!</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>Incorrect - Revealing Step...</span>
+                  </>
+                )}
               </span>
             )}
           </div>
 
-          <p className="text-xs text-slate-700 dark:text-slate-300">
+          <p className="text-xs text-slate-700">
             Before advancing to Step {pendingPredictStep + 1}, predict the state change:
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {predictChoices.map((choice) => {
               const isSelected = selectedChoiceId === choice.id;
-              let choiceStyle = "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 hover:border-amber-500";
+              let choiceStyle = "bg-white border-slate-300 text-slate-800 hover:border-amber-500";
 
               if (selectedChoiceId) {
                 if (choice.isCorrect) {
-                  choiceStyle = "bg-emerald-500/20 border-emerald-500 text-emerald-800 dark:text-emerald-300 font-bold";
+                  choiceStyle = "bg-emerald-50 border-emerald-500 text-emerald-800 font-bold";
                 } else if (isSelected && !choice.isCorrect) {
-                  choiceStyle = "bg-rose-500/20 border-rose-500 text-rose-800 dark:text-rose-300 line-through";
+                  choiceStyle = "bg-rose-50 border-rose-500 text-rose-800 line-through";
                 } else {
-                  choiceStyle = "opacity-40 border-slate-300 dark:border-slate-800";
+                  choiceStyle = "opacity-50 border-slate-200 text-slate-500";
                 }
               }
 
@@ -699,10 +719,10 @@ export default function CodeTraceVisualizer({
       {/* 3. MAIN WORKSPACE (Code Panel + Variables Panel) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* CODE PANEL (Col 7) */}
-        <div className="lg:col-span-7 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4 font-mono text-xs overflow-x-auto space-y-1">
-          <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 pb-2 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+        <div className="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4 font-mono text-xs overflow-x-auto space-y-1">
+          <div className="text-[10px] uppercase font-bold text-slate-500 pb-2 border-b border-slate-200 flex justify-between items-center">
             <span>Source Code</span>
-            <span className="text-[10px] text-slate-400">Line {currentStep.line}</span>
+            <span className="text-[10px] text-slate-500">Line {currentStep.line}</span>
           </div>
 
           <div className="pt-2 space-y-0.5">
@@ -715,11 +735,11 @@ export default function CodeTraceVisualizer({
                   key={lineNum}
                   className={`flex items-start gap-3 px-2 py-1 rounded ${transitionClass} ${
                     isActive
-                      ? "border-l-4 border-amber-500 bg-amber-500/10 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 font-bold"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50"
+                      ? "border-l-4 border-amber-500 bg-amber-50 text-amber-950 font-bold"
+                      : "text-slate-700 hover:bg-slate-100"
                   }`}
                 >
-                  <span className="w-6 text-right select-none text-slate-400 dark:text-slate-600 shrink-0 font-mono text-[11px]">
+                  <span className="w-6 text-right select-none text-slate-400 shrink-0 font-mono text-[11px]">
                     {lineNum}
                   </span>
                   <span className="break-all whitespace-pre-wrap flex-1">{lineText}</span>
@@ -732,14 +752,14 @@ export default function CodeTraceVisualizer({
         {/* VARIABLES & STATE PANEL (Col 5) */}
         <div className="lg:col-span-5 space-y-4">
           {/* Variable Watch Panel */}
-          <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-xs space-y-2">
-            <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 pb-1.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-2">
+            <div className="text-[10px] uppercase font-bold text-slate-500 pb-1.5 border-b border-slate-200 flex justify-between items-center">
               <span>Variables Watch</span>
-              <span className="text-[10px] font-mono text-slate-400">Scope: Local</span>
+              <span className="text-[10px] font-mono text-slate-500">Scope: Local</span>
             </div>
 
             {allVariableKeys.length === 0 ? (
-              <div className="text-slate-500 dark:text-slate-600 italic text-xs py-2">
+              <div className="text-slate-500 italic text-xs py-2">
                 No variables tracked.
               </div>
             ) : (
@@ -755,29 +775,29 @@ export default function CodeTraceVisualizer({
                       key={key}
                       className={`p-2.5 rounded-lg border ${transitionClass} ${
                         hasChanged
-                          ? "border-amber-500 ring-2 ring-amber-400/30 bg-amber-500/10 dark:bg-amber-500/10"
-                          : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/80"
+                          ? "border-amber-400 ring-2 ring-amber-300/40 bg-amber-50/70"
+                          : "border-slate-200 bg-white"
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-indigo-600 dark:text-indigo-400 font-bold text-xs">{key}</span>
+                        <span className="text-indigo-700 font-bold text-xs">{key}</span>
                         {hasChanged && (
-                          <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-tighter">
+                          <span className="text-[9px] font-bold text-amber-700 uppercase tracking-tighter">
                             Changed
                           </span>
                         )}
                       </div>
 
-                      <div className="mt-1 text-sm font-bold text-slate-800 dark:text-slate-200 break-words">
+                      <div className="mt-1 text-sm font-bold text-slate-900 break-words">
                         {isCreated ? (
                           typeof val === "object" ? JSON.stringify(val) : String(val)
                         ) : (
-                          <span className="text-slate-400 dark:text-slate-600 font-normal">-</span>
+                          <span className="text-slate-400 font-normal">-</span>
                         )}
                       </div>
 
                       {hasChanged && changeInfo.prevVal !== undefined && (
-                        <div className="text-[10px] text-amber-600 dark:text-amber-400/90 font-mono mt-0.5">
+                        <div className="text-[10px] text-amber-700 font-mono mt-0.5">
                           was: {String(changeInfo.prevVal)}
                         </div>
                       )}
@@ -790,19 +810,19 @@ export default function CodeTraceVisualizer({
 
           {/* Optional Java Call Stack Panel (Show only when current step has frames) */}
           {currentStep.call_stack && currentStep.call_stack.length > 0 && (
-            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-xs space-y-2">
-              <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 pb-1 border-b border-slate-200 dark:border-slate-800 flex justify-between">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-2">
+              <div className="text-[10px] uppercase font-bold text-slate-500 pb-1 border-b border-slate-200 flex justify-between">
                 <span>Call Stack</span>
-                <span className="text-[10px] text-indigo-500 font-mono">Frames: {currentStep.call_stack.length}</span>
+                <span className="text-[10px] text-indigo-700 font-mono">Frames: {currentStep.call_stack.length}</span>
               </div>
               <div className="space-y-1.5 pt-1 font-mono text-xs">
                 {currentStep.call_stack.map((frame, i) => (
                   <div
                     key={i}
-                    className="p-2 rounded bg-indigo-500/10 border border-indigo-500/20 text-indigo-800 dark:text-indigo-300 flex justify-between items-center"
+                    className="p-2 rounded bg-indigo-50 border border-indigo-200 text-indigo-900 flex justify-between items-center"
                   >
                     <span className="font-bold">{frame.fn}()</span>
-                    <span className="text-[10px] opacity-80">Line {frame.line}</span>
+                    <span className="text-[10px] text-indigo-700">Line {frame.line}</span>
                   </div>
                 ))}
               </div>
@@ -811,23 +831,23 @@ export default function CodeTraceVisualizer({
 
           {/* Optional Heap Objects Panel (Show only when current step has heap objects) */}
           {currentStep.heap_objects && currentStep.heap_objects.length > 0 && (
-            <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 text-xs space-y-2">
-              <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 pb-1 border-b border-slate-200 dark:border-slate-800 flex justify-between">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-2">
+              <div className="text-[10px] uppercase font-bold text-slate-500 pb-1 border-b border-slate-200 flex justify-between">
                 <span>JVM / Heap Objects</span>
-                <span className="text-[10px] text-emerald-500 font-mono">Objects: {currentStep.heap_objects.length}</span>
+                <span className="text-[10px] text-emerald-700 font-mono">Objects: {currentStep.heap_objects.length}</span>
               </div>
               <div className="space-y-1.5 pt-1 font-mono text-xs">
                 {currentStep.heap_objects.map((obj, i) => (
-                  <div key={i} className="p-2 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300">
+                  <div key={i} className="p-2 rounded bg-emerald-50 border border-emerald-200 text-emerald-900">
                     <div className="flex justify-between text-[11px] font-bold">
                       <span>{obj.type}</span>
-                      <span className="text-[10px] opacity-75">{obj.id}</span>
+                      <span className="text-[10px] text-emerald-700">{obj.id}</span>
                     </div>
                     {obj.fields && (
-                      <div className="text-[10px] mt-1 space-y-0.5 text-slate-700 dark:text-slate-300">
+                      <div className="text-[10px] mt-1 space-y-0.5 text-slate-700">
                         {Object.entries(obj.fields).map(([fk, fv]) => (
                           <div key={fk} className="flex justify-between">
-                            <span className="opacity-75">{fk}:</span>
+                            <span className="text-slate-500">{fk}:</span>
                             <span>{String(fv)}</span>
                           </div>
                         ))}
@@ -840,21 +860,21 @@ export default function CodeTraceVisualizer({
           )}
 
           {/* Terminal Console Output */}
-          <div className="bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-xs space-y-1 font-mono">
-            <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 pb-1 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1 font-mono">
+            <div className="text-[10px] uppercase font-bold text-slate-500 pb-1 border-b border-slate-200 flex justify-between items-center">
               <span>Terminal Console (sys.stdout)</span>
-              <span className="text-emerald-500 font-bold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+              <span className="text-emerald-700 font-bold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                 Live
               </span>
             </div>
-            <div className="min-h-[50px] max-h-[120px] overflow-y-auto text-slate-800 dark:text-slate-200 space-y-0.5 pt-1 text-[11px]">
+            <div className="min-h-[50px] max-h-[120px] overflow-y-auto text-slate-800 space-y-0.5 pt-1 text-[11px]">
               {currentStep.output ? (
                 currentStep.output.split("\n").map((outLine, idx) => (
                   <div key={idx} className="leading-snug">{outLine}</div>
                 ))
               ) : (
-                <span className="text-slate-400 dark:text-slate-600 italic">No output printed yet.</span>
+                <span className="text-slate-500 italic">No output printed yet.</span>
               )}
             </div>
           </div>
@@ -863,58 +883,62 @@ export default function CodeTraceVisualizer({
 
       {/* 4. CAPTION AREA (aria-live="polite") */}
       <div
-        className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3"
+        className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3"
         aria-live="polite"
       >
         <div className="flex items-start gap-2.5">
-          <span className="w-5 h-5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+          <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
             {currentStepIdx + 1}
           </span>
-          <p className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
+          <p className="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">
             {currentStep.caption}
           </p>
         </div>
       </div>
 
       {/* 5. CONTROLS BAR */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-200 dark:border-slate-800 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 text-xs">
         {/* Buttons: Back, Step, Play, Reset */}
         <div className="flex items-center gap-2">
           <button
             onClick={handleStepBack}
             disabled={currentStepIdx === 0}
             title="Step Back (Left Arrow)"
-            className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold transition disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold transition disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 inline-flex items-center gap-1"
           >
-            ⏮ Back
+            <SkipBack className="w-3.5 h-3.5" />
+            <span>Back</span>
           </button>
           <button
             onClick={handleStepForward}
             disabled={currentStepIdx >= totalSteps - 1}
             title="Step Forward (Right Arrow)"
-            className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold transition disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
+            className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 inline-flex items-center gap-1"
           >
-            Step ⏭
+            <span>Step</span>
+            <SkipForward className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={handleTogglePlay}
             title="Auto-Play 1.2s (Spacebar)"
-            className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
+            className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 inline-flex items-center gap-1.5"
           >
-            {isPlaying ? "⏸ Pause" : "▶ Play"}
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isPlaying ? "Pause" : "Play"}</span>
           </button>
           <button
             onClick={handleReset}
             title="Reset to Step 1"
-            className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
+            className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 inline-flex items-center gap-1"
           >
-            ↺ Reset
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset</span>
           </button>
         </div>
 
         {/* Counter: Step X of Y */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-mono font-bold text-slate-600">
             Step {currentStepIdx + 1} of {totalSteps}
           </span>
         </div>

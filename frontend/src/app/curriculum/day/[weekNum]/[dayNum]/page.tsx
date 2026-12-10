@@ -16,6 +16,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { curriculumApi } from "@/lib/api";
+import { enforceRoleAccess } from "@/lib/auth";
 import { CurriculumDay, Concept, TodaysDrillResponse } from "@/types/curriculum";
 import ConceptReader from "@/components/curriculum/ConceptReader";
 import TaskCard from "@/components/curriculum/TaskCard";
@@ -69,8 +70,9 @@ export default function CurriculumDayRunnerPage() {
   };
 
   useEffect(() => {
+    if (!enforceRoleAccess(router, ["student", "head_admin"])) return;
     loadDay();
-  }, [weekNum, dayNum]);
+  }, [weekNum, dayNum, router]);
 
   const handleConceptFinished = () => {
     setActiveConcept(null);
@@ -189,20 +191,37 @@ export default function CurriculumDayRunnerPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 pb-24 space-y-8">
       {/* Top Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-slate-500">
-        <Link href="/dashboard" className="hover:text-indigo-600 transition">
-          Dashboard
-        </Link>
-        <span>/</span>
-        <Link href="/curriculum" className="hover:text-indigo-600 transition">
-          Curriculum
-        </Link>
-        <span>/</span>
-        <Link href={`/curriculum/week/${weekNum}`} className="hover:text-indigo-600 transition">
-          Week {weekNum}
-        </Link>
-        <span>/</span>
-        <span className="text-slate-800 font-semibold">Day {dayNum}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs text-slate-500">
+          <Link href="/dashboard" className="hover:text-indigo-600 transition">
+            Dashboard
+          </Link>
+          <span>/</span>
+          <Link href="/curriculum" className="hover:text-indigo-600 transition">
+            Curriculum
+          </Link>
+          <span>/</span>
+          <Link href={`/curriculum/week/${weekNum}`} className="hover:text-indigo-600 transition">
+            Week {weekNum}
+          </Link>
+          <span>/</span>
+          <span className="text-slate-800 font-semibold">Day {dayNum}</span>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs font-semibold">
+          <Link
+            href="/today"
+            className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+          >
+            Today&apos;s Drill
+          </Link>
+          <Link
+            href="/projects"
+            className="px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition"
+          >
+            Projects
+          </Link>
+        </div>
       </div>
 
       {/* Header & Pacing Card */}
@@ -371,9 +390,15 @@ export default function CurriculumDayRunnerPage() {
 
                 <div className="flex items-center gap-2.5 shrink-0">
                   {isDone ? (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5 text-emerald-600" /> Passed
-                    </span>
+                    (concept.quick_checks?.length || 0) > 0 ? (
+                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center gap-1.5">
+                        <Check className="w-3.5 h-3.5 text-emerald-600" /> Passed
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200/80 flex items-center gap-1.5">
+                        <Check className="w-3.5 h-3.5 text-sky-600" /> Reviewed
+                      </span>
+                    )
                   ) : needsRev ? (
                     <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center gap-1.5">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-600" /> Review
@@ -421,7 +446,7 @@ export default function CurriculumDayRunnerPage() {
             </div>
             <h3 className="text-sm font-bold text-slate-800">Practice Tasks are Gated</h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-              Please complete all {concepts.length} concepts and pass the quick checks above to unlock your hands-on coding tasks.
+              Please review and complete all {concepts.length} concepts above to unlock your hands-on practice tasks.
             </p>
           </div>
         ) : (
@@ -523,6 +548,30 @@ export default function CurriculumDayRunnerPage() {
               )}
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Quick links after completing day */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <Link
+          href={`/curriculum/week/${weekNum}`}
+          className="text-xs font-semibold text-slate-600 hover:text-indigo-600 transition"
+        >
+          &larr; Back to Week {weekNum} Overview
+        </Link>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/curriculum"
+            className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
+            Spaced Revision &amp; Semester Plan
+          </Link>
+          <Link
+            href="/projects"
+            className="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition"
+          >
+            Apply Skills in Projects &rarr;
+          </Link>
         </div>
       </div>
 

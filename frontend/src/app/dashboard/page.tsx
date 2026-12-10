@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { planApi, profileApi, authApi, domainApi, activityApi, diagnosticApi, checkpointApi, cohortApi, curriculumApi } from "@/lib/api";
-import { isAuthenticated, getUser } from "@/lib/auth";
+import { planApi, profileApi, authApi, domainApi, activityApi, diagnosticApi, checkpointApi, cohortApi, curriculumApi, isDomainInAuthoring } from "@/lib/api";
+import { enforceRoleAccess, getUser } from "@/lib/auth";
 import {
   PlanSummaryResponse,
   PlanResponse,
@@ -17,7 +17,7 @@ import {
   DiagnosticResult,
   CheckpointSummaryResponse,
 } from "@/types";
-import { TodaysDrillResponse } from "@/types/curriculum";
+import { TodaysDrillResponse, StudentPathResponse } from "@/types/curriculum";
 import PlanCard from "@/components/PlanCard";
 import DomainDiscoveryModal from "@/components/DomainDiscoveryModal";
 import {
@@ -39,6 +39,8 @@ import {
   BarChart3,
   Sparkles,
   ArrowRight,
+  GraduationCap,
+  FolderKanban,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -46,6 +48,7 @@ export default function DashboardPage() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [todayDrill, setTodayDrill] = useState<TodaysDrillResponse | null>(null);
+  const [studentPath, setStudentPath] = useState<StudentPathResponse | null>(null);
   const [domains, setDomains] = useState<Domain[]>([]);
   const [plans, setPlans] = useState<PlanSummaryResponse[]>([]);
   const [fullLatestPlan, setFullLatestPlan] = useState<PlanResponse | null>(null);
@@ -81,7 +84,7 @@ export default function DashboardPage() {
       // 2. Fetch current user info and available domains
       const [remoteUser, domainList] = await Promise.all([
         getUser() ? Promise.resolve(getUser()!) : authApi.getMe(),
-        domainApi.list().catch(() => []),
+        domainApi.listRegistryAll().catch(() => domainApi.list().catch(() => [])),
       ]);
       setCurrentUser(remoteUser);
       setDomains(domainList);
@@ -133,12 +136,17 @@ export default function DashboardPage() {
         setActiveOpenCheckpoint(null);
       }
 
-      // 7. Fetch today's curriculum drill
+      // 7. Fetch today's curriculum drill & multi-semester path
       try {
-        const drill = await curriculumApi.getTodayDrill();
+        const [drill, pathData] = await Promise.all([
+          curriculumApi.getTodayDrill().catch(() => null),
+          curriculumApi.getStudentPath().catch(() => null),
+        ]);
         setTodayDrill(drill);
+        setStudentPath(pathData);
       } catch (e) {
         setTodayDrill(null);
+        setStudentPath(null);
       }
     } catch (err: any) {
       if (err.status === 401) {
@@ -154,8 +162,7 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    if (!isAuthenticated()) {
-      router.push("/login");
+    if (!enforceRoleAccess(router, ["student"])) {
       return;
     }
     loadData();
@@ -225,6 +232,17 @@ export default function DashboardPage() {
 
   const handleChangeDomain = async () => {
     if (!newDomainId) return;
+    const targetDomain = domains.find((d) => d.id === newDomainId);
+    if (targetDomain) {
+      if (targetDomain.status === "COMING_SOON") {
+        setError(`The ${targetDomain.name} track is coming soon. Enrollment is currently open for active tracks.`);
+        return;
+      }
+      if (isDomainInAuthoring(targetDomain) || targetDomain.status === "AUTHORING_ONLY" || !targetDomain.is_enrollable) {
+        setError("The Forward Deployed Engineer track is currently in authoring. Please select an active track.");
+        return;
+      }
+    }
     try {
       setChangingDomain(true);
       await profileApi.changeDomain(newDomainId);
@@ -382,6 +400,56 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* R-13 Semester Learning Context Strip */}
+      {studentPath && (
+        <div className="mb-6 bg-white rounded-2xl border border-indigo-200/80 p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center shrink-0">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  {studentPath.program_code} &middot; Semester {studentPath.current_semester || 1} of{" "}
+                  {studentPath.total_semesters || (studentPath.program_code === "MCA" ? 4 : 6)}
+                </span>
+                <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full">
+                  {studentPath.weekly_study_hours || 10} hrs/wk &bull; {studentPath.usable_weeks_per_semester} usable wks
+                </span>
+                {studentPath.starting_knowledge && (
+                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full capitalize">
+                    {studentPath.starting_knowledge} Start
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-600">
+                {studentPath.remaining_semesters ?? studentPath.set_count} remaining semester
+                {(studentPath.remaining_semesters ?? studentPath.set_count) === 1 ? "" : "s"} &middot; Active Set{" "}
+                <strong className="text-slate-900">
+                  {studentPath.current_set_number} of {studentPath.set_count}
+                </strong>{" "}
+                ({studentPath.domain_name})
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href="/curriculum"
+              className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition"
+            >
+              Semester Plan &amp; Revision
+            </Link>
+            <Link
+              href="/projects"
+              className="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition"
+            >
+              Practical Projects
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Active Checkpoint Open Banner */}
       {activeOpenCheckpoint && plans.length > 0 && (
@@ -651,9 +719,19 @@ export default function DashboardPage() {
                       Starting Skills Benchmark
                     </span>
                     {diagnosticResult ? (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        {diagnosticResult.score}/{diagnosticResult.total_questions} Correct ({diagnosticResult.percentage}%)
-                      </span>
+                      diagnosticResult.evaluation_mode === "not_assessed" ? (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                          Direct Beginner Entry · Unassessed
+                        </span>
+                      ) : diagnosticResult.evaluation_mode === "inconclusive" ? (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800">
+                          Diagnostic Inconclusive · Fundamentals Track
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                          {diagnosticResult.score}/{diagnosticResult.total_questions} Correct ({diagnosticResult.percentage !== null ? `${Math.round(diagnosticResult.percentage)}%` : ""})
+                        </span>
+                      )
                     ) : (
                       <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
                         Assessed via Onboarding
@@ -813,10 +891,54 @@ export default function DashboardPage() {
                 </div>
               </Link>
 
-              {/* Hub 5: Portfolio & Resume Builder */}
+              {/* Hub 5: Practical Projects */}
+              <Link
+                href="/projects"
+                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-indigo-400 hover:shadow-xs transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-10 h-10 rounded-lg bg-indigo-50 group-hover:bg-indigo-600 text-indigo-600 group-hover:text-white flex items-center justify-center transition-colors mb-3">
+                    <FolderKanban className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-slate-900 group-hover:text-indigo-600 text-sm mb-1 transition-colors">
+                    Practical Engineering Projects
+                  </h3>
+                  <p className="text-xs text-slate-500 leading-relaxed mb-4">
+                    Build verifiable projects across core tracks with hidden test suites, fault repair milestones, and Socratic defense.
+                  </p>
+                </div>
+                <div className="flex items-center text-xs font-bold text-indigo-600 group-hover:translate-x-1 transition-transform">
+                  <span>Browse Projects</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </div>
+              </Link>
+
+              {/* Hub 6: Verified Credentials & Portfolio */}
+              <Link
+                href="/portfolio"
+                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-emerald-400 hover:shadow-xs transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-10 h-10 rounded-lg bg-emerald-50 group-hover:bg-emerald-600 text-emerald-600 group-hover:text-white flex items-center justify-center transition-colors mb-3">
+                    <Award className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-bold text-slate-900 group-hover:text-emerald-600 text-sm mb-1 transition-colors">
+                    Verified Credentials Wallet
+                  </h3>
+                  <p className="text-xs text-slate-500 leading-relaxed mb-4">
+                    Review your completed project tracks and cryptographically signed HMAC credentials shareable with recruiters.
+                  </p>
+                </div>
+                <div className="flex items-center text-xs font-bold text-emerald-600 group-hover:translate-x-1 transition-transform">
+                  <span>Open Portfolio &amp; Credentials</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </div>
+              </Link>
+
+              {/* Hub 7: Portfolio & Resume Builder */}
               <Link
                 href={`/plan/${latestPlan.id}/portfolio`}
-                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-400 hover:shadow-xs transition-all flex flex-col justify-between sm:col-span-2 lg:col-span-2"
+                className="group p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-400 hover:shadow-xs transition-all flex flex-col justify-between sm:col-span-2 lg:col-span-3"
               >
                 <div>
                   <div className="w-10 h-10 rounded-lg bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white flex items-center justify-center transition-colors mb-3">
@@ -1309,34 +1431,65 @@ export default function DashboardPage() {
             </div>
 
             <div className="space-y-2 mb-6 max-h-60 overflow-y-auto pr-1">
-              {domains.map((d) => (
-                <label
-                  key={d.id}
-                  className={`flex items-start justify-between p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
-                    newDomainId === d.id
-                      ? "border-indigo-600 bg-indigo-50/40"
-                      : "border-slate-200 hover:border-indigo-200 bg-white"
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <input
-                      type="radio"
-                      name="new_domain"
-                      checked={newDomainId === d.id}
-                      onChange={() => setNewDomainId(d.id)}
-                      className="mt-0.5 text-indigo-600 focus:ring-indigo-500"
-                    />
-                    <div>
-                      <span className="text-xs font-bold text-slate-900 block">
-                        {d.name}
-                      </span>
-                      <span className="text-[11px] text-slate-500 line-clamp-1">
-                        {d.description}
-                      </span>
+              {domains.map((d) => {
+                const isAuthoring = isDomainInAuthoring(d) || d.status === "AUTHORING_ONLY";
+                const isComingSoon = d.status === "COMING_SOON";
+                const isEnrollable = d.is_enrollable && !isAuthoring && !isComingSoon;
+                return (
+                  <label
+                    key={d.id}
+                    className={`flex items-start justify-between p-3.5 rounded-xl border-2 transition-all ${
+                      !isEnrollable
+                        ? "border-slate-200 bg-slate-50/70 opacity-60 cursor-not-allowed"
+                        : newDomainId === d.id
+                        ? "border-indigo-600 bg-indigo-50/40 cursor-pointer"
+                        : "border-slate-200 hover:border-indigo-200 bg-white cursor-pointer"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="radio"
+                        name="new_domain"
+                        disabled={!isEnrollable}
+                        checked={newDomainId === d.id}
+                        onChange={() => {
+                          if (isEnrollable) setNewDomainId(d.id);
+                        }}
+                        className="mt-0.5 text-indigo-600 focus:ring-indigo-500 disabled:opacity-40"
+                      />
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-bold text-slate-900 block">
+                            {d.name}
+                          </span>
+                          {isAuthoring && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.2 rounded">
+                              In Authoring
+                            </span>
+                          )}
+                          {isComingSoon && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border border-slate-300 px-1.5 py-0.2 rounded">
+                              Coming Soon
+                            </span>
+                          )}
+                          {isEnrollable && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 border border-emerald-300 px-1.5 py-0.2 rounded">
+                              Active
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[11px] text-slate-500 line-clamp-1">
+                          {isAuthoring
+                            ? "Curriculum in active development — enrollment paused."
+                            : isComingSoon
+                            ? "Proposed career domain — coming soon."
+                            : d.description}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </label>
-              ))}
+                  </label>
+                );
+              })}
             </div>
 
             <div className="flex items-center justify-end gap-3">
@@ -1367,6 +1520,11 @@ export default function DashboardPage() {
         onClose={() => setShowDiscoveryModal(false)}
         domains={domains}
         onSelectDomain={async (domainId) => {
+          const targetDomain = domains.find((d) => d.id === domainId);
+          if (targetDomain && isDomainInAuthoring(targetDomain)) {
+            setError("The Forward Deployed Engineer track is currently in authoring. Please select an active track.");
+            return;
+          }
           try {
             setChangingDomain(true);
             await profileApi.changeDomain(domainId);

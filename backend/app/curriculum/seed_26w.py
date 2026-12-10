@@ -159,9 +159,9 @@ def seed_26_weeks_curriculum(db: Session, domain_id: int = 3) -> dict[str, int]:
                         question=f"In {topic['title']}, what is the primary operational mechanism?",
                         options=[
                             f"Evaluates expressions and enforces architectural guarantees for {topic['title']}",
-                            "Bypasses runtime validation and causes silent memory corruption",
-                            "Transforms code into untyped binary without compilation",
-                            "Disables interpreter memory checks",
+                            "Delegates all instruction dispatching to non-blocking OS kernel routines",
+                            "Converts higher-level abstractions into static global constants",
+                            "Bypasses lexical scoping checks to accelerate execution",
                         ],
                         correct_option_index=0,
                         explanation=f"{topic['title']} enforces core invariants and predictable runtime execution.",

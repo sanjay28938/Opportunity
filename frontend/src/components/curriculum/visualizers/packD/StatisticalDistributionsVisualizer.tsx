@@ -56,35 +56,35 @@ export default function StatisticalDistributionsVisualizer({
   const clampedX = Math.max(10, Math.min(svgWidth - 10, sampleNormalizedX));
 
   return (
-    <div className="space-y-4 text-slate-200 select-none">
+    <div className="space-y-4 text-slate-800 select-none">
       {/* Top Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-purple-400 font-bold uppercase tracking-wider">
+          <span className="text-xs text-purple-700 font-bold uppercase tracking-wider">
             📐 Normal Distribution &amp; Hypothesis Significance Curve
           </span>
-          <span className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full border border-purple-500/30 font-mono">
+          <span className="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full border border-purple-500/30 font-mono">
             Gaussian PDF
           </span>
         </div>
 
         <div className="flex items-center gap-3 font-mono text-xs">
-          <span className="text-slate-400">
-            &mu; = <strong className="text-purple-300">{mean}</strong>
+          <span className="text-slate-600">
+            &mu; = <strong className="text-purple-700">{mean}</strong>
           </span>
-          <span className="text-slate-400">
-            &sigma; = <strong className="text-purple-300">{stdDev}</strong>
+          <span className="text-slate-600">
+            &sigma; = <strong className="text-purple-700">{stdDev}</strong>
           </span>
-          <span className="text-slate-400">
-            X = <strong className="text-amber-300">{sampleValue}</strong>
+          <span className="text-slate-600">
+            X = <strong className="text-amber-700">{sampleValue}</strong>
           </span>
         </div>
       </div>
 
       {/* Interactive Sliders */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
         <div>
-          <label className="text-[10px] text-slate-400 block mb-1 font-mono">
+          <label className="text-[10px] text-slate-600 block mb-1 font-mono">
             Population Mean (&mu;): {mean}
           </label>
           <input
@@ -98,7 +98,7 @@ export default function StatisticalDistributionsVisualizer({
         </div>
 
         <div>
-          <label className="text-[10px] text-slate-400 block mb-1 font-mono">
+          <label className="text-[10px] text-slate-600 block mb-1 font-mono">
             Standard Dev (&sigma;): {stdDev}
           </label>
           <input
@@ -112,7 +112,7 @@ export default function StatisticalDistributionsVisualizer({
         </div>
 
         <div>
-          <label className="text-[10px] text-slate-400 block mb-1 font-mono">
+          <label className="text-[10px] text-slate-600 block mb-1 font-mono">
             Sample Metric (X): {sampleValue}
           </label>
           <input
@@ -127,7 +127,7 @@ export default function StatisticalDistributionsVisualizer({
       </div>
 
       {/* Interactive Distribution Graph */}
-      <div className="bg-slate-950 rounded-xl border border-slate-800 p-4 relative overflow-hidden">
+      <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 relative overflow-hidden">
         <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-44 overflow-visible">
           {/* Shaded Rejection Regions (Z < -1.96 and Z > +1.96) */}
           <rect
@@ -159,7 +159,7 @@ export default function StatisticalDistributionsVisualizer({
             const x = ((sigma + 3.5) / 7) * svgWidth;
             return (
               <g key={sigma}>
-                <line x1={x} y1={10} x2={x} y2={svgHeight} stroke="#334155" strokeDasharray="3,3" />
+                <line x1={x} y1={10} x2={x} y2={svgHeight} stroke="#cbd5e1" strokeDasharray="3,3" />
                 <text x={x} y={svgHeight + 14} fill="#64748b" fontSize="9" textAnchor="middle" fontFamily="monospace">
                   {sigma === 0 ? "μ" : `${sigma > 0 ? "+" : ""}${sigma}σ`}
                 </text>
@@ -184,21 +184,21 @@ export default function StatisticalDistributionsVisualizer({
         </svg>
 
         {/* Floating Metrics Badge */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-3 text-xs">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-slate-400">Calculated Z-Score:</span>
-            <span className="text-amber-300 font-mono font-bold">
+            <span className="text-slate-600">Calculated Z-Score:</span>
+            <span className="text-amber-700 font-mono font-bold">
               Z = ({sampleValue} - {mean}) / {stdDev} = {zScore.toFixed(2)}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-slate-400">Hypothesis Verdict (&alpha; = 0.05):</span>
+            <span className="text-slate-600">Hypothesis Verdict (&alpha; = 0.05):</span>
             <span
               className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold ${
                 isSignificant
-                  ? "bg-red-500/20 text-red-300 border border-red-500/40"
-                  : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                  ? "bg-red-500/20 text-red-700 border border-red-500/40"
+                  : "bg-emerald-100 text-emerald-700 border border-emerald-500/40"
               }`}
             >
               {isSignificant ? "Reject H0 (Statistically Significant!)" : "Fail to Reject H0 (Normal Variance)"}
@@ -208,10 +208,10 @@ export default function StatisticalDistributionsVisualizer({
       </div>
 
       {/* Explanation Banner */}
-      <div className="bg-slate-900/80 border border-slate-800 p-3 rounded-xl flex items-center justify-between text-xs">
+      <div className="bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <span className="text-purple-400 font-bold">📊 Empirical Rule (68-95-99.7):</span>
-          <span className="text-slate-300">
+          <span className="text-purple-700 font-bold">📊 Empirical Rule (68-95-99.7):</span>
+          <span className="text-slate-700">
             68.2% of data lies within &plusmn;1&sigma;, 95.4% within &plusmn;2&sigma;, and 99.7% within &plusmn;3&sigma;. Any
             sample with |Z| &gt; 1.96 has less than a 5% probability of occurring by random chance.
           </span>

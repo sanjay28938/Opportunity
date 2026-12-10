@@ -32,6 +32,7 @@ import {
 } from "@/types/curriculum";
 import { curriculumApi } from "@/lib/api";
 import VisualizerHost from "./visualizers/VisualizerHost";
+import { resolveVisualizer } from "./visualizers/registry";
 import WorkingExampleHost from "./examples/WorkingExampleHost";
 import UnderstandingPulse from "./UnderstandingPulse";
 
@@ -45,8 +46,15 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [gradingResults, setGradingResults] = useState<Record<number, QuickCheckQuestionGradedResult>>({});
   const [submittingQId, setSubmittingQId] = useState<number | null>(null);
+  const [markingReviewed, setMarkingReviewed] = useState(false);
+  const [markedReviewed, setMarkedReviewed] = useState(concept.user_status === "completed");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [attemptsCount, setAttemptsCount] = useState(0);
+
+  useEffect(() => {
+    setMarkedReviewed(concept.user_status === "completed");
+    setErrorMsg(null);
+  }, [concept.id, concept.user_status]);
 
   // Go Deeper expandable toggle and tabs
   const [isGoDeeperOpen, setIsGoDeeperOpen] = useState(false);
@@ -58,8 +66,23 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
   const [pedagogyTierData, setPedagogyTierData] = useState<any | null>(null);
   const [loadingPedagogy, setLoadingPedagogy] = useState(false);
 
+  // Track live viewport width so already-open modals adapt instantaneously on resize
+  const [viewportWidth, setViewportWidth] = useState<number | null>(null);
+
+  useEffect(() => {
+    const syncViewportWidth = () => {
+      if (typeof window !== "undefined") {
+        setViewportWidth(window.innerWidth);
+      }
+    };
+    syncViewportWidth();
+    window.addEventListener("resize", syncViewportWidth);
+    return () => window.removeEventListener("resize", syncViewportWidth);
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
+    setPedagogyTierData(null);
     const fetchPedagogy = async () => {
       try {
         setLoadingPedagogy(true);
@@ -79,11 +102,16 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
     };
   }, [concept.id, selectedTier]);
 
+  const activeTierData =
+    pedagogyTierData && pedagogyTierData.tier === selectedTier ? pedagogyTierData : null;
+
   // Group raw content blocks for backward compatibility and fallback synthesis
   const pointsBlocks: any[] = concept.content_blocks?.filter((b: any) => b.type === "points") || [];
   const exampleBlocks: any[] = concept.content_blocks?.filter((b: any) => b.type === "example") || [];
   const programBlocks: any[] = concept.content_blocks?.filter((b: any) => b.type === "program") || [];
-  const visualBlocks: any[] = concept.content_blocks?.filter((b: any) => b.type === "visual") || [];
+  const visualBlocks: any[] = concept.content_blocks?.filter(
+    (b: any) => b && (b.type === "visual" || b.type === "visual_interactive")
+  ) || [];
   const workingExampleBlocks: any[] = concept.content_blocks?.filter((b: any) => b.type === "working_example") || [];
   const commonMistakesBlocks: any[] = concept.content_blocks?.filter((b: any) => b.type === "common_mistakes") || [];
   const keyTermsBlocks: any[] = concept.content_blocks?.filter((b: any) => b.type === "key_terms") || [];
@@ -123,7 +151,7 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
         },
     visualizer: visualBlocks[0]
       ? {
-          visualizer: visualBlocks[0].visualizer,
+          visualizer: visualBlocks[0].visualizer || visualBlocks[0].visualizer_id,
           alt_text: visualBlocks[0].alt_text,
           params: visualBlocks[0].params,
           steps: visualBlocks[0].steps,
@@ -190,10 +218,11 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
   };
 
   const totalQuestions = concept.quick_checks?.length || 0;
+  const hasQuickChecks = totalQuestions > 0;
   const gradedQuestionsCount = Object.keys(gradingResults).length;
   const correctCount = Object.values(gradingResults).filter((r) => r.is_correct).length;
-  const allGraded = totalQuestions > 0 && gradedQuestionsCount === totalQuestions;
-  const hasPassed = correctCount >= Math.min(2, totalQuestions);
+  const allGraded = hasQuickChecks && gradedQuestionsCount === totalQuestions;
+  const hasPassed = hasQuickChecks && correctCount >= Math.min(2, totalQuestions);
 
   const handleSelectOption = (questionId: number, optionIdx: number) => {
     if (gradingResults[questionId]) return;
@@ -214,26 +243,6 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
         if (nextGradedCount === totalQuestions) {
           const nextCorrect = Object.values(next).filter((r) => r.is_correct).length;
           if (nextCorrect >= Math.min(2, totalQuestions)) {
-            // Phase 2 Learning Evidence Submission: Prediction Vector
-            curriculumApi
-              .submitUnderstandingEvidence({
-                concept_id: concept.id,
-                attempt_type: "prediction",
-                score: totalQuestions > 0 ? nextCorrect / totalQuestions : 1.0,
-                passed: true,
-                submission_payload: {
-                  selected_answers: selectedAnswers,
-                  attempts_count: attemptsCount,
-                },
-                feedback_details: {
-                  total_questions: totalQuestions,
-                  correct_count: nextCorrect,
-                },
-              })
-              .catch((err) => {
-                console.warn("Understanding prediction evidence non-fatal error:", err);
-              });
-
             curriculumApi.completeConcept(concept.id).then(() => {
               onCompleted(concept.id, "completed");
             });
@@ -264,19 +273,44 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
     }
   };
 
+  const handleCompleteNoQuickCheck = async () => {
+    if (hasQuickChecks || markingReviewed) return;
+    try {
+      setMarkingReviewed(true);
+      setErrorMsg(null);
+      await curriculumApi.completeConcept(concept.id);
+      setMarkedReviewed(true);
+      onCompleted(concept.id, "completed");
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to mark concept reviewed.");
+    } finally {
+      setMarkingReviewed(false);
+    }
+  };
+
   const handleCopyCode = (codeText: string) => {
     navigator.clipboard.writeText(codeText);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
+  const modalMaxWidth =
+    viewportWidth !== null
+      ? `${Math.min(896, Math.max(280, viewportWidth - (viewportWidth >= 640 ? 48 : 20)))}px`
+      : undefined;
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-xs flex justify-center p-2.5 sm:p-6 animate-in fade-in duration-200">
-      <div className="bg-white border border-slate-200/80 rounded-2xl w-full max-w-4xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+    <div className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-slate-900/40 backdrop-blur-xs flex justify-center p-2.5 sm:p-6 animate-in fade-in duration-200">
+      <div
+        role="dialog"
+        aria-modal="true"
+        style={modalMaxWidth ? { maxWidth: modalMaxWidth } : undefined}
+        className="bg-white border border-slate-200/80 rounded-2xl w-full max-w-4xl min-w-0 max-h-[94vh] flex flex-col shadow-2xl overflow-hidden my-auto"
+      >
         
         {/* Top Header */}
-        <div className="px-5 sm:px-7 py-4 border-b border-slate-200/80 bg-white flex items-center justify-between sticky top-0 z-20 backdrop-blur-xs">
-          <div>
+        <div className="px-4 sm:px-7 py-4 border-b border-slate-200/80 bg-white flex items-center justify-between gap-2 sticky top-0 z-20 backdrop-blur-xs min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <span className="text-[11px] uppercase tracking-wider font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 rounded-full">
                 {concept.difficulty}
@@ -290,13 +324,13 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
                 </span>
               )}
             </div>
-            <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight break-words">
               {concept.title}
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition"
+            className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition shrink-0"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -304,17 +338,17 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
         </div>
 
         {/* Scrollable Lesson Body */}
-        <div className="overflow-y-auto px-5 sm:px-7 py-6 space-y-7 flex-1 text-slate-800 text-sm sm:text-base leading-relaxed bg-white">
+        <div className="overflow-y-auto overflow-x-hidden px-4 sm:px-7 py-6 space-y-7 flex-1 min-w-0 text-slate-800 text-sm sm:text-base leading-relaxed bg-white">
 
           {/* ================================================================ */}
           {/* ADAPTIVE PEDAGOGY LEVEL SWITCHER                                 */}
           {/* ================================================================ */}
-          <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-            <div className="flex items-center gap-2.5">
+          <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
                 <Brain className="w-4 h-4 text-indigo-600" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-slate-900">Adaptive Teaching Mode</span>
                   <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-full uppercase">
@@ -325,18 +359,18 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
                   {selectedTier === "beginner" && "Intuitive real-world analogies & visual mental models."}
                   {selectedTier === "intermediate" && "Execution stack mechanics, state flows & local frames."}
                   {selectedTier === "advanced" && "Edge cases, failure modes, subtle traps & defensiveness."}
-                  {selectedTier === "master" && "Engine internals, V8 bytecode disassembly & high-concurrency tradeoffs."}
+                  {selectedTier === "master" && "Runtime architecture, memory layout & production engineering tradeoffs."}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-2xs self-start sm:self-auto">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-2xs w-full sm:w-auto">
               {(["beginner", "intermediate", "advanced", "master"] as const).map((tier) => (
                 <button
                   key={tier}
                   type="button"
                   onClick={() => setSelectedTier(tier)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize transition cursor-pointer text-center ${
                     selectedTier === tier
                       ? "bg-indigo-600 text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
@@ -366,26 +400,48 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
               </div>
 
               {/* Primary Definition */}
-              <p className="text-slate-900 text-sm sm:text-base font-medium leading-relaxed">
-                {pedagogyTierData?.title && pedagogyTierData?.tier === selectedTier
-                  ? `${pedagogyTierData.title}: ${pedagogyTierData.mental_model}`
-                  : shortLesson.definition}
-              </p>
+              {(() => {
+                const primaryExplanation =
+                  activeTierData?.core_explanation ||
+                  activeTierData?.headline ||
+                  shortLesson.definition;
+                const tierMentalModel =
+                  activeTierData?.mental_model_analogy ||
+                  activeTierData?.mental_model ||
+                  (selectedTier === "beginner" || selectedTier === "intermediate"
+                    ? shortLesson.mental_model
+                    : activeTierData?.headline || activeTierData?.key_invariants?.[0] || shortLesson.mental_model);
 
-              {/* Intuitive Mental Model / Analogy */}
-              {(pedagogyTierData?.mental_model || shortLesson.mental_model) && (
-                <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-4 text-amber-950 text-xs sm:text-sm flex items-start gap-3">
-                  <Lightbulb className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                  <div>
-                    <span className="font-bold text-amber-800 block mb-0.5 text-xs uppercase tracking-wide">
-                      {selectedTier.toUpperCase()} Pedagogical Mental Model
-                    </span>
-                    <p className="leading-relaxed">
-                      {pedagogyTierData?.mental_model || shortLesson.mental_model}
-                    </p>
-                  </div>
-                </div>
-              )}
+                return (
+                  <>
+                    <div className="space-y-1.5">
+                      {activeTierData?.title && (
+                        <h4 className="text-sm sm:text-base font-bold text-indigo-950">
+                          {activeTierData.title}
+                        </h4>
+                      )}
+                      <p className="text-slate-900 text-sm sm:text-base font-medium leading-relaxed">
+                        {primaryExplanation}
+                      </p>
+                    </div>
+
+                    {/* Intuitive Mental Model / Tier Focus */}
+                    {tierMentalModel && (
+                      <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-4 text-amber-950 text-xs sm:text-sm flex items-start gap-3">
+                        <Lightbulb className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-bold text-amber-800 block mb-0.5 text-xs uppercase tracking-wide">
+                            {selectedTier === "beginner" || selectedTier === "intermediate"
+                              ? `${selectedTier.toUpperCase()} Pedagogical Mental Model`
+                              : `${selectedTier.toUpperCase()} Architectural Focus`}
+                          </span>
+                          <p className="leading-relaxed">{tierMentalModel}</p>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </section>
 
             {/* 2. Working Code Example & Live Visualizer */}
@@ -421,74 +477,71 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
                 )}
 
                 {/* Code Window */}
-                <div className="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
-                  <div className="px-4 py-2 border-b border-slate-200 bg-slate-100/70 flex items-center justify-between text-xs text-slate-600 font-mono">
-                    <span className="font-semibold text-slate-800">
-                      {pedagogyTierData?.code_sample ? `${selectedTier.toUpperCase()} Example: ${pedagogyTierData.title || shortLesson.working_example.title}` : shortLesson.working_example.title}
+                <div className="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden min-w-0 max-w-full">
+                  <div className="px-4 py-2 border-b border-slate-200 bg-slate-100/70 flex items-center justify-between gap-2 text-xs text-slate-600 font-mono min-w-0">
+                    <span className="font-semibold text-slate-800 min-w-0 break-words">
+                      {activeTierData?.code_example || activeTierData?.code_sample
+                        ? `${selectedTier.toUpperCase()} Example: ${activeTierData.title || shortLesson.working_example.title}`
+                        : shortLesson.working_example.title}
                     </span>
-                    <span className="text-[11px] text-slate-500 uppercase">Executable Syntax</span>
+                    <span className="text-[11px] text-slate-500 uppercase shrink-0">Executable Syntax</span>
                   </div>
-                  <div className="p-4 font-mono text-xs sm:text-sm text-slate-800 overflow-x-auto leading-relaxed">
-                    <pre>{pedagogyTierData?.code_sample || shortLesson.working_example.code}</pre>
+                  <div className="p-4 font-mono text-xs sm:text-sm text-slate-800 overflow-x-auto max-w-full leading-relaxed">
+                    <pre className="min-w-0 max-w-full">{activeTierData?.code_example || activeTierData?.code_sample || shortLesson.working_example.code}</pre>
                   </div>
                 </div>
 
                 {/* Console Output */}
-                {(pedagogyTierData?.expected_output || shortLesson.working_example.expected_output) && (
-                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-3.5 font-mono text-xs text-slate-100">
-                    <span className="text-emerald-400 font-bold block mb-1 uppercase tracking-wider text-[10px]">
+                {(activeTierData?.expected_output || shortLesson.working_example.expected_output) && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 font-mono text-xs text-slate-800 min-w-0 max-w-full overflow-hidden shadow-2xs">
+                    <span className="text-emerald-700 font-bold block mb-1 uppercase tracking-wider text-[10px]">
                       &gt; Console Output:
                     </span>
-                    <pre className="text-emerald-300 overflow-x-auto">
-                      {pedagogyTierData?.expected_output || shortLesson.working_example.expected_output}
+                    <pre className="text-slate-900 overflow-x-auto max-w-full">
+                      {activeTierData?.expected_output || shortLesson.working_example.expected_output}
                     </pre>
                   </div>
                 )}
 
                 {/* Interactive Visualizer Integration */}
-                {(visualBlocks.length > 0 || pedagogyTierData?.visualizer_type) ? (
-                  <div className="pt-2 border-t border-slate-200">
-                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 block mb-3 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-indigo-600" />
-                      <span>Interactive State Visualizer ({selectedTier} mode)</span>
-                    </span>
-                    {visualBlocks.length > 0 ? (
-                      visualBlocks.map((vb: any, vIdx: number) => {
-                        const effectiveVisualizer = vb.visualizer || pedagogyTierData?.visualizer_type || "variable_reference_memory";
-                        const mergedParams = {
-                          ...(vb.params || {}),
-                          ...(pedagogyTierData?.visualizer_params || {}),
-                          ...(effectiveVisualizer === "lexical_scope_closure" || effectiveVisualizer === "closure_scope" ? { mode: selectedTier } : {}),
-                        };
-                        return (
-                          <VisualizerHost
-                            key={vIdx}
-                            visualizerId={effectiveVisualizer}
-                            params={mergedParams}
-                            steps={vb.steps}
-                            altText={vb.alt_text}
-                            title={vb.alt_text || effectiveVisualizer}
-                          />
-                        );
-                      })
-                    ) : pedagogyTierData?.visualizer_type ? (
-                      <VisualizerHost
-                        visualizerId={pedagogyTierData.visualizer_type}
-                        params={{
-                          ...(pedagogyTierData.visualizer_params || {}),
-                          mode: selectedTier,
-                        }}
-                        title={pedagogyTierData.title || pedagogyTierData.visualizer_type}
-                      />
-                    ) : null}
-                  </div>
-                ) : workingExampleBlocks.length > 0 ? (
-                  <div className="pt-2 border-t border-slate-200">
-                    {workingExampleBlocks.map((wb: any, wIdx: number) => (
-                      <WorkingExampleHost key={wIdx} block={wb} />
-                    ))}
-                  </div>
-                ) : null}
+                {(() => {
+                  const resolvedVis = resolveVisualizer(concept);
+                  const tierVisualizerId = activeTierData?.visualizer_id || activeTierData?.visualizer_type;
+                  if (resolvedVis || tierVisualizerId) {
+                    const effectiveVisualizer = resolvedVis?.visualizerId || tierVisualizerId || "concept_architecture_diagram";
+                    const mergedParams = {
+                      ...(resolvedVis?.params || {}),
+                      ...(activeTierData?.visualizer_params || {}),
+                      ...(effectiveVisualizer === "lexical_scope_closure" || effectiveVisualizer === "closure_scope" ? { mode: selectedTier } : {}),
+                    };
+
+                    return (
+                      <div className="pt-2 border-t border-slate-200 min-w-0 max-w-full overflow-hidden">
+                        <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 block mb-3 flex items-center gap-1.5">
+                          <Sparkles className="w-4 h-4 text-indigo-600" />
+                          <span>Interactive State Visualizer ({selectedTier} mode)</span>
+                        </span>
+                        <VisualizerHost
+                          visualizerId={effectiveVisualizer}
+                          params={mergedParams}
+                          steps={resolvedVis?.steps}
+                          altText={resolvedVis?.altText}
+                          title={resolvedVis?.title || activeTierData?.title || effectiveVisualizer}
+                        />
+                      </div>
+                    );
+                  }
+                  if (workingExampleBlocks.length > 0) {
+                    return (
+                      <div className="pt-2 border-t border-slate-200">
+                        {workingExampleBlocks.map((wb: any, wIdx: number) => (
+                          <WorkingExampleHost key={wIdx} block={wb} />
+                        ))}
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
               </section>
             )}
 
@@ -514,14 +567,14 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
             )}
 
             {/* Conceptual Misconception Alert Card */}
-            {pedagogyTierData?.pitfalls_to_avoid && pedagogyTierData.pitfalls_to_avoid.length > 0 && (
+            {(activeTierData?.common_pitfalls || activeTierData?.pitfalls_to_avoid)?.length > 0 && (
               <section className="bg-amber-50/70 border border-amber-200/90 rounded-2xl p-5 shadow-xs space-y-3">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-900">
                   <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                   <span>Common Misconceptions &amp; Traps ({selectedTier.toUpperCase()} Level)</span>
                 </div>
                 <div className="space-y-2">
-                  {pedagogyTierData.pitfalls_to_avoid.map((pitfall: string, pIdx: number) => (
+                  {(activeTierData?.common_pitfalls || activeTierData?.pitfalls_to_avoid).map((pitfall: string, pIdx: number) => (
                     <div
                       key={pIdx}
                       className="bg-white/80 border border-amber-200/60 rounded-xl p-3 text-xs sm:text-sm text-amber-950 flex items-start gap-2.5"
@@ -912,6 +965,51 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
             </section>
           )}
 
+          {!hasQuickChecks && (
+            <section className="border-t border-slate-200 pt-7 space-y-4">
+              <div className="bg-sky-50/70 border border-sky-200 rounded-2xl p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sky-900 font-bold uppercase text-xs tracking-wider">
+                    <AlertCircle className="w-4 h-4 text-sky-600 shrink-0" />
+                    <span>No Quick Checks Configured Yet</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white text-sky-700 border border-sky-200">
+                    Lesson Review Mode
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  No Quick Check quiz questions are configured for this concept yet. After reviewing the lesson and examples above, mark this concept as reviewed to continue to your practice tasks. No quiz pass or mastery CUI credit is awarded for unassessed concepts.
+                </p>
+
+                {errorMsg && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3 rounded-xl flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  {markedReviewed ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-800 bg-white border border-sky-200 px-3 py-1.5 rounded-lg">
+                      <Check className="w-4 h-4 text-sky-600" />
+                      <span>Concept Lesson Reviewed (Ready to Continue)</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={markingReviewed}
+                      onClick={handleCompleteNoQuickCheck}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{markingReviewed ? "Saving Review..." : "Mark Concept Reviewed & Continue"}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* ================================================================ */}
           {/* 1-CLICK COMPREHENSION FEEDBACK PULSE                             */}
           {/* ================================================================ */}
@@ -925,23 +1023,43 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 sm:px-7 py-4 border-t border-slate-200 bg-white flex items-center justify-between">
+        <div className="px-5 sm:px-7 py-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-500">
             {hasPassed ? (
               <span className="text-emerald-700 font-bold flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-emerald-600" />
                 <span>Concept Drill Completed</span>
               </span>
+            ) : !hasQuickChecks && markedReviewed ? (
+              <span className="text-sky-700 font-bold flex items-center gap-1.5">
+                <Check className="w-4 h-4 text-sky-600" />
+                <span>Concept Lesson Reviewed (No Quick Checks Configured)</span>
+              </span>
+            ) : !hasQuickChecks ? (
+              <span>No Quick Checks configured — mark the lesson reviewed to continue.</span>
             ) : (
               <span>Pass the Quick Check drill above to complete this concept.</span>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="px-5 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition border border-slate-200"
-          >
-            Close Lesson
-          </button>
+          <div className="flex items-center gap-2">
+            {!hasQuickChecks && !markedReviewed && (
+              <button
+                type="button"
+                disabled={markingReviewed}
+                onClick={handleCompleteNoQuickCheck}
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white transition shadow-xs cursor-pointer"
+              >
+                {markingReviewed ? "Saving..." : "Mark Reviewed & Continue"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition border border-slate-200 cursor-pointer"
+            >
+              Close Lesson
+            </button>
+          </div>
         </div>
 
       </div>

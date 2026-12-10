@@ -393,7 +393,7 @@ def test_quick_checks_hide_correct_option_index(client: TestClient, db_session: 
     db_session.add(week)
     db_session.flush()
 
-    day = CurriculumDay(week_id=week.id, day_number=1, title="Day 1", goal="Goal", estimated_minutes=150)
+    day = CurriculumDay(week_id=week.id, day_number=1, title="Day 1", goal="Goal", estimated_minutes=150, status="published")
     db_session.add(day)
     db_session.flush()
 
@@ -403,6 +403,7 @@ def test_quick_checks_hide_correct_option_index(client: TestClient, db_session: 
         order_index=1,
         title="Concept 1",
         estimated_minutes=8,
+        status="published",
         content_blocks=[{"type": "points", "items": [{"text": "Content"}]}],
     )
     db_session.add(concept)
@@ -449,7 +450,7 @@ def test_tasks_hide_reference_solution_until_attempt(client: TestClient, db_sess
     db_session.add(week)
     db_session.flush()
 
-    day = CurriculumDay(week_id=week.id, day_number=1, title="Day 102", goal="Goal", estimated_minutes=150)
+    day = CurriculumDay(week_id=week.id, day_number=1, title="Day 102", goal="Goal", estimated_minutes=150, status="published")
     db_session.add(day)
     db_session.flush()
 
@@ -524,7 +525,7 @@ def test_cross_student_progress_isolation(client: TestClient, db_session: Sessio
         week = CurriculumWeek(domain_id=2, week_number=201, title="Week 201", goal="Goal", status="published")
         db_session.add(week)
         db_session.flush()
-        day = CurriculumDay(week_id=week.id, day_number=1, title="Day 1", goal="Goal", estimated_minutes=150)
+        day = CurriculumDay(week_id=week.id, day_number=1, title="Day 1", goal="Goal", estimated_minutes=150, status="published")
         db_session.add(day)
         db_session.commit()
 

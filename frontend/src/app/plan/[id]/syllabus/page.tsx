@@ -6,7 +6,7 @@ import Link from "next/link";
 import { planApi, curriculumApi } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
 import { PlanResponse } from "@/types";
-import { CurriculumWeek, CurriculumDay, Concept, DayTask } from "@/types/curriculum";
+import { CurriculumWeek, CurriculumDay, Concept, DayTask, StudentPathResponse } from "@/types/curriculum";
 import TopicPillarsModal from "@/components/curriculum/TopicPillarsModal";
 import {
   Zap,
@@ -41,6 +41,7 @@ export default function DomainSyllabusPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanResponse | null>(null);
+  const [studentPath, setStudentPath] = useState<StudentPathResponse | null>(null);
   const [weeks, setWeeks] = useState<CurriculumWeek[]>([]);
   const [selectedWeekNum, setSelectedWeekNum] = useState<number>(1);
 
@@ -63,7 +64,11 @@ export default function DomainSyllabusPage() {
       setLoading(true);
       setError(null);
 
-      const planData = !isNaN(planId) ? await planApi.getPlan(planId).catch(() => null) : null;
+      const [planData, pathData] = await Promise.all([
+        !isNaN(planId) ? planApi.getPlan(planId).catch(() => null) : Promise.resolve(null),
+        curriculumApi.getStudentPath().catch(() => null),
+      ]);
+      setStudentPath(pathData);
 
       let targetDomainId: number | undefined = undefined;
       if (planData?.target_role) {
@@ -142,9 +147,9 @@ export default function DomainSyllabusPage() {
     return (
       <div className="max-w-5xl mx-auto py-24 px-4 text-center">
         <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <h2 className="text-xl font-bold text-slate-900">Loading 6-Month Day-by-Day Syllabus...</h2>
+        <h2 className="text-xl font-bold text-slate-900">Loading Comprehensive Day-by-Day Syllabus...</h2>
         <p className="text-sm text-slate-500 mt-2">
-          Organizing 26 weeks, 182 days, 540+ core topics, and interactive 3D architectural models...
+          Organizing weeks, daily drills, core topics, and interactive visualizers...
         </p>
       </div>
     );
@@ -160,6 +165,10 @@ export default function DomainSyllabusPage() {
             Dashboard
           </Link>
           <span>/</span>
+          <Link href="/curriculum" className="hover:text-indigo-600 transition">
+            Semester Plan
+          </Link>
+          <span>/</span>
           {plan && (
             <>
               <Link href={`/plan/${plan.id}`} className="hover:text-indigo-600 transition">
@@ -168,7 +177,7 @@ export default function DomainSyllabusPage() {
               <span>/</span>
             </>
           )}
-          <span className="text-slate-900 font-bold">6-Month Day-by-Day Syllabus</span>
+          <span className="text-slate-900 font-bold">Full Syllabus</span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -196,7 +205,9 @@ export default function DomainSyllabusPage() {
           <div className="space-y-3 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-50 border border-indigo-200 text-indigo-700">
-                6-Month Mastery Syllabus
+                {studentPath
+                  ? `${studentPath.program_code} Sem ${studentPath.current_semester || 1}/${studentPath.total_semesters || (studentPath.program_code === "MCA" ? 4 : 6)} Syllabus`
+                  : "Semester Mastery Syllabus"}
               </span>
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700">
                 Basic → Pro Progression
@@ -248,14 +259,14 @@ export default function DomainSyllabusPage() {
         </div>
       </div>
 
-      {/* 6-Month Phase Navigation Tabs */}
+      {/* Phase & Week Navigation Tabs */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Select 6-Month Phase &amp; Week (1 to 26):
+            Select Phase &amp; Week (1 to {weeks.length || 26}):
           </h3>
           <span className="text-xs text-slate-500">
-            Currently viewing: Week {selectedWeekNum} of 26
+            Currently viewing: Week {selectedWeekNum} of {weeks.length || 26}
           </span>
         </div>
 
@@ -494,11 +505,11 @@ export default function DomainSyllabusPage() {
         </div>
       </div>
 
-      {/* Full 26-Week Curriculum Overview Matrix */}
+      {/* Complete Curriculum Overview Matrix */}
       <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 space-y-4 shadow-xs">
-        <h3 className="text-lg font-bold text-slate-900">6-Month Complete Curriculum Roadmap (Weeks 1 to 26)</h3>
+        <h3 className="text-lg font-bold text-slate-900">Complete Curriculum Roadmap (Weeks 1 to {weeks.length || 26})</h3>
         <p className="text-slate-600 text-xs sm:text-sm">
-          A structured bird&apos;s-eye view of your entire 6-month journey from foundational syntax to cloud architecture:
+          A structured bird&apos;s-eye view of your domain syllabus from foundational syntax to cloud architecture:
         </p>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 pt-2">
           {weeks.map((w) => {

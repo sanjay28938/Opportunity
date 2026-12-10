@@ -3,6 +3,24 @@
 import { useEffect, useState } from "react";
 import { PlanStepResponse, PracticeAttemptItem, RoadmapStep } from "@/types";
 import { hintApi, activityApi } from "@/lib/api";
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Code2,
+  Copy,
+  Flame,
+  HelpCircle,
+  Lightbulb,
+  Map,
+  Pin,
+  Puzzle,
+  Search,
+  Send,
+  Sparkles,
+  Target,
+  Zap,
+} from "lucide-react";
 
 interface StepItemProps {
   step: PlanStepResponse;
@@ -21,35 +39,35 @@ const getLevelMeta = (level: number) => {
         title: "Guiding Question",
         badge: "bg-blue-50 text-blue-800 border-blue-200",
         cardBg: "bg-blue-50/40 border-blue-200/80",
-        icon: "❓",
+        icon: <HelpCircle className="w-3.5 h-3.5 inline" />,
       };
     case 2:
       return {
         title: "Concept Nudge",
         badge: "bg-indigo-50 text-indigo-800 border-indigo-200",
         cardBg: "bg-indigo-50/40 border-indigo-200/80",
-        icon: "💡",
+        icon: <Lightbulb className="w-3.5 h-3.5 inline" />,
       };
     case 3:
       return {
         title: "Partial Hint",
         badge: "bg-amber-50 text-amber-800 border-amber-200",
         cardBg: "bg-amber-50/40 border-amber-200/80",
-        icon: "🧩",
+        icon: <Puzzle className="w-3.5 h-3.5 inline" />,
       };
     case 4:
       return {
         title: "Approach Outline",
         badge: "bg-purple-50 text-purple-800 border-purple-200",
         cardBg: "bg-purple-50/40 border-purple-200/80",
-        icon: "🗺️",
+        icon: <Map className="w-3.5 h-3.5 inline" />,
       };
     default:
       return {
         title: "Hint",
         badge: "bg-slate-50 text-slate-800 border-slate-200",
         cardBg: "bg-slate-50/40 border-slate-200",
-        icon: "💡",
+        icon: <Lightbulb className="w-3.5 h-3.5 inline" />,
       };
   }
 };
@@ -144,7 +162,8 @@ function PracticeProblemCard({
         >
           {copied ? (
             <span className="text-emerald-600 font-semibold flex items-center gap-1">
-              <span>✓</span> Copied!
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Copied!</span>
             </span>
           ) : (
             <span className="flex items-center gap-1 text-slate-500 hover:text-slate-800">
@@ -239,15 +258,20 @@ function PracticeProblemCard({
               {/* Character Counter & Validation Feedback */}
               <div className="flex items-center justify-between text-[11px]">
                 <span
-                  className={`font-medium ${
+                  className={`font-medium inline-flex items-center gap-1 ${
                     attemptText.trim().length >= 30
                       ? "text-emerald-600"
                       : "text-amber-600"
                   }`}
                 >
-                  {attemptText.trim().length >= 30
-                    ? `✓ ${attemptText.trim().length}/30 characters - Ready to submit`
-                    : `${attemptText.trim().length}/30 characters (need ${30 - attemptText.trim().length} more)`}
+                  {attemptText.trim().length >= 30 ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>{attemptText.trim().length}/30 characters - Ready to submit</span>
+                    </>
+                  ) : (
+                    <span>{attemptText.trim().length}/30 characters (need {30 - attemptText.trim().length} more)</span>
+                  )}
                 </span>
 
                 <span className="text-slate-400 text-[10px]">
@@ -257,8 +281,9 @@ function PracticeProblemCard({
 
               {/* Error Alert */}
               {error && (
-                <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-[11px] leading-snug">
-                  ⚠️ {error}
+                <div className="p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-md text-[11px] leading-snug flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{error}</span>
                 </div>
               )}
 
@@ -284,7 +309,8 @@ function PracticeProblemCard({
         </div>
       ) : (
         <div className="p-2.5 bg-emerald-50/80 border border-emerald-200 rounded-lg text-center text-xs font-semibold text-emerald-800 flex items-center justify-center gap-1.5">
-          <span>🎉</span> All 4 hint levels unlocked for this problem! You have the complete strategy.
+          <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <span>All 4 hint levels unlocked for this problem! You have the complete strategy.</span>
         </div>
       )}
     </div>
@@ -345,10 +371,12 @@ export default function StepItem({
   const [theorySubmission, setTheorySubmission] = useState("");
   const [isSubmittingTheory, setIsSubmittingTheory] = useState(false);
   const [theorySuccessMsg, setTheorySuccessMsg] = useState<string | null>(null);
+  const [theoryErrorMsg, setTheoryErrorMsg] = useState<string | null>(null);
 
   const [codingSubmission, setCodingSubmission] = useState("");
   const [isSubmittingCoding, setIsSubmittingCoding] = useState(false);
   const [codingSuccessMsg, setCodingSuccessMsg] = useState<string | null>(null);
+  const [codingErrorMsg, setCodingErrorMsg] = useState<string | null>(null);
 
   const handleSubmitTheory = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -356,16 +384,17 @@ export default function StepItem({
 
     try {
       setIsSubmittingTheory(true);
+      setTheoryErrorMsg(null);
       const res = await activityApi.submitTask(step.id, {
         activity_type: "theory_drill",
         submission_content: theorySubmission.trim(),
       });
-      setTheorySuccessMsg(`✓ Task submitted! (🔥 ${res.current_streak}-Day Streak active)`);
+      setTheorySuccessMsg(`Task submitted (${res.current_streak}-Day Streak active)`);
       if (!step.is_done) {
         onToggle(step.id);
       }
     } catch (err: any) {
-      alert(err.message || "Failed to submit daily theory task.");
+      setTheoryErrorMsg(err.message || "Failed to submit daily theory task.");
     } finally {
       setIsSubmittingTheory(false);
     }
@@ -377,16 +406,17 @@ export default function StepItem({
 
     try {
       setIsSubmittingCoding(true);
+      setCodingErrorMsg(null);
       const res = await activityApi.submitTask(step.id, {
         activity_type: "coding_problem",
         submission_content: codingSubmission.trim(),
       });
-      setCodingSuccessMsg(`✓ Code submitted! (🔥 ${res.current_streak}-Day Streak active)`);
+      setCodingSuccessMsg(`Code submitted (${res.current_streak}-Day Streak active)`);
       if (!step.is_done) {
         onToggle(step.id);
       }
     } catch (err: any) {
-      alert(err.message || "Failed to submit daily coding task.");
+      setCodingErrorMsg(err.message || "Failed to submit daily coding task.");
     } finally {
       setIsSubmittingCoding(false);
     }
@@ -463,12 +493,15 @@ export default function StepItem({
             </p>
 
             {step.completed_at && step.is_done && (
-              <span className="inline-block mt-2 text-[10px] text-emerald-600 font-medium">
-                ✓ Completed on{" "}
-                {new Date(step.completed_at).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })}
+              <span className="inline-flex items-center gap-1 mt-2 text-[10px] text-emerald-600 font-medium">
+                <CheckCircle2 className="w-3 h-3" />
+                <span>
+                  Completed on{" "}
+                  {new Date(step.completed_at).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </span>
               </span>
             )}
           </div>
@@ -485,7 +518,8 @@ export default function StepItem({
                     : "bg-slate-50 hover:bg-indigo-50/50 border-slate-200 text-slate-700 hover:text-indigo-700"
                 }`}
               >
-                <span>{isExpanded ? "📖 Collapse Study Guide" : "📚 View Syllabus, Tasks & Daily Drills"}</span>
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{isExpanded ? "Collapse Study Guide" : "View Syllabus, Tasks & Daily Drills"}</span>
                 <span className="text-[10px] bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-full font-bold">
                   {theoryQuestion ? "Theory Drill • " : ""}
                   {codingProblem ? "Coding Task • " : ""}
@@ -520,7 +554,7 @@ export default function StepItem({
                 <div className="p-3.5 rounded-xl bg-gradient-to-br from-amber-50/80 to-orange-50/60 border border-amber-200/90 shadow-2xs">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950 uppercase tracking-wider">
-                      <span>💡</span>
+                      <Lightbulb className="w-3.5 h-3.5 text-amber-700" />
                       <span>Day Conceptual Verification Drill</span>
                     </div>
                     <span className="text-[10px] font-semibold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-full border border-amber-200">
@@ -538,13 +572,15 @@ export default function StepItem({
                           onClick={() => setShowAnswer(true)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-950 bg-amber-100/90 hover:bg-amber-200/90 border border-amber-300 transition-all shadow-2xs"
                         >
-                          <span>🔍 Reveal Verified Answer &amp; Conceptual Takeaway</span>
+                          <Search className="w-3.5 h-3.5" />
+                          <span>Reveal Verified Answer &amp; Conceptual Takeaway</span>
                         </button>
                       ) : (
                         <div className="p-3 bg-white/95 border border-amber-200 rounded-lg text-xs text-slate-800 space-y-1.5 animate-in fade-in duration-150">
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-1">
-                              <span>✓</span> Standard Model Answer:
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Standard Model Answer:</span>
                             </span>
                             <button
                               type="button"
@@ -573,14 +609,16 @@ export default function StepItem({
                       placeholder="Summarize your conceptual takeaway or answer in your own words..."
                       className="w-full text-xs p-2.5 rounded-lg border border-amber-300 bg-white/95 focus:ring-2 focus:ring-amber-500 focus:outline-none text-slate-800 placeholder-slate-400"
                     />
-                    <div className="flex items-center justify-between mt-2">
+                    <div className="flex items-center justify-between mt-2 gap-2">
                       {theorySuccessMsg ? (
-                        <span className="text-xs font-bold text-emerald-700 animate-in fade-in">
-                          {theorySuccessMsg}
+                        <span className="text-xs font-bold text-emerald-700 animate-in fade-in inline-flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{theorySuccessMsg}</span>
                         </span>
                       ) : (
-                        <span className="text-[10px] text-amber-800">
-                          Auto-marks step complete and increments your daily streak 🔥
+                        <span className="text-[10px] text-amber-800 inline-flex items-center gap-1">
+                          <Flame className="w-3 h-3 text-amber-600 shrink-0" />
+                          <span>Auto-marks step complete and increments your daily streak</span>
                         </span>
                       )}
                       <button
@@ -588,20 +626,27 @@ export default function StepItem({
                         disabled={isSubmittingTheory || !theorySubmission.trim()}
                         className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-semibold transition shadow-2xs flex items-center gap-1.5"
                       >
-                        {isSubmittingTheory ? "Submitting..." : "Submit Theory Drill 🚀"}
+                        <Send className="w-3.5 h-3.5" />
+                        <span>{isSubmittingTheory ? "Submitting..." : "Submit Theory Drill"}</span>
                       </button>
                     </div>
+                    {theoryErrorMsg && (
+                      <div className="mt-2 p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-[11px] flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{theoryErrorMsg}</span>
+                      </div>
+                    )}
                   </form>
                 </div>
               )}
 
               {/* Daily Hands-On Coding Problem */}
               {codingProblem && (
-                <div className="p-3.5 rounded-xl bg-slate-900 text-slate-100 border border-slate-800 shadow-sm space-y-2.5">
+                <div className="p-3.5 rounded-xl bg-white text-slate-900 border border-slate-200 shadow-xs space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                      <h4 className="text-xs font-bold tracking-wider uppercase text-emerald-400 font-mono">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                      <h4 className="text-xs font-bold tracking-wider uppercase text-emerald-700 font-mono">
                         Day Coding Problem &amp; Implementation Task
                       </h4>
                     </div>
@@ -612,26 +657,32 @@ export default function StepItem({
                         setCodeCopied(true);
                         setTimeout(() => setCodeCopied(false), 2000);
                       }}
-                      className="px-2.5 py-1 text-[11px] font-medium rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition flex items-center gap-1"
+                      className="px-2.5 py-1 text-[11px] font-medium rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center gap-1"
                     >
                       {codeCopied ? (
-                        <span className="text-emerald-400 font-semibold">✓ Copied</span>
+                        <span className="text-emerald-700 font-semibold inline-flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>Copied</span>
+                        </span>
                       ) : (
-                        <span>📋 Copy Task</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Copy className="w-3 h-3" />
+                          <span>Copy Task</span>
+                        </span>
                       )}
                     </button>
                   </div>
-                  <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 font-mono text-xs text-emerald-300 leading-relaxed overflow-x-auto whitespace-pre-wrap">
+                  <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 font-mono text-xs text-slate-800 leading-relaxed overflow-x-auto whitespace-pre-wrap">
                     {codingProblem}
                   </div>
-                  <p className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                    <span>⚡</span>
+                  <p className="text-[11px] text-slate-600 flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                     <span>Solve this in your local IDE or compiler using today&apos;s architectural concept to solidify your hands-on problem solving.</span>
                   </p>
 
                   {/* Coding Submission Form */}
-                  <form onSubmit={handleSubmitCoding} className="mt-3 pt-3 border-t border-slate-800 space-y-2">
-                    <label className="block text-[11px] font-bold text-emerald-400 uppercase tracking-wider font-mono">
+                  <form onSubmit={handleSubmitCoding} className="mt-3 pt-3 border-t border-slate-200 space-y-2">
+                    <label className="block text-[11px] font-bold text-indigo-700 uppercase tracking-wider font-mono">
                       Submit Solution Code or GitHub Gist Link
                     </label>
                     <textarea
@@ -639,26 +690,35 @@ export default function StepItem({
                       value={codingSubmission}
                       onChange={(e) => setCodingSubmission(e.target.value)}
                       placeholder="// Paste your solution code, terminal test output, or GitHub link here..."
-                      className="w-full text-xs font-mono p-2.5 rounded-lg border border-slate-700 bg-slate-950 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-emerald-200 placeholder-slate-500"
+                      className="w-full text-xs font-mono p-2.5 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none text-slate-900 placeholder-slate-400"
                     />
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       {codingSuccessMsg ? (
-                        <span className="text-xs font-bold text-emerald-400 animate-in fade-in font-mono">
-                          {codingSuccessMsg}
+                        <span className="text-xs font-bold text-emerald-700 animate-in fade-in font-mono inline-flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{codingSuccessMsg}</span>
                         </span>
                       ) : (
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          Auto-completes day task and records streak 🔥
+                        <span className="text-[10px] text-slate-600 font-mono inline-flex items-center gap-1">
+                          <Flame className="w-3 h-3 text-amber-600 shrink-0" />
+                          <span>Auto-completes day task and records streak</span>
                         </span>
                       )}
                       <button
                         type="submit"
                         disabled={isSubmittingCoding || !codingSubmission.trim()}
-                        className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-slate-950 font-bold text-xs transition shadow-2xs font-mono flex items-center gap-1.5"
+                        className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs transition shadow-2xs font-mono flex items-center gap-1.5"
                       >
-                        {isSubmittingCoding ? "Syncing..." : "Submit Code &amp; Complete Task ⚡"}
+                        <Zap className="w-3.5 h-3.5" />
+                        <span>{isSubmittingCoding ? "Syncing..." : "Submit Code & Complete Task"}</span>
                       </button>
                     </div>
+                    {codingErrorMsg && (
+                      <div className="mt-2 p-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-[11px] flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{codingErrorMsg}</span>
+                      </div>
+                    )}
                   </form>
                 </div>
               )}
@@ -666,7 +726,7 @@ export default function StepItem({
               {topics.length > 0 && (
                 <div>
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-sm">📌</span>
+                    <Pin className="w-3.5 h-3.5 text-indigo-600" />
                     <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                       Syllabus & Core Concepts to Prepare
                     </h4>
@@ -690,7 +750,7 @@ export default function StepItem({
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm">💻</span>
+                      <Code2 className="w-3.5 h-3.5 text-indigo-600" />
                       <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                         Practice Problems & Hint Ladder Coach
                       </h4>
@@ -718,7 +778,7 @@ export default function StepItem({
               {/* 3. Verification Criteria */}
               {verification && (
                 <div className="p-3 bg-emerald-50/80 border border-emerald-200/80 rounded-lg flex items-start gap-2.5 text-xs text-emerald-950">
-                  <span className="text-base leading-none mt-0.5">🎯</span>
+                  <Target className="w-4 h-4 text-emerald-700 mt-0.5 shrink-0" />
                   <div className="flex-1">
                     <strong className="block font-bold text-emerald-950 mb-0.5 text-xs">
                       Checkpoint Verification Criteria:

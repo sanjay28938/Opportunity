@@ -1,4 +1,5 @@
 from app.models.user import User
+from app.models.auth_security import UserTokenState, RevokedToken
 from app.models.profile import Profile
 from app.models.plan import Plan, PlanStep
 from app.models.practice_attempt import PracticeAttempt
@@ -25,6 +26,7 @@ from app.models.curriculum import (
     StudentConceptProgress,
     StudentTaskAttempt,
     StudentReflection,
+    StudentPilotFeedback,
 )
 from app.models.curriculum_engine import (
     Program,
@@ -51,9 +53,48 @@ from app.models.understanding import (
     SpacedReviewItem,
     StudentUnderstandingFeedback,
 )
+from app.models.badge import Badge, UserBadge
+from app.models.company import (
+    Company,
+    JobPosting,
+    CandidateApplication,
+    CandidateInvitation,
+    HRAccessRequest,
+    RecruitmentRequest,
+    RecruitmentShortlist,
+    ShortlistCandidate,
+    RecruitmentAssessment,
+    CandidateAssessmentInvite,
+    RecruitmentInterview,
+    StudentRecruitmentPreparation,
+)
+from app.models.project import (
+    ProjectTemplate,
+    StudentProject,
+    ProjectMilestoneAttempt,
+    ProjectCUIEvidenceLedger,
+    ProjectReview,
+    ProjectCredential,
+    ProjectCredentialEvent,
+)
+from app.models.subscription import (
+    SubscriptionTier,
+    UserSubscription,
+    CollegeLicensePackage,
+    EntitlementAccessLog,
+)
+from app.models.agent import (
+    AgentConversation,
+    AgentMessage,
+    AgentToolExecution,
+    AgentApprovalRequest,
+    AgentKnowledgeChunk,
+)
 
 __all__ = [
     "User",
+    "UserTokenState",
+    "RevokedToken",
     "Profile",
     "Plan",
     "PlanStep",
@@ -85,6 +126,7 @@ __all__ = [
     "StudentConceptProgress",
     "StudentTaskAttempt",
     "StudentReflection",
+    "StudentPilotFeedback",
     "Program",
     "CollegeProgramSetting",
     "CurriculumUnit",
@@ -104,5 +146,35 @@ __all__ = [
     "StudentMisconceptionLog",
     "SpacedReviewItem",
     "StudentUnderstandingFeedback",
+    "Badge",
+    "UserBadge",
+    "Company",
+    "JobPosting",
+    "CandidateApplication",
+    "CandidateInvitation",
+    "HRAccessRequest",
+    "RecruitmentRequest",
+    "RecruitmentShortlist",
+    "ShortlistCandidate",
+    "RecruitmentAssessment",
+    "CandidateAssessmentInvite",
+    "RecruitmentInterview",
+    "StudentRecruitmentPreparation",
+    "ProjectTemplate",
+    "StudentProject",
+    "ProjectMilestoneAttempt",
+    "ProjectCUIEvidenceLedger",
+    "ProjectReview",
+    "ProjectCredential",
+    "ProjectCredentialEvent",
+    "SubscriptionTier",
+    "UserSubscription",
+    "CollegeLicensePackage",
+    "EntitlementAccessLog",
+    "AgentConversation",
+    "AgentMessage",
+    "AgentToolExecution",
+    "AgentApprovalRequest",
+    "AgentKnowledgeChunk",
 ]
 

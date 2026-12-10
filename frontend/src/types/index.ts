@@ -1,9 +1,10 @@
-export type UserRole = "student" | "college_admin" | "head_admin";
+export type UserRole = "student" | "hr_pending" | "hr" | "college_admin" | "head_admin";
 export type TargetRole = string;
 export type StepType = "learn" | "practice" | "project";
 export type FitLevel = "low" | "medium" | "high";
 export type PriorityLevel = "high" | "medium" | "low";
 export type SkillLevel = "Basic" | "Intermediate" | "Advanced";
+export type StartingKnowledgeLevel = "Beginner" | "Intermediate" | "Advanced" | "Master";
 
 export interface SelfRatedSkill {
   skill: string;
@@ -28,6 +29,8 @@ export interface Profile {
   college_name: string;
   course: string;
   year_of_study: number;
+  degree_duration_years?: number | null;
+  current_semester?: number | null;
   skills: string[];
   self_rated_skills?: SelfRatedSkill[];
   duration_months?: number;
@@ -36,6 +39,14 @@ export interface Profile {
   target_role: TargetRole;
   domain_id?: number | null;
   hours_per_week: number;
+  usable_weeks_per_semester?: number;
+  starting_knowledge?: StartingKnowledgeLevel | null;
+  total_semesters?: number | null;
+  remaining_semesters?: number | null;
+  available_study_hours_per_semester?: number | null;
+  total_available_study_hours?: number | null;
+  calendar_months_per_semester?: number;
+  calendar_weeks_per_semester?: number;
   short_goal: string | null;
   created_at: string;
   updated_at: string;
@@ -71,6 +82,8 @@ export interface ProfilePayload {
   college_name: string;
   course: string;
   year_of_study: number;
+  degree_duration_years?: number | null;
+  current_semester?: number | null;
   skills?: string[];
   self_rated_skills?: SelfRatedSkill[];
   duration_months?: number;
@@ -79,6 +92,8 @@ export interface ProfilePayload {
   target_role: TargetRole;
   domain_id?: number | null;
   hours_per_week?: number;
+  usable_weeks_per_semester?: number | null;
+  starting_knowledge?: StartingKnowledgeLevel | null;
   short_goal?: string | null;
 }
 
@@ -94,6 +109,11 @@ export interface Domain {
   name: string;
   description: string;
   skills?: Skill[];
+  status?: "ACTIVE" | "COMING_SOON" | "AUTHORING_ONLY" | string;
+  category?: string;
+  is_enrollable?: boolean;
+  curriculum_ready?: boolean;
+  suggested_competencies?: string[];
 }
 
 export interface College {
@@ -392,7 +412,32 @@ export interface CurrentTestSessionResponse {
   total_questions?: number;
   time_limit_minutes?: number;
   time_remaining_seconds?: number;
+  is_adaptive?: boolean;
   question?: QuestionPublic;
+}
+
+export interface BeginnerStartResponse {
+  test_id: number;
+  domain_id: number;
+  domain_name: string;
+  starting_level: StartingLevel;
+  evaluation_mode: "not_assessed";
+  is_assessed: boolean;
+  message: string;
+  dashboard_url: string;
+  curriculum_url: string;
+}
+
+export interface BeginnerAdaptiveStartResponse {
+  test_id: number;
+  domain_id: number;
+  domain_name: string;
+  current_question_index: number;
+  total_questions: number;
+  time_limit_minutes: number;
+  time_remaining_seconds: number;
+  is_adaptive: boolean;
+  question: QuestionPublic;
 }
 
 export interface AnswerSubmitRequest {
@@ -423,7 +468,10 @@ export interface DiagnosticResult {
   domain_name: string;
   score: number;
   total_questions: number;
-  percentage: number;
+  percentage: number | null;
+  evaluation_mode?: "scored" | "not_assessed" | "inconclusive" | string;
+  is_assessed?: boolean;
+  inconclusive_reason?: string | null;
   score_basic: number;
   score_intermediate: number;
   score_advanced: number;
@@ -1126,6 +1174,7 @@ export interface ConceptQualityChecksDetail {
   required_fields: boolean;
   no_urls: boolean;
   reading_time_ok: boolean;
+  visual_appropriate?: boolean;
   visual_unique: boolean;
   code_execution_flagged: boolean;
 }
@@ -1389,3 +1438,341 @@ export interface CollegeIdeasStats {
   pending_reports_count: number;
 }
 
+// =============================================================================
+// PHASE 3E: ADAPTIVE LEARNING & REMEDIATION
+// =============================================================================
+
+export interface AdaptiveConceptNode {
+  concept_id: string;
+  title: string;
+  order_index: number;
+  day_number: number;
+  week_number: number;
+  status: "mastered" | "proficient" | "in_progress" | "struggling" | "ready_to_learn" | "locked";
+  cui: number | null;
+  mastery_status: "NOT_STARTED" | "STRUGGLING" | "PROVISIONAL_COMPETENT" | "VERIFIED_MASTERED";
+  active_tier: "beginner" | "intermediate" | "advanced" | "master";
+  prerequisites_met: boolean;
+}
+
+export interface AdaptiveLearningPathResponse {
+  user_id: number;
+  domain_id: number;
+  domain_name: string;
+  total_concepts: number;
+  mastered_count: number;
+  in_progress_count: number;
+  struggling_count: number;
+  ready_count: number;
+  locked_count: number;
+  progress_percentage: number;
+  next_recommended_concept: string | null;
+  nodes: AdaptiveConceptNode[];
+}
+
+export interface RemediationTaskItem {
+  task_id: string;
+  task_type: "misconception_repair" | "weak_vector_drill" | "spaced_retrieval" | "prerequisite_refresher";
+  concept_id: string;
+  concept_title: string;
+  priority: "urgent" | "high" | "medium";
+  headline: string;
+  action_instructions: string;
+  pedagogy_tier: string;
+}
+
+export interface RemediationQueueResponse {
+  user_id: number;
+  total_remediations: number;
+  urgent_count: number;
+  items: RemediationTaskItem[];
+}
+
+export interface PrerequisiteGapItem {
+  prerequisite_concept_id: string;
+  prerequisite_title: string;
+  current_status: string;
+  current_cui: number | null;
+  gap_severity: "critical" | "moderate" | "minor";
+  gap_reason: string;
+  refresher_action: string;
+}
+
+export interface PrerequisiteDiagnosisResponse {
+  target_concept_id: string;
+  target_concept_title: string;
+  has_unresolved_gaps: boolean;
+  critical_gap_count: number;
+  gaps: PrerequisiteGapItem[];
+  readiness_status: "ready" | "caution" | "blocked";
+  recommended_learning_order: string[];
+}
+
+export interface TierAdjustmentResponse {
+  concept_id: string;
+  user_id: number;
+  previous_tier: string;
+  active_tier: string;
+  direction: "promoted" | "demoted" | "maintained";
+  reason: string;
+  scaffolding_needed: boolean;
+  recommended_action: string;
+}
+
+// =============================================================================
+// PHASE 4: BADGES & COMPETENCY PROFILES
+// =============================================================================
+
+export interface BadgeItem {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  tier: string;
+  icon: string;
+  is_cryptographic: boolean;
+  criteria_type: string;
+  criteria_threshold: number;
+  created_at: string;
+}
+
+export interface UserBadgeItem {
+  id: number;
+  badge: BadgeItem;
+  awarded_at: string;
+  award_reason: string | null;
+  extra_metadata: Record<string, any>;
+}
+
+export interface DomainCompetencySummary {
+  domain_id: number;
+  domain_name: string;
+  average_cui: number | null;
+  mastered_count: number;
+  provisional_count: number;
+  struggling_count: number;
+}
+
+export interface VectorAverageScores {
+  transfer: number | null;
+  debug: number | null;
+  prediction: number | null;
+  retention: number | null;
+}
+
+export interface StudentCompetencyProfileResponse {
+  user_id: number;
+  full_name: string;
+  email: string;
+  college_name: string | null;
+  overall_cui: number | null;
+  vector_averages: VectorAverageScores;
+  domains: DomainCompetencySummary[];
+  badges: UserBadgeItem[];
+  verified_credentials_count: number;
+  completed_projects_count: number;
+  credentials: Array<{
+    credential_id: string;
+    project_id: number;
+    tier: string;
+    issued_at: string | null;
+    verification_url: string;
+    is_cryptographic: boolean;
+  }>;
+}
+
+// =============================================================================
+// PHASE 5: ACADEMIC INTELLIGENCE
+// =============================================================================
+
+export interface CohortHealthSummaryResponse {
+  college_id: number;
+  college_name: string;
+  total_students: number;
+  active_students_7d: number;
+  average_cui: number | null;
+  mastery_rate_pct: number;
+  completed_projects_count: number;
+  credentials_issued_count: number;
+}
+
+export interface ConceptBottleneckItem {
+  concept_id: string;
+  concept_title: string;
+  domain_name: string;
+  struggling_students_count: number;
+  struggling_percentage: number;
+  top_misconceptions: string[];
+  recommended_pedagogical_action: string;
+}
+
+export interface ConceptBottlenecksResponse {
+  college_id: number;
+  total_bottlenecks: number;
+  items: ConceptBottleneckItem[];
+}
+
+export interface AtRiskStudentItem {
+  user_id: number;
+  full_name: string;
+  email: string;
+  risk_level: "HIGH" | "MEDIUM" | "LOW";
+  overall_cui: number | null;
+  struggling_concepts_count: number;
+  unresolved_misconceptions_count: number;
+  days_inactive: number;
+  primary_risk_factor: string;
+  recommended_intervention: string;
+}
+
+export interface AtRiskStudentsResponse {
+  college_id: number;
+  high_risk_count: number;
+  medium_risk_count: number;
+  low_risk_count: number;
+  students: AtRiskStudentItem[];
+}
+
+export interface PlacementCandidateItem {
+  user_id: number;
+  full_name: string;
+  email: string;
+  readiness_score: number;
+  overall_cui: number | null;
+  projects_completed: number;
+  credentials_issued: number;
+  verified_mastered_concepts: number;
+}
+
+export interface PlacementReadinessResponse {
+  college_id: number;
+  average_readiness_score: number;
+  ready_count: number;
+  progressing_count: number;
+  needs_support_count: number;
+  candidates: PlacementCandidateItem[];
+}
+
+// =============================================================================
+// PHASE 6: TALENT DISCOVERY & HIRING
+// =============================================================================
+
+export interface CompanyItem {
+  id: number;
+  name: string;
+  slug: string;
+  website: string;
+  industry: string;
+  description: string;
+  logo_url?: string | null;
+  is_verified: boolean;
+  created_at: string;
+}
+
+export interface JobPostingItem {
+  id: number;
+  company_id: number;
+  title: string;
+  slug: string;
+  domain_id?: number | null;
+  description: string;
+  required_skills: string[];
+  minimum_cui: number;
+  minimum_completed_projects: number;
+  requires_verified_credentials: boolean;
+  status: string;
+  location: string;
+  employment_type: string;
+  created_at: string;
+}
+
+export interface DiscoveredCandidateItem {
+  user_id: number;
+  full_name: string;
+  email: string;
+  college_name?: string | null;
+  overall_cui?: number | null;
+  completed_projects_count: number;
+  credentials_count: number;
+  verified_mastered_concepts_count: number;
+  readiness_score: number;
+  top_domain_name?: string | null;
+  badges_count: number;
+}
+
+export interface CandidateSearchResponse {
+  total_matches: number;
+  candidates: DiscoveredCandidateItem[];
+}
+
+export interface JobApplicationItem {
+  id: number;
+  job_posting_id: number;
+  user_id: number;
+  status: string;
+  cover_note?: string | null;
+  student_cui_snapshot?: number | null;
+  verified_credentials_count_snapshot: number;
+  applied_at: string;
+}
+
+export interface CandidateInvitationItem {
+  id: number;
+  company_id: number;
+  company_name: string;
+  job_posting_id?: number | null;
+  job_title?: string | null;
+  student_id: number;
+  status: string;
+  invitation_message: string;
+  created_at: string;
+}
+
+// =============================================================================
+// PHASE 7: SUBSCRIPTIONS & LICENSES
+// =============================================================================
+
+export interface SubscriptionTierItem {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  price_inr: number;
+  billing_cycle: string;
+  accessible_domains: number[];
+  can_run_practical_projects: boolean;
+  can_issue_credentials: boolean;
+  monthly_runner_hours: number;
+}
+
+export interface UserSubscriptionStatusResponse {
+  user_id: number;
+  tier_code: string;
+  tier_name: string;
+  status: string;
+  is_active: boolean;
+  accessible_domains: number[];
+  can_run_practical_projects: boolean;
+  can_issue_credentials: boolean;
+  monthly_runner_hours: number;
+  expires_at?: string | null;
+  institutional_package_name?: string | null;
+}
+
+export interface CollegePackageResponse {
+  id: number;
+  college_id: number;
+  package_code: string;
+  name: string;
+  max_student_seats: number;
+  used_student_seats: number;
+  available_student_seats: number;
+  status: string;
+  valid_from: string;
+  valid_until: string;
+}
+
+export * from "./recruitment";
+export * from "./curriculum";
+export * from "./assistant";

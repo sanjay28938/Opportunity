@@ -24,10 +24,9 @@ export default function ThreadTimelineVisualizer({
   params = {},
   activeStep = 0,
   reducedMotion = false,
+  onParamChange,
 }: ThreadTimelineVisualizerProps) {
   const [isSynchronized, setIsSynchronized] = useState(params.synchronized !== false);
-  const [currentTick, setCurrentTick] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
 
   // Synchronized timeline sequence
   const synchronizedSnapshots: TimelineSnapshot[] = [
@@ -142,53 +141,40 @@ export default function ThreadTimelineVisualizer({
   ];
 
   const snapshots = isSynchronized ? synchronizedSnapshots : raceSnapshots;
-  const current = snapshots[Math.min(currentTick, snapshots.length - 1)];
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const timer = setInterval(() => {
-      setCurrentTick((t) => {
-        if (t >= snapshots.length - 1) {
-          setIsPlaying(false);
-          return t;
-        }
-        return t + 1;
-      });
-    }, 1200);
-    return () => clearInterval(timer);
-  }, [isPlaying, snapshots.length]);
+  // Single Source of Truth: derive timeline tick directly from activeStep prop
+  const currentTick = Math.min(Math.max(activeStep ?? 0, 0), snapshots.length - 1);
+  const current = snapshots[currentTick];
 
   const getStateBadge = (state: ThreadState) => {
     switch (state) {
       case "RUNNABLE":
-        return "bg-emerald-950 text-emerald-300 border-emerald-700";
+        return "bg-emerald-50 text-emerald-700 border-emerald-300";
       case "BLOCKED":
-        return "bg-rose-950 text-rose-300 border-rose-700 font-bold animate-pulse";
+        return "bg-rose-50 text-rose-700 border-rose-300 font-bold animate-pulse";
       case "TIMED_WAITING":
-        return "bg-amber-950 text-amber-300 border-amber-700";
+        return "bg-amber-50 text-amber-700 border-amber-300";
       case "TERMINATED":
-        return "bg-slate-900 text-slate-500 border-slate-800";
+        return "bg-white text-slate-500 border-slate-200";
       default:
-        return "bg-slate-800 text-slate-400 border-slate-700";
+        return "bg-slate-100 text-slate-600 border-slate-300";
     }
   };
 
   return (
-    <div className="space-y-4 text-slate-200">
+    <div className="space-y-4 text-slate-800">
       {/* Top action controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Mode:</span>
+          <span className="text-xs text-slate-600 font-semibold uppercase tracking-wider">Mode:</span>
           <button
             onClick={() => {
               setIsSynchronized(true);
-              setCurrentTick(0);
-              setIsPlaying(false);
+              onParamChange?.("activeStep", 0);
             }}
             className={`px-3 py-1 text-xs rounded-lg font-mono transition ${
               isSynchronized
                 ? "bg-emerald-600 text-white font-bold shadow"
-                : "bg-slate-800 text-slate-400 hover:text-white"
+                : "bg-slate-100 text-slate-600 hover:text-slate-900"
             }`}
           >
             🔒 Synchronized (Mutex Lock)
@@ -196,50 +182,40 @@ export default function ThreadTimelineVisualizer({
           <button
             onClick={() => {
               setIsSynchronized(false);
-              setCurrentTick(0);
-              setIsPlaying(false);
+              onParamChange?.("activeStep", 0);
             }}
             className={`px-3 py-1 text-xs rounded-lg font-mono transition ${
               !isSynchronized
                 ? "bg-rose-600 text-white font-bold shadow"
-                : "bg-slate-800 text-slate-400 hover:text-white"
+                : "bg-slate-100 text-slate-600 hover:text-slate-900"
             }`}
           >
             ⚡ Unsynchronized (Race Hazard)
           </button>
         </div>
 
-        {/* Playback Controls */}
+        {/* Stepper Controls */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setIsPlaying(!isPlaying)}
-            className="px-3 py-1 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold rounded-lg shadow transition"
-          >
-            {isPlaying ? "Pause ⏸" : "Play ▶"}
-          </button>
-          <button
             disabled={currentTick === 0}
-            onClick={() => setCurrentTick((t) => Math.max(0, t - 1))}
-            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs rounded border border-slate-700"
+            onClick={() => onParamChange?.("activeStep", Math.max(0, currentTick - 1))}
+            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-xs rounded border border-slate-300"
           >
             ◀
           </button>
-          <span className="text-xs font-mono text-cyan-400">
+          <span className="text-xs font-mono text-cyan-700">
             Tick {current.tick} / {snapshots.length - 1}
           </span>
           <button
             disabled={currentTick >= snapshots.length - 1}
-            onClick={() => setCurrentTick((t) => Math.min(snapshots.length - 1, t + 1))}
-            className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs rounded border border-slate-700"
+            onClick={() => onParamChange?.("activeStep", Math.min(snapshots.length - 1, currentTick + 1))}
+            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-xs rounded border border-slate-300"
           >
             ▶
           </button>
           <button
-            onClick={() => {
-              setCurrentTick(0);
-              setIsPlaying(false);
-            }}
-            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs rounded border border-slate-700"
+            onClick={() => onParamChange?.("activeStep", 0)}
+            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs rounded border border-slate-300"
           >
             Reset
           </button>
@@ -248,33 +224,33 @@ export default function ThreadTimelineVisualizer({
 
       {/* Shared Resource Status Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <div className="bg-slate-900 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+        <div className="bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between">
           <div>
-            <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-semibold">Shared Resource</span>
-            <span className="text-cyan-300 font-mono text-xs">volatile int counter</span>
+            <span className="text-[10px] text-slate-600 block uppercase tracking-wider font-semibold">Shared Resource</span>
+            <span className="text-cyan-700 font-mono text-xs">volatile int counter</span>
           </div>
-          <span className="text-xl font-bold font-mono text-emerald-400">{current.sharedCounter}</span>
+          <span className="text-xl font-bold font-mono text-emerald-700">{current.sharedCounter}</span>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+        <div className="bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between">
           <div>
-            <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-semibold">Monitor Lock Owner</span>
-            <span className="text-amber-400 font-mono text-xs font-bold">{current.lockOwner}</span>
+            <span className="text-[10px] text-slate-600 block uppercase tracking-wider font-semibold">Monitor Lock Owner</span>
+            <span className="text-amber-700 font-mono text-xs font-bold">{current.lockOwner}</span>
           </div>
           <span className="text-xl">{current.lockOwner !== "None" ? "🔒" : "🔓"}</span>
         </div>
 
-        <div className="col-span-2 sm:col-span-1 bg-slate-900 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+        <div className="col-span-2 sm:col-span-1 bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between">
           <div>
-            <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-semibold">Expected Final</span>
-            <span className="text-purple-300 font-mono text-xs">10 + 10 = 20</span>
+            <span className="text-[10px] text-slate-600 block uppercase tracking-wider font-semibold">Expected Final</span>
+            <span className="text-purple-700 font-mono text-xs">10 + 10 = 20</span>
           </div>
           <span className={`text-xs font-bold px-2 py-0.5 rounded border ${
             current.tick === snapshots.length - 1
               ? current.sharedCounter === 20
-                ? "bg-emerald-950 text-emerald-300 border-emerald-700"
-                : "bg-rose-950 text-rose-300 border-rose-700"
-              : "bg-slate-800 text-slate-400 border-slate-700"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                : "bg-rose-50 text-rose-700 border-rose-300"
+              : "bg-slate-100 text-slate-600 border-slate-300"
           }`}>
             {current.tick === snapshots.length - 1
               ? current.sharedCounter === 20 ? "CORRECT" : "CORRUPTED"
@@ -284,31 +260,31 @@ export default function ThreadTimelineVisualizer({
       </div>
 
       {/* Concurrent Threads Timeline Tracks */}
-      <div className="space-y-3 bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <div className="space-y-3 bg-white border border-slate-200 rounded-xl p-4">
         {/* Track 1: Thread-1 */}
-        <div className="space-y-1.5 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+        <div className="space-y-1.5 bg-slate-50 p-3 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-cyan-400 font-mono">Thread-1</span>
+              <span className="font-bold text-cyan-700 font-mono">Thread-1</span>
               <span className={`px-2 py-0.2 rounded text-[10px] font-mono border ${getStateBadge(current.thread1.state)}`}>
                 {current.thread1.state}
               </span>
             </div>
-            <span className="text-slate-400 font-mono text-[11px]">{current.thread1.line}</span>
+            <span className="text-slate-600 font-mono text-[11px]">{current.thread1.line}</span>
           </div>
           {/* Timeline bar with current tick needle */}
-          <div className="relative h-3 bg-slate-800 rounded-full overflow-hidden flex">
+          <div className="relative h-3 bg-slate-100 rounded-full overflow-hidden flex">
             {snapshots.map((s, idx) => (
               <div
                 key={idx}
-                className={`flex-1 border-r border-slate-900 ${
+                className={`flex-1 border-r border-slate-300 ${
                   idx <= currentTick
                     ? s.thread1.state === "RUNNABLE"
                       ? "bg-emerald-500"
                       : s.thread1.state === "BLOCKED"
                       ? "bg-rose-500"
                       : "bg-amber-500"
-                    : "bg-slate-800"
+                    : "bg-slate-100"
                 }`}
               />
             ))}
@@ -316,29 +292,29 @@ export default function ThreadTimelineVisualizer({
         </div>
 
         {/* Track 2: Thread-2 */}
-        <div className="space-y-1.5 bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+        <div className="space-y-1.5 bg-slate-50 p-3 rounded-lg border border-slate-200">
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-indigo-400 font-mono">Thread-2</span>
+              <span className="font-bold text-indigo-700 font-mono">Thread-2</span>
               <span className={`px-2 py-0.2 rounded text-[10px] font-mono border ${getStateBadge(current.thread2.state)}`}>
                 {current.thread2.state}
               </span>
             </div>
-            <span className="text-slate-400 font-mono text-[11px]">{current.thread2.line}</span>
+            <span className="text-slate-600 font-mono text-[11px]">{current.thread2.line}</span>
           </div>
           {/* Timeline bar with current tick needle */}
-          <div className="relative h-3 bg-slate-800 rounded-full overflow-hidden flex">
+          <div className="relative h-3 bg-slate-100 rounded-full overflow-hidden flex">
             {snapshots.map((s, idx) => (
               <div
                 key={idx}
-                className={`flex-1 border-r border-slate-900 ${
+                className={`flex-1 border-r border-slate-300 ${
                   idx <= currentTick
                     ? s.thread2.state === "RUNNABLE"
                       ? "bg-indigo-500"
                       : s.thread2.state === "BLOCKED"
                       ? "bg-rose-500"
                       : "bg-amber-500"
-                    : "bg-slate-800"
+                    : "bg-slate-100"
                 }`}
               />
             ))}
@@ -347,11 +323,11 @@ export default function ThreadTimelineVisualizer({
       </div>
 
       {/* Real-time event ticker */}
-      <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl space-y-1">
-        <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
+      <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+        <div className="flex items-center gap-2 text-xs font-semibold text-cyan-700">
           <span>⚡ Execution Event [Tick {current.tick}]:</span>
         </div>
-        <p className="text-xs text-slate-300 leading-relaxed font-mono">{current.event}</p>
+        <p className="text-xs text-slate-700 leading-relaxed font-mono">{current.event}</p>
       </div>
     </div>
   );

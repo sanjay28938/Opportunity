@@ -12,7 +12,9 @@ from app.schemas.plan import (
     PlanStepResponse,
 )
 from app.schemas.hint import HintRequest, HintResponse, PracticeAttemptResponse
-from app.services import profile_service, plan_service, hint_service
+from app.schemas.portfolio import PortfolioResponse
+from app.services import profile_service, plan_service, hint_service, portfolio_service
+from app.services.error_utils import safe_http_exception
 
 logger = logging.getLogger("opportunity.api.plans")
 
@@ -179,3 +181,31 @@ def get_step_hints(
         user_id=current_user.id,
         step_id=step_id,
     )
+
+
+@router.get(
+    "/plans/{plan_id}/portfolio",
+    response_model=PortfolioResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Generate GitHub-ready READMEs, ATS resume bullet points, and categorized skill matrix for a plan",
+)
+def get_plan_portfolio(
+    plan_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> PortfolioResponse:
+    try:
+        return portfolio_service.get_plan_portfolio(
+            db=db,
+            plan_id=plan_id,
+            user_id=current_user.id,
+        )
+    except ValueError as e:
+        raise safe_http_exception(
+            status.HTTP_404_NOT_FOUND,
+            "Study plan not found.",
+            e,
+            logger=logger,
+            context="plans.get_plan_portfolio",
+        ) from e
+

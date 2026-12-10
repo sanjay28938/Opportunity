@@ -14,6 +14,7 @@ import {
   ScrollText,
   HelpCircle,
   Shield,
+  Activity,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";

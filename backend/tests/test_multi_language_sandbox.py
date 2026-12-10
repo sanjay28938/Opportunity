@@ -124,6 +124,7 @@ def create_task_fixture(
             estimated_minutes=120,
             prepare_items=[],
             recap_questions=[],
+            status="published",
         )
         db.add(day)
         db.flush()

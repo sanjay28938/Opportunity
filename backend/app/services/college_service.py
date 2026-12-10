@@ -1,5 +1,6 @@
 import secrets
 from datetime import datetime, timezone
+from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
@@ -7,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.models.college import College
 from app.models.user import User
 from app.schemas.college import CollegeCreate, CollegeAdminCreate, CollegeUpdate
-from app.services.auth_service import hash_password, get_user_by_email
+from app.services.auth_service import hash_password, get_user_by_email, invalidate_user_tokens
 
 
 def get_college_by_code(db: Session, college_code: str) -> College | None:
@@ -180,6 +181,7 @@ def reset_college_admin_password(db: Session, admin_id: int) -> tuple[User, str]
     temp_pass = "Temp!" + secrets.token_urlsafe(8)
     admin.hashed_password = hash_password(temp_pass)
     admin.must_change_password = True
+    invalidate_user_tokens(db, admin.id, commit=False)
     db.commit()
     db.refresh(admin)
     return admin, temp_pass
@@ -192,6 +194,8 @@ def toggle_college_admin_status(db: Session, admin_id: int, is_active: bool) -> 
     if not admin:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="College administrator not found.")
     admin.is_active = is_active
+    if not is_active:
+        invalidate_user_tokens(db, admin.id, commit=False)
     db.commit()
     db.refresh(admin)
     return admin
@@ -801,11 +805,32 @@ def get_enriched_student_detail(db: Session, student_id: int, current_user: User
     )
 
 
+def _student_to_csv_fields(s: Any) -> list[Any]:
+    """Formats student analytics metrics into standard CSV export columns."""
+    return [
+        s.id,
+        s.full_name,
+        s.email,
+        s.course or "N/A",
+        s.year_of_study or "N/A",
+        s.target_role or "Unspecified",
+        s.duration_months or 6,
+        s.starting_level or "beginner",
+        s.latest_checkpoint_score if s.latest_checkpoint_score is not None else "Not Attempted",
+        s.checkpoints_passed,
+        s.total_checkpoints,
+        s.roadmap_progress,
+        s.placement_readiness_index,
+        s.readiness_tier,
+        s.status.replace("_", " ").title(),
+        s.last_active.strftime("%Y-%m-%d %H:%M") if s.last_active else "N/A",
+    ]
+
+
 def generate_college_students_csv(db: Session, college_id: int, actor_user: User) -> str:
-    """Generates a CSV export of enrolled students for a college and logs an audit entry."""
-    import csv
-    import io
+    """Generates a sanitized CSV export of enrolled students for a college and logs an audit entry."""
     from app.services.audit_service import log_event
+    from app.services.csv_utils import write_sanitized_csv
 
     if actor_user.role == "college_admin" and actor_user.college_id != college_id:
         raise HTTPException(
@@ -832,9 +857,7 @@ def generate_college_students_csv(db: Session, college_id: int, actor_user: User
 
     analytics = get_college_tpo_analytics(db, college_id)
 
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow([
+    headers = [
         "Student ID",
         "Full Name",
         "Email Address",
@@ -851,36 +874,15 @@ def generate_college_students_csv(db: Session, college_id: int, actor_user: User
         "Readiness Tier",
         "Progress Status",
         "Last Active Date",
-    ])
-
-    for s in analytics.students:
-        writer.writerow([
-            s.id,
-            s.full_name,
-            s.email,
-            s.course or "N/A",
-            s.year_of_study or "N/A",
-            s.target_role or "Unspecified",
-            s.duration_months or 6,
-            s.starting_level or "beginner",
-            s.latest_checkpoint_score if s.latest_checkpoint_score is not None else "Not Attempted",
-            s.checkpoints_passed,
-            s.total_checkpoints,
-            s.roadmap_progress,
-            s.placement_readiness_index,
-            s.readiness_tier,
-            s.status.replace("_", " ").title(),
-            s.last_active.strftime("%Y-%m-%d %H:%M") if s.last_active else "N/A",
-        ])
-
-    return output.getvalue()
+    ]
+    rows = (_student_to_csv_fields(s) for s in analytics.students)
+    return write_sanitized_csv(headers, rows)
 
 
 def generate_all_colleges_students_csv(db: Session, actor_user: User) -> str:
-    """Generates a cross-college CSV export for Head Administrators and logs an audit entry."""
-    import csv
-    import io
+    """Generates a sanitized cross-college CSV export for Head Administrators and logs an audit entry."""
     from app.services.audit_service import log_event
+    from app.services.csv_utils import write_sanitized_csv
 
     if actor_user.role != "head_admin":
         raise HTTPException(
@@ -897,9 +899,7 @@ def generate_all_colleges_students_csv(db: Session, actor_user: User) -> str:
 
     colleges = db.execute(select(College).order_by(College.name.asc())).scalars().all()
 
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow([
+    headers = [
         "College Name",
         "College Code",
         "City",
@@ -919,34 +919,13 @@ def generate_all_colleges_students_csv(db: Session, actor_user: User) -> str:
         "Readiness Tier",
         "Progress Status",
         "Last Active Date",
-    ])
-
-    for col in colleges:
-        analytics = get_college_tpo_analytics(db, col.id)
-        for s in analytics.students:
-            writer.writerow([
-                col.name,
-                col.college_code,
-                col.city,
-                s.id,
-                s.full_name,
-                s.email,
-                s.course or "N/A",
-                s.year_of_study or "N/A",
-                s.target_role or "Unspecified",
-                s.duration_months or 6,
-                s.starting_level or "beginner",
-                s.latest_checkpoint_score if s.latest_checkpoint_score is not None else "Not Attempted",
-                s.checkpoints_passed,
-                s.total_checkpoints,
-                s.roadmap_progress,
-                s.placement_readiness_index,
-                s.readiness_tier,
-                s.status.replace("_", " ").title(),
-                s.last_active.strftime("%Y-%m-%d %H:%M") if s.last_active else "N/A",
-            ])
-
-    return output.getvalue()
+    ]
+    rows = (
+        [col.name, col.college_code, col.city, *_student_to_csv_fields(s)]
+        for col in colleges
+        for s in get_college_tpo_analytics(db, col.id).students
+    )
+    return write_sanitized_csv(headers, rows)
 
 
 def get_head_admin_overview(db: Session):
