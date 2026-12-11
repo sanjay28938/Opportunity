@@ -97,7 +97,12 @@ export function isPublicRoute(pathname: string): boolean {
 }
 
 export function getAllowedRolesForPath(pathname: string): readonly string[] | null {
-  if (pathname === "/assistant" || pathname.startsWith("/assistant/")) {
+  if (
+    pathname === "/assistant" ||
+    pathname.startsWith("/assistant/") ||
+    pathname === "/agents" ||
+    pathname.startsWith("/agents/")
+  ) {
     return ["student", "college_admin", "head_admin"];
   }
   if (pathname === "/admin/shortlists" || pathname.startsWith("/admin/shortlists/")) {

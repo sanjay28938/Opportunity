@@ -237,6 +237,24 @@ def _docs_from_repo() -> list[KnowledgeDoc]:
                     text=section,
                 )
             )
+    playbooks_dir = _REPO_ROOT / "backend" / "app" / "agents" / "playbooks"
+    if playbooks_dir.exists():
+        for p_path in sorted(playbooks_dir.glob("*.md")):
+            try:
+                raw_pb = p_path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            relative_pb = p_path.relative_to(_REPO_ROOT).as_posix()
+            vis_pb = "college_admin" if p_path.stem == "agent-control-plane-governance" else "student"
+            docs.append(
+                KnowledgeDoc(
+                    source_path=f"{relative_pb}#0",
+                    title=f"Playbook — {p_path.stem}",
+                    kind="playbook",
+                    visibility=vis_pb,
+                    text=raw_pb[:2400],
+                )
+            )
     return docs
 
 

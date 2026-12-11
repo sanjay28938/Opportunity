@@ -9,6 +9,17 @@ import {
   AssistantTurnResult,
 } from "@/types/assistant";
 import {
+  AgentCatalogItem,
+  AgentChatResponse,
+  AgentConversationDetail,
+  AgentConversationSummary,
+  AgentHealthResponse,
+  AgentId,
+  AgentMode,
+  ApprovalDecisionResponse,
+  ToolExecutionSummary,
+} from "@/types/agents";
+import {
   StudentPreparationRoadmapData,
   StudentTailoredResumeData,
   TopicLearningModuleData,
@@ -2083,6 +2094,60 @@ export const assistantApi = {
   reindexKnowledge: () =>
     apiFetch<{ status: string; documents: number; created: number; updated: number; unchanged: number }>(
       "/assistant/knowledge/reindex",
+      { method: "POST" }
+    ),
+};
+
+export const agentApi = {
+  getHealth: () => apiFetch<AgentHealthResponse>("/api/agents/health"),
+
+  getCatalog: () => apiFetch<AgentCatalogItem[]>("/api/agents/catalog"),
+
+  chat: (payload: {
+    message: string;
+    conversation_id?: string | null;
+    selected_agent?: AgentId;
+    mode?: AgentMode;
+    current_route?: string | null;
+    context?: Record<string, unknown>;
+  }) =>
+    apiFetch<AgentChatResponse>("/api/agents/chat", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  listConversations: (limit: number = 20) =>
+    apiFetch<AgentConversationSummary[]>(`/api/agents/conversations?limit=${limit}`),
+
+  getConversation: (conversationId: string, limit: number = 30) =>
+    apiFetch<AgentConversationDetail>(
+      `/api/agents/conversations/${encodeURIComponent(conversationId)}?limit=${limit}`
+    ),
+
+  deleteConversation: (conversationId: string) =>
+    apiFetch<{ status: string; id: string }>(
+      `/api/agents/conversations/${encodeURIComponent(conversationId)}`,
+      { method: "DELETE" }
+    ),
+
+  confirmApproval: (approvalId: string, note?: string) =>
+    apiFetch<ApprovalDecisionResponse>(
+      `/api/agents/approvals/${encodeURIComponent(approvalId)}/confirm`,
+      { method: "POST", body: JSON.stringify({ note: note || null }) }
+    ),
+
+  cancelApproval: (approvalId: string, note?: string) =>
+    apiFetch<ApprovalDecisionResponse>(
+      `/api/agents/approvals/${encodeURIComponent(approvalId)}/cancel`,
+      { method: "POST", body: JSON.stringify({ note: note || null }) }
+    ),
+
+  listExecutions: (limit: number = 25) =>
+    apiFetch<ToolExecutionSummary[]>(`/api/agents/executions?limit=${limit}`),
+
+  reindexKnowledge: (computeEmbeddings: boolean = false) =>
+    apiFetch<{ status: string; total: number; added: number; updated: number; removed: number; embedded: number }>(
+      `/api/agents/knowledge/reindex?compute_embeddings=${computeEmbeddings}`,
       { method: "POST" }
     ),
 };

@@ -31,6 +31,7 @@ from app.api.college_intelligence import router as college_intelligence_router
 from app.api.talent import router as talent_router
 from app.api.subscriptions import router as subscriptions_router
 from app.api.recruitment import router as recruitment_router
+from app.api.agents import router as agents_router
 from app.assistant.api import router as assistant_router, warmup as assistant_warmup
 from app.assistant.settings import assistant_settings
 from app.config import is_production_environment, settings
@@ -183,6 +184,7 @@ app.include_router(recruitment_router)
 app.include_router(recruitment_router, prefix="/api", include_in_schema=False, deprecated=True)
 # Local multi-agent assistant (additive; isolated state DB; no main-schema migration)
 app.include_router(assistant_router)
+app.include_router(agents_router)
 
 
 @app.get("/health", tags=["system"], summary="Health check endpoint")

@@ -55,7 +55,7 @@ def redact_sensitive_text(text: str) -> str:
         scrubbed = pat.sub("[REDACTED]", scrubbed)
     for pat in _SENSITIVE_DETAIL_PATTERNS:
         if pat.pattern.startswith("[a-zA-Z]:\\\\"):
-            scrubbed = pat.sub("[PATH]\\", scrubbed)
+            scrubbed = pat.sub("[PATH]", scrubbed)
     return scrubbed
 
 
