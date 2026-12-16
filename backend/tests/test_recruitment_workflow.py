@@ -227,6 +227,7 @@ def test_recruitment_workflow_complete(db_session: Session, isolated_client: Tes
         "contact_phone": "+91 9876543210",
         "company_website": "https://techcorp.example.com",
         "industry": "Software Engineering",
+        "consent_given": True,  # M-SEC-16 (Batch C): HR consent required
     }
     reg_res = client.post("/recruitment/hr-signup", json=hr_reg_payload)
     assert reg_res.status_code == 201

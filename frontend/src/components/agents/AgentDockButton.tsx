@@ -4,19 +4,24 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bot } from "lucide-react";
-import { getToken, getUser } from "@/lib/auth";
+import { isAuthenticated, getUser } from "@/lib/auth";
 
 const ALLOWED_AGENT_ROLES = new Set(["student", "college_admin", "head_admin"]);
-const HIDDEN_ROUTES = ["/login", "/signup", "/agents", "/change-password", "/privacy"];
+const HIDDEN_ROUTES = ["/login", "/signup", "/forgot-password", "/reset-password", "/pending-approval", "/agents", "/change-password", "/privacy"];
 
 export default function AgentDockButton() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const token = getToken();
+    const loggedIn = isAuthenticated();
     const user = getUser();
-    if (!token || !user || !ALLOWED_AGENT_ROLES.has(user.role)) {
+    if (
+      !loggedIn ||
+      !user ||
+      !ALLOWED_AGENT_ROLES.has(user.role) ||
+      (user.role === "student" && user.admission_status && user.admission_status !== "APPROVED")
+    ) {
       setVisible(false);
       return;
     }

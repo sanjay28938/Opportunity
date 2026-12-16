@@ -53,18 +53,104 @@ DOMAIN_TRACK_SPECS: dict[str, dict[str, dict[str, int]]] = {
         "pattern_1": {"duration_months": 5, "phases": 7, "weeks": 22},
         "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
     },
+    "Forward Deployed Engineer": {
+        "pattern_1": {"duration_months": 6, "phases": 9, "weeks": 26},
+        "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
+    },
+    "Backend Developer": {
+        "pattern_1": {"duration_months": 6, "phases": 9, "weeks": 26},
+        "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
+    },
+    "Data Scientist": {
+        "pattern_1": {"duration_months": 6, "phases": 9, "weeks": 26},
+        "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
+    },
+    "AI / Machine Learning Engineer": {
+        "pattern_1": {"duration_months": 6, "phases": 9, "weeks": 26},
+        "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
+    },
+    "AI Engineer": {
+        "pattern_1": {"duration_months": 6, "phases": 9, "weeks": 26},
+        "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
+    },
+    "Data Engineer": {
+        "pattern_1": {"duration_months": 6, "phases": 9, "weeks": 26},
+        "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
+    },
+    "UI/UX Designer": {
+        "pattern_1": {"duration_months": 6, "phases": 9, "weeks": 26},
+        "pattern_2": {"duration_months": 6, "phases": 9, "weeks": 26},
+    },
+}
+
+
+def resolve_domain_key(domain_name: str) -> str | None:
+    """Classify a free-text target role into a canonical domain key.
+
+    Returns None when no known domain matches — callers must NOT silently
+    fall back to the Full Stack (web) curriculum for unknown roles.
+    Order matters: data-scientist/data-engineer must be checked before the
+    generic data/ai branches, and FDE before generic engineering terms.
+    """
+    role = (domain_name or "").lower()
+    if "forward deployed" in role or "fde" in role.split() or "(fde)" in role:
+        return "fde"
+    if "ui/ux" in role or "ux designer" in role or "product designer" in role:
+        return "ui_ux"
+    if "data scientist" in role:
+        return "data_scientist"
+    if "data engineer" in role:
+        return "data_engineer"
+    if "analyst" in role or "analytics" in role:
+        return "data_analyst"
+    if (
+        "machine learning" in role
+        or "ai/ml" in role
+        or "ai / ml" in role
+        or "artificial intelligence" in role
+        or role.strip() in ("ai engineer", "ai/ml engineer", "ml engineer")
+        or "ai engineer" in role
+    ):
+        return "ai_ml"
+    if "backend" in role:
+        return "backend"
+    if "java" in role:
+        return "java"
+    if "python" in role:
+        return "python"
+    if "full stack" in role or "full-stack" in role or "web developer" in role or "web development" in role:
+        return "full_stack"
+    return None
+
+
+_DOMAIN_KEY_TO_SPEC_NAME = {
+    "java": "Java Developer",
+    "python": "Python Developer",
+    "full_stack": "Full Stack Web Developer",
+    "data_analyst": "Data Analyst",
+    "fde": "Forward Deployed Engineer",
+    "backend": "Backend Developer",
+    "data_scientist": "Data Scientist",
+    "ai_ml": "AI / Machine Learning Engineer",
+    "data_engineer": "Data Engineer",
+    "ui_ux": "UI/UX Designer",
 }
 
 
 def get_domain_track_spec(domain_name: str, roadmap_pattern: str = "pattern_2") -> dict[str, int]:
     """Returns the calibrated duration, phase count, and weeks for a given domain and pattern."""
-    clean_domain = "Python Developer"
+    pattern_key = "pattern_1" if roadmap_pattern == "pattern_1" else "pattern_2"
+    key = resolve_domain_key(domain_name or "")
+    if key and key in _DOMAIN_KEY_TO_SPEC_NAME:
+        return DOMAIN_TRACK_SPECS[_DOMAIN_KEY_TO_SPEC_NAME[key]][pattern_key]
+    # Legacy substring behaviour for exact spec names (e.g. "Web Developer").
     for d in DOMAIN_TRACK_SPECS:
         if d.lower() in (domain_name or "").lower():
-            clean_domain = d
-            break
-    pattern_key = "pattern_1" if roadmap_pattern == "pattern_1" else "pattern_2"
-    return DOMAIN_TRACK_SPECS[clean_domain][pattern_key]
+            return DOMAIN_TRACK_SPECS[d][pattern_key]
+    # Unknown role: use the Python spec as a neutral duration default only.
+    # Phase content for unknown roles is generated generically from the role
+    # name (see _generic_domain_outline) — never the web curriculum.
+    return DOMAIN_TRACK_SPECS["Python Developer"][pattern_key]
 
 
 def get_expected_phase_count(duration_months: int) -> int:
@@ -146,6 +232,178 @@ def _make_step(
     )
 
 
+# ==============================================================================
+# Domain-specific phase outlines for domains without hand-written dual-pattern
+# branches above. Tuple = (phase title, goal, key topics). Ordered basic ->
+# advanced; the last phase is always the capstone.
+# ==============================================================================
+DOMAIN_PHASE_OUTLINES: dict[str, list[tuple[str, str, list[str]]]] = {
+    "fde": [
+        ("Customer Discovery & Workflow Mapping", "Shadow stakeholders, map the current workflow, and agree measurable success criteria before building anything.", ["Stakeholder discovery interviews", "Current-state workflow mapping", "Pain-point prioritization", "Measurable success criteria"]),
+        ("Rapid Prototyping with APIs & Data", "Explore customer APIs and data sources, then demo a working prototype within days.", ["API discovery & authentication", "JSON data wrangling", "Prototype data pipelines", "Demo scripting"]),
+        ("Solution Architecture Under Constraints", "Design integrations that fit the customer's existing stack, budget, and security rules.", ["Systems thinking", "Integration patterns", "Trade-off analysis", "Build-vs-buy decisions"]),
+        ("Frontend Delivery for Stakeholders", "Ship stakeholder-facing screens that non-engineers can validate and react to.", ["Stakeholder-facing UIs", "Dashboard prototyping", "Feedback loops", "Iteration cycles"]),
+        ("Backend Services & Integrations", "Build the services, auth, and webhooks behind the prototype.", ["REST API development", "Auth & secrets handling", "Database integration", "Webhooks & events"]),
+        ("Data Pipelines & Automation", "Automate the customer's manual data chores with reliable scheduled jobs.", ["ETL pipeline design", "Scheduling & retries", "Data validation", "Observability"]),
+        ("AI/ML Integration & MLOps Basics", "Add LLM/AI features behind evaluation and monitoring from day one.", ["LLM API integration", "RAG basics", "Model evaluation", "Deployment & monitoring"]),
+        ("Production Hardening & Deployment", "Harden for real users: CI/CD, tests, rollout, rollback, and runbooks.", ["CI/CD pipelines", "Testing strategy", "Rollout & rollback", "Documentation & runbooks"]),
+        ("Capstone Client Engagement", "Deliver an end-to-end engagement: demo, impact metrics, and a portfolio case study.", ["End-to-end engagement plan", "Stakeholder demo", "Impact measurement", "Portfolio case study"]),
+    ],
+    "backend": [
+        ("HTTP, APIs & Server Foundations", "Understand the request lifecycle and design REST resources correctly.", ["HTTP protocol & status codes", "REST resource design", "JSON & content negotiation", "Request lifecycle"]),
+        ("Language & Framework Core", "Master routing, middleware, validation, and project structure in one framework.", ["Framework routing & middleware", "Request validation", "Dependency injection", "Project structure"]),
+        ("Relational Data Modeling with SQL", "Model data with normalized schemas, transactions, and indexes.", ["Schema design & normalization", "Joins & transactions", "Indexes & query plans", "Migrations"]),
+        ("Authentication & Authorization", "Secure endpoints with hashing, JWT sessions, and role-based access.", ["Password hashing & JWT", "Sessions & refresh tokens", "RBAC", "OAuth2 basics"]),
+        ("Caching, Queues & Background Jobs", "Move slow work off the request path with caches and workers.", ["Redis caching strategies", "Message queues", "Workers & retries", "Idempotency"]),
+        ("Testing & API Quality", "Prove behavior with unit and integration tests against real databases.", ["Unit vs integration tests", "Testcontainers", "Contract testing", "Load testing basics"]),
+        ("Performance & Scalability", "Profile bottlenecks and scale the service horizontally.", ["Profiling bottlenecks", "Connection pooling", "Horizontal scaling", "Rate limiting"]),
+        ("DevOps & Deployment", "Containerize, configure, and deploy the service with CI/CD.", ["Dockerizing services", "CI/CD pipelines", "Environment config & secrets", "Health checks & logging"]),
+        ("Capstone Production API", "Ship a documented, deployed multi-module API as a portfolio piece.", ["Multi-module API build", "OpenAPI documentation", "Deployment", "Post-launch monitoring"]),
+    ],
+    "data_scientist": [
+        ("Statistics Foundations for ML", "Build the probability and inference base every model relies on.", ["Descriptive statistics", "Probability & distributions", "Hypothesis testing", "Confidence intervals"]),
+        ("Python Scientific Stack", "Become fluent in NumPy, pandas, and visualization workflows.", ["NumPy vectorization", "Pandas wrangling", "Matplotlib & seaborn plotting", "Jupyter workflows"]),
+        ("Exploratory Analysis & Feature Engineering", "Interrogate datasets and engineer leakage-free features.", ["EDA methodology", "Feature encoding", "Feature selection", "Leakage avoidance"]),
+        ("Supervised Learning", "Train, compare, and interpret regression and classification models.", ["Regression models", "Classification models", "Cross-validation", "Precision, recall & AUC"]),
+        ("Unsupervised Learning", "Find structure: clustering, dimensionality reduction, and anomalies.", ["Clustering algorithms", "PCA dimensionality reduction", "Anomaly detection", "Segment interpretation"]),
+        ("Model Validation & Experimentation", "Validate honestly and run experiments that support decisions.", ["Train/test strategy", "A/B testing", "Hyperparameter tuning", "Error analysis"]),
+        ("Time Series & Forecasting", "Decompose and forecast temporal patterns with evaluation discipline.", ["Trend & seasonality decomposition", "ARIMA basics", "Forecast evaluation", "Reproducible forecasting"]),
+        ("Communication & Storytelling", "Turn model output into executive-ready findings.", ["Executive reporting", "Dashboard design", "Model cards", "Presenting insights"]),
+        ("Capstone ML Study", "Deliver an end-to-end ML study with a deployed prediction API.", ["End-to-end ML pipeline", "Model deployment API", "Impact report", "Portfolio presentation"]),
+    ],
+    "ai_ml": [
+        ("Deep Learning Foundations", "Perceptrons, activations, backpropagation, and training loops in PyTorch.", ["Perceptrons & activations", "Backpropagation", "Computation graphs", "Training loops in PyTorch"]),
+        ("Neural Architectures", "CNNs, RNNs, and Transformers — and when to reach for each.", ["CNNs for vision", "RNNs & sequences", "Transformer attention", "Architecture selection"]),
+        ("Training & Regularization", "Make training converge and generalize: optimizers, schedules, normalization.", ["Optimizers & schedules", "Regularization & dropout", "Batch/layer normalization", "Debugging training"]),
+        ("Classical ML Pipelines", "Strong sklearn/GBM baselines before deep models.", ["scikit-learn pipelines", "Gradient boosting", "Feature engineering", "Model comparison"]),
+        ("LLM Engineering", "Prompting, fine-tuning with LoRA/QLoRA, and evaluation harnesses.", ["Prompt engineering", "LoRA/QLoRA fine-tuning", "Tokenization & context", "Evaluation harnesses"]),
+        ("RAG & Vector Search", "Ground LLMs in your data with embeddings and vector databases.", ["Embeddings", "Vector databases", "Chunking strategies", "Retrieval evaluation"]),
+        ("MLOps & Model Lifecycle", "Track experiments, version data/models, and watch for drift.", ["Experiment tracking", "Data/model versioning", "CI for ML", "Drift monitoring"]),
+        ("Efficient Serving & Optimization", "Quantize and serve models within latency and cost budgets.", ["Quantization", "ONNX/Triton serving", "Batching & latency", "Cost optimization"]),
+        ("Capstone AI System", "Ship an evaluated, deployed AI system end to end.", ["End-to-end AI product", "Evaluation report", "Deployment", "Demo & documentation"]),
+    ],
+    "data_engineer": [
+        ("SQL for Data Engineering", "Advanced SQL, windowing, and query optimization for pipelines.", ["Advanced SQL & windowing", "Query optimization", "Schema design", "Incremental loads"]),
+        ("Python for Pipelines", "Write reliable, idempotent pipeline code with proper logging.", ["Pipeline coding patterns", "File formats: Parquet & Avro", "Error handling & logging", "Idempotent jobs"]),
+        ("Distributed Batch Processing", "Process data at scale with Spark DataFrames and Delta Lake.", ["Spark DataFrames", "Partitioning & shuffles", "Broadcast & skew handling", "Delta Lake basics"]),
+        ("Orchestration with Airflow", "Schedule, retry, and backfill pipeline DAGs safely.", ["DAG design", "Sensors & scheduling", "Retries & SLAs", "Backfills"]),
+        ("Streaming Systems", "Kafka producers/consumers, offsets, and exactly-once semantics.", ["Kafka producers & consumers", "Consumer groups & offsets", "Schema registry", "Exactly-once semantics"]),
+        ("Warehousing & Lakehouse", "Model OLAP data in warehouses and lakehouse formats.", ["OLAP modeling", "Star schema", "Iceberg/Delta formats", "Partitioning & cost"]),
+        ("Transformation & Testing with dbt", "Analytics engineering: tested, documented SQL transformations.", ["dbt models & refs", "Tests & documentation", "Snapshots & SCD", "CI for analytics code"]),
+        ("Data Quality & Observability", "Contract, validate, and monitor data like a product.", ["Great Expectations suites", "Freshness & volume checks", "Lineage tracking", "Alerting"]),
+        ("Capstone Data Platform", "Deliver an end-to-end platform: ingest, model, quality gates, cost review.", ["End-to-end pipeline", "Warehouse modeling", "Quality gates", "Cost/performance review"]),
+    ],
+    "ui_ux": [
+        ("Design Foundations & Visual Language", "Elements, principles, type, and color — with accessibility baked in.", ["Design elements & principles", "Typography systems", "Color theory & contrast", "Layout & hierarchy"]),
+        ("User Research & Discovery", "Interview users and synthesize personas and journeys from evidence.", ["User interviews", "Personas & empathy maps", "Journey mapping", "Usability heuristics"]),
+        ("Information Architecture & Wireframes", "Structure content and sketch flows before styling anything.", ["Site maps & flows", "Low-fidelity wireframes", "Content structure", "Navigation patterns"]),
+        ("Interaction Design & Prototyping", "Design high-fidelity screens and clickable prototype flows in Figma.", ["High-fidelity mockups in Figma", "Prototype flows", "Micro-interactions", "Component states"]),
+        ("Design Systems", "Codify components and tokens so products stay consistent.", ["Component libraries", "Design tokens", "Style guides", "Consistency audits"]),
+        ("Usability Testing & Iteration", "Run moderated tests, synthesize findings, and iterate.", ["Test planning & scripts", "Running moderated tests", "Findings synthesis", "Iteration prioritization"]),
+        ("Design Handoff & Dev Collaboration", "Spec, export, and QA the build with engineers.", ["Specs & redlines", "Asset export", "Design QA", "Feedback handling"]),
+        ("Accessibility & Inclusive Design", "Audit against WCAG and design for every user.", ["WCAG guidelines", "Keyboard & focus design", "Inclusive research", "Accessibility audits"]),
+        ("Capstone Case Study", "Present an end-to-end product design as a portfolio case study.", ["End-to-end product design", "Case-study narrative", "Portfolio presentation", "Stakeholder review"]),
+    ],
+}
+
+
+def _generic_domain_outline(target_role: str) -> list[tuple[str, str, list[str]]]:
+    """Domain-named outline for roles outside the known registry.
+
+    Titles always carry the student's own target role — never another
+    domain's curriculum.
+    """
+    stages = [
+        "Foundations", "Core Concepts", "Guided Practice", "Applied Projects",
+        "Production Skills", "Advanced Practice", "Quality & Testing",
+        "Deployment & Portfolio", "Capstone",
+    ]
+    return [
+        (
+            f"{target_role} {stage}",
+            f"Progressive mastery of {target_role} through {stage.lower()} focused on {target_role} practice.",
+            [f"{target_role} fundamentals", f"{target_role} tooling", f"{target_role} workflows", f"{target_role} assessment"],
+        )
+        for stage in stages
+    ]
+
+
+def _select_outline_phases(
+    outline: list[tuple[str, str, list[str]]],
+    expected_phase_count: int,
+) -> list[tuple[str, str, list[str]]]:
+    if expected_phase_count >= len(outline):
+        selected = list(outline)
+        idx = len(selected)
+        while len(selected) < expected_phase_count:
+            selected.append(
+                (
+                    f"Advanced Practice {idx - len(outline) + 1}",
+                    "Deepen production mastery with advanced applied practice.",
+                    ["Advanced patterns", "Performance tuning", "Edge cases", "Portfolio polish"],
+                )
+            )
+            idx += 1
+        return selected
+    if expected_phase_count <= 1:
+        return [outline[-1]]
+    picks = sorted({round(i * (len(outline) - 1) / (expected_phase_count - 1)) for i in range(expected_phase_count)})
+    return [outline[i] for i in picks]
+
+
+# Domain-specific project outlines: (title, problem, use_case, skills, stack, features, milestones, why)
+DOMAIN_PROJECT_OUTLINES: dict[str, list[tuple]] = {
+    "fde": [
+        ("Campus Helpdesk Automation Prototype", "Staff manually triage hundreds of repetitive IT tickets weekly with no tracking.", "University IT helpdesk pilot.", ["API Integration", "Workflow Mapping", "Python", "PostgreSQL"], ["Python/FastAPI", "PostgreSQL", "Docker"], ["Ticket intake form", "Auto-categorization rules", "Technician dashboard"], ["Workflow mapping workshops", "API prototype", "Stakeholder demo"], "Shows discovery-to-delivery ownership in a real customer setting."),
+        ("Department Data Integration Dashboard", "Attendance, marks, and fees data live in disconnected spreadsheets across departments.", "Administration reporting consolidation.", ["ETL", "SQL", "Dashboarding", "Stakeholder Management"], ["Python", "PostgreSQL", "Streamlit"], ["Scheduled imports", "Data validation report", "Role-based dashboard"], ["Data audit", "Pipeline build", "Admin UAT"], "Demonstrates deployed value across non-technical stakeholders."),
+        ("LLM Support Assistant Pilot", "Students cannot find answers in scattered PDFs and notices.", "FAQ assistant pilot for a college portal.", ["LLM APIs", "RAG", "Evaluation", "Prompt Engineering"], ["Python", "Vector DB", "Docker"], ["Document Q&A", "Source citations", "Feedback capture"], ["Corpus ingestion", "RAG prototype", "Accuracy evaluation"], "Proves AI integration with evaluation discipline."),
+    ],
+    "backend": [
+        ("URL Shortener API with Analytics", "Long links are unusable in print and messages, with no click visibility.", "Marketing link tracking service.", ["REST APIs", "PostgreSQL", "Redis", "JWT Auth"], ["FastAPI/Spring Boot", "PostgreSQL", "Redis", "Docker"], ["Short-link redirects", "Click analytics", "Rate limiting"], ["Schema + migrations", "Authenticated REST APIs", "Load test report"], "Demonstrates complete backend engineering fundamentals."),
+        ("Multi-tenant SaaS API", "Small teams need isolated workspaces with role-based access.", "B2B SaaS starter platform.", ["Multi-tenancy", "RBAC", "Testing", "CI/CD"], ["Python/FastAPI", "PostgreSQL", "Docker Compose"], ["Tenant isolation", "RBAC policies", "Audit logs"], ["Data model design", "Auth implementation", "Integration tests"], "Shows production-grade access control thinking."),
+        ("Background Job & Notification Service", "Report generation and emails block API responses.", "Async processing for a campus portal.", ["Queues", "Workers", "Retries", "Observability"], ["Redis", "Celery/RQ", "PostgreSQL"], ["Job scheduling", "Retry with backoff", "Dead-letter inspection"], ["Queue setup", "Worker implementation", "Failure drills"], "Proves distributed reliability concepts hands-on."),
+    ],
+    "data_scientist": [
+        ("Student Dropout Risk Model", "Institutions intervene too late because at-risk students are invisible.", "Early-warning system for academic advisors.", ["Python", "scikit-learn", "Statistics", "Visualization"], ["Pandas", "scikit-learn", "Streamlit"], ["Risk scoring", "Feature importance report", "Advisor dashboard"], ["EDA notebook", "Model comparison", "Deployment API"], "Shows end-to-end ML with honest validation."),
+        ("Campus Energy Forecaster", "Hostel electricity peaks surprise facility budgets every month.", "Facilities energy planning tool.", ["Time Series", "Forecasting", "Pandas"], ["Python", "Statsmodels", "Plotly"], ["Peak forecasting", "Seasonality decomposition", "Scenario explorer"], ["Data cleaning", "Baseline vs ARIMA", "Forecast report"], "Demonstrates temporal modeling rigor."),
+        ("Mess Food Demand Predictor", "Kitchens over-produce or run out because demand swings are unpredictable.", "Canteen production planning.", ["Regression", "Feature Engineering", "EDA"], ["Python", "XGBoost", "Jupyter"], ["Daily demand forecast", "Menu-cycle features", "Waste estimate"], ["Feature build", "Model selection", "Impact summary"], "Proves applied ML on a tangible campus problem."),
+    ],
+    "ai_ml": [
+        ("Document Q&A RAG Assistant", "Users cannot find answers inside large policy/handbook PDFs.", "Internal knowledge assistant.", ["RAG", "Embeddings", "Vector Databases", "Evaluation"], ["Python", "FAISS/pgvector", "LLM API"], ["Chunked retrieval", "Cited answers", "Retrieval metrics"], ["Ingestion pipeline", "Retrieval evaluation", "Chat UI"], "Shows production LLM engineering, not just prompting."),
+        ("Image Classification Production Service", "Manual inspection of submitted photos does not scale.", "Automated triage for uploads.", ["CNNs", "PyTorch", "Model Serving", "MLOps"], ["PyTorch", "ONNX", "FastAPI"], ["Class predictions", "Confidence thresholds", "Drift monitor"], ["Training pipeline", "Export & serving", "Monitoring"], "Demonstrates the full ML lifecycle."),
+        ("Domain LLM Fine-tune Chatbot", "Generic chatbots answer campus queries incorrectly.", "Specialized support chatbot.", ["Fine-tuning", "LoRA", "Evaluation", "Data Curation"], ["PyTorch", "Transformers", "Docker"], ["Curated dataset", "LoRA adapter", "Golden-set eval"], ["Dataset build", "Fine-tune run", "Eval report"], "Proves fine-tuning and evaluation competence."),
+    ],
+    "data_engineer": [
+        ("Campus Data Warehouse Pipeline", "Attendance, library, and fees data arrive manually every month.", "Unified reporting warehouse.", ["SQL", "ETL", "dbt", "Airflow"], ["Python", "PostgreSQL", "dbt", "Airflow"], ["Scheduled ingestion", "Star schema models", "Quality tests"], ["Source audit", "Pipeline + DAGs", "dbt test suite"], "Shows reliable analytics engineering end to end."),
+        ("Streaming Attendance Event Pipeline", "Gate entries are batch-uploaded a day late, hiding absences.", "Real-time attendance analytics.", ["Kafka", "Streaming", "Schema Registry"], ["Kafka", "Spark Streaming", "PostgreSQL"], ["Live event stream", "Consumer-group processing", "Late-event handling"], ["Producer apps", "Streaming job", "Dashboard queries"], "Demonstrates streaming fundamentals hands-on."),
+        ("Library Transactions Lakehouse", "Circulation logs in raw files cannot answer utilization questions.", "Library analytics lakehouse.", ["Spark", "Delta Lake", "Data Modeling"], ["PySpark", "Delta Lake", "SQL"], ["Partitioned storage", "Incremental merges", "Utilization marts"], ["Batch ingestion", "Delta merge jobs", "Mart validation"], "Proves distributed processing with ACID table formats."),
+    ],
+    "ui_ux": [
+        ("Campus Food Ordering App Redesign", "Students abandon the canteen app because ordering takes too many steps.", "Mobile ordering redesign case study.", ["UX Research", "Wireframing", "Prototyping", "Usability Testing"], ["Figma", "FigmaJam"], ["Research synthesis", "Clickable prototype", "Test findings"], ["Interviews & personas", "Hi-fi prototype", "Usability test"], "Shows full research-to-test design process."),
+        ("Hostel Complaint Flow Redesign", "Complaints get lost across paper registers and phone calls.", "Digital complaint journey redesign.", ["Journey Mapping", "Interaction Design", "Design Systems"], ["Figma", "Design tokens"], ["Status tracking screens", "Component library", "Handoff specs"], ["Current-state mapping", "Redesign", "Dev handoff"], "Demonstrates systems thinking in service design."),
+        ("Faculty Dashboard Design System", "Every faculty tool screen looks and behaves differently.", "Shared dashboard component system.", ["Design Systems", "Accessibility", "Visual Design"], ["Figma", "WCAG"], ["Component library", "Token palette", "Accessibility audit"], ["Audit existing screens", "System build", "A11y check"], "Proves scalable, inclusive design craft."),
+    ],
+}
+
+
+def _build_domain_projects(domain_key: str) -> ProjectSuggestions:
+    ideas = []
+    for (title, problem, use_case, skills, stack, features, milestones, why) in DOMAIN_PROJECT_OUTLINES[domain_key]:
+        ideas.append(
+            ProjectIdea(
+                title=title,
+                problem_statement=problem,
+                real_world_use_case=use_case,
+                required_skills=skills,
+                suggested_stack=stack,
+                key_features=features,
+                milestones=milestones,
+                why_resume_worthy=why,
+            )
+        )
+    return ProjectSuggestions(projects=ideas)
+
+
 def generate_template_plan(profile: Any) -> PlanResult:
     """Generates a curated template plan tailored deterministically by domain, pattern, and duration."""
     if isinstance(profile, dict):
@@ -189,12 +447,14 @@ def generate_template_plan(profile: Any) -> PlanResult:
         else "Pattern 2 (Foundation Builder Track)"
     )
 
-    # Domain classification flags
-    role_lower = target_role.lower()
-    is_java = "java" in role_lower
-    is_data = "data" in role_lower or "analyst" in role_lower or "analytics" in role_lower
-    is_python = "python" in role_lower and not is_data
-    is_web = not (is_java or is_data or is_python)
+    # Domain classification via canonical resolver. Unknown roles resolve to
+    # None and take the generic domain-named outline — never the web branch.
+    domain_key = resolve_domain_key(target_role)
+    is_java = domain_key == "java"
+    is_data = domain_key == "data_analyst"
+    is_python = domain_key == "python"
+    is_web = domain_key == "full_stack"
+    is_outline_domain = domain_key in DOMAIN_PHASE_OUTLINES
 
     # 1. Roles Analysis
     if is_web:
@@ -386,6 +646,55 @@ def generate_template_plan(profile: Any) -> PlanResult:
                 SkillItem(skill="Database Interaction with SQLite/Postgres", priority="medium", reason="Needs guided practice running CRUD queries and migrations."),
             ]
 
+    elif is_outline_domain:
+        # Registry-competency driven gaps for FDE/Backend/Data Scientist/
+        # AI-ML/Data Engineer/UI-UX: missing skills come verbatim from the
+        # authoritative domain registry, never from another domain.
+        _registry_id_by_key = {
+            "fde": 5, "backend": 6, "data_scientist": 7,
+            "ai_ml": 8, "data_engineer": 9, "ui_ux": 10,
+        }
+        competencies: list[str] = []
+        try:
+            from app.services.domain_registry import get_domain_registry_entry
+
+            entry = get_domain_registry_entry(_registry_id_by_key[domain_key])
+            if entry:
+                competencies = list(entry.suggested_competencies)
+        except Exception:
+            competencies = []
+        if not competencies:
+            competencies = [t for _, _, topics in DOMAIN_PHASE_OUTLINES[domain_key] for t in topics][:5]
+        profile_skills = [s for s in (p_data.get("skills") or []) if isinstance(s, str)][:2]
+        existing_strengths = [
+            SkillItem(skill=s, priority="high", reason=f"Declared existing {domain_key} skill from onboarding.")
+            for s in profile_skills
+        ] or [
+            SkillItem(skill="Logical Problem Solving", priority="high", reason="Demonstrates good algorithmic and analytical thinking."),
+        ]
+        missing_skills = [
+            SkillItem(skill=c, priority="high", reason=f"Core {target_role} competency required by the domain curriculum.")
+            for c in competencies[:3]
+        ]
+        partial_skills = [
+            SkillItem(skill=c, priority="medium", reason=f"Developing {target_role} competency built out in later phases.")
+            for c in competencies[3:5]
+        ]
+
+    elif domain_key is None:
+        # Unknown/free-text role: generic gaps named after the role itself.
+        existing_strengths = [
+            SkillItem(skill="Logical Problem Solving", priority="high", reason="Demonstrates good algorithmic thinking."),
+        ]
+        missing_skills = [
+            SkillItem(skill=f"{target_role} Core Fundamentals", priority="high", reason=f"Foundation skills for {target_role}."),
+            SkillItem(skill=f"{target_role} Guided Practice", priority="high", reason=f"Supervised applied practice in {target_role}."),
+            SkillItem(skill=f"{target_role} Production Projects", priority="medium", reason=f"Portfolio-grade production work in {target_role}."),
+        ]
+        partial_skills = [
+            SkillItem(skill="Debugging & Problem Solving", priority="medium", reason="Needs structured diagnostic drills."),
+        ]
+
     else:  # Full Stack Web Developer
         if roadmap_pattern == "pattern_1":
             existing_strengths = [
@@ -426,8 +735,26 @@ def generate_template_plan(profile: Any) -> PlanResult:
     phases: list[RoadmapPhase] = []
     total_weeks = 12 if duration_months == 3 else 24 if duration_months == 6 else duration_months * 4
 
+    # ------------------ OUTLINE DOMAINS (FDE/Backend/DataSci/AI-ML/DataEng/UIUX) ------------------
+    if is_outline_domain or domain_key is None:
+        # Produce phase_raw in the shared contract consumed below:
+        # (phase_title, goal, [(step_title, desc, type, topics, tasks, check), ...])
+        _outline = DOMAIN_PHASE_OUTLINES.get(domain_key or "") or _generic_domain_outline(target_role)
+        _selected = _select_outline_phases(_outline, expected_phase_count)
+        phase_raw = []
+        for _idx, (_title, _goal, _topics) in enumerate(_selected, start=1):
+            _is_last = _idx == len(_selected)
+            phase_raw.append((
+                f"Phase {_idx}: {_title}",
+                _goal,
+                [
+                    (f"{_title} - Core Concepts", _goal, "learn", list(_topics), [f"Complete concept drills for {_topics[0]}", f"Write a one-page explainer on {_topics[1]}"], f"Pass quick checks covering: {', '.join(_topics[:3])}"),
+                    (f"{_title} - Hands-on Drills", f"Apply {_title.lower()} through guided practical exercises and a graded mini-drill.", "project" if _is_last else "practice", list(_topics[:3]), [f"Build the {_title} guided exercise", "Verify output against the acceptance criteria"], f"Exercise demonstrates: {', '.join(_topics[:2])}"),
+                    (f"{_title} - Review & Checkpoint Prep", f"Consolidate {_title.lower()} before the milestone checkpoint assessment.", "learn", list(_topics[2:]), [f"Solve mixed review problems on: {', '.join(_topics[:2])}", "Self-assess against the phase checklist"], f"Review covers: {', '.join(_topics[2:])}"),
+                ],
+            ))
     # ------------------ JAVA CURRICULA ------------------
-    if is_java:
+    elif is_java:
         if roadmap_pattern == "pattern_1":
             if duration_months == 3:
                 phase_raw = [
@@ -932,7 +1259,9 @@ def generate_template_plan(profile: Any) -> PlanResult:
     )
 
     # 4. Tailored Resume-Worthy Projects
-    if is_data:
+    if is_outline_domain:
+        projects = _build_domain_projects(domain_key)  # type: ignore[arg-type]
+    elif is_data:
         if roadmap_pattern == "pattern_1":
             projects = ProjectSuggestions(
                 projects=[

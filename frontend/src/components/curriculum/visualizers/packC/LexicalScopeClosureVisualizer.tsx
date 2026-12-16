@@ -149,7 +149,7 @@ export default function LexicalScopeClosureVisualizer({
 
             <div className="flex flex-col items-center justify-center p-6 bg-white border border-amber-500/30 rounded-xl text-center space-y-3">
               <div className={`w-28 h-28 rounded-2xl bg-amber-100 border-2 border-amber-500 flex flex-col items-center justify-center shadow-lg transition-transform ${reducedMotion ? '' : 'hover:scale-105'}`}>
-                <span className="text-2xl">🎒</span>
+                <span className="text-2xl"></span>
                 <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider mt-1">Closure Bag</span>
                 <span className="text-xs font-mono font-bold text-slate-900 bg-amber-50 px-2 py-0.5 rounded mt-1">
                   count: {counterVal}

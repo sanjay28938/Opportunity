@@ -288,7 +288,7 @@ def test_password_policy_rejects_weak_and_short_passwords_across_flows(client, d
         )
         assert res_hr.status_code == 422, f"HR signup unexpectedly accepted {bad_pw!r}"
 
-    # Valid HR signup succeeds
+    # Valid HR signup succeeds (consent_given required since Batch C M-SEC-16)
     ok_hr = client.post(
         "/recruitment/hr-signup",
         json={
@@ -296,6 +296,7 @@ def test_password_policy_rejects_weak_and_short_passwords_across_flows(client, d
             "email": "valid_hr_sec014@corp.example",
             "password": "StrongHRPass!2026",
             "company_name": "Valid Corp",
+            "consent_given": True,
         },
     )
     assert ok_hr.status_code == 201
@@ -308,6 +309,7 @@ def test_password_policy_rejects_weak_and_short_passwords_across_flows(client, d
                 "email": f"bad_stu_{idx}@example.com",
                 "password": bad_pw,
                 "full_name": "Student Tester",
+                "university_registration_number": f"REG-S014-{idx}",
                 "college_code": "CAMPUS-2026",
                 "consent_given": True,
             },

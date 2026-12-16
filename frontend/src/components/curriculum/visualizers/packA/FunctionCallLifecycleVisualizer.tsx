@@ -124,11 +124,11 @@ export default function FunctionCallLifecycleVisualizer({
             <div className="p-2.5 rounded-lg text-[11px] bg-slate-50 border border-slate-200 text-slate-700">
               {passMode === "value" ? (
                 <span className="text-emerald-700">
-                  ✓ Unchanged! In pass-by-value, caller variable &apos;data&apos; retains its original value.
+                   Unchanged! In pass-by-value, caller variable &apos;data&apos; retains its original value.
                 </span>
               ) : (
                 <span className="text-amber-700">
-                  ⚠️ Mutated! In pass-by-reference, caller variable &apos;data&apos; reflects the callee&apos;s mutation.
+                   Mutated! In pass-by-reference, caller variable &apos;data&apos; reflects the callee&apos;s mutation.
                 </span>
               )}
             </div>

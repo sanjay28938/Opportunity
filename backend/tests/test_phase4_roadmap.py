@@ -87,14 +87,23 @@ def _build_dummy_projects() -> ProjectSuggestions:
 
 
 def get_auth_headers(client, email: str = "p4_tester@example.com") -> dict[str, str]:
+    from tests.conftest import TestingSessionLocal
+    from app.models.user import User
+
     signup_data = {
         "email": email,
         "password": "SecurePassword123!",
         "full_name": "Phase4 Tester",
+        "university_registration_number": f"REG-{abs(hash(email)) % 1000000:06d}",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
+    with TestingSessionLocal() as s:
+        u = s.query(User).filter(User.email == email).one()
+        u.admission_status = "APPROVED"
+        u.college_id = 1
+        s.commit()
     login_res = client.post(
         "/auth/login",
         json={"email": email, "password": "SecurePassword123!"},

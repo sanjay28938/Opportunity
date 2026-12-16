@@ -1,4 +1,6 @@
-import { getToken, clearSession } from "./auth";
+import {
+  clearSession,
+} from "./auth";
 import {
   AssistantAgentsResponse,
   AssistantApprovalListResponse,
@@ -19,6 +21,17 @@ import {
   ApprovalDecisionResponse,
   ToolExecutionSummary,
 } from "@/types/agents";
+import type {
+  StudentAdmissionStatusResponse,
+  PaginatedStudentApplicationsResponse,
+  StudentApplicationItem,
+  CollegeAccessOverviewResponse,
+  CollegeDomainAccessItem,
+  CollegeLearningSetItem,
+  StudentCollegeAccessResponse,
+  StudentRankingsResponse,
+  CrossCollegeRankingsResponse,
+} from "@/types";
 import {
   StudentPreparationRoadmapData,
   StudentTailoredResumeData,
@@ -145,31 +158,52 @@ import {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+// SECURITY REMEDIATION (M-SEC-13): in production, refuse to send bearer
+// credentials over plaintext to a non-loopback API origin (fail fast instead
+// of silently using the localhost fallback).
+function assertSafeApiBaseUrl(): void {
+  if (process.env.NODE_ENV !== "production") return;
+  const isLoopback = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(API_BASE_URL);
+  if (!API_BASE_URL.startsWith("https://") && !isLoopback) {
+    throw new Error("Refusing to use a plaintext non-loopback API URL in production. Configure NEXT_PUBLIC_API_URL with an https origin.");
+  }
+}
+
 interface ApiErrorResponse {
   detail?: string | Array<{ msg: string; loc: string[] }>;
 }
 
-export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+export async function apiFetch<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  assertSafeApiBaseUrl();
+  const normalizedEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  // SECURITY REMEDIATION (D5): Browser requests always route through the
+  // same-origin Next.js BFF proxy (/api/backend/...) using HttpOnly cookies
+  // and custom CSRF headers — raw access/refresh tokens never enter browser JS.
+  const isBrowser = typeof window !== "undefined";
+  const url = isBrowser
+    ? `/api/backend${normalizedEndpoint}`
+    : `${API_BASE_URL}${normalizedEndpoint}`;
   const headers = new Headers(options.headers || {});
 
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
-
-  const token = getToken();
-  if (token && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${token}`);
+  if (isBrowser) {
+    headers.set("x-requested-with", "opportunityai-bff");
   }
 
   const response = await fetch(url, {
     ...options,
     headers,
+    ...(isBrowser ? { credentials: "same-origin" as RequestCredentials } : {}),
   });
 
   if (!response.ok) {
-    if (response.status === 401 && typeof window !== "undefined") {
-      // Token expired or invalid
+    if (response.status === 401 && isBrowser) {
+      // BFF proxy already attempted server-side refresh if a refresh cookie existed.
       clearSession();
     }
 
@@ -230,8 +264,20 @@ export const authApi = {
 
   changePassword: async (
     payload: ChangePasswordPayload
-  ): Promise<{ status: string; message: string; access_token?: string; token_type?: string }> => {
-    return apiFetch<{ status: string; message: string; access_token?: string; token_type?: string }>(
+  ): Promise<{
+    status: string;
+    message: string;
+    access_token?: string;
+    token_type?: string;
+    refresh_token?: string | null;
+  }> => {
+    return apiFetch<{
+      status: string;
+      message: string;
+      access_token?: string;
+      token_type?: string;
+      refresh_token?: string | null;
+    }>(
       "/auth/change-password",
       {
         method: "POST",
@@ -245,6 +291,31 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ all_sessions: allSessions }),
     });
+  },
+
+  requestPasswordReset: async (
+    email: string
+  ): Promise<{ detail: string; reset_token?: string | null }> => {
+    return apiFetch<{ detail: string; reset_token?: string | null }>(
+      "/auth/password-reset/request",
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      }
+    );
+  },
+
+  confirmPasswordReset: async (
+    token: string,
+    newPassword: string
+  ): Promise<{ status: string; message: string }> => {
+    return apiFetch<{ status: string; message: string }>(
+      "/auth/password-reset/confirm",
+      {
+        method: "POST",
+        body: JSON.stringify({ token, new_password: newPassword }),
+      }
+    );
   },
 };
 
@@ -476,6 +547,16 @@ export const adminApi = {
 export const profileApi = {
   getProfile: async (): Promise<Profile | null> => {
     try {
+      // Probe onboarding-status first (always 200) so users without a profile
+      // don't trigger a noisy GET /profile 404 in the browser console.
+      const status = await apiFetch<{
+        onboarding_completed: boolean;
+        domain_id: number | null;
+        target_role: string | null;
+      }>("/profile/onboarding-status");
+      if (!status.onboarding_completed && status.domain_id == null && !status.target_role) {
+        return null;
+      }
       return await apiFetch<Profile>("/profile");
     } catch (err: any) {
       if (err.status === 404) {
@@ -1383,6 +1464,14 @@ export const syllabusAdminApi = {
     domainId: number,
     file: File
   ): Promise<BlueprintPreviewResult> => {
+    // SECURITY REMEDIATION (M-SEC-14): reject oversized/non-CSV files before
+    // reading them into browser memory.
+    if (!/\.csv$/i.test(file.name)) {
+      throw new Error("Blueprint file must be a .csv file.");
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      throw new Error("Blueprint file exceeds the 2 MB limit.");
+    }
     const text = await file.text();
     return syllabusAdminApi.previewBlueprintText(domainId, text);
   },
@@ -1783,10 +1872,9 @@ export const projectApi = {
   },
 };
 
-export function isDomainInAuthoring(d?: { name?: string } | null): boolean {
-  if (!d || !d.name) return false;
-  const norm = d.name.toLowerCase();
-  return norm.includes("forward deployed") || norm.trim() === "fde";
+export function isDomainInAuthoring(d?: { status?: string; is_enrollable?: boolean } | null): boolean {
+  if (!d) return false;
+  return d.status === "AUTHORING_ONLY" || (d.is_enrollable === false && d.status === "AUTHORING_ONLY");
 }
 
 export const adaptiveApi = {
@@ -2150,6 +2238,104 @@ export const agentApi = {
       `/api/agents/knowledge/reindex?compute_embeddings=${computeEmbeddings}`,
       { method: "POST" }
     ),
+};
+
+export const admissionApi = {
+  getMyStatus: () => apiFetch<StudentAdmissionStatusResponse>("/admission/status"),
+
+  getMyCollegeAccess: () => apiFetch<StudentCollegeAccessResponse>("/admission/college-access"),
+
+  listApplications: (params?: { status?: string; search?: string; page?: number; page_size?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.status && params.status !== "ALL") qs.set("status", params.status);
+    if (params?.search) qs.set("search", params.search);
+    if (params?.page) qs.set("page", String(params.page));
+    if (params?.page_size) qs.set("page_size", String(params.page_size));
+    const q = qs.toString();
+    return apiFetch<PaginatedStudentApplicationsResponse>(`/admin/admissions${q ? `?${q}` : ""}`);
+  },
+
+  approveApplication: (applicationId: number, note?: string) =>
+    apiFetch<StudentApplicationItem>(`/admin/admissions/${applicationId}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ note: note || null }),
+    }),
+
+  rejectApplication: (applicationId: number, reason?: string) =>
+    apiFetch<StudentApplicationItem>(`/admin/admissions/${applicationId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ reason: reason || null }),
+    }),
+
+  suspendApplication: (applicationId: number, reason?: string) =>
+    apiFetch<StudentApplicationItem>(`/admin/admissions/${applicationId}/suspend`, {
+      method: "POST",
+      body: JSON.stringify({ reason: reason || null }),
+    }),
+
+  reactivateApplication: (applicationId: number, note?: string) =>
+    apiFetch<StudentApplicationItem>(`/admin/admissions/${applicationId}/reactivate`, {
+      method: "POST",
+      body: JSON.stringify({ note: note || null }),
+    }),
+
+  transferStudentCollege: (
+    studentId: number,
+    payload: { target_college_id?: number; college_code?: string; reason: string }
+  ) =>
+    apiFetch<{ user_id: number; previous_college_id: number | null; college_id: number; college_name: string; message: string }>(
+      `/admin/students/${studentId}/transfer-college`,
+      { method: "POST", body: JSON.stringify(payload) }
+    ),
+
+  getCollegeAccessOverview: (collegeId: number) =>
+    apiFetch<CollegeAccessOverviewResponse>(`/admin/colleges/${collegeId}/access`),
+
+  toggleCollegeDomain: (collegeId: number, domainId: number, isEnabled: boolean) =>
+    apiFetch<CollegeDomainAccessItem>(`/admin/colleges/${collegeId}/domains/${domainId}`, {
+      method: "PUT",
+      body: JSON.stringify({ is_enabled: isEnabled }),
+    }),
+
+  updateCollegeSetRelease: (
+    collegeId: number,
+    domainId: number,
+    setNumber: number,
+    payload: { status: "unlocked" | "locked" | "scheduled"; scheduled_release_at?: string | null }
+  ) =>
+    apiFetch<CollegeLearningSetItem>(
+      `/admin/colleges/${collegeId}/domains/${domainId}/sets/${setNumber}`,
+      { method: "PUT", body: JSON.stringify(payload) }
+    ),
+
+  releaseNextSetForCollege: (collegeId: number, domainId: number) =>
+    apiFetch<CollegeLearningSetItem>(
+      `/admin/colleges/${collegeId}/domains/${domainId}/release-next-set`,
+      { method: "POST" }
+    ),
+};
+
+export const rankingsApi = {
+  getCollegeRankings: (params?: { domain_id?: number | null; search?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.domain_id) qs.set("domain_id", String(params.domain_id));
+    if (params?.search) qs.set("search", params.search);
+    const q = qs.toString();
+    return apiFetch<StudentRankingsResponse>(`/college-admin/rankings${q ? `?${q}` : ""}`);
+  },
+
+  getHeadAdminRankings: (params?: {
+    college_id?: number | null;
+    domain_id?: number | null;
+    search?: string;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.college_id) qs.set("college_id", String(params.college_id));
+    if (params?.domain_id) qs.set("domain_id", String(params.domain_id));
+    if (params?.search) qs.set("search", params.search);
+    const q = qs.toString();
+    return apiFetch<CrossCollegeRankingsResponse>(`/admin/rankings${q ? `?${q}` : ""}`);
+  },
 };
 
 

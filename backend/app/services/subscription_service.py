@@ -9,7 +9,7 @@ Guarantees:
 
 from datetime import datetime, timezone, timedelta
 from typing import Any, Optional, Tuple
-from sqlalchemy import select, func, and_, or_
+from sqlalchemy import select, func, and_, or_, update
 from sqlalchemy.orm import Session
 
 from app.models.user import User
@@ -31,10 +31,10 @@ DEFAULT_TIERS = [
     {
         "code": "FREE",
         "name": "Community Starter",
-        "description": "Foundational access to Domain 1 (Java) and Domain 2 (Python) starter modules.",
+        "description": "Foundational access to all 10 OpportunityAI career domains.",
         "price_inr": 0,
         "billing_cycle": "monthly",
-        "accessible_domains": [1, 2],
+        "accessible_domains": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "can_run_practical_projects": False,
         "can_issue_credentials": False,
         "monthly_runner_hours": 0,
@@ -42,10 +42,10 @@ DEFAULT_TIERS = [
     {
         "code": "STUDENT_PRO",
         "name": "Student Pro",
-        "description": "Full access to all 4 domains, containerized project execution runner, and verified credentials.",
+        "description": "Full access to all 10 domains, containerized project execution runner, and verified credentials.",
         "price_inr": 499,
         "billing_cycle": "monthly",
-        "accessible_domains": [1, 2, 3, 4],
+        "accessible_domains": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "can_run_practical_projects": True,
         "can_issue_credentials": True,
         "monthly_runner_hours": 50,
@@ -53,10 +53,10 @@ DEFAULT_TIERS = [
     {
         "code": "COLLEGE_INSTITUTIONAL",
         "name": "College Institutional License",
-        "description": "Institutional cohort license granting all 4 domains, runner access, and academic intelligence.",
+        "description": "Institutional cohort license granting all 10 domains, runner access, and academic intelligence.",
         "price_inr": 0,
         "billing_cycle": "yearly",
-        "accessible_domains": [1, 2, 3, 4],
+        "accessible_domains": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "can_run_practical_projects": True,
         "can_issue_credentials": True,
         "monthly_runner_hours": 100,
@@ -67,7 +67,7 @@ DEFAULT_TIERS = [
         "description": "Talent discovery search, verified candidate portfolio review, and assessment invitations.",
         "price_inr": 15000,
         "billing_cycle": "yearly",
-        "accessible_domains": [1, 2, 3, 4],
+        "accessible_domains": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         "can_run_practical_projects": True,
         "can_issue_credentials": True,
         "monthly_runner_hours": 200,
@@ -104,7 +104,7 @@ class SubscriptionService:
                 tier_name="Platform Administrator",
                 status="active",
                 is_active=True,
-                accessible_domains=[1, 2, 3, 4],
+                accessible_domains=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
                 can_run_practical_projects=True,
                 can_issue_credentials=True,
                 monthly_runner_hours=999,
@@ -372,15 +372,42 @@ class SubscriptionService:
         if valid_until < now:
             raise ValueError("This institutional package has expired.")
 
-        if pkg.used_student_seats >= pkg.max_student_seats:
-            raise ValueError("All student seats in this institutional package have been exhausted.")
+        # SECURITY (M-SEC-02): a package code only entitles students of the package's
+        # own college, and re-claiming a seat the user already holds is idempotent
+        # (it must not burn another seat).
+        user = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+        if not user:
+            raise ValueError("User not found.")
+        if user.college_id != pkg.college_id:
+            raise ValueError("This institutional package belongs to a different college.")
 
-        # Assign seat
-        pkg.used_student_seats += 1
-
-        sub = db.execute(
+        existing_sub = db.execute(
             select(UserSubscription).where(UserSubscription.user_id == user_id)
         ).scalar_one_or_none()
+        _exp = existing_sub.expires_at if existing_sub else None
+        if (
+            existing_sub
+            and existing_sub.college_license_package_id == pkg.id
+            and existing_sub.tier_code == "COLLEGE_INSTITUTIONAL"
+            and existing_sub.status == "active"
+            and (_exp is None or (_exp if _exp.tzinfo else _exp.replace(tzinfo=timezone.utc)) >= now)
+        ):
+            return SubscriptionService.get_user_subscription_status(db, user_id)
+
+        # Atomic conditional seat increment: one UPDATE guarded by used < max.
+        _upd = db.execute(
+            update(CollegeLicensePackage)
+            .where(
+                CollegeLicensePackage.id == pkg.id,
+                CollegeLicensePackage.used_student_seats < CollegeLicensePackage.max_student_seats,
+            )
+            .values(used_student_seats=CollegeLicensePackage.used_student_seats + 1)
+        )
+        if _upd.rowcount != 1:
+            db.rollback()
+            raise ValueError("All student seats in this institutional package have been exhausted.")
+
+        sub = existing_sub
 
         if sub:
             sub.tier_code = "COLLEGE_INSTITUTIONAL"

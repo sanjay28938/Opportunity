@@ -44,6 +44,20 @@ def start_diagnostic_test(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> DiagnosticStartResponse:
+    from app.models.profile import Profile
+    from app.services import admission_service
+
+    if current_user.role == "student":
+        prof = db.query(Profile).filter(Profile.user_id == current_user.id).first()
+        if prof and prof.domain_id:
+            ok, reason = admission_service.is_domain_enabled_for_college(
+                db, current_user.college_id, prof.domain_id
+            )
+            if not ok:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=reason or "This domain is disabled for your college.",
+                )
     res = diagnostic_service.start_or_resume_test(db, current_user)
     return DiagnosticStartResponse(**res)
 
@@ -59,7 +73,24 @@ def start_as_beginner(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> BeginnerStartResponse:
+    from app.models.profile import Profile
+    from app.services import admission_service
+
     domain_id = payload.domain_id if payload else None
+    if current_user.role == "student":
+        target_d = domain_id
+        if not target_d:
+            prof = db.query(Profile).filter(Profile.user_id == current_user.id).first()
+            target_d = prof.domain_id if prof else None
+        if target_d:
+            ok, reason = admission_service.is_domain_enabled_for_college(
+                db, current_user.college_id, target_d
+            )
+            if not ok:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=reason or "This domain is disabled for your college.",
+                )
     return diagnostic_service.start_as_complete_beginner(db, current_user, domain_id=domain_id)
 
 
@@ -74,7 +105,24 @@ def start_beginner_check(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> BeginnerAdaptiveStartResponse:
+    from app.models.profile import Profile
+    from app.services import admission_service
+
     domain_id = payload.domain_id if payload else None
+    if current_user.role == "student":
+        target_d = domain_id
+        if not target_d:
+            prof = db.query(Profile).filter(Profile.user_id == current_user.id).first()
+            target_d = prof.domain_id if prof else None
+        if target_d:
+            ok, reason = admission_service.is_domain_enabled_for_college(
+                db, current_user.college_id, target_d
+            )
+            if not ok:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=reason or "This domain is disabled for your college.",
+                )
     res = diagnostic_service.start_beginner_adaptive_check(db, current_user, domain_id=domain_id)
     return BeginnerAdaptiveStartResponse(**res)
 

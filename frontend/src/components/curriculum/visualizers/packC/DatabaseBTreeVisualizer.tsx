@@ -35,7 +35,7 @@ export default function DatabaseBTreeVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
-            🌲 PostgreSQL B-Tree Index &amp; Query Planner
+             PostgreSQL B-Tree Index &amp; Query Planner
           </span>
           <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30 font-mono">
             O(log N) Index Scan
@@ -151,7 +151,7 @@ export default function DatabaseBTreeVisualizer({
                 : "bg-white border-slate-200 text-slate-600"
             }`}
           >
-            <span className="text-emerald-700 font-bold">✓ Heap Tuple Fetched:</span>
+            <span className="text-emerald-700 font-bold"> Heap Tuple Fetched:</span>
             <span className="font-mono text-xs text-slate-900">id={targetId}, name="Nancy", status="Active"</span>
           </div>
         </div>
@@ -161,7 +161,7 @@ export default function DatabaseBTreeVisualizer({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-4 rounded-xl border border-slate-200 text-xs">
         <div className="space-y-1 bg-emerald-50 p-3 rounded-lg border border-emerald-500/30">
           <div className="flex items-center justify-between">
-            <span className="font-bold text-emerald-700">⚡ B-Tree Index Scan (Active)</span>
+            <span className="font-bold text-emerald-700"> B-Tree Index Scan (Active)</span>
             <span className="font-mono text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">0.038ms</span>
           </div>
           <p className="text-slate-700 text-[11px] leading-relaxed">
@@ -171,7 +171,7 @@ export default function DatabaseBTreeVisualizer({
 
         <div className="space-y-1 bg-rose-50 p-3 rounded-lg border border-rose-500/20">
           <div className="flex items-center justify-between">
-            <span className="font-bold text-rose-700">🐢 Full Table Scan (Without Index)</span>
+            <span className="font-bold text-rose-700"> Full Table Scan (Without Index)</span>
             <span className="font-mono text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded">480.0ms</span>
           </div>
           <p className="text-slate-600 text-[11px] leading-relaxed">

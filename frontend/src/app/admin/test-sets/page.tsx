@@ -66,7 +66,7 @@ export default function AdminTestSetsPage() {
         setSelectedSetId(sets[0].id);
       }
     } catch (err: any) {
-      console.error("Failed to load admin test sets:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       setMessage({ type: "error", text: err.message || "Failed to load test sets." });
     } finally {
       setLoading(false);
@@ -83,7 +83,7 @@ export default function AdminTestSetsPage() {
       const detail = await testSetAdminApi.getSet(setId);
       setSetDetail(detail);
     } catch (err: any) {
-      console.error("Failed to load test set details:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       setMessage({ type: "error", text: err.message || "Failed to load set details." });
     } finally {
       setDetailLoading(false);
@@ -110,7 +110,7 @@ export default function AdminTestSetsPage() {
       setTestSets(sets);
       await loadSetDetail(selectedSetId);
     } catch (err: any) {
-      console.error("Failed to activate set:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       setMessage({ type: "error", text: err.message || "Failed to activate test set." });
     } finally {
       setActionLoading(false);
@@ -129,7 +129,7 @@ export default function AdminTestSetsPage() {
         setTestSets(sets);
       }
     } catch (err: any) {
-      console.error("Failed to approve question:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       setMessage({ type: "error", text: err.message || "Failed to approve question." });
     } finally {
       setActionLoading(false);
@@ -152,7 +152,7 @@ export default function AdminTestSetsPage() {
         setTestSets(sets);
       }
     } catch (err: any) {
-      console.error("Failed to reject question:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       setMessage({ type: "error", text: err.message || "Failed to reject question." });
     } finally {
       setActionLoading(false);

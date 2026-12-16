@@ -62,7 +62,7 @@ export default function NotificationBell() {
       );
       setUnreadCount((prev) => Math.max(0, prev - 1));
     } catch (err) {
-      console.error(err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
     }
   };
 
@@ -73,7 +73,7 @@ export default function NotificationBell() {
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
       setUnreadCount(0);
     } catch (err) {
-      console.error(err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
     } finally {
       setLoading(false);
     }

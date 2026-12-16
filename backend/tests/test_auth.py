@@ -9,6 +9,7 @@ def test_signup_success(client):
         "email": "student@example.com",
         "password": "Password123!",
         "full_name": "Aarav Sharma",
+        "university_registration_number": "2026REG001",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
@@ -17,6 +18,9 @@ def test_signup_success(client):
     data = response.json()
     assert data["email"] == "student@example.com"
     assert data["full_name"] == "Aarav Sharma"
+    assert data["university_registration_number"] == "2026REG001"
+    assert data["admission_status"] == "PENDING_APPROVAL"
+    assert data["college_id"] is None
     assert "id" in data
     assert "hashed_password" not in data
 
@@ -26,6 +30,7 @@ def test_signup_duplicate_email_fails(client):
         "email": "duplicate@example.com",
         "password": "Password123!",
         "full_name": "Rohan Verma",
+        "university_registration_number": "2026REG002",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
@@ -34,7 +39,9 @@ def test_signup_duplicate_email_fails(client):
 
     second_res = client.post("/auth/signup", json=payload)
     assert second_res.status_code == 400
-    assert "already exists" in second_res.json()["detail"].lower()
+    # M-SEC-05: duplicate signup is indistinguishable (no enumeration oracle).
+    assert "already exists" not in second_res.json()["detail"].lower()
+    assert "registration could not be completed" in second_res.json()["detail"].lower()
 
 
 def test_signup_validation_short_password(client):
@@ -42,6 +49,7 @@ def test_signup_validation_short_password(client):
         "email": "short@example.com",
         "password": "short",
         "full_name": "Pooja Patel",
+        "university_registration_number": "2026REG003",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
@@ -54,6 +62,7 @@ def test_signup_validation_invalid_email(client):
         "email": "not-an-email",
         "password": "ValidPassword123!",
         "full_name": "Pooja Patel",
+        "university_registration_number": "2026REG004",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
@@ -66,6 +75,7 @@ def test_login_success(client):
         "email": "loginuser@example.com",
         "password": "SecurePassword123",
         "full_name": "Priya Nair",
+        "university_registration_number": "2026REG005",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
@@ -89,6 +99,7 @@ def test_login_wrong_password_fails(client):
         "email": "wrongpwd@example.com",
         "password": "CorrectPassword123",
         "full_name": "Karan Mehra",
+        "university_registration_number": "2026REG006",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
@@ -127,6 +138,7 @@ def test_auth_me_success_with_valid_token(client):
         "email": "me_user@example.com",
         "password": "SuperPassword123",
         "full_name": "Ananya Joshi",
+        "university_registration_number": "2026REG007",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
@@ -153,6 +165,7 @@ def test_failed_login_rate_limiting(client):
         "email": email,
         "password": "CorrectPassword123!",
         "full_name": "Target User",
+        "university_registration_number": "2026REG008",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
@@ -169,15 +182,23 @@ def test_failed_login_rate_limiting(client):
     assert "too many failed login attempts" in blocked_res.json()["detail"].lower()
 
 
-def test_delete_account_cascades_and_preserves_other_users(client):
+def test_delete_account_cascades_and_preserves_other_users(client, db_session):
+    from app.models.user import User
+
     # User A
     client.post("/auth/signup", json={
         "email": "user_a_del@example.com",
         "password": "Password123!",
         "full_name": "User To Delete",
+        "university_registration_number": "2026REG009",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     })
+    user_a = db_session.query(User).filter(User.email == "user_a_del@example.com").one()
+    user_a.admission_status = "APPROVED"
+    user_a.college_id = 1
+    db_session.commit()
+
     token_a = client.post("/auth/login", json={
         "email": "user_a_del@example.com",
         "password": "Password123!",
@@ -185,7 +206,7 @@ def test_delete_account_cascades_and_preserves_other_users(client):
     headers_a = {"Authorization": f"Bearer {token_a}"}
 
     # Set up profile for User A
-    client.put("/profile", json={
+    put_res = client.put("/profile", json={
         "college_name": "IIT Bombay",
         "course": "B.Tech CSE",
         "year_of_study": 3,
@@ -195,12 +216,14 @@ def test_delete_account_cascades_and_preserves_other_users(client):
         "hours_per_week": 15,
         "short_goal": "Get an internship",
     }, headers=headers_a)
+    assert put_res.status_code == 200
 
     # User B
     client.post("/auth/signup", json={
         "email": "user_b_keep@example.com",
         "password": "Password123!",
         "full_name": "User To Keep",
+        "university_registration_number": "2026REG010",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     })

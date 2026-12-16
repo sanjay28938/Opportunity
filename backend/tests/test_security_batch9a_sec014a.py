@@ -90,7 +90,23 @@ def test_default_throttle_db_path_is_persistent_and_non_public():
 
 
 def test_live_throttle_db_not_created_by_tests():
-    assert not (BACKEND_DIR / ".runtime" / "auth_throttle.db").exists()
+    # D15: live backend instances legitimately maintain .runtime/auth_throttle.db;
+    # verify that the test suite's throttle store is isolated to a temp path and
+    # test operations never create or mutate the live .runtime throttle DB.
+    live_runtime_db = (BACKEND_DIR / ".runtime" / "auth_throttle.db").resolve()
+    configured = Path(settings.resolved_auth_throttle_db_path).resolve()
+    assert configured != live_runtime_db
+    assert str(configured).lower().startswith(str(Path(tempfile.gettempdir()).resolve()).lower())
+
+    pre_stat = live_runtime_db.stat() if live_runtime_db.exists() else None
+    rate_limit_service.begin_login_attempt("198.51.100.77", "isolation-probe@example.com")
+    rate_limit_service.reset_login_throttle_state()
+    post_stat = live_runtime_db.stat() if live_runtime_db.exists() else None
+    if pre_stat is None:
+        assert post_stat is None
+    else:
+        assert post_stat is not None
+        assert (post_stat.st_mtime_ns, post_stat.st_size) == (pre_stat.st_mtime_ns, pre_stat.st_size)
     assert not (BACKEND_DIR / ".auth_throttle.db").exists()
 
 
@@ -294,6 +310,7 @@ def test_password_policy_unicode_nfkc_whitespace_and_72_byte_boundary(client, db
                 "email": f"u_stu_{idx}@example.com",
                 "password": pw,
                 "full_name": "Unicode Tester",
+                "university_registration_number": f"REG-U-{idx}",
                 "college_code": "CAMPUS-2026",
                 "consent_given": True,
             },
@@ -319,6 +336,7 @@ def test_password_policy_unicode_nfkc_whitespace_and_72_byte_boundary(client, db
                 "email": f"ok72_{idx}@example.com",
                 "password": good_pw,
                 "full_name": "Boundary Tester",
+                "university_registration_number": f"REG-72B-{idx}",
                 "college_code": "CAMPUS-2026",
                 "consent_given": True,
             },

@@ -1,4 +1,7 @@
 from datetime import datetime, timedelta, timezone
+import hashlib
+import logging
+import secrets
 import uuid
 import bcrypt
 import jwt
@@ -6,7 +9,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy import delete, select, func
 
 from app.config import settings
-from app.models.auth_security import RevokedToken, UserTokenState
+from app.models.auth_security import (
+    PasswordResetToken,
+    RefreshToken,
+    RevokedToken,
+    UserTokenState,
+)
+
+logger = logging.getLogger("opportunity.auth_service")
 from app.models.user import User
 from app.schemas.auth import SignupRequest, LoginRequest, validate_password_policy
 from app.services.rate_limit_service import normalize_email_identifier
@@ -97,6 +107,9 @@ def invalidate_user_tokens(db: Session, user_id: int, commit: bool = True) -> in
     else:
         state.token_version = int(state.token_version) + 1
         state.updated_at = now
+    # Batch F (D5): token-version invalidation also kills every refresh
+    # family so rotated-out sessions cannot resurrect access tokens.
+    revoke_user_refresh_tokens(db, user_id, commit=False)
     if commit:
         db.commit()
         db.refresh(state)
@@ -150,6 +163,184 @@ def revoke_access_token(db: Session, payload: dict, user_id: int) -> None:
     db.commit()
 
 
+# ---------------------------------------------------------------------------
+# Batch F (D5/D12): opaque rotating refresh tokens + password-reset tokens.
+# Raw token values exist only in the API response that creates them; the DB
+# stores SHA-256 hashes exclusively.
+# ---------------------------------------------------------------------------
+
+def _hash_opaque_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+
+
+def _new_refresh_record(db: Session, user_id: int, family_id: str) -> tuple[str, RefreshToken]:
+    raw_token = secrets.token_urlsafe(48)
+    record = RefreshToken(
+        user_id=user_id,
+        family_id=family_id,
+        token_hash=_hash_opaque_token(raw_token),
+        expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+    )
+    db.add(record)
+    db.flush()
+    return raw_token, record
+
+
+def create_refresh_token(db: Session, user_id: int, family_id: str | None = None) -> str:
+    """Creates a new refresh-token family (or extends one) and returns the raw token."""
+    raw_token, _record = _new_refresh_record(db, user_id, family_id or uuid.uuid4().hex)
+    db.commit()
+    return raw_token
+
+
+def _revoke_family_rows(db: Session, family_id: str, now: datetime) -> None:
+    rows = db.execute(
+        select(RefreshToken).where(RefreshToken.family_id == family_id)
+    ).scalars().all()
+    for row in rows:
+        if row.revoked_at is None:
+            row.revoked_at = now
+
+
+def revoke_user_refresh_tokens(db: Session, user_id: int, commit: bool = True) -> None:
+    """Revokes every live refresh token for a user (all devices/families)."""
+    now = datetime.now(timezone.utc)
+    rows = db.execute(
+        select(RefreshToken).where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.revoked_at.is_(None),
+        )
+    ).scalars().all()
+    for row in rows:
+        row.revoked_at = now
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+
+
+def revoke_refresh_family(db: Session, raw_token: str, commit: bool = True) -> None:
+    """Revokes the whole token family a raw refresh token belongs to (logout)."""
+    if not raw_token:
+        return
+    record = db.execute(
+        select(RefreshToken).where(RefreshToken.token_hash == _hash_opaque_token(raw_token))
+    ).scalar_one_or_none()
+    if record is None:
+        return
+    _revoke_family_rows(db, record.family_id, datetime.now(timezone.utc))
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+
+
+def rotate_refresh_token(db: Session, raw_token: str) -> tuple[str, str, User] | None:
+    """Rotates a refresh token. Returns (new_access, new_refresh, user) or None.
+
+    Replay detection: presenting an already-rotated token (revoked WITH a
+    replacement) is treated as theft — the entire family is revoked.
+    Presenting a merely revoked/expired/unknown token is a plain failure.
+    """
+    if not raw_token:
+        return None
+    record = db.execute(
+        select(RefreshToken).where(RefreshToken.token_hash == _hash_opaque_token(raw_token))
+    ).scalar_one_or_none()
+    if record is None:
+        return None
+    now = datetime.now(timezone.utc)
+    if record.revoked_at is not None:
+        if record.replaced_by_id is not None:
+            logger.warning("Refresh-token replay detected; revoking family for user_id=%s", record.user_id)
+            _revoke_family_rows(db, record.family_id, now)
+            db.commit()
+        return None
+    if _as_utc(record.expires_at) <= now:
+        return None
+    user = get_user_by_id(db, record.user_id)
+    if user is None or not user.is_active:
+        return None
+    new_raw, new_record = _new_refresh_record(db, user.id, record.family_id)
+    record.revoked_at = now
+    record.replaced_by_id = new_record.id
+    access_token = create_access_token(
+        subject=user.id,
+        token_version=get_user_token_version(db, user.id),
+    )
+    db.commit()
+    return access_token, new_raw, user
+
+
+def request_password_reset(db: Session, email: str) -> str | None:
+    """Creates a single-use reset token for an existing active user.
+
+    Returns the raw token, or None for unknown/inactive emails and when the
+    hourly creation cap is hit. Callers must respond identically in all
+    cases (enumeration-safe). At most 3 tokens per user per hour.
+    """
+    user = get_user_by_email(db, normalize_email_identifier(email))
+    if user is None or not user.is_active:
+        # Timing pad so unknown-email responses resemble known-email ones.
+        hashlib.sha256(secrets.token_bytes(32)).hexdigest()
+        return None
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=1)
+    recent = db.execute(
+        select(PasswordResetToken.created_at)
+        .where(PasswordResetToken.user_id == user.id)
+        .order_by(PasswordResetToken.created_at.desc())
+        .limit(10)
+    ).scalars().all()
+    if sum(1 for created in recent if _as_utc(created) > cutoff) >= 3:
+        return None
+    raw_token = secrets.token_urlsafe(48)
+    db.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=_hash_opaque_token(raw_token),
+            expires_at=now + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES),
+        )
+    )
+    db.commit()
+    return raw_token
+
+
+def confirm_password_reset(db: Session, raw_token: str, new_password: str) -> bool:
+    """Consumes a reset token and sets a new password. Returns False for
+    unknown/used/expired tokens (callers answer generically). On success all
+    sessions are invalidated (token_version bump + refresh families revoked).
+    """
+    record = db.execute(
+        select(PasswordResetToken).where(
+            PasswordResetToken.token_hash == _hash_opaque_token(raw_token or "")
+        )
+    ).scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+    if record is None or record.used_at is not None or _as_utc(record.expires_at) <= now:
+        return False
+    user = get_user_by_id(db, record.user_id)
+    if user is None or not user.is_active:
+        return False
+    try:
+        validate_password_policy(new_password)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    user.hashed_password = hash_password(new_password)
+    user.must_change_password = False
+    record.used_at = now
+    invalidate_user_tokens(db, user.id, commit=False)
+    db.commit()
+    return True
+
+
 def get_user_by_email(db: Session, email: str) -> User | None:
     """Retrieves a user by normalized email address."""
     statement = select(User).where(User.email == normalize_email_identifier(email))
@@ -167,7 +358,10 @@ from app.models.college import College
 
 
 def create_user(db: Session, signup_data: SignupRequest) -> User:
-    """Creates a new student user after validating mandatory consent and college invite code."""
+    """Creates a new student account in PENDING_APPROVAL state for Head Admin review."""
+    from app.models.admission import ADMISSION_STATUS_PENDING
+    from app.services import admission_service
+
     # 1. Mandatory student consent check
     if not signup_data.consent_given:
         raise HTTPException(
@@ -175,28 +369,39 @@ def create_user(db: Session, signup_data: SignupRequest) -> User:
             detail="Academic data sharing consent is mandatory to register as a student.",
         )
 
-    # 2. Mandatory college invite code validation
-    code = signup_data.college_code.strip().upper()
-    stmt = select(College).where(func.upper(College.college_code) == code, College.status == "active")
-    college = db.execute(stmt).scalar_one_or_none()
-    if not college:
+    code_upper = signup_data.college_code.strip().upper()
+    if len(code_upper) < 2:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid or inactive college invite code '{signup_data.college_code}'. Please obtain a valid code from your college.",
+            detail="Please provide a valid college or campus code.",
         )
 
+    reg_no = admission_service.normalize_registration_number(
+        signup_data.university_registration_number
+    )
     normalized_email = normalize_email_identifier(signup_data.email)
     user = User(
         email=normalized_email,
         full_name=signup_data.full_name.strip(),
         hashed_password=hash_password(signup_data.password),
         role="student",
-        college_id=college.id,
+        university_registration_number=reg_no,
+        admission_status=ADMISSION_STATUS_PENDING,
+        college_id=None,
         consent_given=True,
         consent_timestamp=datetime.now(timezone.utc),
         must_change_password=False,
     )
     db.add(user)
+    db.flush()
+
+    admission_service.create_application_for_signup(
+        db,
+        user=user,
+        submitted_college_code=code_upper,
+        university_registration_number=reg_no,
+        commit=False,
+    )
     db.commit()
     db.refresh(user)
     return user

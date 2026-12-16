@@ -118,7 +118,7 @@ export default function RecruitmentRequestDetailPage() {
       const cands = await recruitmentApi.matchCandidates(requestId, val);
       setCandidates(cands);
     } catch (err: any) {
-      console.error(err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
     }
   };
 

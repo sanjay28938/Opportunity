@@ -3,10 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { adminApi } from "@/lib/api";
+import { adminApi, admissionApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
 import AdminNav from "@/components/AdminNav";
+import AdmissionsReviewSection from "@/components/admin/AdmissionsReviewSection";
+import CollegeAccessSection from "@/components/admin/CollegeAccessSection";
+import CrossCollegeRankingsSection from "@/components/admin/CrossCollegeRankingsSection";
 import {
+  College,
   HeadAdminOverviewResponse,
   HeadAdminHealthResponse,
   CollegeAnalyticsResponse,
@@ -22,15 +26,43 @@ import {
   ShieldCheck,
   AlertCircle,
   Activity,
+  UserCheck,
+  Sliders,
+  Trophy,
+  LayoutDashboard,
 } from "lucide-react";
 
 export default function HeadAdminDashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<"overview" | "admissions" | "access" | "rankings">("overview");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const param = new URLSearchParams(window.location.search).get("section");
+    if (param === "admissions" || param === "access" || param === "rankings" || param === "overview") {
+      setActiveSection(param);
+    }
+  }, []);
+
+  const selectSection = (nextSection: "overview" | "admissions" | "access" | "rankings") => {
+    setActiveSection(nextSection);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextSection === "overview") {
+        url.searchParams.delete("section");
+      } else {
+        url.searchParams.set("section", nextSection);
+      }
+      window.history.replaceState({}, "", url.pathname + url.search);
+    }
+  };
 
   const [overview, setOverview] = useState<HeadAdminOverviewResponse | null>(null);
   const [health, setHealth] = useState<HeadAdminHealthResponse | null>(null);
+  const [collegesList, setCollegesList] = useState<College[]>([]);
+  const [pendingAdmissionsCount, setPendingAdmissionsCount] = useState(0);
   const [exporting, setExporting] = useState(false);
 
   // College Inspection Modal state (audited read-only view)
@@ -55,12 +87,18 @@ export default function HeadAdminDashboardPage() {
     try {
       setLoading(true);
       setError(null);
-      const [ovRes, healthRes] = await Promise.all([
+      const [ovRes, healthRes, colRes, admRes] = await Promise.all([
         adminApi.getHeadAdminOverview(),
         adminApi.getHeadAdminHealth(),
+        adminApi.listColleges().catch(() => []),
+        admissionApi.listApplications({ status: "PENDING_APPROVAL", page: 1, page_size: 1 }).catch(() => null),
       ]);
       setOverview(ovRes);
       setHealth(healthRes);
+      setCollegesList(Array.isArray(colRes) ? colRes : []);
+      if (admRes) {
+        setPendingAdmissionsCount(admRes.pending_count);
+      }
     } catch (err: any) {
       setError(err.message || "Failed to load head admin overview.");
     } finally {
@@ -110,11 +148,11 @@ export default function HeadAdminDashboardPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 space-y-8">
+    <div className="space-y-6 min-w-0">
       <AdminNav />
 
       {/* TOP HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-7 rounded-3xl border border-slate-200/80 shadow-xs">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
@@ -163,8 +201,54 @@ export default function HeadAdminDashboardPage() {
         </div>
       )}
 
+      {/* INTEGRATED HEAD ADMIN WORKSPACE TABS */}
+      <div
+        role="tablist"
+        aria-label="Head Admin dashboard views"
+        className="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-white p-2 rounded-2xl border border-slate-200/80 shadow-2xs"
+      >
+        {[
+          { key: "overview", label: "Network Overview", icon: LayoutDashboard },
+          {
+            key: "admissions",
+            label: `Student Admissions${pendingAdmissionsCount > 0 ? ` (${pendingAdmissionsCount})` : ""}`,
+            icon: UserCheck,
+          },
+          { key: "access", label: "Domain & Set Releases", icon: Sliders },
+          { key: "rankings", label: "College & Domain Rankings", icon: Trophy },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeSection === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => selectSection(tab.key as "overview" | "admissions" | "access" | "rankings")}
+              className={`inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                isActive
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {activeSection === "admissions" && (
+        <AdmissionsReviewSection colleges={collegesList} onAdmissionUpdated={loadData} />
+      )}
+
+      {activeSection === "access" && <CollegeAccessSection colleges={collegesList} />}
+
+      {activeSection === "rankings" && <CrossCollegeRankingsSection colleges={collegesList} />}
+
       {/* 4 HIGH-LEVEL METRIC TILES */}
-      {overview && (
+      {activeSection === "overview" && overview && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
             <div className="flex items-center justify-between">
@@ -211,8 +295,8 @@ export default function HeadAdminDashboardPage() {
       )}
 
       {/* ALL COLLEGES OVERVIEW TABLE */}
-      {overview && (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+      {activeSection === "overview" && overview && (
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden min-w-0">
           <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Partner Institutions Roster</h2>
@@ -289,10 +373,10 @@ export default function HeadAdminDashboardPage() {
       )}
 
       {/* SYSTEM HEALTH: QUESTION BANK & AI TELEMETRY */}
-      {health && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {activeSection === "overview" && health && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
           {/* QUESTION BANK HEALTH */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4 min-w-0">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-bold text-slate-900">Question Bank Health</h3>
@@ -336,7 +420,7 @@ export default function HeadAdminDashboardPage() {
           </div>
 
           {/* AI ENGINE TELEMETRY */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4 min-w-0">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-bold text-slate-900">AI Engine Telemetry &amp; Reliability</h3>
@@ -394,7 +478,7 @@ export default function HeadAdminDashboardPage() {
       )}
 
       {/* RECENT AUDIT ACTIVITY STREAM */}
-      {health && health.recent_audit_logs && (
+      {activeSection === "overview" && health && health.recent_audit_logs && (
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
@@ -417,16 +501,16 @@ export default function HeadAdminDashboardPage() {
             {health.recent_audit_logs.slice(0, 5).map((log) => (
               <div
                 key={log.id}
-                className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs min-w-0"
               >
-                <div className="flex items-center gap-3">
-                  <span className="font-mono font-bold uppercase text-[10px] px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="font-mono font-bold uppercase text-[10px] px-2 py-0.5 rounded bg-slate-200 text-slate-700 shrink-0">
                     {log.action}
                   </span>
-                  <span className="font-medium text-slate-800">{log.actor_email}</span>
-                  <span className="text-slate-400">({log.actor_role})</span>
+                  <span className="font-medium text-slate-800 break-all">{log.actor_email}</span>
+                  <span className="text-slate-400 shrink-0">({log.actor_role})</span>
                 </div>
-                <span className="text-slate-400 text-[11px]">
+                <span className="text-slate-400 text-[11px] shrink-0">
                   {new Date(log.created_at).toLocaleString()}
                 </span>
               </div>

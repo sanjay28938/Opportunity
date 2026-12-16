@@ -5,14 +5,22 @@ from app.models.user import User
 
 
 def get_auth_headers(client, email: str = "phase5_tester@example.com", role: str = "student", college_code: str = "CAMPUS-2026") -> dict[str, str]:
+    from tests.conftest import TestingSessionLocal
+
     signup_data = {
         "email": email,
         "password": "SecurePassword123!",
         "full_name": "Phase 5 Tester",
+        "university_registration_number": f"REG-{abs(hash(email)) % 1000000:06d}",
         "college_code": college_code,
         "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
+    with TestingSessionLocal() as s:
+        u = s.query(User).filter(User.email == email).one()
+        u.admission_status = "APPROVED"
+        u.college_id = 1
+        s.commit()
     login_res = client.post(
         "/auth/login",
         json={"email": email, "password": "SecurePassword123!"},

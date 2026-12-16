@@ -50,7 +50,7 @@ export default function ReactFiberTreeVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
-            ⚛️ React Fiber Tree &amp; Virtual DOM
+             React Fiber Tree &amp; Virtual DOM
           </span>
           <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30">
             Reconciliation Engine
@@ -137,7 +137,7 @@ export default function ReactFiberTreeVisualizer({
               <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-800">
                 <span>&lt;Navbar /&gt;</span>
               </div>
-              <span className="text-[9px] text-emerald-700 font-mono">✓ Static (Bypassed)</span>
+              <span className="text-[9px] text-emerald-700 font-mono"> Static (Bypassed)</span>
             </div>
 
             {/* Branch B: Reactive Dashboard */}
@@ -188,7 +188,7 @@ export default function ReactFiberTreeVisualizer({
 
               {isDiffing && (
                 <div className="text-[10px] bg-amber-500 text-slate-950 font-black px-2 py-0.5 rounded-full uppercase tracking-wider animate-bounce">
-                  ⚡ Virtual DOM Diff Active
+                   Virtual DOM Diff Active
                 </div>
               )}
             </div>

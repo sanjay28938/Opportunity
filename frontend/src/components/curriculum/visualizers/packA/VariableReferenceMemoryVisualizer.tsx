@@ -185,7 +185,7 @@ export default function VariableReferenceMemoryVisualizer({
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2">
             <div className="flex items-center gap-2">
-              <span className="text-sm">📚</span>
+              <span className="text-sm"></span>
               <h4 className="text-xs font-black uppercase tracking-wider text-indigo-700">
                 Call Stack (Variables)
               </h4>
@@ -218,7 +218,7 @@ export default function VariableReferenceMemoryVisualizer({
         <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2">
             <div className="flex items-center gap-2">
-              <span className="text-sm">📦</span>
+              <span className="text-sm"></span>
               <h4 className="text-xs font-black uppercase tracking-wider text-purple-700">
                 Heap Space (Objects)
               </h4>
@@ -263,7 +263,7 @@ export default function VariableReferenceMemoryVisualizer({
 
                   {isOrphan && (
                     <div className="text-[10px] text-rose-700 font-semibold mt-1">
-                      ⚠️ Unreachable: No variable references this object (Eligible for GC sweep).
+                       Unreachable: No variable references this object (Eligible for GC sweep).
                     </div>
                   )}
                 </div>

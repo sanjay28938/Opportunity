@@ -85,6 +85,26 @@ def get_current_user(
                 detail="Password change required before accessing other resources.",
             )
 
+    # Student admission approval gate: unapproved/rejected/suspended students
+    # may only inspect their own admission status or perform basic account actions.
+    if user.role == "student" and getattr(user, "admission_status", "APPROVED") != "APPROVED":
+        path = request.url.path
+        allowed_pending = (
+            path.endswith("/auth/me")
+            or path.endswith("/auth/logout")
+            or path.endswith("/auth/refresh")
+            or path.endswith("/auth/change-password")
+            or path.endswith("/admission/status")
+        )
+        if not allowed_pending:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    f"Account admission status is '{user.admission_status}'. "
+                    "Head Admin approval is required before accessing onboarding, diagnostics, or learning resources."
+                ),
+            )
+
     return user
 
 

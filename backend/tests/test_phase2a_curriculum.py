@@ -180,13 +180,13 @@ def test_archival_isolation_in_curriculum_service(db_session: Session):
 
 
 def test_fde_student_access_guard_and_authoring_bypass(client: TestClient, db_session: Session):
-    """Verifies that normal student requests for FDE return HTTP 400,
-    while authoring bypass permits retrieving day lessons.
+    """Verifies FDE (Forward Deployed Engineer) is now ACTIVE and enrollable.
+    FDE was previously in authoring track but is now a full active domain.
     """
-    # 1. Guard check function
-    assert is_domain_in_authoring("Forward Deployed Engineer") is True
-    assert is_domain_in_authoring("forward deployed engineer") is True
-    assert is_domain_in_authoring("fde") is True
+    # 1. Guard check function: FDE is now ACTIVE, not authoring-only
+    assert is_domain_in_authoring("Forward Deployed Engineer") is False
+    assert is_domain_in_authoring("forward deployed engineer") is False
+    assert is_domain_in_authoring("fde") is False
     assert is_domain_in_authoring("Python Developer") is False
     assert is_domain_in_authoring("Java Developer") is False
 
@@ -232,15 +232,29 @@ def test_fde_student_access_guard_and_authoring_bypass(client: TestClient, db_se
     token = create_access_token(subject=student.id)
     headers = {"Authorization": f"Bearer {token}"}
 
-    # Request FDE weeks as normal student -> must return 400 Bad Request
-    resp = client.get(f"/curriculum/weeks?domain_id={fde_id}", headers=headers)
-    assert resp.status_code == 400
-    assert "Forward Deployed Engineer curriculum is currently in authoring" in resp.json()["detail"]
+    # Seed a published week+day BEFORE calling endpoints. (Auto-seeder creates
+    # draft days, and the day endpoint requires published days — so we pre-seed
+    # a published day 1; the seeder then leaves it untouched.)
+    from app.models.curriculum import CurriculumDay, CurriculumWeek
+    wk = db_session.query(CurriculumWeek).filter_by(domain_id=fde_id, week_number=1).first()
+    if not wk:
+        wk = CurriculumWeek(domain_id=fde_id, week_number=1, title="FDE Week 1", goal="Foundations", status="published")
+        db_session.add(wk)
+        db_session.flush()
+    day = db_session.query(CurriculumDay).filter_by(week_id=wk.id, day_number=1).first()
+    if not day:
+        day = CurriculumDay(week_id=wk.id, day_number=1, title="FDE Day 1", goal="Foundations", status="published")
+        db_session.add(day)
+    elif day.status != "published":
+        day.status = "published"
+    db_session.commit()
 
-    # Request FDE day as normal student -> must return 400 Bad Request
+    # FDE is now ACTIVE — curriculum access should succeed (200).
+    resp = client.get(f"/curriculum/weeks?domain_id={fde_id}", headers=headers)
+    assert resp.status_code == 200, resp.json()
+
     day_resp = client.get(f"/curriculum/days/1/1?domain_id={fde_id}", headers=headers)
-    assert day_resp.status_code == 400
-    assert "Forward Deployed Engineer curriculum is currently in authoring" in day_resp.json()["detail"]
+    assert day_resp.status_code == 200, day_resp.json()
 
 
 def _backup_readonly_to_tmp(source_db: Path, dest_db: Path) -> None:

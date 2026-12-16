@@ -4,6 +4,7 @@
  */
 
 export const SESSION_COOKIE_NAME = "opportunity_ai_session";
+export const REFRESH_COOKIE_NAME = "opportunity_ai_refresh";
 
 const PERMISSIONS_POLICY =
   "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()";
@@ -21,16 +22,23 @@ export interface SecurityHeaderOptions {
   isHttps: boolean;
   isLoopback: boolean;
   apiOrigin?: string;
+  nonce?: string;
 }
 
 export function buildFrontendSecurityHeaders(
   options: SecurityHeaderOptions
 ): Record<string, string> {
-  const { isProduction, isHttps, isLoopback, apiOrigin } = options;
+  const { isProduction, isHttps, isLoopback, apiOrigin, nonce } = options;
 
+  // SECURITY REMEDIATION (D6 / M-SEC-11): per-request nonce CSP in production
+  // with zero 'unsafe-inline' and zero 'unsafe-eval' in script-src.
   const scriptSrc = isProduction
-    ? "'self' 'unsafe-inline'"
-    : "'self' 'unsafe-inline' 'unsafe-eval'";
+    ? nonce
+      ? `'self' 'nonce-${nonce}' 'strict-dynamic'`
+      : "'self'"
+    : nonce
+      ? `'self' 'nonce-${nonce}' 'unsafe-inline' 'unsafe-eval'`
+      : "'self' 'unsafe-inline' 'unsafe-eval'";
 
   const connectOrigins = new Set<string>(["'self'"]);
   if (apiOrigin && /^https?:\/\/[^/\s]+$/i.test(apiOrigin)) {
@@ -41,15 +49,16 @@ export function buildFrontendSecurityHeaders(
     connectOrigins.add("http://127.0.0.1:8000");
     connectOrigins.add("ws://localhost:3000");
     connectOrigins.add("ws://127.0.0.1:3000");
-  } else {
-    connectOrigins.add("https:");
   }
+  // SECURITY REMEDIATION (M-SEC-11, partial): production connect-src is
+  // 'self' + the configured API origin only — no bare https: wildcard.
+  // Nonce-based script-src remains an architecture decision (Batch C ADR).
 
   const csp = [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
+    "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src ${Array.from(connectOrigins).join(" ")}`,
     "frame-ancestors 'none'",
@@ -78,6 +87,8 @@ export function isPublicRoute(pathname: string): boolean {
     pathname === "/" ||
     pathname === "/login" ||
     pathname === "/signup" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
     pathname === "/privacy" ||
     pathname === "/verify" ||
     pathname === "/favicon.ico" ||
@@ -89,7 +100,8 @@ export function isPublicRoute(pathname: string): boolean {
   if (
     pathname.startsWith("/verify/") ||
     pathname.startsWith("/_next/") ||
-    pathname.startsWith("/api/auth/session")
+    pathname.startsWith("/api/auth/session") ||
+    pathname.startsWith("/api/backend/")
   ) {
     return true;
   }
@@ -124,6 +136,8 @@ export function getAllowedRolesForPath(pathname: string): readonly string[] | nu
     return ["student"];
   }
   if (
+    pathname === "/my-learning" ||
+    pathname.startsWith("/my-learning/") ||
     pathname === "/curriculum" ||
     pathname.startsWith("/curriculum/") ||
     pathname === "/today" ||
@@ -133,17 +147,53 @@ export function getAllowedRolesForPath(pathname: string): readonly string[] | nu
   ) {
     return ["student", "head_admin"];
   }
-  return null;
+  // SECURITY REMEDIATION (M-SEC-10): deny-by-default route table. Every
+  // protected surface now has an explicit role list; HR roles no longer
+  // inherit student surfaces, and unknown protected paths deny all roles
+  // (evaluateRouteAccess redirects to the role home) instead of allowing
+  // any verified role. Backend RBAC remains authoritative.
+  if (
+    pathname === "/plan" || pathname.startsWith("/plan/") ||
+    pathname === "/profile" || pathname.startsWith("/profile/") ||
+    pathname === "/diagnostic" || pathname.startsWith("/diagnostic/") ||
+    pathname === "/recruitment" || pathname.startsWith("/recruitment/") ||
+    pathname === "/projects" || pathname.startsWith("/projects/")
+  ) {
+    return ["student", "head_admin"];
+  }
+  if (pathname === "/onboarding" || pathname.startsWith("/onboarding/")) {
+    return ["student"];
+  }
+  if (
+    pathname === "/ideas" || pathname.startsWith("/ideas/") ||
+    pathname === "/community" || pathname.startsWith("/community/")
+  ) {
+    return ["student", "college_admin", "head_admin"];
+  }
+  if (
+    pathname === "/settings" || pathname.startsWith("/settings/") ||
+    pathname === "/change-password" || pathname.startsWith("/change-password/")
+  ) {
+    return ["student", "college_admin", "head_admin", "hr", "hr_pending"];
+  }
+  if (pathname === "/pending-approval" || pathname.startsWith("/pending-approval/")) {
+    return ["student"];
+  }
+  return [];
 }
 
-export function getMiddlewareHomeRoute(role?: string | null): string {
+export function getMiddlewareHomeRoute(role?: string | null, admissionStatus?: string | null): string {
   if (!role) return "/dashboard";
+  if (role === "student" && admissionStatus && admissionStatus !== "APPROVED") {
+    return "/pending-approval";
+  }
   return ROLE_HOME_ROUTES[role] || "/dashboard";
 }
 
 export interface VerifiedSessionUser {
   role: string;
   must_change_password?: boolean;
+  admission_status?: string;
 }
 
 export interface RouteAccessDecision {
@@ -228,8 +278,25 @@ export function buildSessionCookieOptions(options: {
 }) {
   return {
     httpOnly: true,
-    sameSite: "lax" as const,
-    secure: options.isProduction && options.isHttps,
+    // SECURITY REMEDIATION (M-SEC-09): Strict (not Lax) so the session cookie
+    // is never attached to cross-site requests; Secure forced in production
+    // (localhost is a secure context, so local prod builds still work).
+    sameSite: "strict" as const,
+    secure: options.isProduction || options.isHttps,
+    path: "/",
+    maxAge: options.maxAge,
+  };
+}
+
+export function buildRefreshCookieOptions(options: {
+  isProduction: boolean;
+  isHttps: boolean;
+  maxAge: number;
+}) {
+  return {
+    httpOnly: true,
+    sameSite: "strict" as const,
+    secure: options.isProduction || options.isHttps,
     path: "/",
     maxAge: options.maxAge,
   };
@@ -314,9 +381,24 @@ export function evaluateRouteAccess(
     return { action: "redirect", destination: "/change-password" };
   }
 
+  if (
+    sessionUser.role === "student" &&
+    sessionUser.admission_status &&
+    sessionUser.admission_status !== "APPROVED" &&
+    pathname !== "/pending-approval" &&
+    !pathname.startsWith("/pending-approval/") &&
+    pathname !== "/settings" &&
+    pathname !== "/change-password"
+  ) {
+    return { action: "redirect", destination: "/pending-approval" };
+  }
+
   const allowedRoles = getAllowedRolesForPath(pathname);
   if (allowedRoles && !allowedRoles.includes(sessionUser.role)) {
-    return { action: "redirect", destination: getMiddlewareHomeRoute(sessionUser.role) };
+    return {
+      action: "redirect",
+      destination: getMiddlewareHomeRoute(sessionUser.role, sessionUser.admission_status),
+    };
   }
 
   return { action: "allow" };

@@ -53,6 +53,12 @@ class SignupRequest(BaseModel):
         max_length=100,
         description="Full name of the student",
     )
+    university_registration_number: str = Field(
+        ...,
+        min_length=2,
+        max_length=64,
+        description="University registration number issued by institution",
+    )
     college_code: str = Field(
         ...,
         min_length=2,
@@ -63,6 +69,13 @@ class SignupRequest(BaseModel):
         ...,
         description="Consent allowing college and platform admin to view academic progress",
     )
+
+    @field_validator("university_registration_number")
+    @classmethod
+    def check_reg_number(cls, v: str) -> str:
+        from app.services.admission_service import normalize_registration_number
+
+        return normalize_registration_number(v)
 
 
 class LoginRequest(BaseModel):
@@ -76,6 +89,12 @@ class TokenResponse(BaseModel):
     role: str
     must_change_password: bool = False
     college_id: int | None = None
+    admission_status: str = "APPROVED"
+    university_registration_number: str | None = None
+    # Batch F (D5): opaque rotating refresh token (raw value returned once;
+    # only its SHA-256 hash is stored server-side) + access-token lifetime.
+    refresh_token: str | None = None
+    expires_in: int | None = None
 
 
 class UserResponse(BaseModel):
@@ -83,6 +102,8 @@ class UserResponse(BaseModel):
     email: EmailStr
     full_name: str
     role: str
+    university_registration_number: str | None = None
+    admission_status: str = "APPROVED"
     college_id: int | None = None
     college_name: str | None = None
     consent_given: bool = False
@@ -107,10 +128,35 @@ class ChangePasswordResponse(BaseModel):
     message: str
     access_token: str
     token_type: str = "bearer"
+    refresh_token: str | None = None
 
 
 class LogoutRequest(BaseModel):
     all_sessions: bool = False
+    # Batch F (D5): when supplied, the whole refresh-token family for the
+    # current login session is revoked server-side.
+    refresh_token: str | None = None
     model_config = ConfigDict(extra="forbid")
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class PasswordResetRequest(BaseModel):
+    email: str
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    token: str
+    new_password: str
+
+
+class PasswordResetResponse(BaseModel):
+    detail: str
+    # Only populated in test environments or when the explicit dev opt-in is
+    # enabled (PASSWORD_RESET_EXPOSE_TOKEN_IN_DEV); always None in staging/
+    # production profiles (delivery channel is out-of-band).
+    reset_token: str | None = None
 
 

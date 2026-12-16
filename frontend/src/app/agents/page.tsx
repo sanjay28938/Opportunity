@@ -28,6 +28,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AlertBanner } from "@/components/ui/AlertBanner";
+import { sanitizeHref } from "@/lib/safeUrl";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import { agentApi } from "@/lib/api";
@@ -608,16 +609,22 @@ export default function MultiAgentWorkspacePage() {
           {latestRoutes.length > 0 && (
             <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Permitted Pages:</span>
-              {latestRoutes.map((rt) => (
+              {latestRoutes.map((rt) => {
+                // SECURITY REMEDIATION (M-SEC-12): suggested routes are
+                // server/LLM-controlled data; never render an unsanitized href.
+                const safeHref = sanitizeHref(rt.route, { allowRelative: true });
+                if (!safeHref) return null;
+                return (
                 <Link
                   key={rt.route}
-                  href={rt.route}
+                  href={safeHref}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
                 >
                   <span>{rt.label}</span>
-                  <span className="font-mono text-[11px] text-indigo-500">{rt.route}</span>
+                  <span className="font-mono text-[11px] text-indigo-500">{safeHref}</span>
                 </Link>
-              ))}
+                );
+              })}
             </div>
           )}
 

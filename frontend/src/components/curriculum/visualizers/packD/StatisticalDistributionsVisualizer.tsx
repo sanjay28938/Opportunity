@@ -61,7 +61,7 @@ export default function StatisticalDistributionsVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-purple-700 font-bold uppercase tracking-wider">
-            📐 Normal Distribution &amp; Hypothesis Significance Curve
+             Normal Distribution &amp; Hypothesis Significance Curve
           </span>
           <span className="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full border border-purple-500/30 font-mono">
             Gaussian PDF
@@ -210,7 +210,7 @@ export default function StatisticalDistributionsVisualizer({
       {/* Explanation Banner */}
       <div className="bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <span className="text-purple-700 font-bold">📊 Empirical Rule (68-95-99.7):</span>
+          <span className="text-purple-700 font-bold"> Empirical Rule (68-95-99.7):</span>
           <span className="text-slate-700">
             68.2% of data lies within &plusmn;1&sigma;, 95.4% within &plusmn;2&sigma;, and 99.7% within &plusmn;3&sigma;. Any
             sample with |Z| &gt; 1.96 has less than a 5% probability of occurring by random chance.

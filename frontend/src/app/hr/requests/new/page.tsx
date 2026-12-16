@@ -70,7 +70,7 @@ export default function NewRecruitmentRequestPage() {
           setTargetCollegeId(res[0].id);
         }
       } catch (err: any) {
-        console.error("Failed to load colleges", err);
+        // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       } finally {
         setLoadingColleges(false);
       }

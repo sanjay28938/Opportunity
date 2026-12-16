@@ -54,6 +54,42 @@ from app.services.auto_grader_service import grade_task_submission
 
 logger = logging.getLogger("opportunity.curriculum_service")
 
+
+class CompletionEvidenceRequiredError(ValueError):
+    """Raised when a completion action lacks the server-recorded graded
+    evidence required by the unified completion rules (Batch F, M-SEC-03).
+    Subclasses ValueError so existing handlers keep working; the curriculum
+    API maps it to 409 instead of 404."""
+
+
+def _verified_quick_check_evidence(db: Session, user_id: int, concept_id: str) -> tuple[int, int, int]:
+    """Return (distinct passed quick-check questions, total questions, required).
+
+    Reuses the exact thresholds of the unified completion rules in
+    _execute_serialized_quick_check_grading (1-question concept needs 1
+    distinct correct; multi-question needs >= 2). Thresholds are NOT new.
+    """
+    total_qc = db.execute(
+        select(func.count(QuickCheckQuestion.id)).where(QuickCheckQuestion.concept_id == concept_id)
+    ).scalar() or 0
+    required = 1 if total_qc <= 1 else 2
+    past = db.execute(
+        select(UnderstandingAttemptHistory.submission_payload).where(
+            UnderstandingAttemptHistory.user_id == user_id,
+            UnderstandingAttemptHistory.concept_id == concept_id,
+            UnderstandingAttemptHistory.attempt_type == "quick_check",
+            UnderstandingAttemptHistory.passed == True,  # noqa: E712
+        )
+    ).scalars().all()
+    distinct: set[int] = set()
+    for payload in past:
+        if isinstance(payload, dict) and payload.get("question_id") is not None:
+            try:
+                distinct.add(int(payload["question_id"]))
+            except (ValueError, TypeError):
+                pass
+    return len(distinct), int(total_qc), required
+
 _SQL_TASK_RE = re.compile(
     r"^\s*(?:SELECT|CREATE\s+(?:TABLE|INDEX|VIEW)|INSERT\s+INTO|WITH\s+[A-Za-z_]\w*\s+AS|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b",
     re.IGNORECASE | re.MULTILINE,
@@ -805,13 +841,36 @@ def get_curriculum_weeks_for_student(
     results: list[CurriculumWeekResponse] = []
     prev_day_completed = True  # Day 1 is always available
 
+    from app.models.user import User
+    from app.services import admission_service
+
+    student_obj = db.get(User, user_id)
+    college_id_for_user = student_obj.college_id if (student_obj and student_obj.role == "student") else None
+    is_student = bool(student_obj and student_obj.role == "student")
+
     for w in weeks:
+        week_set_unlocked = True
+        if is_student:
+            week_set_num = admission_service.map_week_number_to_set_number(
+                db, user_id=user_id, domain_id=domain_id, week_number=w.week_number
+            )
+            week_set_unlocked, _ = admission_service.is_set_unlocked_for_student(
+                db,
+                user_id=user_id,
+                college_id=college_id_for_user,
+                domain_id=domain_id,
+                set_number=week_set_num,
+            )
+
         days_resp: list[CurriculumDayResponse] = []
         sorted_days = sorted((d for d in w.days if _day_visible(d)), key=lambda d: d.day_number)
 
         for d in sorted_days:
             prog = progress_map.get(d.id)
-            if prog and prog.status == "completed":
+            if not week_set_unlocked:
+                day_status = "locked"
+                prev_day_completed = False
+            elif prog and prog.status == "completed":
                 day_status = "completed"
                 prev_day_completed = True
             elif prog and prog.status == "in_progress":
@@ -1085,10 +1144,24 @@ def complete_concept_for_student(
     user_id: int,
     concept_id: str,
 ) -> StudentConceptProgress:
-    """Marks a concept as completed for the student."""
+    """Marks a concept as completed for the student.
+
+    SECURITY (M-SEC-03, Batch F): completion requires server-recorded graded
+    evidence under the existing unified rules. Concepts with no quick-check
+    questions may still be marked viewed-complete (matches the plan-step
+    gate's has-quick-check logic); concepts WITH quick checks require the
+    distinct-passed threshold before status can become "completed" here.
+    Historical "completed" rows are never downgraded by this check.
+    """
     concept = get_published_concept_for_student(db, concept_id)
     if not concept:
         raise ValueError(f"Concept '{concept_id}' not found.")
+
+    _distinct, _total_qc, _required = _verified_quick_check_evidence(db, user_id, concept_id)
+    if _total_qc > 0 and _distinct < _required:
+        raise CompletionEvidenceRequiredError(
+            "Concept completion requires passing quick-check evidence first."
+        )
 
     prog = db.execute(
         select(StudentConceptProgress).where(
@@ -1395,7 +1468,16 @@ def submit_task_attempt(
     task_id: int,
     attempt_text: str,
 ) -> TaskAttemptResponse:
-    """Submits a student's solution or drill attempt and reveals the reference solution."""
+    """Submits a student's solution or drill attempt.
+
+    SECURITY (M-SEC-03, Batch F): a text submission is recorded as submitted
+    (practice evidence) but is NOT a graded pass — self_check_passed is never
+    fabricated here. The reference solution is revealed only after a genuine
+    graded pass exists on this attempt, or for spreadsheet/guided tasks whose
+    existing design is compare-against-reference after saving a draft.
+    Previously graded values (auto_grade_score / self_check_passed) are
+    preserved across later text edits and never downgraded by this path.
+    """
     task = get_published_task_for_student(db, task_id)
     if not task:
         raise ValueError(f"Task with ID {task_id} not found.")
@@ -1408,6 +1490,8 @@ def submit_task_attempt(
     ).scalar_one_or_none()
 
     now = datetime.now(timezone.utc)
+    prior_graded_pass = bool(attempt and attempt.self_check_passed)
+    is_guided_spreadsheet = (task.task_type or "") == "spreadsheet_analysis"
     if not attempt:
         attempt = StudentTaskAttempt(
             user_id=user_id,
@@ -1416,24 +1500,26 @@ def submit_task_attempt(
             unlocked_hint_level=0,
             is_submitted=True,
             submitted_at=now,
-            self_check_passed=True,
+            self_check_passed=False,
         )
         db.add(attempt)
     else:
         attempt.attempt_text = attempt_text
         attempt.is_submitted = True
         attempt.submitted_at = now
-        attempt.self_check_passed = True
+        # Deliberately do NOT overwrite self_check_passed/auto_grade_score:
+        # only the graded submission path may set them.
 
     db.commit()
     db.refresh(attempt)
 
+    reveal_reference = prior_graded_pass or is_guided_spreadsheet
     return TaskAttemptResponse(
         task_id=task.id,
         attempt_text=attempt.attempt_text,
         unlocked_hint_level=attempt.unlocked_hint_level,
         is_submitted=True,
-        reference_solution=task.reference_solution,
+        reference_solution=task.reference_solution if reveal_reference else None,
         auto_grade_score=attempt.auto_grade_score,
         self_check_passed=attempt.self_check_passed,
     )
@@ -1690,7 +1776,36 @@ def save_student_reflection(
         reflection.what_confused = what_confused
         reflection.created_at = now
 
-    # Update or create StudentDayProgress
+    # Update or create StudentDayProgress.
+    # SECURITY (M-SEC-03, Batch F): saving a reflection records the reflection
+    # only — it must not fabricate day completion. Day completion is derived
+    # from server-recorded evidence (all published day concepts completed +
+    # a submitted task attempt for the day). An already-completed historical
+    # day is never downgraded (immutable completed rule).
+    day_concept_ids = db.execute(
+        select(Concept.id).where(Concept.day_id == day_id, Concept.status == "published")
+    ).scalars().all()
+    concepts_done = bool(day_concept_ids) and all(
+        (p := db.execute(
+            select(StudentConceptProgress).where(
+                StudentConceptProgress.user_id == user_id,
+                StudentConceptProgress.concept_id == cid,
+            )
+        ).scalar_one_or_none()) is not None and p.status == "completed"
+        for cid in day_concept_ids
+    )
+    day_task_ids = db.execute(
+        select(DayTask.id).where(DayTask.day_id == day_id)
+    ).scalars().all()
+    tasks_done = bool(day_task_ids) and db.execute(
+        select(StudentTaskAttempt).where(
+            StudentTaskAttempt.user_id == user_id,
+            StudentTaskAttempt.task_id.in_(day_task_ids),
+            StudentTaskAttempt.is_submitted == True,  # noqa: E712
+        )
+    ).scalars().first() is not None
+    derived_complete = concepts_done and tasks_done
+
     day_prog = db.execute(
         select(StudentDayProgress).where(
             StudentDayProgress.user_id == user_id,
@@ -1702,18 +1817,19 @@ def save_student_reflection(
         day_prog = StudentDayProgress(
             user_id=user_id,
             day_id=day_id,
-            status="completed",
+            status="completed" if derived_complete else "in_progress",
             prep_completed=True,
-            concepts_completed=True,
-            tasks_completed=True,
-            completed_at=now,
+            concepts_completed=concepts_done,
+            tasks_completed=tasks_done,
+            completed_at=now if derived_complete else None,
         )
         db.add(day_prog)
-    else:
-        day_prog.status = "completed"
-        day_prog.concepts_completed = True
-        day_prog.tasks_completed = True
-        day_prog.completed_at = now
+    elif day_prog.status != "completed":
+        day_prog.status = "completed" if derived_complete else "in_progress"
+        day_prog.prep_completed = True
+        day_prog.concepts_completed = concepts_done
+        day_prog.tasks_completed = tasks_done
+        day_prog.completed_at = now if derived_complete else None
 
     db.commit()
     db.refresh(reflection)
@@ -2118,14 +2234,33 @@ def get_student_path_summary(db: Session, user_id: int) -> dict[str, Any] | None
         ).scalars().all()
     }
 
-    # Sort path sets
+    # Sort path sets and overlay college-level release states
+    from app.services import admission_service
+
+    owner_user = db.get(User, user_id)
+    owner_college_id = owner_user.college_id if owner_user else None
+
     sets_sorted = sorted(path.path_sets, key=lambda s: s.set_number)
     current_set_number = 1
     sets_data = []
+    first_unlocked_found = False
 
     for s in sets_sorted:
-        if s.status == "unlocked" and current_set_number == 1:
+        effective_status = s.status
+        if owner_user and owner_user.role == "student":
+            college_st = admission_service.get_effective_set_status_for_college(
+                db, owner_college_id, path.domain_id, s.set_number
+            )
+            if college_st["has_explicit_override"]:
+                if s.status == "completed" and college_st["effective_unlocked"]:
+                    effective_status = "completed"
+                elif college_st["effective_unlocked"]:
+                    effective_status = "unlocked"
+                else:
+                    effective_status = college_st["status"]
+        if effective_status == "unlocked" and not first_unlocked_found:
             current_set_number = s.set_number
+            first_unlocked_found = True
 
         unit_list = []
         for uid in (s.unit_ids or []):
@@ -2149,7 +2284,7 @@ def get_student_path_summary(db: Session, user_id: int) -> dict[str, Any] | None
             "set_number": s.set_number,
             "hours": s.hours,
             "weekly_hours": s.weekly_hours,
-            "status": s.status,
+            "status": effective_status,
             "unit_ids": s.unit_ids,
             "units": unit_list,
         })

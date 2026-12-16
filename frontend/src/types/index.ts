@@ -11,11 +11,15 @@ export interface SelfRatedSkill {
   level: SkillLevel;
 }
 
+export type AdmissionStatus = "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "SUSPENDED";
+
 export interface User {
   id: number;
   email: string;
   full_name: string;
   role: UserRole;
+  university_registration_number?: string | null;
+  admission_status?: AdmissionStatus;
   college_id: number | null;
   college_name?: string | null;
   consent_given: boolean;
@@ -56,6 +60,7 @@ export interface SignupPayload {
   email: string;
   password: string;
   full_name: string;
+  university_registration_number: string;
   college_code: string;
   consent_given: boolean;
 }
@@ -66,11 +71,16 @@ export interface LoginPayload {
 }
 
 export interface TokenResponse {
-  access_token: string;
+  access_token?: string;
   token_type: string;
   role: UserRole;
   must_change_password: boolean;
   college_id: number | null;
+  admission_status?: AdmissionStatus;
+  university_registration_number?: string | null;
+  refresh_token?: string | null;
+  expires_in?: number;
+  authenticated?: boolean;
 }
 
 export interface ChangePasswordPayload {
@@ -1771,6 +1781,186 @@ export interface CollegePackageResponse {
   status: string;
   valid_from: string;
   valid_until: string;
+}
+
+export interface StudentAdmissionStatusResponse {
+  user_id: number;
+  email: string;
+  full_name: string;
+  university_registration_number?: string | null;
+  submitted_college_code?: string | null;
+  admission_status: AdmissionStatus;
+  college_id?: number | null;
+  college_name?: string | null;
+  decision_reason?: string | null;
+  reviewed_at?: string | null;
+  created_at?: string | null;
+  message: string;
+}
+
+export interface StudentApplicationItem {
+  id: number;
+  user_id: number;
+  full_name: string;
+  email: string;
+  university_registration_number: string;
+  submitted_college_code: string;
+  status: AdmissionStatus;
+  campus_code_status: "matched_active" | "inactive_college" | "unmapped" | "ambiguous";
+  matched_college_id?: number | null;
+  matched_college_name?: string | null;
+  validation_message: string;
+  assigned_college_id?: number | null;
+  assigned_college_name?: string | null;
+  reviewed_by_user_id?: number | null;
+  reviewed_by_email?: string | null;
+  reviewed_at?: string | null;
+  decision_reason?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaginatedStudentApplicationsResponse {
+  items: StudentApplicationItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  pending_count: number;
+  approved_count: number;
+  rejected_count: number;
+  suspended_count: number;
+}
+
+export interface CollegeDomainAccessItem {
+  domain_id: number;
+  domain_name: string;
+  description: string;
+  registry_status: string;
+  is_enrollable: boolean;
+  college_enabled: boolean;
+  has_override: boolean;
+  updated_at?: string | null;
+}
+
+export interface CollegeLearningSetItem {
+  domain_id: number;
+  domain_name: string;
+  set_number: number;
+  status: "unlocked" | "locked" | "scheduled";
+  effective_unlocked: boolean;
+  scheduled_release_at?: string | null;
+  released_at?: string | null;
+  has_explicit_override: boolean;
+}
+
+export interface CollegeAccessAuditItem {
+  id: number;
+  action: string;
+  actor_email?: string | null;
+  target_user_id?: number | null;
+  details_json: Record<string, any>;
+  created_at: string;
+}
+
+export interface CollegeAccessOverviewResponse {
+  college_id: number;
+  college_name: string;
+  college_code: string;
+  college_status: string;
+  domains: CollegeDomainAccessItem[];
+  sets: CollegeLearningSetItem[];
+  history: CollegeAccessAuditItem[];
+}
+
+export interface StudentAllowedDomainItem {
+  domain_id: number;
+  domain_name: string;
+  description: string;
+  is_enabled_for_college: boolean;
+  unlocked_sets: number[];
+  locked_sets: number[];
+}
+
+export interface StudentCollegeAccessResponse {
+  college_id?: number | null;
+  college_name?: string | null;
+  admission_status: AdmissionStatus;
+  domains: StudentAllowedDomainItem[];
+}
+
+export interface RankingMethodologyInfo {
+  principle: string;
+  cui_weights: Record<string, number>;
+  provisional_policy: string;
+  tie_breaking: string;
+}
+
+export interface RankingStudentRow {
+  rank: number;
+  is_tied: boolean;
+  user_id: number;
+  full_name: string;
+  university_registration_number?: string | null;
+  college_id: number;
+  college_name: string;
+  domain_id?: number | null;
+  domain_name?: string | null;
+  evidence_status: "ESTABLISHED" | "PROVISIONAL" | "INSUFFICIENT_EVIDENCE";
+  is_provisional: boolean;
+  avg_cui?: number | null;
+  cui_percentage?: number | null;
+  transfer_avg?: number | null;
+  debug_avg?: number | null;
+  prediction_avg?: number | null;
+  retention_avg?: number | null;
+  evaluated_concepts_count: number;
+  verified_mastered_count: number;
+  provisional_competent_count: number;
+  struggling_count: number;
+  diagnostic_score?: number | null;
+  checkpoint_avg_score?: number | null;
+  completed_days_count: number;
+  completed_concepts_count: number;
+  progress_percentage: number;
+  assessment_scope: string;
+}
+
+export interface CollegeComparisonRow {
+  rank: number;
+  college_id: number;
+  college_name: string;
+  college_code: string;
+  approved_students_count: number;
+  evidenced_students_count: number;
+  insufficient_evidence_students_count: number;
+  avg_cui?: number | null;
+  cui_percentage?: number | null;
+  verified_mastered_concepts_total: number;
+  avg_diagnostic_score?: number | null;
+  avg_progress_percentage: number;
+}
+
+export interface StudentRankingsResponse {
+  scope: string;
+  college_id?: number | null;
+  college_name?: string | null;
+  domain_id?: number | null;
+  domain_name?: string | null;
+  total_students: number;
+  evidenced_students: number;
+  provisional_students: number;
+  insufficient_evidence_students: number;
+  methodology: RankingMethodologyInfo;
+  rankings: RankingStudentRow[];
+}
+
+export interface CrossCollegeRankingsResponse {
+  domain_id?: number | null;
+  domain_name?: string | null;
+  total_colleges: number;
+  methodology: RankingMethodologyInfo;
+  college_comparisons: CollegeComparisonRow[];
+  student_rankings: RankingStudentRow[];
 }
 
 export * from "./recruitment";

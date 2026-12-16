@@ -12,7 +12,11 @@ PathStatus = Literal["mastered", "proficient", "in_progress", "struggling", "rea
 class TierAdjustmentRequest(BaseModel):
     user_id: int
     concept_id: str
-    latest_score: float = Field(ge=0.0, le=1.0)
+    # SECURITY (M-SEC-03, Batch F): deprecated and IGNORED. The pedagogy tier
+    # is derived exclusively from server-recorded attempt history; clients
+    # can no longer forge a score to promote themselves. The field is kept
+    # optional so older clients do not break at the schema layer.
+    latest_score: float | None = Field(default=None, ge=0.0, le=1.0)
     detected_misconceptions: list[str] = Field(default_factory=list)
 
 

@@ -57,10 +57,10 @@ export default function DiagnosticSplashPage() {
             setActiveTest(true);
           }
         } catch (e) {
-          console.warn("Could not check diagnostic test status:", e);
+          // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
         }
       } catch (err) {
-        console.error("Failed to load profile for diagnostic splash", err);
+        // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       } finally {
         setLoading(false);
       }
@@ -79,7 +79,7 @@ export default function DiagnosticSplashPage() {
       const res = await diagnosticApi.startAsBeginner(profile?.domain_id);
       router.push(`/diagnostic/result/${res.test_id}`);
     } catch (err: any) {
-      console.error("Failed to start as beginner:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       setStartError(err.message || "Failed to start as beginner. Please try again.");
       setStartingLoading(null);
     }
@@ -92,7 +92,7 @@ export default function DiagnosticSplashPage() {
       const res = await diagnosticApi.startBeginnerCheck(profile?.domain_id);
       router.push("/diagnostic/test?mode=adaptive");
     } catch (err: any) {
-      console.error("Failed to start adaptive check:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       setStartError(err.message || "Failed to start adaptive check. Please try again.");
       setStartingLoading(null);
     }

@@ -286,14 +286,14 @@ export default function HashMapBucketsVisualizer({
                 </div>
 
                 {/* Arrow pointer */}
-                <span className="text-slate-500 text-xs select-none">➔</span>
+                <span className="text-slate-500 text-xs select-none"></span>
 
                 {/* Nodes chain */}
                 {bucket.length === 0 ? (
                   <span className="text-[11px] font-mono text-slate-600 italic">null</span>
                 ) : isTreeified ? (
                   <div className="flex items-center gap-1.5 bg-rose-50 border border-rose-300 px-3 py-1 rounded text-xs font-mono text-rose-800">
-                    <span>🌳 TreeNode (Red-Black Tree, count={bucket.length})</span>
+                    <span> TreeNode (Red-Black Tree, count={bucket.length})</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 flex-wrap">
@@ -312,12 +312,12 @@ export default function HashMapBucketsVisualizer({
                             <span className="text-emerald-700">{node.value}</span>
                           </div>
                           {nIdx < bucket.length - 1 && (
-                            <span className="text-slate-600 font-mono text-xs">➔</span>
+                            <span className="text-slate-600 font-mono text-xs"></span>
                           )}
                         </div>
                       );
                     })}
-                    <span className="text-[10px] font-mono text-slate-600">➔ null</span>
+                    <span className="text-[10px] font-mono text-slate-600"> null</span>
                   </div>
                 )}
               </div>
@@ -328,7 +328,7 @@ export default function HashMapBucketsVisualizer({
 
       {searchStatus && (
         <div className="p-2.5 bg-emerald-50 border border-emerald-300 rounded-lg text-xs font-mono text-emerald-700">
-          ✓ {searchStatus}
+           {searchStatus}
         </div>
       )}
 

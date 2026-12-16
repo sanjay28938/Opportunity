@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { recruitmentApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
+import AdminNav from "@/components/AdminNav";
 import { sanitizeExternalUrl } from "@/lib/safeUrl";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
@@ -91,14 +92,8 @@ export default function AdminHRApprovalsPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto my-8 px-4 space-y-6">
-      <Link
-        href="/admin"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition-colors"
-      >
-        <ChevronLeft className="w-4 h-4" />
-        <span>Back to Admin Panel</span>
-      </Link>
+    <div className="space-y-6 min-w-0">
+      <AdminNav />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>

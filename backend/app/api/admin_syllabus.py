@@ -77,12 +77,14 @@ class DomainPublishRequest(BaseModel):
 
 
 class BlueprintPreviewRequest(BaseModel):
-    csv_text: str = Field(..., min_length=1)
+    # SECURITY REMEDIATION (M-SEC-14): server-side size cap mirroring the
+    # client 2 MB pre-read guard; oversized payloads 422 before parsing.
+    csv_text: str = Field(..., min_length=1, max_length=2 * 1024 * 1024)
 
 
 class BlueprintImportRequest(BaseModel):
     rows: list[dict[str, Any]] | None = None
-    csv_text: str | None = None
+    csv_text: str | None = Field(default=None, max_length=2 * 1024 * 1024)
 
 
 class DomainCloneRequest(BaseModel):
@@ -376,7 +378,7 @@ def create_domain(
     db.commit()
     db.refresh(new_domain)
 
-    logger.info(f"Head Admin {current_user.email} created Domain {new_domain.id} ('{new_domain.name}')")
+    logger.info(f"Head Admin user_id={current_user.id} created Domain {new_domain.id} ('{new_domain.name}')")
     return DomainSyllabusSummary(
         id=new_domain.id,
         name=new_domain.name,
@@ -530,7 +532,7 @@ def delete_domain(
     db.add(audit)
     db.commit()
 
-    logger.info(f"Head Admin {current_user.email} deleted Domain {domain_id} ('{domain_name}') [force={force}]")
+    logger.info(f"Head Admin user_id={current_user.id} deleted Domain {domain_id} ('{domain_name}') [force={force}]")
     return {"ok": True, "message": f"Domain '{domain_name}' and all associated syllabus assets successfully removed."}
 
 
@@ -597,7 +599,7 @@ def create_curriculum_week(
     db.commit()
     db.refresh(new_week)
 
-    logger.info(f"Head Admin {current_user.email} added Week {new_week.week_number} to Domain {domain_id}")
+    logger.info(f"Head Admin user_id={current_user.id} added Week {new_week.week_number} to Domain {domain_id}")
     return {
         "id": new_week.id,
         "week_number": new_week.week_number,
@@ -736,7 +738,7 @@ def update_curriculum_week(
     db.commit()
     db.refresh(week_obj)
 
-    logger.info(f"Head Admin {current_user.email} updated Week {week_id}: {payload.title}")
+    logger.info(f"Head Admin user_id={current_user.id} updated Week {week_id}: {payload.title}")
     return {
         "id": week_obj.id,
         "week_number": week_obj.week_number,
@@ -783,7 +785,7 @@ def update_curriculum_day(
     db.commit()
     db.refresh(day_obj)
 
-    logger.info(f"Head Admin {current_user.email} updated Day {day_id}: {payload.title}")
+    logger.info(f"Head Admin user_id={current_user.id} updated Day {day_id}: {payload.title}")
     return {
         "id": day_obj.id,
         "day_number": day_obj.day_number,
@@ -834,7 +836,7 @@ def update_curriculum_concept(
     db.commit()
     db.refresh(concept_obj)
 
-    logger.info(f"Head Admin {current_user.email} updated Concept {concept_id}: {payload.title}")
+    logger.info(f"Head Admin user_id={current_user.id} updated Concept {concept_id}: {payload.title}")
     return {
         "id": concept_obj.id,
         "title": concept_obj.title,
@@ -888,7 +890,7 @@ def update_curriculum_task(
     db.commit()
     db.refresh(task_obj)
 
-    logger.info(f"Head Admin {current_user.email} updated Task {task_id}: {payload.title}")
+    logger.info(f"Head Admin user_id={current_user.id} updated Task {task_id}: {payload.title}")
     return {
         "id": task_obj.id,
         "task_key": task_obj.task_key,
@@ -934,7 +936,7 @@ def toggle_week_status(
     db.commit()
     db.refresh(week_obj)
 
-    logger.info(f"Head Admin {current_user.email} set Week {week_id} status to '{payload.status}'")
+    logger.info(f"Head Admin user_id={current_user.id} set Week {week_id} status to '{payload.status}'")
     return {
         "id": week_obj.id,
         "week_number": week_obj.week_number,
@@ -978,7 +980,7 @@ def delete_curriculum_week(
     db.add(audit)
     db.commit()
 
-    logger.info(f"Head Admin {current_user.email} deleted Week {week_number} (ID {week_id}) from Domain {domain_id}")
+    logger.info(f"Head Admin user_id={current_user.id} deleted Week {week_number} (ID {week_id}) from Domain {domain_id}")
     return {"ok": True, "message": f"Week {week_number} ('{title}') successfully deleted."}
 
 
@@ -1050,7 +1052,7 @@ def create_curriculum_day(
     db.commit()
     db.refresh(new_day)
 
-    logger.info(f"Head Admin {current_user.email} added Day {new_day.day_number} to Week {week_id}")
+    logger.info(f"Head Admin user_id={current_user.id} added Day {new_day.day_number} to Week {week_id}")
     return {
         "id": new_day.id,
         "day_number": new_day.day_number,
@@ -1097,7 +1099,7 @@ def delete_curriculum_day(
     db.add(audit)
     db.commit()
 
-    logger.info(f"Head Admin {current_user.email} deleted Day {day_number} (ID {day_id})")
+    logger.info(f"Head Admin user_id={current_user.id} deleted Day {day_number} (ID {day_id})")
     return {"ok": True, "message": f"Day {day_number} ('{title}') successfully deleted."}
 
 
@@ -1168,7 +1170,7 @@ def create_curriculum_concept(
     db.commit()
     db.refresh(new_concept)
 
-    logger.info(f"Head Admin {current_user.email} added Concept '{new_concept.id}' to Day {day_id}")
+    logger.info(f"Head Admin user_id={current_user.id} added Concept '{new_concept.id}' to Day {day_id}")
     return {
         "id": new_concept.id,
         "title": new_concept.title,
@@ -1216,7 +1218,7 @@ def delete_curriculum_concept(
     db.add(audit)
     db.commit()
 
-    logger.info(f"Head Admin {current_user.email} deleted Concept '{concept_id}' ('{title}')")
+    logger.info(f"Head Admin user_id={current_user.id} deleted Concept '{concept_id}' ('{title}')")
     return {"ok": True, "message": f"Concept '{concept_id}' ('{title}') successfully deleted."}
 
 
@@ -1273,7 +1275,7 @@ def create_curriculum_task(
     db.commit()
     db.refresh(new_task)
 
-    logger.info(f"Head Admin {current_user.email} added Task {new_task.id} to Day {day_id}")
+    logger.info(f"Head Admin user_id={current_user.id} added Task {new_task.id} to Day {day_id}")
     return {
         "id": new_task.id,
         "task_key": new_task.task_key,
@@ -1319,7 +1321,7 @@ def delete_curriculum_task(
     db.add(audit)
     db.commit()
 
-    logger.info(f"Head Admin {current_user.email} deleted Task {task_id} ('{title}')")
+    logger.info(f"Head Admin user_id={current_user.id} deleted Task {task_id} ('{title}')")
     return {"ok": True, "message": f"Task {task_id} ('{title}') successfully deleted."}
 
 
@@ -1360,6 +1362,15 @@ def confirm_import_blueprint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Domain {domain_id} not found.")
 
     validated_rows = payload.rows
+    if validated_rows:
+        # SECURITY (PSEC-020 parity): re-validate formula-leading titles in
+        # client-supplied rows server-side before import.
+        offending = domain_builder_service.find_formula_leading_titles(validated_rows)
+        if offending:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Row value in '{offending}' starts with a spreadsheet formula character.",
+            )
     if not validated_rows and payload.csv_text:
         preview = domain_builder_service.validate_blueprint_csv(payload.csv_text)
         if not preview["valid"]:

@@ -964,6 +964,23 @@ def grade_task_submission(
                 "execution_time_ms": exec_time,
             }
 
+    # SECURITY (PSEC-010, Batch I): with no expected output, clean execution
+    # is accepted ONLY if the program actually produced output. A no-op
+    # submission (e.g. `pass`, `x = 1`) exiting 0 with empty stdout must not
+    # auto-pass — that path previously awarded 100 without inspecting stdout.
+    if not (stdout or "").strip():
+        return {
+            "status": "failed",
+            "passed": False,
+            "score": 0.0,
+            "stdout": stdout,
+            "stderr": stderr,
+            "expected_output": None,
+            "actual_output": stdout,
+            "feedback": "Code executed cleanly but produced no output. Print the result of your solution so it can be verified.",
+            "execution_time_ms": exec_time,
+        }
+
     # If no expected_output specified on task, successful clean execution of non-empty code is accepted
     return {
         "status": "passed",

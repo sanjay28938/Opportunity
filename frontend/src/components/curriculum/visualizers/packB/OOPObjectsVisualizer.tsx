@@ -275,7 +275,7 @@ export default function OOPObjectsVisualizer({
       {activeCall && (
         <div className="p-3 bg-emerald-50 border border-emerald-600/60 rounded-xl text-xs space-y-1 animate-in fade-in duration-200">
           <div className="flex items-center gap-2 font-semibold text-emerald-700">
-            <span>⚡ Polymorphic Dynamic Dispatch:</span>
+            <span> Polymorphic Dynamic Dispatch:</span>
             <span className="font-mono text-slate-900">{activeCall.vtableTarget}</span>
           </div>
           <div className="text-slate-700 font-mono bg-slate-50 p-2 rounded border border-slate-200">

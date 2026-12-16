@@ -77,7 +77,7 @@ export default function ExcelGridVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-emerald-700 font-bold uppercase tracking-wider">
-            📊 Excel &amp; Spreadsheet Formula Matrix
+             Excel &amp; Spreadsheet Formula Matrix
           </span>
           <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-500/30 font-mono">
             Dynamic Cell Graph
@@ -185,7 +185,7 @@ export default function ExcelGridVisualizer({
       {/* Explanation Banner */}
       <div className="bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <span className="text-amber-700 font-bold">💡 Precedent Flow:</span>
+          <span className="text-amber-700 font-bold"> Precedent Flow:</span>
           <span className="text-slate-700">{explanation}</span>
         </div>
         <div className="text-[10px] text-slate-500 font-mono hidden sm:block">

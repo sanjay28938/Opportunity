@@ -169,7 +169,7 @@ export default function HTTPRequestResponseVisualizer({
             className="px-4 py-1.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-md transition flex items-center gap-1.5"
           >
             <span>{isSending ? "Transmitting..." : "Send HTTP Request"}</span>
-            <span>➔</span>
+            <span></span>
           </button>
         </div>
       </div>
@@ -186,7 +186,7 @@ export default function HTTPRequestResponseVisualizer({
             }`}
           >
             <div className="w-10 h-10 rounded-xl bg-cyan-50 border border-cyan-200 flex items-center justify-center text-xl shrink-0">
-              💻
+              
             </div>
             <div>
               <div className="flex items-center gap-1.5">
@@ -234,12 +234,12 @@ export default function HTTPRequestResponseVisualizer({
                 <div className="px-2 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider shadow-xl flex items-center gap-1 whitespace-nowrap bg-indigo-500 text-white ring-2 ring-indigo-300 animate-pulse">
                   <span>
                     {stage === "handshake"
-                      ? "🤝 SYN/ACK"
+                      ? " SYN/ACK"
                       : stage === "request"
-                      ? `✉️ ${method}`
+                      ? ` ${method}`
                       : stage === "processing"
-                      ? "⚡ DB QUERY"
-                      : `📦 HTTP ${responseStatus}`}
+                      ? " DB QUERY"
+                      : ` HTTP ${responseStatus}`}
                   </span>
                 </div>
               </div>
@@ -295,7 +295,7 @@ export default function HTTPRequestResponseVisualizer({
             }`}
           >
             <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-xl shrink-0">
-              🖧
+              
             </div>
             <div>
               <div className="flex items-center gap-1.5">
@@ -413,7 +413,7 @@ export default function HTTPRequestResponseVisualizer({
 
       {/* 4. Terminal Lifecycle Log Banner */}
       <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 flex items-start gap-2.5 shadow-inner">
-        <span className="text-cyan-700 font-bold shrink-0 mt-0.5">❯</span>
+        <span className="text-cyan-700 font-bold shrink-0 mt-0.5"></span>
         <div className="flex-1">
           <span className="text-[10px] uppercase font-bold text-slate-500 block">
             Lifecycle Telemetry Trace

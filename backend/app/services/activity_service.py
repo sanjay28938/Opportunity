@@ -44,20 +44,36 @@ def record_step_activity(
     )
     db.add(activity)
 
-    # Automatically complete the plan step
-    step.is_done = True
-    if not step.completed_at:
-        step.completed_at = now_utc
+    # SECURITY (M-SEC-03, Batch F): recording an activity is evidence of work
+    # submitted, but it must not by itself complete the plan step. Completion
+    # requires the same server-recorded lesson evidence enforced by
+    # toggle_plan_step (_step_completion_evidence). An already-completed
+    # step is never downgraded by this path.
+    if not step.is_done:
+        from app.services.plan_service import _step_completion_evidence
+
+        plan = db.execute(select(Plan).where(Plan.id == step.plan_id)).scalar_one_or_none()
+        evidence_ok = False
+        if plan is not None:
+            try:
+                evidence_ok, _detail = _step_completion_evidence(db, user_id, plan, step)
+            except Exception:
+                evidence_ok = False
+        if evidence_ok:
+            step.is_done = True
+            if not step.completed_at:
+                step.completed_at = now_utc
 
     db.commit()
     db.refresh(activity)
 
     # Synchronize curriculum day progress with plan step completion
-    try:
-        from app.services.curriculum_service import sync_plan_steps_to_curriculum
-        sync_plan_steps_to_curriculum(db, user_id, step.plan_id)
-    except Exception:
-        pass
+    if step.is_done:
+        try:
+            from app.services.curriculum_service import sync_plan_steps_to_curriculum
+            sync_plan_steps_to_curriculum(db, user_id, step.plan_id)
+        except Exception:
+            pass
 
     streak_info = get_user_streak(db, user_id)
 

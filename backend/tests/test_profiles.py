@@ -1,13 +1,22 @@
 def get_auth_headers(client, email: str = "student@example.com") -> dict[str, str]:
-    """Helper to register and login a user, returning Authorization headers."""
+    """Helper to register, approve in test DB, and login a user, returning Authorization headers."""
+    from tests.conftest import TestingSessionLocal
+    from app.models.user import User
+
     signup_data = {
         "email": email,
         "password": "SecurePassword123!",
         "full_name": "Test Student",
+        "university_registration_number": f"REG-{abs(hash(email)) % 1000000:06d}",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
+    with TestingSessionLocal() as s:
+        u = s.query(User).filter(User.email == email).one()
+        u.admission_status = "APPROVED"
+        u.college_id = 1
+        s.commit()
     login_res = client.post(
         "/auth/login",
         json={"email": email, "password": "SecurePassword123!"},
@@ -45,11 +54,11 @@ def test_create_and_get_profile(client):
     headers = get_auth_headers(client, email="createprofile@example.com")
     payload = sample_profile_data()
 
-    # Create profile via PUT
+    # Create profile via PUT (backend enforces verified college assignment over client college_name)
     put_res = client.put("/profile", json=payload, headers=headers)
     assert put_res.status_code == 200
     created = put_res.json()
-    assert created["college_name"] == "IIT Bombay"
+    assert created["college_name"] == "Demo Institute of Technology"
     assert created["target_role"] == "Full Stack Web Developer"
     assert created["skills"] == ["Python", "JavaScript", "SQL"]
     assert created["hours_per_week"] == 20
@@ -61,7 +70,7 @@ def test_create_and_get_profile(client):
     assert get_res.status_code == 200
     fetched = get_res.json()
     assert fetched["id"] == created["id"]
-    assert fetched["college_name"] == "IIT Bombay"
+    assert fetched["college_name"] == "Demo Institute of Technology"
 
 
 def test_update_profile_upsert(client):
@@ -78,7 +87,7 @@ def test_update_profile_upsert(client):
     update_res = client.put("/profile", json=payload, headers=headers)
     assert update_res.status_code == 200
     updated = update_res.json()
-    assert updated["college_name"] == "IIT Delhi"
+    assert updated["college_name"] == "Demo Institute of Technology"
     assert updated["target_role"] == "Data Analyst"
     assert updated["hours_per_week"] == 25
     assert updated["skills"] == ["Python", "Pandas", "NumPy"]
@@ -130,6 +139,16 @@ def test_skills_validation_limits(client):
     assert client.put("/profile", json=payload, headers=headers).status_code == 422
 
 
+def test_registry_competency_names_fit_profile_skill_limit():
+    """Regression: every registry competency becomes a selectable onboarding skill,
+    so each name must fit the 50-char skills limit or profile upsert returns 422."""
+    from app.services.domain_registry import list_all_registry_domains
+
+    for entry in list_all_registry_domains():
+        for competency in entry.suggested_competencies:
+            assert len(competency) <= 50, f"Domain {entry.id} competency exceeds 50 chars: {competency!r}"
+
+
 def test_user_cannot_access_or_modify_another_users_profile(client):
     headers_a = get_auth_headers(client, email="student_a@example.com")
     headers_b = get_auth_headers(client, email="student_b@example.com")
@@ -158,14 +177,14 @@ def test_user_cannot_access_or_modify_another_users_profile(client):
     assert profile_a["id"] != profile_b["id"]
     assert profile_a["user_id"] != profile_b["user_id"]
 
-    # Student A still gets Student A's profile
+    # Student A still gets Student A's profile (assigned college preserved)
     get_a = client.get("/profile", headers=headers_a).json()
-    assert get_a["college_name"] == "College A"
+    assert get_a["college_name"] == "Demo Institute of Technology"
     assert get_a["target_role"] == "Full Stack Web Developer"
 
     # Student B still gets Student B's profile
     get_b = client.get("/profile", headers=headers_b).json()
-    assert get_b["college_name"] == "College B"
+    assert get_b["college_name"] == "Demo Institute of Technology"
     assert get_b["target_role"] == "Data Analyst"
 
 
@@ -279,13 +298,13 @@ def test_profile_legacy_profile_none_remains_none_after_unrelated_update(client)
     assert res.status_code == 200
     assert res.json()["current_semester"] is None
 
-    # Unrelated update
+    # Unrelated update (college assignment stays backend-enforced)
     payload["college_name"] = "Updated College"
     payload["hours_per_week"] = 22
     update_res = client.put("/profile", json=payload, headers=headers)
     assert update_res.status_code == 200
     assert update_res.json()["current_semester"] is None
-    assert update_res.json()["college_name"] == "Updated College"
+    assert update_res.json()["college_name"] == "Demo Institute of Technology"
 
 
 def test_profile_bca_semester_boundary_validation_http_422(client):

@@ -36,7 +36,7 @@ export default function CICDPipelineVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
-            🚀 CI/CD Pipeline &amp; Automated Deployment
+             CI/CD Pipeline &amp; Automated Deployment
           </span>
           <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30">
             GitHub Actions Runner
@@ -69,7 +69,7 @@ export default function CICDPipelineVisualizer({
                 </div>
                 <div className="text-[10px] font-bold">
                   {isCurrent && <span className="text-amber-700 animate-pulse">● Running</span>}
-                  {isCompleted && <span className="text-emerald-700">✓ Passed</span>}
+                  {isCompleted && <span className="text-emerald-700"> Passed</span>}
                   {!isCurrent && !isCompleted && <span className="text-slate-600">Pending</span>}
                 </div>
               </div>

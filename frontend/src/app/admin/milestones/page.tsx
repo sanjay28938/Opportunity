@@ -249,7 +249,7 @@ export default function AdminMilestonesPage() {
 
   if (error) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="min-w-0">
         <AdminNav />
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-rose-700">
           <div className="flex items-center gap-2 mb-2 font-bold text-base">
@@ -263,7 +263,7 @@ export default function AdminMilestonesPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 text-slate-900 space-y-6">
+    <div className="text-slate-900 space-y-6 min-w-0">
       <AdminNav />
 
       {/* Toast Notification */}

@@ -85,7 +85,7 @@ export default function ControlFlowVisualizer({
                 </div>
                 {isActive && (
                   <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-500/30">
-                    ✓ Condition Met
+                     Condition Met
                   </span>
                 )}
               </div>

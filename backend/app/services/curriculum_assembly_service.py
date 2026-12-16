@@ -282,6 +282,49 @@ def generate_intro_text(
     )
 
 
+def _build_week_checkpoint_schedule(
+    phases: list[RoadmapPhase],
+    duration_months: int,
+    start_time,
+) -> list[CheckpointScheduleItem]:
+    """Builds the 20-day checkpoint cadence over week-based assembly phases.
+
+    Assembly phases are single weeks, so the checkpoint count must come from
+    the plan duration (one checkpoint every 20 days), NOT from the phase
+    count. Each checkpoint maps to the week-phase covering that day, and its
+    target concepts are that phase's real curriculum concepts.
+    """
+    num_checkpoints = max(1, round((duration_months * 30) / 20))
+    schedule: list[CheckpointScheduleItem] = []
+    for idx in range(1, num_checkpoints + 1):
+        day_num = idx * 20
+        sched_date = (start_time + timedelta(days=day_num)).strftime("%Y-%m-%d")
+        week_offset = (day_num - 1) // 7  # 0-based week index from plan start
+        phase = phases[min(week_offset, len(phases) - 1)] if phases else None
+        # Checkpoint target concepts = topics covered up to this checkpoint
+        # (cumulative from plan start through the covering week).
+        upto = min(week_offset, len(phases) - 1) if phases else -1
+        concepts = (
+            list(
+                dict.fromkeys(
+                    t for ph in phases[: upto + 1] for s in ph.steps for t in s.key_topics if t
+                )
+            )[:4]
+            if phases
+            else []
+        )
+        schedule.append(
+            CheckpointScheduleItem(
+                checkpoint_index=idx,
+                day_number=day_num,
+                scheduled_date=sched_date,
+                phase_name=phase.name if phase else f"Checkpoint {idx}",
+                target_concepts=concepts,
+            )
+        )
+    return schedule
+
+
 def assemble_full_plan(
     db: Session,
     profile_dict: dict,
@@ -320,9 +363,10 @@ def assemble_full_plan(
     intro_summary = generate_intro_text(profile_dict, starting_level, duration_months)
     roadmap.summary = intro_summary
 
-    # Build 20-day milestone checkpoints
+    # Build 20-day milestone checkpoints mapped onto the covering week-phase
+    # (phases here are weeks, so checkpoint count derives from duration).
     start_time = datetime.now(timezone.utc)
-    checkpoints = _build_checkpoint_schedule(roadmap.phases, duration_months, start_time)
+    checkpoints = _build_week_checkpoint_schedule(roadmap.phases, duration_months, start_time)
 
     return PlanResult(
         roles_analysis=template_baseline.roles_analysis,

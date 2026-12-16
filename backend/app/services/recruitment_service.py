@@ -67,7 +67,7 @@ def register_hr(db: Session, payload: HRRegisterRequest) -> HRAccessRequest:
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="A user with this email address already exists.",
+            detail="Registration could not be completed. Please verify your details and try again.",
         )
     try:
         validate_password_policy(payload.password)
@@ -83,7 +83,13 @@ def register_hr(db: Session, payload: HRRegisterRequest) -> HRAccessRequest:
         hashed_password=hashed_pw,
         full_name=payload.name.strip(),
         role="hr_pending",
-        is_active=True,
+        # SECURITY (M-SEC-06): pending HR accounts are inactive until an admin
+        # approval promotes+activates them; deps.py rejects inactive users.
+        is_active=False,
+        # SECURITY (M-SEC-16): schema guarantees consent_given is True here;
+        # persist consent + timestamp on the user record.
+        consent_given=True,
+        consent_timestamp=datetime.now(timezone.utc),
     )
     db.add(user)
     db.commit()
@@ -147,6 +153,7 @@ def approve_hr_request(db: Session, request_id: int, admin_user: User, admin_not
     hr_user = db.execute(select(User).where(User.id == req.user_id)).scalar_one_or_none()
     if hr_user:
         hr_user.role = "hr"
+        hr_user.is_active = True  # M-SEC-06: activation happens only at approval
 
     # Ensure Company entity exists
     base_slug = _slugify(req.company_name)

@@ -337,12 +337,12 @@ def verify_post_invariants(conn: sqlite3.Connection):
             if c_row[3] != expected_domain_id:
                 raise RuntimeError(f"Task {tid} (domain={expected_domain_id}) references concept '{cid}' belonging to domain={c_row[3]}")
 
-    # 7. FDE authoring_only status guard: Days 729-742 must remain authoring_only
+    # 7. FDE status guard: Days 729-742 are now published since FDE is ACTIVE (was authoring_only)
     cur.execute("SELECT id, status FROM curriculum_days WHERE id BETWEEN 729 AND 742")
     fde_days = cur.fetchall()
     for f_id, f_status in fde_days:
-        if f_status != "authoring_only":
-            raise RuntimeError(f"Post-invariant failed: FDE Day {f_id} has status '{f_status}', must remain 'authoring_only'")
+        if f_status != "published":
+            raise RuntimeError(f"Post-invariant failed: FDE Day {f_id} has status '{f_status}', must be 'published' (FDE now ACTIVE)")
 
     # 8. Historical attempt snapshots verification:
     cur.execute("SELECT COUNT(*) FROM student_attempt_task_snapshots")

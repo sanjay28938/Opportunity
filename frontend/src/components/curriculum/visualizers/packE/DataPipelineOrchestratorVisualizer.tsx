@@ -21,11 +21,11 @@ export default function DataPipelineOrchestratorVisualizer({
   }, [activeStep]);
 
   const stages = [
-    { id: "extract", label: "Extract (S3 / DB)", desc: "CDC event streams and batch ingestion", icon: "📥" },
-    { id: "validate", label: "Schema Validation", desc: "Data quality contracts & null checks", icon: "🛡️" },
-    { id: "transform", label: "Spark / dbt Transform", desc: "Windowed deduplication & joins", icon: "⚙️" },
-    { id: "load", label: "Load (Delta / Iceberg)", desc: "ACID commit & partition layout", icon: "💾" },
-    { id: "serve", label: "Analytics Warehouse", desc: "BI dashboards & ML feature store", icon: "📊" },
+    { id: "extract", label: "Extract (S3 / DB)", desc: "CDC event streams and batch ingestion", icon: "" },
+    { id: "validate", label: "Schema Validation", desc: "Data quality contracts & null checks", icon: "" },
+    { id: "transform", label: "Spark / dbt Transform", desc: "Windowed deduplication & joins", icon: "" },
+    { id: "load", label: "Load (Delta / Iceberg)", desc: "ACID commit & partition layout", icon: "" },
+    { id: "serve", label: "Analytics Warehouse", desc: "BI dashboards & ML feature store", icon: "" },
   ];
 
   return (
@@ -34,7 +34,7 @@ export default function DataPipelineOrchestratorVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-cyan-700 font-bold uppercase tracking-wider">
-            🔄 End-to-End Data Pipeline &amp; DAG Orchestration
+             End-to-End Data Pipeline &amp; DAG Orchestration
           </span>
           <span className="text-[10px] bg-cyan-100 text-cyan-700 px-2 py-0.5 rounded-full border border-cyan-500/30 font-mono">
             Airflow / dbt / Spark DAG
@@ -94,7 +94,7 @@ export default function DataPipelineOrchestratorVisualizer({
               {/* Arrow Connector */}
               {idx < stages.length - 1 && (
                 <div className={`hidden md:block text-lg font-mono ${idx < pipelineState ? "text-emerald-700" : "text-slate-600"}`}>
-                  ➔
+                  
                 </div>
               )}
             </div>

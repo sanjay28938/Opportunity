@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authApi, recruitmentApi } from "@/lib/api";
-import { clearSession, setToken, setUser, syncServerSession } from "@/lib/auth";
+import { clearSession, setUser } from "@/lib/auth";
 import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -32,6 +32,7 @@ export default function SignupPage() {
   // Student form state
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [universityRegNo, setUniversityRegNo] = useState("");
   const [password, setPassword] = useState("");
   const [collegeCode, setCollegeCode] = useState("");
   const [agreeConsent, setAgreeConsent] = useState(false);
@@ -44,6 +45,7 @@ export default function SignupPage() {
   const [companyWebsite, setCompanyWebsite] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [industry, setIndustry] = useState("");
+  const [hrAgreeConsent, setHrAgreeConsent] = useState(false);
   const [hrSubmitted, setHrSubmitted] = useState(false);
 
   const [loading, setLoading] = useState(false);
@@ -63,6 +65,11 @@ export default function SignupPage() {
       return;
     }
 
+    if (!universityRegNo.trim() || universityRegNo.trim().length < 2) {
+      setError("Please enter your university registration number.");
+      return;
+    }
+
     if (!collegeCode.trim()) {
       setError("Please enter your college invite code.");
       return;
@@ -76,22 +83,26 @@ export default function SignupPage() {
     try {
       setLoading(true);
       const newUser = await authApi.signup({
-        full_name: fullName,
-        email,
+        full_name: fullName.trim(),
+        email: email.trim(),
+        university_registration_number: universityRegNo.trim().toUpperCase(),
         password,
         college_code: collegeCode.trim().toUpperCase(),
         consent_given: agreeConsent,
       });
 
-      const tokenResponse = await authApi.login({
-        email,
+      await authApi.login({
+        email: email.trim(),
         password,
       });
 
-      await syncServerSession(tokenResponse.access_token);
-      setToken(tokenResponse.access_token);
-      setUser(newUser);
-      router.push("/onboarding");
+      const currentUser = await authApi.getMe().catch(() => newUser);
+      setUser(currentUser);
+      if (currentUser.admission_status && currentUser.admission_status !== "APPROVED") {
+        router.push("/pending-approval");
+      } else {
+        router.push("/onboarding");
+      }
     } catch (err: any) {
       clearSession();
       setError(err.message || "Failed to create student account. Please try again.");
@@ -119,6 +130,11 @@ export default function SignupPage() {
       return;
     }
 
+    if (!hrAgreeConsent) {
+      setError("You must acknowledge the privacy consent to submit an HR access request.");
+      return;
+    }
+
     try {
       setLoading(true);
       await recruitmentApi.hrSignup({
@@ -129,6 +145,7 @@ export default function SignupPage() {
         company_website: companyWebsite.trim() || undefined,
         contact_phone: contactPhone.trim() || undefined,
         industry: industry.trim() || undefined,
+        consent_given: hrAgreeConsent,
       });
 
       setHrSubmitted(true);
@@ -259,6 +276,19 @@ export default function SignupPage() {
               placeholder="student@college.edu.in"
               leftIcon={<Mail className="w-4 h-4 text-slate-400" />}
               autoComplete="email"
+            />
+
+            <Input
+              type="text"
+              label="University Registration Number"
+              required
+              maxLength={64}
+              value={universityRegNo}
+              onChange={(e) => setUniversityRegNo(e.target.value)}
+              placeholder="2026CSE0142"
+              leftIcon={<GraduationCap className="w-4 h-4 text-slate-400" />}
+              helperText="Official registration or roll number issued by your university."
+              className="font-mono tracking-wider uppercase"
             />
 
             <Input
@@ -415,13 +445,30 @@ export default function SignupPage() {
               </p>
             </div>
 
+            <div className="flex items-start gap-2.5 pt-1">
+              <input
+                id="hrAgreeConsent"
+                type="checkbox"
+                required
+                checked={hrAgreeConsent}
+                onChange={(e) => setHrAgreeConsent(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+              />
+              <label
+                htmlFor="hrAgreeConsent"
+                className="text-xs text-slate-700 leading-snug cursor-pointer font-medium"
+              >
+                I consent to OpportunityAI storing and processing my name, work email, company and contact phone to review this HR access request, as described in the Privacy Policy.
+              </label>
+            </div>
+
             <div className="pt-2">
               <Button
                 type="submit"
                 variant="primary"
                 size="lg"
                 isLoading={loading}
-                disabled={loading}
+                disabled={loading || !hrAgreeConsent}
                 className="w-full"
                 rightIcon={<ArrowRight className="w-4 h-4" />}
               >

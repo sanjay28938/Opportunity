@@ -165,7 +165,7 @@ export default function JVMMemoryVisualizer({
 
       {oomTriggered && (
         <div className="p-3 bg-rose-50 border border-rose-600 rounded-xl text-xs text-rose-800 font-mono flex items-center gap-2">
-          <span className="text-lg">💥</span>
+          <span className="text-lg"></span>
           <span>CRITICAL: java.lang.OutOfMemoryError: Java heap space. Tenured generation exceeded max heap bound!</span>
         </div>
       )}

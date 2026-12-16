@@ -24,6 +24,25 @@ if str(backend_dir) not in sys.path:
 from app.config import Settings, is_production_environment  # noqa: E402
 
 
+def expected_alembic_head() -> str | None:
+    """Return the current Alembic head revision from the migration chain.
+
+    Derived via Alembic's ScriptDirectory so the production gate tracks the
+    code head automatically (previously hardcoded to a stale revision, which
+    false-failed correctly-configured databases after later migrations).
+    Returns None if the chain cannot be resolved (fail closed downstream).
+    """
+    try:
+        from alembic.config import Config
+        from alembic.script import ScriptDirectory
+
+        cfg = Config()
+        cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+        return ScriptDirectory.from_config(cfg).get_current_head()
+    except Exception:
+        return None
+
+
 def _parse_https_origins(raw: str) -> tuple[list[str], list[str]]:
     """Return (valid_https_origins, rejection_reasons)."""
     reasons: list[str] = []
@@ -91,6 +110,16 @@ def validate_production_env(
             warnings.append("CHALLENGE_SIGNING_KEY is unset; derived domain-separated HMAC subkey will be used.")
         if str(candidate.CREDENTIAL_SIGNING_LEGACY_KEY or "").strip():
             warnings.append("CREDENTIAL_SIGNING_LEGACY_KEY is configured; retire once k1 verification migration completes.")
+        if (candidate.EMAIL_TRANSPORT or "").strip().lower() == "smtp":
+            pub_urls, pub_reasons = _parse_https_origins(candidate.APP_PUBLIC_URL)
+            if not pub_urls or pub_reasons:
+                errors.extend([f"APP_PUBLIC_URL: {r}" for r in (pub_reasons or ["Must be a strict HTTPS origin"])])
+            if not (candidate.SMTP_HOST or "").strip() or not (candidate.SMTP_FROM_EMAIL or "").strip():
+                errors.append("SMTP_HOST and SMTP_FROM_EMAIL are required when EMAIL_TRANSPORT=smtp.")
+            if (candidate.SMTP_HOST or "").strip().lower().endswith("gmail.com") and (
+                not (candidate.SMTP_USERNAME or "").strip() or not (candidate.SMTP_PASSWORD or "").strip()
+            ):
+                errors.append("Gmail SMTP requires SMTP_USERNAME and a Gmail App Password in SMTP_PASSWORD.")
     except ValidationError as exc:
         msgs = [str(err.get("msg") or "Invalid setting") for err in exc.errors()]
         settings_err = "; ".join(msgs)
@@ -154,6 +183,7 @@ def validate_production_env(
     if db_path is not None:
         db_ok = False
         alembic_rev = None
+        expected_head = None
         integrity = None
         db_err = None
         try:
@@ -161,10 +191,15 @@ def validate_production_env(
             integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
             alembic_rev = conn.execute("SELECT version_num FROM alembic_version").fetchone()[0]
             conn.close()
-            db_ok = (integrity == "ok" and alembic_rev == "025_auth_token_revocation")
+            expected_head = expected_alembic_head()
+            db_ok = (
+                integrity == "ok"
+                and expected_head is not None
+                and alembic_rev == expected_head
+            )
             if not db_ok:
                 errors.append(
-                    f"Database readiness failed (integrity={integrity!r}, alembic={alembic_rev!r}; expected '025_auth_token_revocation')."
+                    f"Database readiness failed (integrity={integrity!r}, alembic={alembic_rev!r}; expected current head {expected_head!r})."
                 )
         except Exception as exc:
             db_err = str(exc)
@@ -173,6 +208,7 @@ def validate_production_env(
             "passed": db_ok,
             "integrity": integrity,
             "alembic_version": alembic_rev,
+            "expected_alembic_head": expected_head,
             "error": db_err,
         }
 

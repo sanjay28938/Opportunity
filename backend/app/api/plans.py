@@ -39,6 +39,18 @@ def generate_user_plan(
             detail="Please complete your student profile onboarding before generating a career plan.",
         )
 
+    if current_user.role == "student" and profile.domain_id:
+        from app.services import admission_service
+
+        ok, reason = admission_service.is_domain_enabled_for_college(
+            db, current_user.college_id, profile.domain_id
+        )
+        if not ok:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=reason or "Your selected learning domain is disabled for your college.",
+            )
+
     # 2. Execute plan generation pipeline and persist
     try:
         plan = plan_service.generate_and_save_plan(

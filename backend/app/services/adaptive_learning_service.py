@@ -73,7 +73,7 @@ class AdaptiveLearningService:
         db: Session,
         user_id: int,
         concept_id: str,
-        latest_score: float,
+        latest_score: float | None = None,
         detected_misconceptions: Optional[list[str]] = None,
     ) -> TierAdjustmentResponse:
         """
@@ -81,6 +81,14 @@ class AdaptiveLearningService:
         - Struggling (score < 0.60 or active misconception) -> Demote tier to beginner/intermediate with scaffolding.
         - High performance (2 consecutive scores >= 0.85, no misconceptions) -> Promote tier toward master.
         - Otherwise -> Maintain current tier.
+
+        SECURITY (M-SEC-03, Batch F): `latest_score` is accepted only for
+        backward compatibility and is IGNORED. Scores are derived exclusively
+        from server-recorded UnderstandingAttemptHistory rows. With no
+        verified attempts on record the tier is maintained (fail-closed).
+        Client-supplied `detected_misconceptions` can only trigger
+        demotion/scaffolding (never promotion), matching the pre-existing
+        behaviour; unresolved misconception logs in the DB also demote.
         """
         detected_misconceptions = detected_misconceptions or []
         
@@ -118,9 +126,10 @@ class AdaptiveLearningService:
             .limit(3)
         ).scalars().all()
 
-        recent_scores = [a.score for a in recent_attempts]
-        if latest_score is not None:
-            recent_scores = [latest_score] + [s for s in recent_scores if s != latest_score]
+        # SECURITY (M-SEC-03): server-derived scores only. The client-supplied
+        # latest_score parameter is deliberately not consulted.
+        recent_scores = [a.score for a in recent_attempts if a.score is not None]
+        server_latest_score = recent_scores[0] if recent_scores else None
 
         has_misconceptions = len(detected_misconceptions) > 0
         
@@ -143,7 +152,7 @@ class AdaptiveLearningService:
         action = f"Continue with {current_tier} tier content and standard practice."
 
         # Case 1: Struggle -> Demote tier
-        if latest_score < 0.60 or has_misconceptions:
+        if (server_latest_score is not None and server_latest_score < 0.60) or has_misconceptions:
             if current_idx > 0:
                 new_tier = TIER_ORDER[current_idx - 1]
                 direction = "demoted"
@@ -152,15 +161,16 @@ class AdaptiveLearningService:
                 reason = "Cognitive misconception detected; activating foundational scaffolding."
                 action = "Review targeted mental model analogy and inspect visualizer before re-attempting."
             else:
-                reason = f"Score ({latest_score:.2f}) fell below 0.60 threshold; stepping down tier for clearer guidance."
+                reason = f"Score ({server_latest_score:.2f}) fell below 0.60 threshold; stepping down tier for clearer guidance."
                 action = "Engage with beginner step-by-step code trace and simplified examples."
 
-        # Case 2: Consistent Excellence -> Promote tier
+        # Case 2: Consistent Excellence -> Promote tier (server evidence only)
         elif (
-            len(recent_scores) >= 2
+            server_latest_score is not None
+            and len(recent_scores) >= 2
             and all(s >= 0.85 for s in recent_scores[:2])
             and not has_misconceptions
-            and latest_score >= 0.85
+            and server_latest_score >= 0.85
         ):
             if current_idx < len(TIER_ORDER) - 1:
                 new_tier = TIER_ORDER[current_idx + 1]
@@ -170,6 +180,10 @@ class AdaptiveLearningService:
             else:
                 reason = "Student is already at the highest mastery tier (master)."
                 action = "Challenge with real-world synthesis and cross-domain practical projects."
+
+        if server_latest_score is None and not has_misconceptions:
+            reason = "No verified attempt evidence recorded yet; pedagogy tier unchanged."
+            action = f"Complete a graded attempt to establish the current tier; continuing with {current_tier} content meanwhile."
 
         # Update and persist record
         record.active_pedagogy_tier = new_tier

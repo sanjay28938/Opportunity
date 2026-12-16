@@ -10,6 +10,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BACKEND_DIR / ".env"
 
 PRODUCTION_ENVIRONMENTS = frozenset({"production", "prod", "staging"})
+TEST_ENVIRONMENTS = frozenset({"test", "testing"})
 _KNOWN_INSECURE_EXACT_SECRETS = frozenset(
     {
         "dev_secret_key_opportunity_ai_2026_super_secure",
@@ -43,24 +44,24 @@ def _validate_production_secret(value: str, field_name: str) -> None:
     """Validate that a cryptographic secret meets production strength requirements without echoing its value."""
     normalized = (value or "").strip()
     if not normalized:
-        raise ValueError(f"{field_name} must be configured in production/staging environments.")
+        raise ValueError(f"{field_name} must be configured.")
 
     lowered = normalized.lower()
     if lowered in _KNOWN_INSECURE_EXACT_SECRETS or any(
         fragment in lowered for fragment in _KNOWN_INSECURE_SUBSTRINGS
     ):
         raise ValueError(
-            f"{field_name} cannot use a default, placeholder, or development fallback key in production/staging."
+            f"{field_name} cannot use a default, placeholder, or development fallback key."
         )
 
     if len(normalized) < _MIN_PROD_SECRET_LENGTH:
         raise ValueError(
-            f"{field_name} must be at least {_MIN_PROD_SECRET_LENGTH} characters in production/staging."
+            f"{field_name} must be at least {_MIN_PROD_SECRET_LENGTH} characters."
         )
 
     if len(set(normalized)) < _MIN_PROD_DISTINCT_CHARS:
         raise ValueError(
-            f"{field_name} must contain sufficient entropy (at least {_MIN_PROD_DISTINCT_CHARS} distinct characters) in production/staging."
+            f"{field_name} must contain sufficient entropy (at least {_MIN_PROD_DISTINCT_CHARS} distinct characters)."
         )
 
 
@@ -126,14 +127,35 @@ def resolve_and_validate_throttle_db_path(
 class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DATABASE_URL: str = "sqlite:///./opportunity.db"
-    SECRET_KEY: str = "dev_secret_key_opportunity_ai_2026_super_secure"
-    CREDENTIAL_SIGNING_KEY: str = "dev_credential_signing_key_opportunity_ai_2026_separate"
+    SECRET_KEY: str = ""
+    CREDENTIAL_SIGNING_KEY: str = ""
     CREDENTIAL_SIGNING_KEY_ID: str = "k2026_cred_v2"
     CREDENTIAL_SIGNING_LEGACY_KEY: str = ""
     CREDENTIAL_SIGNING_KEYS: str = ""
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
-    ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,http://localhost:3002,http://127.0.0.1:3002"
+    # SECURITY (Batch F, D5): short-lived access tokens (15 min) with opaque
+    # rotating refresh tokens. NOTE: live .env currently overrides
+    # ACCESS_TOKEN_EXPIRE_MINUTES=1440; the deployment window must set it to
+    # 15 (documented in the Batch F report) for the TTL half of D5 to bite.
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30
+    # Dev/test convenience ONLY: echo the raw reset token in the API response
+    # so local flows/tests can complete without an email provider. Never
+    # enable outside local development; production delivery uses SMTP or
+    # admin-mediated recovery (tokens are always stored hashed/single-use).
+    PASSWORD_RESET_EXPOSE_TOKEN_IN_DEV: bool = False
+    EMAIL_TRANSPORT: str = "mock"  # mock | smtp | disabled
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+    SMTP_TIMEOUT_SECONDS: float = 10.0
+    APP_PUBLIC_URL: str = "http://localhost:3000"
+    ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
 
     # AI Provider Settings
     GEMINI_API_KEY: str = ""
@@ -242,6 +264,30 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"CREDENTIAL_SIGNING_KEYS[{active_kid}] conflicts with active CREDENTIAL_SIGNING_KEY."
             )
+
+        # Fail fast in every non-test environment (development included): signing keys must be
+        # explicitly configured, strong, non-default, and mutually distinct. Test environments
+        # are exempt so ephemeral in-memory suites can run without real secrets.
+        _env_lower = str(self.ENVIRONMENT or "").lower().strip()
+        if _env_lower not in TEST_ENVIRONMENTS and not is_production_environment(self.ENVIRONMENT):
+            _errors: list[str] = []
+            for _value, _field_name in (
+                (self.SECRET_KEY, "SECRET_KEY"),
+                (self.CREDENTIAL_SIGNING_KEY, "CREDENTIAL_SIGNING_KEY"),
+            ):
+                try:
+                    _validate_production_secret(_value, _field_name)
+                except ValueError as exc:
+                    _errors.append(str(exc))
+            if self.SECRET_KEY.strip() and self.CREDENTIAL_SIGNING_KEY.strip() and hmac.compare_digest(
+                self.SECRET_KEY.strip().encode("utf-8"),
+                self.CREDENTIAL_SIGNING_KEY.strip().encode("utf-8"),
+            ):
+                _errors.append(
+                    "CREDENTIAL_SIGNING_KEY must be distinct and configured independently from SECRET_KEY."
+                )
+            if _errors:
+                raise ValueError("; ".join(_errors))
 
         if is_production_environment(self.ENVIRONMENT):
             errors: list[str] = []
@@ -394,14 +440,6 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         """Returns allowed CORS origins, strictly excluding wildcards and dev localhost origins in production/staging."""
-        local_dev_defaults = (
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-            "http://localhost:3001",
-            "http://127.0.0.1:3001",
-            "http://localhost:3002",
-            "http://127.0.0.1:3002",
-        )
         raw_configured = [
             origin.strip().rstrip("/")
             for origin in self.ALLOWED_ORIGINS.split(",")
@@ -422,9 +460,8 @@ class Settings(BaseSettings):
                     prod_origins.append(origin)
             return prod_origins
 
-        for dev_origin in local_dev_defaults:
-            if dev_origin not in raw_configured:
-                raw_configured.append(dev_origin)
+        # Non-production: trust exactly the configured origins (no implicit sibling-port
+        # trust). Devs who need another local origin must list it in ALLOWED_ORIGINS.
         return raw_configured or ["http://localhost:3000"]
 
 

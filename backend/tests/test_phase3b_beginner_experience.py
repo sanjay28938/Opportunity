@@ -123,36 +123,25 @@ def test_registry_contains_all_10_career_domains():
         is_ready, _ = is_domain_curriculum_ready(domain_id)
         assert is_ready is True
 
-    # Domain 5: AUTHORING_ONLY, non-enrollable
-    fde = get_domain_registry_entry(5)
-    assert fde is not None
-    assert fde.name == "Forward Deployed Engineer"
-    assert fde.status == DomainStatus.AUTHORING_ONLY
-    assert fde.is_enrollable is False
-    assert fde.curriculum_ready is False
-    can_enroll, reason = is_domain_enrollable(5)
-    assert can_enroll is False
-    assert "currently in authoring" in reason
-
-    # Domains 6-10: COMING_SOON, non-enrollable
-    coming_soon_ids = [6, 7, 8, 9, 10]
-    expected_names = [
-        "Backend Developer",
-        "Data Scientist",
-        "AI / Machine Learning Engineer",
-        "Data Engineer",
-        "UI/UX Designer",
-    ]
-    for d_id, exp_name in zip(coming_soon_ids, expected_names):
+    # Domains 5-10: now ACTIVE and enrollable per the all-10 activation policy
+    expected_names = {
+        5: "Forward Deployed Engineer",
+        6: "Backend Developer",
+        7: "Data Scientist",
+        8: "AI / Machine Learning Engineer",
+        9: "Data Engineer",
+        10: "UI/UX Designer",
+    }
+    for d_id, exp_name in expected_names.items():
         entry = get_domain_registry_entry(d_id)
         assert entry is not None
         assert entry.name == exp_name
-        assert entry.status == DomainStatus.COMING_SOON
-        assert entry.is_enrollable is False
-        assert entry.curriculum_ready is False
+        assert entry.status == DomainStatus.ACTIVE
+        assert entry.is_enrollable is True
+        assert entry.curriculum_ready is True
         can_enroll, reason = is_domain_enrollable(d_id)
-        assert can_enroll is False
-        assert "coming soon" in reason.lower()
+        assert can_enroll is True
+        assert reason is None
 
     # Domain 10 (UI/UX) has all 12 suggested competencies
     uiux = get_domain_registry_entry(10)
@@ -178,25 +167,20 @@ def test_registry_api_endpoint(client: TestClient):
 # 2. Domain Enrollment Gatekeeping Tests
 # ---------------------------------------------------------------------------
 
-def test_enrollment_blocks_fde_and_coming_soon_domains(db_session: Session):
-    """Verify upsert_profile and change_student_domain reject non-enrollable domains."""
+def test_enrollment_allows_all_10_domains(db_session: Session):
+    """After the all-10 activation policy, every registered domain can be selected."""
+    from app.models.domain import Domain
+    from app.services.domain_registry import list_all_registry_domains
+
     user = _get_or_create_student(db_session, 801, "gatekeep@test.edu", domain_id=2)
+    for entry in list_all_registry_domains():
+        if not db_session.get(Domain, entry.id):
+            db_session.add(Domain(id=entry.id, name=entry.name, description=entry.description))
+    db_session.commit()
 
-    # 1. Attempt to switch to FDE (Domain 5) -> 400
-    with pytest.raises(HTTPException) as exc_info:
-        change_student_domain(db_session, user.id, new_domain_id=5)
-    assert exc_info.value.status_code == 400
-    assert "currently in authoring" in exc_info.value.detail
-
-    # 2. Attempt to switch to UI/UX Designer (Domain 10) -> 400 Coming Soon
-    with pytest.raises(HTTPException) as exc_info:
-        change_student_domain(db_session, user.id, new_domain_id=10)
-    assert exc_info.value.status_code == 400
-    assert "coming soon" in exc_info.value.detail.lower()
-
-    # 3. Switching to an active domain (Domain 1: Java) -> succeeds
-    updated = change_student_domain(db_session, user.id, new_domain_id=1)
-    assert updated.domain_id == 1
+    for domain_id in range(1, 11):
+        updated = change_student_domain(db_session, user.id, new_domain_id=domain_id)
+        assert updated.domain_id == domain_id
 
 
 # ---------------------------------------------------------------------------

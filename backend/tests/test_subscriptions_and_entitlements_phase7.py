@@ -63,17 +63,17 @@ def test_default_subscription_tier_seeding(db_session):
     assert "ENTERPRISE_PARTNER" in tier_codes
 
     free_tier = next(t for t in tiers if t.code == "FREE")
-    assert free_tier.accessible_domains == [1, 2]
+    assert free_tier.accessible_domains == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     assert free_tier.can_run_practical_projects is False
 
     pro_tier = next(t for t in tiers if t.code == "STUDENT_PRO")
-    assert pro_tier.accessible_domains == [1, 2, 3, 4]
+    assert pro_tier.accessible_domains == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     assert pro_tier.can_run_practical_projects is True
     assert pro_tier.can_issue_credentials is True
 
 
 def test_free_tier_entitlement_restrictions(db_session):
-    """Verify Free tier restricts access to domains 3 and 4 and practical project sandbox."""
+    """Free tier allows all 10 domains but still restricts practical project sandbox."""
     # User defaults to FREE tier
     status = SubscriptionService.get_user_subscription_status(db=db_session, user_id=601)
     assert status.tier_code in ("FREE", "COLLEGE_INSTITUTIONAL")
@@ -81,14 +81,9 @@ def test_free_tier_entitlement_restrictions(db_session):
     # Force free tier subscription
     SubscriptionService.assign_subscription(db=db_session, user_id=601, tier_code="FREE")
 
-    # Domain 1 (Java): allowed
-    d1_allowed, _ = SubscriptionService.check_domain_entitlement(db=db_session, user_id=601, domain_id=1)
-    assert d1_allowed is True
-
-    # Domain 3 (Full Stack Web): blocked on FREE tier
-    d3_allowed, d3_reason = SubscriptionService.check_domain_entitlement(db=db_session, user_id=601, domain_id=3)
-    assert d3_allowed is False
-    assert "Upgrade to Student Pro" in d3_reason
+    for domain_id in range(1, 11):
+        allowed, _ = SubscriptionService.check_domain_entitlement(db=db_session, user_id=601, domain_id=domain_id)
+        assert allowed is True
 
     # Practical runner execution: blocked
     run_allowed, run_reason = SubscriptionService.check_feature_entitlement(
@@ -103,7 +98,7 @@ def test_free_tier_entitlement_restrictions(db_session):
 
 
 def test_student_pro_subscription_upgrade(db_session):
-    """Verify upgrade to Student Pro unlocks all 4 domains, runner execution, and credentials."""
+    """Verify upgrade to Student Pro unlocks all 10 domains, runner execution, and credentials."""
     SubscriptionService.assign_subscription(
         db=db_session,
         user_id=601,
@@ -114,7 +109,7 @@ def test_student_pro_subscription_upgrade(db_session):
     status = SubscriptionService.get_user_subscription_status(db=db_session, user_id=601)
     assert status.tier_code == "STUDENT_PRO"
     assert status.is_active is True
-    assert status.accessible_domains == [1, 2, 3, 4]
+    assert status.accessible_domains == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     assert status.can_run_practical_projects is True
     assert status.can_issue_credentials is True
 

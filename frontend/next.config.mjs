@@ -9,15 +9,18 @@ try {
   apiOrigin = "http://localhost:8000";
 }
 
+// SECURITY REMEDIATION (D6 / M-SEC-11): no bare https: wildcard and no
+// 'unsafe-inline' in production script-src; middleware (routeSecurity.ts) adds
+// per-request CSP nonces on page responses.
 const connectSources = isProduction
-  ? `'self' ${apiOrigin} https:`
+  ? `'self' ${apiOrigin}`
   : `'self' ${apiOrigin} http://127.0.0.1:8000 ws://localhost:3000 ws://127.0.0.1:3000`;
 
 const cspHeader = [
   "default-src 'self'",
-  isProduction ? "script-src 'self' 'unsafe-inline'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  isProduction ? "script-src 'self'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
   `connect-src ${connectSources}`,
   "frame-ancestors 'none'",

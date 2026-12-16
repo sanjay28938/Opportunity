@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { recruitmentApi } from "@/lib/api";
 import { getUser } from "@/lib/auth";
+import AdminNav from "@/components/AdminNav";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import AlertBanner from "@/components/ui/AlertBanner";
@@ -32,6 +33,7 @@ export default function AdminShortlistsPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   // Review state
+  const [userRole, setUserRole] = useState<string | null>(null);
   const [adminNotesMap, setAdminNotesMap] = useState<Record<number, string>>({});
   const [actionLoading, setActionLoading] = useState<number | null>(null);
 
@@ -53,6 +55,7 @@ export default function AdminShortlistsPage() {
       router.push("/dashboard");
       return;
     }
+    setUserRole(user.role);
     loadShortlists();
   }, [router]);
 
@@ -91,14 +94,18 @@ export default function AdminShortlistsPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto my-8 px-4 space-y-6">
-      <Link
-        href="/admin"
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition-colors"
-      >
-        <ChevronLeft className="w-4 h-4" />
-        <span>Back to Admin Panel</span>
-      </Link>
+    <div className="space-y-6 min-w-0">
+      {userRole === "head_admin" ? (
+        <AdminNav />
+      ) : (
+        <Link
+          href="/college/dashboard"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-indigo-600 transition-colors"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>Back to Campus Roster</span>
+        </Link>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>

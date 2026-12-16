@@ -48,7 +48,7 @@ export default function TableOperationsVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-sky-700 font-bold uppercase tracking-wider">
-            🐼 Pandas DataFrame &amp; Vectorized Matrix
+             Pandas DataFrame &amp; Vectorized Matrix
           </span>
           <span className="text-[10px] bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full border border-sky-500/30 font-mono">
             In-Memory C-Array
@@ -205,7 +205,7 @@ export default function TableOperationsVisualizer({
       {/* Explanation Banner */}
       <div className="bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <span className="text-amber-700 font-bold">⚡ Engine Transformation:</span>
+          <span className="text-amber-700 font-bold"> Engine Transformation:</span>
           <span className="text-slate-700">
             {opMode === "raw" && "Contiguous PyArray columnar memory structure loaded into RAM."}
             {opMode === "filter" && "Boolean bitmask vector applied in O(N) time without Python for-loops."}

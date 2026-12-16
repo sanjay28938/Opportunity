@@ -1,109 +1,100 @@
 import { User } from "@/types";
 
-const TOKEN_KEY = "opportunity_ai_token";
-const USER_KEY = "opportunity_ai_user";
+const LEGACY_STORAGE_KEYS = [
+  "opportunity_ai_token",
+  "opportunity_ai_user",
+  "auth_token",
+];
+
+// SECURITY REMEDIATION (D5): Keep session state strictly in memory and manage
+// access + refresh tokens exclusively via server-side HttpOnly BFF cookies.
+// Zero tokens and zero user objects are persisted in localStorage or sessionStorage.
+let memoryUser: User | null = null;
+let memoryAuthenticated = false;
+let inFlightRefresh: Promise<boolean> | null = null;
+
+export function purgeLegacyBrowserStorage(): void {
+  if (typeof window === "undefined") return;
+  for (const key of LEGACY_STORAGE_KEYS) {
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      // ignore
+    }
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // ignore
+    }
+  }
+}
 
 export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  // 1. Check tab-isolated sessionStorage first (enables multiple users in different tabs)
-  const sessionToken = sessionStorage.getItem(TOKEN_KEY);
-  if (sessionToken) return sessionToken;
-
-  // 2. Fall back to localStorage and adopt into this tab's sessionStorage
-  const localToken = localStorage.getItem(TOKEN_KEY);
-  if (localToken) {
-    try {
-      sessionStorage.setItem(TOKEN_KEY, localToken);
-    } catch {
-      // ignore storage quota errors
-    }
-    return localToken;
-  }
+  purgeLegacyBrowserStorage();
   return null;
 }
 
-export function setToken(token: string): void {
-  if (typeof window === "undefined") return;
-  // Write to tab-isolated sessionStorage first, and update localStorage
-  sessionStorage.setItem(TOKEN_KEY, token);
-  try {
-    localStorage.setItem(TOKEN_KEY, token);
-  } catch {
-    // ignore
-  }
+export function setToken(_token: string): void {
+  purgeLegacyBrowserStorage();
 }
 
 export function removeToken(): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.removeItem(TOKEN_KEY);
-  try {
-    localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // ignore
-  }
+  purgeLegacyBrowserStorage();
 }
 
 export function getUser(): User | null {
-  if (typeof window === "undefined") return null;
-  // 1. Check tab-isolated sessionStorage first
-  const sessionUser = sessionStorage.getItem(USER_KEY);
-  if (sessionUser) {
-    try {
-      return JSON.parse(sessionUser) as User;
-    } catch {
-      // fall through
-    }
-  }
-
-  // 2. Fall back to localStorage and adopt into this tab's sessionStorage
-  const localUser = localStorage.getItem(USER_KEY);
-  if (localUser) {
-    try {
-      sessionStorage.setItem(USER_KEY, localUser);
-      return JSON.parse(localUser) as User;
-    } catch {
-      return null;
-    }
-  }
-  return null;
+  purgeLegacyBrowserStorage();
+  return memoryUser;
 }
 
 export function setUser(user: User): void {
-  if (typeof window === "undefined") return;
-  const userJson = JSON.stringify(user);
-  sessionStorage.setItem(USER_KEY, userJson);
-  try {
-    localStorage.setItem(USER_KEY, userJson);
-  } catch {
-    // ignore
-  }
+  purgeLegacyBrowserStorage();
+  memoryUser = user;
+  memoryAuthenticated = true;
 }
 
 export function removeUser(): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.removeItem(USER_KEY);
-  try {
-    localStorage.removeItem(USER_KEY);
-  } catch {
-    // ignore
-  }
+  purgeLegacyBrowserStorage();
+  memoryUser = null;
 }
 
-export async function syncServerSession(token: string): Promise<void> {
+export function hydrateSessionUser(user: User | null): void {
+  purgeLegacyBrowserStorage();
+  memoryUser = user;
+  memoryAuthenticated = !!user;
+}
+
+export async function syncServerSession(
+  token?: string | null,
+  refreshToken?: string | null,
+  expiresIn?: number
+): Promise<void> {
   if (typeof window === "undefined") return;
-  if (!token || typeof fetch !== "function") {
+  purgeLegacyBrowserStorage();
+  if (typeof fetch !== "function") {
     clearSession();
     throw new Error("Unable to establish a secure session. Please sign in again.");
   }
 
   let res: Response;
   try {
-    res = await fetch("/api/auth/session", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ access_token: token }),
-      credentials: "same-origin",
-    });
+    if (token) {
+      res = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-session-bootstrap": "1" },
+        body: JSON.stringify({
+          access_token: token,
+          ...(refreshToken ? { refresh_token: refreshToken } : {}),
+          ...(typeof expiresIn === "number" ? { expires_in: expiresIn } : {}),
+        }),
+        credentials: "same-origin",
+      });
+    } else {
+      res = await fetch("/api/auth/session", {
+        method: "GET",
+        credentials: "same-origin",
+      });
+    }
   } catch {
     clearSession();
     throw new Error("Unable to establish a secure session. Please sign in again.");
@@ -121,42 +112,89 @@ export async function syncServerSession(token: string): Promise<void> {
     typeof payload === "object" &&
     payload !== null &&
     (payload as { authenticated?: unknown }).authenticated === true &&
-    typeof (payload as { role?: unknown }).role === "string";
+    (typeof (payload as { role?: unknown }).role === "string" ||
+      typeof (payload as { user?: { role?: unknown } }).user?.role === "string");
 
   if (!isValidResponse) {
     clearSession();
     throw new Error("Unable to establish a secure session. Please sign in again.");
   }
+
+  const verifiedUser = (payload as { user?: User }).user;
+  if (verifiedUser && typeof verifiedUser === "object") {
+    memoryUser = verifiedUser;
+  }
+  memoryAuthenticated = true;
 }
 
-export async function clearServerSession(): Promise<void> {
+export async function refreshServerSession(): Promise<boolean> {
+  if (typeof window === "undefined" || typeof fetch !== "function") return false;
+  if (inFlightRefresh) return inFlightRefresh;
+
+  inFlightRefresh = (async () => {
+    try {
+      const res = await fetch("/api/auth/session", {
+        method: "PUT",
+        headers: { "x-session-refresh": "1" },
+        credentials: "same-origin",
+      });
+      if (!res.ok) return false;
+      const payload = (await res.json().catch(() => null)) as
+        | { authenticated?: unknown; user?: User }
+        | null;
+      if (payload && payload.authenticated === true) {
+        if (payload.user) {
+          memoryUser = payload.user;
+        }
+        memoryAuthenticated = true;
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    } finally {
+      inFlightRefresh = null;
+    }
+  })();
+
+  return inFlightRefresh;
+}
+
+export async function clearServerSession(
+  allSessions = false,
+  accessToken?: string | null
+): Promise<void> {
   if (typeof window === "undefined" || typeof fetch !== "function") return;
   try {
+    const headers: Record<string, string> = {};
+    if (accessToken) {
+      headers["Authorization"] = `Bearer ${accessToken}`;
+    }
+    if (allSessions) {
+      headers["Content-Type"] = "application/json";
+    }
     await fetch("/api/auth/session", {
       method: "DELETE",
       credentials: "same-origin",
+      ...(Object.keys(headers).length ? { headers } : {}),
+      ...(allSessions ? { body: JSON.stringify({ all_sessions: true }) } : {}),
     });
   } catch {
-    // Best-effort clear for server-side middleware cookie
+    // Best-effort clear for server-side HttpOnly cookies
   }
 }
 
 export function clearSession(): void {
   if (typeof window === "undefined") return;
-  // Clear only this tab's session so other open tabs remain logged in!
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(USER_KEY);
-  try {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-  } catch {
-    // ignore
-  }
+  memoryUser = null;
+  memoryAuthenticated = false;
+  purgeLegacyBrowserStorage();
   void clearServerSession();
 }
 
 export function isAuthenticated(): boolean {
-  return !!getToken();
+  purgeLegacyBrowserStorage();
+  return memoryAuthenticated || memoryUser !== null;
 }
 
 export function getUserRole(): string | null {
@@ -202,4 +240,3 @@ export function enforceRoleAccess(
   }
   return true;
 }
-

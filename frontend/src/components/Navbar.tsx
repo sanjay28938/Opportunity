@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getToken, getUser, clearSession } from "@/lib/auth";
+import { isAuthenticated, getUser, clearSession } from "@/lib/auth";
 import { authApi } from "@/lib/api";
 import { UserRole } from "@/types";
 import NotificationBell from "./NotificationBell";
@@ -26,7 +26,6 @@ import {
   CheckCircle,
   Clock,
   Plus,
-  Zap,
   BookOpen,
   FolderKanban,
   Award,
@@ -48,18 +47,21 @@ export default function Navbar() {
   const pathname = usePathname();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
+  const [admissionStatus, setAdmissionStatus] = useState<string>("APPROVED");
   const [mustChangePassword, setMustChangePassword] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const token = getToken();
-    setIsLoggedIn(!!token);
-    if (token) {
+    const loggedIn = isAuthenticated();
+    setIsLoggedIn(loggedIn);
+    if (loggedIn) {
       const user = getUser();
       setUserRole(user?.role || "student");
+      setAdmissionStatus(user?.admission_status || "APPROVED");
       setMustChangePassword(!!user?.must_change_password);
     } else {
       setUserRole(null);
+      setAdmissionStatus("APPROVED");
       setMustChangePassword(false);
     }
     // Close mobile menu whenever pathname changes
@@ -102,10 +104,15 @@ export default function Navbar() {
   const getRoleNavLinks = (): NavLinkItem[] => {
     if (userRole === "head_admin") {
       return [
-        { href: "/admin", label: "Admin Console", icon: Shield, exact: false },
+        {
+          href: "/admin",
+          label: "Admin Console",
+          icon: Shield,
+          exact: false,
+          matchPrefixes: ["/admin"],
+        },
+        { href: "/my-learning", label: "My Learning", icon: BookOpen, exact: false, matchPrefixes: ["/my-learning", "/today", "/curriculum", "/plan"] },
         { href: "/assistant", label: "AI Assistant", icon: Bot, exact: true },
-        { href: "/admin/hr-approvals", label: "HR Approvals", icon: Building2, exact: true },
-        { href: "/admin/shortlists", label: "Shortlists", icon: CheckCircle, exact: true },
         { href: "/ideas", label: "Idea Board", icon: Lightbulb, exact: false },
         { href: "/community", label: "Problem Hub", icon: Code2, exact: true },
       ];
@@ -130,25 +137,21 @@ export default function Navbar() {
         { href: "/hr/pending", label: "Verification Status", icon: Clock, exact: true },
       ];
     }
+    if (userRole === "student" && admissionStatus !== "APPROVED") {
+      return [
+        { href: "/pending-approval", label: "Approval Status", icon: Clock, exact: true },
+      ];
+    }
     // student default — complete end-to-end learning & career journey
     return [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
       {
-        href: "/today",
-        label: "Today",
-        title: "Today's Daily Drill",
-        icon: Zap,
-        exact: false,
-        matchPrefixes: ["/today", "/curriculum/day"],
-      },
-      {
-        href: "/curriculum",
-        label: "Curriculum",
-        title: "Semester Plan, Weeks & Spaced Revision",
+        href: "/my-learning",
+        label: "My Learning",
+        title: "Today, Weekly Plan and Full Syllabus in one place",
         icon: BookOpen,
         exact: false,
-        matchPrefixes: ["/curriculum", "/plan"],
-        excludePrefixes: ["/curriculum/day"],
+        matchPrefixes: ["/my-learning", "/today", "/curriculum", "/plan"],
       },
       { href: "/projects", label: "Projects", icon: FolderKanban, exact: false },
       {

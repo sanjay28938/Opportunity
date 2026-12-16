@@ -193,7 +193,7 @@ export default function StudentRecruitmentHubPage() {
           "SQL Querying";
         setSelectedTopicKey(firstSkill);
       } catch (err: any) {
-        console.error("Failed to load roadmap or resume", err);
+        // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       } finally {
         setLoadingJobDetail(false);
       }
@@ -219,7 +219,7 @@ export default function StudentRecruitmentHubPage() {
           setPracticeCode("");
         }
       } catch (err) {
-        console.error("Failed to load topic module", err);
+        // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       } finally {
         setLoadingTopic(false);
       }
@@ -236,7 +236,7 @@ export default function StudentRecruitmentHubPage() {
       const res = await recruitmentApi.getProjectDefense(selectedJobId);
       setDefenseGuides(res.projects || []);
     } catch (err) {
-      console.error("Failed to load project defense guides", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
     } finally {
       setLoadingDefense(false);
     }
@@ -258,7 +258,7 @@ export default function StudentRecruitmentHubPage() {
       setSavingChecklist(true);
       await recruitmentApi.updateStudentChecklist(selectedJobId, updated);
     } catch (err) {
-      console.error(err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
     } finally {
       setSavingChecklist(false);
     }

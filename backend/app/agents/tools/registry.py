@@ -170,7 +170,7 @@ def execute_tool_guarded(
             error_message="Argument schema validation failed.",
         )
         db.commit()
-        raise ToolExecutionError(f"Invalid arguments for '{tool_name}': {exc}") from exc
+        raise ToolExecutionError(f"Invalid arguments for '{tool_name}'.") from exc
 
     if spec.requires_confirmation and not approved:
         rec = record_tool_audit(

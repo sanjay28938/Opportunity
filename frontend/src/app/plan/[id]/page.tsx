@@ -716,7 +716,10 @@ export default function PlanDetailPage() {
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Evaluations every 20 calendar days measure your mastery of specific curriculum concepts before proceeding to subsequent phases.
+              A checkpoint is a sealed milestone assessment of the phase you just completed. It verifies that you understand the
+              phase topics before the next phase unlocks. Passing requires the administrator&apos;s published threshold; results are saved
+              to your student record, and a failed attempt can be retried after reviewing the phase material. Your actual status and
+              last score come from the assessment service — opening this section never marks a checkpoint complete.
             </p>
           </div>
 
@@ -732,12 +735,43 @@ export default function PlanDetailPage() {
                 : cp.scheduled_date;
 
               const isNext = plan.next_checkpoint?.checkpoint_index === cp.checkpoint_index;
+              const cpState = checkpointSummary?.checkpoints?.find(
+                (item) => item.checkpoint_index === cp.checkpoint_index
+              );
+              const status = cpState?.status || (isNext ? "ready" : "locked");
+              const phase = plan.result_json?.roadmap?.phases?.find(
+                (p) => p.checkpoint_index === cp.checkpoint_index
+              );
+              const preparation = (phase?.steps || [])
+                .filter((s) => s.type === "learn" || s.type === "practice")
+                .slice(0, 2)
+                .map((s) => s.title);
+              const statusStyle =
+                status === "passed"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : status === "failed"
+                    ? "bg-amber-50 text-amber-700 border-amber-200"
+                    : status === "ready"
+                      ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                      : "bg-slate-50 text-slate-500 border-slate-200";
+              const actionLabel =
+                status === "passed" ? "Review result" :
+                status === "failed" ? "Retake exam" :
+                status === "ready" ? "Take exam" : "Locked";
+              const nextAction =
+                status === "passed"
+                  ? "Continue to the next phase of the roadmap."
+                  : status === "failed"
+                    ? "Review the phase topics and retake this assessment."
+                    : status === "ready"
+                      ? "Complete the preparation steps, then take this assessment."
+                      : "Complete earlier checkpoints and wait for administrator approval.";
 
               return (
                 <div
                   key={cp.checkpoint_index}
                   className={`bg-white rounded-xl border p-5 shadow-sm transition-all ${
-                    isNext
+                    status === "ready" || status === "failed"
                       ? "border-indigo-400 ring-2 ring-indigo-500/20 shadow-md"
                       : "border-slate-200 hover:border-slate-300"
                   }`}
@@ -751,63 +785,75 @@ export default function PlanDetailPage() {
                         Day {cp.day_number}
                       </span>
                     </div>
-                    {isNext ? (
-                      <span className="text-[10px] font-bold uppercase tracking-wider bg-indigo-600 text-white px-2 py-0.5 rounded-full">
-                        Next Up
-                      </span>
-                    ) : (
-                      <span className="text-xs text-slate-500 font-medium">
-                        {formattedDate}
-                      </span>
-                    )}
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${statusStyle}`}>
+                      {status}{isNext && status === "ready" ? " · Next Up" : ""}
+                    </span>
                   </div>
 
-                  <h3 className="font-semibold text-slate-900 text-sm mb-1.5 line-clamp-1">
+                  <h3 className="font-semibold text-slate-900 text-sm mb-1.5">
                     {cp.phase_name}
                   </h3>
+                  <p className="text-xs text-slate-600">{formattedDate}</p>
 
                   <div className="mt-3">
                     <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
-                      Target Concepts
+                      Learning objectives
                     </span>
-                    <div className="flex flex-wrap gap-1">
-                      {cp.target_concepts && cp.target_concepts.length > 0 ? (
-                        cp.target_concepts.map((concept, idx) => (
-                          <span
-                            key={idx}
-                            className="text-[10px] font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded"
-                          >
-                            {concept}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-[10px] text-slate-400 italic">Curriculum concepts</span>
-                      )}
-                    </div>
+                    <p className="text-xs text-slate-700">
+                      {phase?.goal || "Phase learning objectives are defined in your curriculum roadmap."}
+                    </p>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-slate-500">10 Questions • 15 min</span>
-                    <Link
-                      href={`/plan/${plan.id}/checkpoint/${cp.checkpoint_index}`}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                        isNext
-                          ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
-                          : "bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200"
-                      }`}
-                    >
-                      {isNext ? (
-                        <>
-                          <Edit3 className="w-3.5 h-3.5" />
-                          <span>Take Exam</span>
-                        </>
-                      ) : (
-                        <>
-                          <FileText className="w-3.5 h-3.5" />
-                          <span>View Exam</span>
-                        </>
-                      )}
-                    </Link>
+                  {preparation.length > 0 && (
+                    <div className="mt-3">
+                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">
+                        Required preparation
+                      </span>
+                      <ul className="list-disc pl-4 text-[11px] text-slate-600 space-y-0.5">
+                        {preparation.map((title, i) => <li key={i}>{title}</li>)}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="mt-3 rounded-lg bg-slate-50 p-2">
+                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">
+                      Assessment format
+                    </span>
+                    <p className="text-[11px] text-slate-700">
+                      Multiple-choice milestone exam. Question count, duration and supervision mode appear when you open the exam.
+                    </p>
+                  </div>
+
+                  {cpState?.last_score !== null && cpState?.last_score !== undefined && (
+                    <p className="mt-3 text-xs font-medium text-slate-700">
+                      Last score: {cpState.last_score}% · {status === "passed" ? "Passed" : "Not passed"}
+                    </p>
+                  )}
+                  <p className="mt-2 text-[11px] text-slate-600">
+                    <strong>Next:</strong> {nextAction}
+                  </p>
+
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-slate-500">
+                      Checkpoint {cp.checkpoint_index} of {checkpointSchedule.length}
+                    </span>
+                    {status === "locked" ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                        <Lock className="w-3.5 h-3.5" /> Locked
+                      </span>
+                    ) : (
+                      <Link
+                        href={`/plan/${plan.id}/checkpoint/${cp.checkpoint_index}`}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                          status === "ready" || status === "failed"
+                            ? "bg-indigo-600 hover:bg-indigo-700 text-white"
+                            : "bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200"
+                        }`}
+                      >
+                        {status === "passed" ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
+                        <span>{actionLabel}</span>
+                      </Link>
+                    )}
                   </div>
                 </div>
               );

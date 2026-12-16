@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { planApi, profileApi, authApi, domainApi, activityApi, diagnosticApi, checkpointApi, cohortApi, curriculumApi, isDomainInAuthoring } from "@/lib/api";
+import { planApi, profileApi, authApi, admissionApi, domainApi, activityApi, diagnosticApi, checkpointApi, cohortApi, curriculumApi, isDomainInAuthoring } from "@/lib/api";
 import { enforceRoleAccess, getUser } from "@/lib/auth";
 import {
   PlanSummaryResponse,
@@ -73,7 +73,17 @@ export default function DashboardPage() {
       setInitialLoading(true);
       setError(null);
 
-      // 1. Verify user profile exists and onboarding is complete; if not, redirect to /onboarding
+      // 1. Check user admission approval first
+      const [remoteUser, collegeAccess] = await Promise.all([
+        getUser() ? Promise.resolve(getUser()!) : authApi.getMe(),
+        admissionApi.getMyCollegeAccess().catch(() => null),
+      ]);
+      if (remoteUser.role === "student" && remoteUser.admission_status && remoteUser.admission_status !== "APPROVED") {
+        router.replace("/pending-approval");
+        return;
+      }
+
+      // 2. Verify user profile exists and onboarding is complete; if not, redirect to /onboarding
       const userProfile = await profileApi.getProfile();
       if (!userProfile || !userProfile.onboarding_completed) {
         router.push("/onboarding");
@@ -81,13 +91,15 @@ export default function DashboardPage() {
       }
       setProfile(userProfile);
 
-      // 2. Fetch current user info and available domains
-      const [remoteUser, domainList] = await Promise.all([
-        getUser() ? Promise.resolve(getUser()!) : authApi.getMe(),
-        domainApi.listRegistryAll().catch(() => domainApi.list().catch(() => [])),
-      ]);
+      // 3. Fetch available domains filtered by college enablement
+      const domainList = await domainApi.listRegistryAll().catch(() => domainApi.list().catch(() => []));
+      const disabledForCollege = new Set<number>(
+        (collegeAccess?.domains || [])
+          .filter((d) => !d.is_enabled_for_college)
+          .map((d) => d.domain_id)
+      );
       setCurrentUser(remoteUser);
-      setDomains(domainList);
+      setDomains(domainList.filter((d) => !disabledForCollege.has(d.id)));
 
       // 3. Fetch user's plans, daily quota, and learning streak in parallel
       const [userPlans, userQuota, userStreak] = await Promise.all([

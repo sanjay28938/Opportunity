@@ -212,15 +212,24 @@ SAMPLE_PLAN_RESULT = PlanResult(
 
 
 def get_auth_headers(client, email: str = "student_plan@example.com") -> dict[str, str]:
-    """Helper to register and login a user, returning Authorization headers."""
+    """Helper to register, approve, and login a user, returning Authorization headers."""
+    from tests.conftest import TestingSessionLocal
+    from app.models.user import User
+
     signup_data = {
         "email": email,
         "password": "SecurePassword123!",
         "full_name": "Plan Tester",
+        "university_registration_number": f"REG-{abs(hash(email)) % 1000000:06d}",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
+    with TestingSessionLocal() as s:
+        u = s.query(User).filter(User.email == email).one()
+        u.admission_status = "APPROVED"
+        u.college_id = 1
+        s.commit()
     login_res = client.post(
         "/auth/login",
         json={"email": email, "password": "SecurePassword123!"},
@@ -370,19 +379,14 @@ def test_toggle_plan_step_and_isolation(mock_ai, client):
     hack_res = client.patch(f"/plan-steps/{step_id}", headers=headers_b)
     assert hack_res.status_code == 404
 
-    # User A toggles their own step -> becomes done
+    # Mastery gate: marking done without any lesson evidence is refused (409)
+    # and the step remains not-done. There is no bare "Mark done" bypass.
     res_toggle_1 = client.patch(f"/plan-steps/{step_id}", headers=headers_a)
-    assert res_toggle_1.status_code == 200
-    step_data = res_toggle_1.json()
-    assert step_data["is_done"] is True
-    assert step_data["completed_at"] is not None
-
-    # User A toggles again -> becomes undone
-    res_toggle_2 = client.patch(f"/plan-steps/{step_id}", headers=headers_a)
-    assert res_toggle_2.status_code == 200
-    step_data_2 = res_toggle_2.json()
-    assert step_data_2["is_done"] is False
-    assert step_data_2["completed_at"] is None
+    assert res_toggle_1.status_code == 409
+    assert "lesson" in res_toggle_1.json()["detail"].lower()
+    fetched = client.get(f"/plans/{plan_a['id']}", headers=headers_a).json()
+    step_after = [s for s in fetched["steps"] if s["id"] == step_id][0]
+    assert step_after["is_done"] is False
 
 
 @patch("app.ai.gemini_client.GeminiClient.generate_structured", side_effect=mock_generate_structured_success)
@@ -579,6 +583,24 @@ def test_plan_step_curriculum_synchronization(client, db_session):
             status="published",
         )
         db_session.add_all([day1, day2, day3])
+        db_session.flush()
+
+        # Seed one published concept on Day 1: with the mastery gate, the
+        # Day-1 learn step can only be marked done after completing it.
+        from app.models.curriculum import Concept as _Concept
+
+        day1_concept = _Concept(
+            id="sync_w1d1_c1",
+            day_id=day1.id,
+            order_index=1,
+            title="Web Tools & Browser Setup",
+            estimated_minutes=10,
+            is_core=True,
+            difficulty="basic",
+            content_blocks=[],
+            status="published",
+        )
+        db_session.add(day1_concept)
         db_session.commit()
 
         # 1. Generate plan
@@ -595,7 +617,11 @@ def test_plan_step_curriculum_synchronization(client, db_session):
         assert drill_data["week_number"] == 1
         assert drill_data["day_number"] == 1
 
-        # 3. Toggle Step 1 (order_index=1, HTML concepts)
+        # 3. Complete Day 1's lesson (mastery evidence), then toggle Step 1
+        complete_res = client.post("/curriculum/concepts/sync_w1d1_c1/complete", headers=headers)
+        assert complete_res.status_code == 200
+
+        # Toggle Step 1 (order_index=1, HTML concepts)
         step_1_id = steps[0]["id"]
         t1_res = client.patch(f"/plan-steps/{step_1_id}", headers=headers)
         assert t1_res.status_code == 200

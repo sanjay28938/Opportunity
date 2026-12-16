@@ -32,7 +32,7 @@ export default function StreamProcessingVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-amber-700 font-bold uppercase tracking-wider">
-            ⚡ Distributed Event Stream &amp; Partition Broker
+             Distributed Event Stream &amp; Partition Broker
           </span>
           <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full border border-amber-500/30 font-mono">
             Kafka / Pulsar Architecture

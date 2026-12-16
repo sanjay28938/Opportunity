@@ -344,10 +344,15 @@ def test_draft_content_visibility(client: TestClient, db_session: Session):
         "email": "draft_tester@example.com",
         "password": "SecurePassword123!",
         "full_name": "Draft Tester",
+        "university_registration_number": "REG-CE1-001",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
+    u = db_session.query(User).filter(User.email == "draft_tester@example.com").one()
+    u.admission_status = "APPROVED"
+    u.college_id = 1
+    db_session.commit()
     login_res = client.post(
         "/auth/login",
         json={"email": "draft_tester@example.com", "password": "SecurePassword123!"},
@@ -425,10 +430,15 @@ def test_quick_checks_hide_correct_option_index(client: TestClient, db_session: 
         "email": "sec_tester@example.com",
         "password": "SecurePassword123!",
         "full_name": "Sec Tester",
+        "university_registration_number": "REG-CE1-002",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
+    u = db_session.query(User).filter(User.email == "sec_tester@example.com").one()
+    u.admission_status = "APPROVED"
+    u.college_id = 1
+    db_session.commit()
     login_res = client.post("/auth/login", json={"email": "sec_tester@example.com", "password": "SecurePassword123!"})
     headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
 
@@ -473,10 +483,15 @@ def test_tasks_hide_reference_solution_until_attempt(client: TestClient, db_sess
         "email": "task_sec@example.com",
         "password": "SecurePassword123!",
         "full_name": "Task Sec Tester",
+        "university_registration_number": "REG-CE1-003",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
+    u = db_session.query(User).filter(User.email == "task_sec@example.com").one()
+    u.admission_status = "APPROVED"
+    u.college_id = 1
+    db_session.commit()
     login_res = client.post("/auth/login", json={"email": "task_sec@example.com", "password": "SecurePassword123!"})
     headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
 
@@ -503,17 +518,22 @@ def test_tasks_hide_reference_solution_until_attempt(client: TestClient, db_sess
 def test_cross_student_progress_isolation(client: TestClient, db_session: Session):
     """Students can only access their own attempts, progress, and reflections."""
     # Setup two students
-    for email in ["student_iso_a@example.com", "student_iso_b@example.com"]:
+    for idx, email in enumerate(["student_iso_a@example.com", "student_iso_b@example.com"], 4):
         client.post(
             "/auth/signup",
             json={
                 "email": email,
                 "password": "SecurePassword123!",
                 "full_name": email.split("@")[0],
+                "university_registration_number": f"REG-CE1-00{idx}",
                 "college_code": "CAMPUS-2026",
                 "consent_given": True,
             },
         )
+        u = db_session.query(User).filter(User.email == email).one()
+        u.admission_status = "APPROVED"
+        u.college_id = 1
+        db_session.commit()
 
     token_a = client.post("/auth/login", json={"email": "student_iso_a@example.com", "password": "SecurePassword123!"}).json()["access_token"]
     token_b = client.post("/auth/login", json={"email": "student_iso_b@example.com", "password": "SecurePassword123!"}).json()["access_token"]

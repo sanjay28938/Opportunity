@@ -1,0 +1,63 @@
+# Content Repair Changelog — ECC Resource Audit Phase (2026-12-12)
+
+## Executed in this phase (read-only mandate honoured — **zero database writes**)
+
+| # | Change | Files / records | Evidence |
+|---|---|---|---|
+| E1 | Platform-wide read-only audit executed | `backend/.runtime/platform_resource_audit.py` → `backend/.runtime/platform_audit_results.json` (live DB via `mode=ro`) | Integrity `ok`; full counts in `PLATFORM_RESOURCE_GAP_AUDIT.md` |
+| E2 | Resource registry created | `docs/RESOURCE_REGISTRY.csv` — 335 rows (domain×URL), fields per brief §8 | 119 unique URLs; 118 live, 1 broken flagged (`RES-D9-006`) |
+| E3 | Licence verification (5 primary pages fetched) | Python PSF v2 / 0BSD, PostgreSQL License, scikit-learn BSD footer, MDN CC-BY-SA v2.5+/CC0, ASF Apache-2.0 (Parquet footer) | `COPYRIGHT_AND_LICENSING_COMPLIANCE_REPORT.md` |
+| E4 | Reports written | `ECC_RESOURCE_DISCOVERY_REPORT.md`, `PLATFORM_RESOURCE_GAP_AUDIT.md`, `ALL_DOMAIN_CONTENT_DIAGNOSTIC_REPORT.md`, `ASSESSMENT_AND_DIAGNOSTIC_AUDIT.md`, `COPYRIGHT_AND_LICENSING_COMPLIANCE_REPORT.md`, this changelog, `FINAL_PLATFORM_RESOURCE_VERIFICATION_REPORT.md` | docs/ (untracked, uncommitted) |
+| E5 | **R4 executed LIVE** (approved 2026-12-12): Parquet URL `…/documentation/` → `…/docs/` in 20 D9 concepts; orphan hints untouched. Backup `.runtime/opportunity_pre_r4_20261212-234605.db` (verified). Live SHA `26e97bf9…` → `905bd1d8…57c`; 34 regression tests passed; clone+live API and browser lesson verified. Registry row `RES-D9-006` corrected. | `concepts`×20; `docs/R4_COMPLETION_REPORT.md`, `docs/RESOURCE_REGISTRY.csv` | See R4 report |
+| E6 | **R1 reconciled + clone-validated:** 5,300 = 5,018 Tier-A + 257 archived + 24 D2-legacy hold + 1 reviewed hold (`docs/R1_RECONCILIATION.csv`, 5,300 rows). Tier-A transition applied on isolated clone `.runtime/r1_clone.db` (5,018 rows, integrity ok, 0 order collisions, clone API verified). | `docs/R1_RECONCILIATION_REPORT.md` | See E7 |
+| E7 | **R1 executed LIVE** (approved 2026-12-13): exactly 5,018 Tier-A `status→published` via `backend/.runtime/r1_live_apply.py` (CSV ID-list + status guards, single transaction) under fresh backup `.runtime/opportunity_pre_r1_20261213-000758.db` (verified). Holds/archived/orphans untouched; all non-concept tables row-identical to backup; 0 order collisions; 34 tests passed; live API + D6 browser lesson verified. Live SHA `905bd1d8…57c` → `4729856e…6db`; published 3,182→8,200. | `concepts.status`×5,018; `docs/R1_LIVE_COMPLETION_REPORT.md` | See E8 |
+| E8 | **R2 reconciled + clone-validated (v1):** zero-QC published = 2,179 (1,997 D1–10 + 182 D11 alias excluded; `docs/R2_AFFECTED_CONCEPTS.csv`); 2,174 checks on clone `.runtime/r2_clone.db`. Superseded by E9 improved design before live. | `docs/R2_CLONE_VALIDATION_REPORT.md` | See E9 |
+| E9 | **R2 executed LIVE under Master Completion Programme** (2026-12-13): 3,994 Quick Checks inserted (354 authored A1/A2 preserved + 3,640 redesigned roadmap RA/RB ×2/concept for 1,997 concepts) via `r2_generate_qc_v2.py` → clone `.runtime/r2v2_clone.db` → `r2_live_apply.py` under fresh backup `.runtime/opportunity_pre_r2_20261213-003120.db`. Zero-QC published D1–10 now 0; all non-QC tables row-identical to backup; 34 tests passed; live API + browser Q1/Q2 verified. Live SHA `4729856e…6db` → `fa499e21…797`; QC 8,842→12,836. | `quick_check_questions`+3,994; `docs/R2_FINAL_COMPLETION_REPORT.md` | See E10 |
+| E10 | **R3 executed LIVE** (2026-12-13): 3,738 hints inserted (3 progressive levels × 1,246 zero-hint write_code tasks D1/D5–D10) via `r3_generate_hints.py` → clone `.runtime/r3_clone.db` → `r3_live_apply.py` under fresh backup `.runtime/opportunity_pre_r3_20261213-003604.db`; clone unlock-flow verified (sequential + attempt guard); all non-hint tables identical to backup; orphans intact. Live SHA `fa499e21…797` → `7cf6c776…056`; hints 1,569→5,307. | `task_hints`+3,738; `docs/R3_FINAL_COMPLETION_REPORT.md` | See E11 |
+| E11 | **R5 executed LIVE** (2026-12-13): 89 milestone exams inserted (D1–D10 × cp1–9, 890 questions; patterns misconception 214 / takeaway 524 / roadmap-checkpoint 152) via `r5_generate_milestones.py` → clone `.runtime/r5_clone.db` → `r5_live_apply.py` under fresh backup `.runtime/opportunity_pre_r5_20261213-010302.db`; clone service path verified (custom bank, no key leakage, 10/10 grading); D4#1 preserved, attempts untouched. Live SHA `7cf6c776…056` → `eae3dbea…a60`; exams 1→90. | `domain_milestone_exams`+89; `docs/R5_FINAL_COMPLETION_REPORT.md` | See E12 |
+| E12 | **R6 executed (docs-only, no DB writes)** (2026-12-13): DB↔registry census (119/119 real URLs registered both ways; 5 DB-only URLs are localhost/example placeholders); URL liveness rechecked 119/119 live (Kaggle GET 200); licences pinned from primary pages fetched 2026-12-13 for 132 rows / 27 publisher groups (MIT/BSD-3/Apache-2.0/CC-BY/CC-BY-SA/SQLite PD; 12factor pinned all-rights-reserved link-only); `accessibility_notes` column added (335/335 fetched without auth). Registry SHA `57a2616d…fa1a` → `e469fbb5…08c`; live DB SHA unchanged `eae3dbea…a60`. Scaffolding gaps (units 156, prepare 1,078, recap 1,414, roadmap prereqs 1,820, authored links 6,194) censused, not executed. | `docs/RESOURCE_REGISTRY.csv`; `docs/R6_RESOURCE_TRACEABILITY_REPORT.md` | See E13 |
+| E13 | **R7/R8 investigations verified (assessment-only, no DB writes)** (2026-12-13): subagent drafts in `docs/R7_DOMAIN_ALIAS_REPORT.md` / `docs/R8_DUPLICATE_AND_EDITORIAL_REVIEW.md` independently re-measured by main agent (`r7r8_verify.py`) at post-R5 SHA — D11 zero-reference profile, D8/D11 zero overlap, seeder special-case (lines 98–108), registry 1–10, `/domains` exposes D11 ACTIVE; D2 **504 byte-identical** bare/`d2_` pairs (collisions D2-only), bare refs 463 vs `d2_` 0, drafts 24, `d3_w3d1_c1` reviewed/4 blocks, archived 257, exactly **one** missing prereq edge. Verification addenda appended (§8/§9). All repairs remain approval-gated. | `docs/R7_DOMAIN_ALIAS_REPORT.md`; `docs/R8_DUPLICATE_AND_EDITORIAL_REVIEW.md` | See E14 |
+| E14 | **R9 executed (audit + 1-row proven-safe fix)** (2026-12-13): lattice/ID-schedule/units/registry-ID/domain-skill mappings, API-driven frontend labels all verified consistent; all 10 test sets pass exact composition grid; 60-question (20%) key audit 60/60 correct. Fixed QC377 exact-duplicate distractor (`'PPOR'`→`'OPPO'`, index 3 only; correct idx/explanation untouched; 0 attempts) via clone→backup (`.runtime/opportunity_pre_r9_20261213-011644.db`)→guarded live apply; compare: only row 377 differs across 94 tables. Live SHA `eae3dbea…a60` → `762dbbf7…2747`; 34 tests passed; Main restarted, Pilot untouched. Gated (documented, not renamed): D5 fragmented skills 30–36, 12 zero-question core skills, D5–D10 distractor quality, plan 20 `DevOps Engineer`. | `docs/R9_CONSISTENCY_COMPLETION_REPORT.md` | See E15 |
+| E15 | **Integrated 10-domain verification + master report (program COMPLETE, STOP before security audit)** (2026-12-13): live read-only API journey 20/20 day renders OK (per-domain 100% QC coverage, 0 zero-hint write_code, 9 exams/domain, 1 active test set/domain, hints locked); browser journeys D6+D9 show QUICK CHECK VERIFICATION Q1, no missing-QC message (1 non-blocking pedagogy 404 on D9 noted); 409 gate test passes within 34-test suite. Final live SHA `762dbbf7…2747`, integrity ok, FK = only the 6 known orphan hints; Main `:8000`/Pilot `:8001` healthy. Master report issues remaining holds (D11 alias, D2 duplicates/drafts, orphan hints, R6 scaffolding) and the security-audit handoff. **STOP — no security audit or deployment performed.** | `docs/OPPORTUNITYAI_MASTER_COMPLETION_REPORT.md` | Security audit = separate approved phase |
+
+No student, curriculum, assessment, or progress record was modified; no service was stopped; Pilot untouched; `AI_MOCK_MODE`/execution-safety settings unchanged (no config touched); no commits.
+
+## Proposed repair batches — NOT executed, approval-gated (exact scope)
+
+Each batch: stop only Main `:8000` → verified SQLite backup → apply on **clone first** → verify counts/integrity/browser sample → apply live → restart → re-verify. Rollback = verified backup restore (manifest procedure) or the batch's reverse script. Stop-on-mismatch rule applies throughout.
+
+### R1 (P0) — Publish the authored curriculum (status transitions only) — ✅ EXECUTED LIVE 2026-12-13 (see `R1_LIVE_COMPLETION_REPORT.md`)
+- **Records (reconciled 2026-12-13, `docs/R1_RECONCILIATION_REPORT.md` + `R1_RECONCILIATION.csv`):** 5,300 unpublished authored = **5,018 Tier-A** (`draft` D1 504/D3 613/D4 625, `authoring_only` D5 546, `coming_soon` D6–D10 546 ea) + 257 archived (excluded) + 24 D2 legacy `py_*` drafts (**hold**: older short format, order collisions with existing D2 w3–4 published sets) + 1 D3 `reviewed` (**hold**: older 4-block format). Tier-A applied on isolated clone: exactly 5,018 rows, integrity ok, 0 order collisions, clone API verified; live untouched. No text edits in this batch — `status → published` only.
+- **Also in R1:** attach official-reference link + licence metadata per promoted concept (sources from `ECC_RESOURCE_DISCOVERY_REPORT.md`; authored concepts currently carry 0 external URLs).
+- **Expected delta:** published authored +5,018 → student-visible concepts become the rich 6-block lessons; roadmap concepts remain as the linking layer beneath them.
+
+### R2 (P0/P1) — Quick Checks for visible concepts — CLONE-VALIDATED 2026-12-13, live pending gate (see `R2_CLONE_VALIDATION_REPORT.md`)
+- **Records:** insert into `quick_check_questions` for the **2,137 published concepts with zero QC** (D1 209, D2 218, D3 215, D4 221, D5–D11 182 each). Original items only, 3/concept with explanations (≈6,411 rows; roadmap D5–D10 first). Validate: 4 options, in-range key, non-empty explanation (existing 8,842 all pass these checks — hold the same bar).
+
+### R3 (P1) — Task hints
+- **Records:** insert `task_hints` (3 levels, original text) for the **1,246 tasks without hints** (all on D1–D10 published days; D11 has no tasks). Fields already complete (0 empty) — hints only.
+
+### R4 (P1, tiny/surgical) — Broken URL ✅ EXECUTED LIVE 2026-12-12 (see `R4_COMPLETION_REPORT.md`)
+- `UPDATE concepts SET content_blocks = REPLACE(content_blocks, 'https://parquet.apache.org/documentation/', 'https://parquet.apache.org/docs/') WHERE content_blocks LIKE '%parquet.apache.org/documentation/%'` → **20 rows** (D9 roadmap) applied live under verified backup; live SHA `905bd1d8…57c`.
+- Orphan-hint cleanup **NOT executed** (per approval: left unchanged pending separate impact assessment) — `task_hints` 1679–1684 still present; FK check still shows exactly those 6.
+
+### R5 (P1) — Milestone exam bank
+- **Records:** insert `domain_milestone_exams` for domains 1–3, 5–10 (9 domains; D4 has 1), questions JSON authored originally and aligned to each domain's checkpoint-schedule weeks (20-day cadence from `curriculum_assembly_service`), with keys/explanations and pass thresholds.
+
+### R6 (P2) — Traceability & scaffolding metadata
+- `curriculum_units`: insert 26 units × domains 5–10 (156 rows; alias D11 pending R7).
+- Days: author `prepare_items` (1,078 published D1–D10 days empty: D5 168 + D6–D10 182 ea.) and `recap_questions` (1,414 days: D1 168, D4 168, D5 168, D6–D10 182 ea.).
+- Prerequisites: set ordered prerequisite concept IDs on 2,002 roadmap concepts (currently all empty).
+- Semester/month: product decision on additive columns (derived today) — no change without approval.
+
+### R7 (P2) — Alias domain 11 decision
+Options: (a) formally retire alias (exclude from learner-facing normalisation, keep rows), (b) fully sync tasks/QC/units, (c) delete alias curriculum (destructive — approval + backup mandatory). **No action taken.**
+
+### R8 (P2) — Duplicate-title presentation
+38–40 dup-title groups/domain (roadmap 5-phase repetition) + 544 in D2. UI phase-labelling or title variants during R1 promotion. IDs/order already correct.
+
+### R9 (P2) — Diagnostic key audit & balance
+Expert sample audit of answer keys (≥20% per domain incl. pre-existing D1–D4 bank); D10 per-skill rebalance (min 1→≥2 questions/skill within the required composition grid). Any key fix = single-row `questions.correct_answer` correction with explanation review.
+
+## Verification after each batch
+Row-count deltas vs this changelog, `integrity_check`, `foreign_key_check` (target 0 after R4), composition re-validation for R9, browser lesson/assessment samples per affected domain, and the focused regression suites (134 previously green). **Nothing is marked complete until its batch passes these checks.**

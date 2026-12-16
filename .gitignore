@@ -1,5 +1,18 @@
-# Environment variables
+# Environment variables & secrets (keep templates only)
 .env
+.env.*
+!.env.example
+!.env.test
+*.pre
+*.pre.*
+*.bak
+*.old
+*.orig
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
 
 # Python
 __pycache__/
@@ -25,12 +38,19 @@ wheels/
 .installed.cfg
 *.egg
 
-# Testing & Coverage
+# Testing, Coverage & Logs
 .pytest_cache/
 .coverage
+.coverage.*
+coverage/
 htmlcov/
+playwright-report/
+test-results/
+.playwright-mcp/
+*.log
+logs/
 
-# Database
+# Databases & Local Runtime Storage
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
@@ -39,23 +59,35 @@ htmlcov/
 *.db-shm
 .runtime/
 .auth_throttle.db*
+backend/project_storage/
 
-# IDE & OS
+# Backups & Archives
+backups/
+backend/backups/
+*.zip
+*.tar.gz
+
+# IDE, Agent Scratch & OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+.freebuff/
+.claude/
+.codex/
+.agents/
+scratch/
+tmp/
+powershell.cmd
+/'
+/3
+/10
+/454
+/731
 
-# Node
+# Node / Next.js
 node_modules/
 .next/
+.turbo/
 out/
-
-  *.bak
-  .env.local
-powershell.cmd
-  .env.*.local
-*.bak
-.env.local
-.env.*.local
 *.tsbuildinfo

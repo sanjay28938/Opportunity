@@ -151,7 +151,7 @@ export default function DOMTreeVisualizer({
           {node.text && <span className="text-slate-600 text-[11px] truncate">&quot;{node.text}&quot;</span>}
           {isBubbling && (
             <span className="ml-auto text-[9px] uppercase font-sans font-bold bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded">
-              Event Bubbles ⬆
+              Event Bubbles 
             </span>
           )}
         </div>
@@ -194,7 +194,7 @@ export default function DOMTreeVisualizer({
             onClick={handleSimulateBubbling}
             className="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-lg shadow transition"
           >
-            🫧 Bubble Event
+             Bubble Event
           </button>
         </div>
 

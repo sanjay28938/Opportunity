@@ -47,7 +47,7 @@ export default function WireframeUserFlowVisualizer({
           </div>
           <div className="absolute inset-0 bg-white/95 border border-indigo-400 rounded-lg p-2.5 shadow-xl flex flex-col justify-between">
             <div>
-              <div className="flex justify-between items-center mb-1.5"><span className="font-bold text-indigo-700 text-[10px]">Concept Pillars Modal</span><span className="text-[10px] text-slate-600">✕</span></div>
+              <div className="flex justify-between items-center mb-1.5"><span className="font-bold text-indigo-700 text-[10px]">Concept Pillars Modal</span><span className="text-[10px] text-slate-600"></span></div>
               <div className="h-2 bg-slate-200 rounded w-3/4 mb-1"></div>
               <div className="h-2 bg-slate-200 rounded w-1/2"></div>
             </div>
@@ -61,7 +61,7 @@ export default function WireframeUserFlowVisualizer({
       desc: "Instant positive feedback; inline badge updates without full page refresh.",
       wireframe: (
         <div className="space-y-2 text-xs flex flex-col items-center justify-center p-3 text-center">
-          <div className="w-10 h-10 rounded-full bg-emerald-100 border border-emerald-400 flex items-center justify-center text-emerald-700 text-lg mb-1">✓</div>
+          <div className="w-10 h-10 rounded-full bg-emerald-100 border border-emerald-400 flex items-center justify-center text-emerald-700 text-lg mb-1"></div>
           <span className="font-bold text-emerald-700 text-xs">Action Completed Successfully</span>
           <p className="text-[10px] text-slate-600 max-w-[200px]">State synchronized and user progress recorded in local storage.</p>
         </div>
@@ -75,7 +75,7 @@ export default function WireframeUserFlowVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-rose-700 font-bold uppercase tracking-wider">
-            📐 Wireframe Architecture &amp; User Flow State Machine
+             Wireframe Architecture &amp; User Flow State Machine
           </span>
           <span className="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full border border-rose-500/30 font-mono">
             User Experience Journey

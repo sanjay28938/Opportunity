@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections import defaultdict, deque
 from typing import Any
@@ -34,6 +35,9 @@ from app.agents.specialists import get_catalog_for_role
 from app.agents.tools import ToolExecutionError, ToolPermissionError
 from app.ai.local_client import LocalAIClient
 from app.api.deps import get_current_user, get_db, require_head_admin
+from app.services.error_utils import safe_http_exception
+
+logger = logging.getLogger(__name__)
 from app.config import settings
 from app.models.agent import (
     AgentApprovalRequest,
@@ -114,9 +118,9 @@ def agent_chat(
     try:
         return run_agent_turn(db, current_user, payload)
     except ToolPermissionError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+        raise safe_http_exception(status.HTTP_403_FORBIDDEN, "You do not have permission to perform this action.", exc, logger=logger, context="agent_tool_permission")
     except ToolExecutionError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise safe_http_exception(status.HTTP_400_BAD_REQUEST, "The agent request could not be completed. Please check your input and try again.", exc, logger=logger, context="agent_tool_execution")
 
 
 @router.get("/conversations", response_model=list[AgentConversationSummary])
@@ -267,9 +271,9 @@ def confirm_approval(
             note=payload.note if payload else None,
         )
     except ToolPermissionError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+        raise safe_http_exception(status.HTTP_403_FORBIDDEN, "You do not have permission to perform this action.", exc, logger=logger, context="agent_tool_permission")
     except ToolExecutionError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise safe_http_exception(status.HTTP_400_BAD_REQUEST, "The agent request could not be completed. Please check your input and try again.", exc, logger=logger, context="agent_tool_execution")
 
 
 @router.post("/approvals/{approval_id}/cancel", response_model=ApprovalDecisionResponse)
@@ -287,7 +291,7 @@ def cancel_approval(
             note=payload.note if payload else None,
         )
     except ToolPermissionError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+        raise safe_http_exception(status.HTTP_403_FORBIDDEN, "You do not have permission to perform this action.", exc, logger=logger, context="agent_tool_permission")
 
 
 @router.get("/executions", response_model=list[ToolExecutionSummary])

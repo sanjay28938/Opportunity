@@ -64,7 +64,7 @@ def approve_concept(
         },
     )
 
-    logger.info(f"Concept '{concept.id}' approved by {actor_user.email if actor_user else 'system'}")
+    logger.info(f"Concept '{concept.id}' approved by {('user_id=' + str(actor_user.id)) if actor_user else 'system'}")
     return {
         "id": concept.id,
         "title": concept.title,
@@ -108,7 +108,7 @@ def reject_concept(
         },
     )
 
-    logger.info(f"Concept '{concept.id}' rejected by {actor_user.email if actor_user else 'system'}: {clean_note}")
+    logger.info(f"Concept '{concept.id}' rejected by {('user_id=' + str(actor_user.id)) if actor_user else 'system'}: {clean_note}")
     return {
         "id": concept.id,
         "title": concept.title,
@@ -453,7 +453,7 @@ def publish_week(
         },
     )
 
-    logger.info(f"Week {week.week_number} published with {published_concepts} concepts by {actor_user.email if actor_user else 'system'}")
+    logger.info(f"Week {week.week_number} published with {published_concepts} concepts by {('user_id=' + str(actor_user.id)) if actor_user else 'system'}")
     return {
         "ok": True,
         "week_id": week.id,
@@ -531,7 +531,7 @@ def publish_domain(
         },
     )
 
-    logger.info(f"Domain '{domain.name}' published as {domain.version_tag} with {published_concepts} concepts by {actor_user.email if actor_user else 'system'}")
+    logger.info(f"Domain '{domain.name}' published as {domain.version_tag} with {published_concepts} concepts by {('user_id=' + str(actor_user.id)) if actor_user else 'system'}")
     return {
         "ok": True,
         "domain_id": domain.id,

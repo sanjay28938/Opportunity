@@ -105,7 +105,7 @@ function DiagnosticTestContent() {
         questionStartTimeRef.current = Date.now();
       }
     } catch (err: any) {
-      console.error("Failed to start diagnostic test:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       const msg = err.message || "Failed to initialize test session.";
       setError(msg);
     } finally {
@@ -128,7 +128,7 @@ function DiagnosticTestContent() {
         try {
           await diagnosticApi.recordTabSwitch(testId, 1);
         } catch (e) {
-          console.error("Failed to record tab switch event", e);
+          // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
         }
       }
     };
@@ -226,7 +226,7 @@ function DiagnosticTestContent() {
         questionStartTimeRef.current = Date.now();
       }
     } catch (err: any) {
-      console.error("Failed to submit question answer:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       setSubmissionError(err.message || "Failed to submit answer. Please try again.");
     } finally {
       setSubmitting(false);

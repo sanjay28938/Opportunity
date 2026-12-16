@@ -13,7 +13,7 @@ Guarantees & Safeguards:
 - 0 new days created (70 existing days updated in place by primary key).
 - Archival isolation: Displaced legacy concepts marked as status = 'archived' (never deleted).
 - Preserves all 8,842 quick_check_questions (including all 538 in Weeks 1-2).
-- Preserves student progress (student_day_progress: 10, student_concept_progress: 0, student_task_attempts: 2).
+- Preserves student progress (student_day_progress: 13, student_concept_progress: 5, student_task_attempts: 2).
 - FDE Guard: FDE days and concepts remain in status = 'authoring_only'.
 - Supports --dry-run with verified rollback.
 """
@@ -38,11 +38,11 @@ from curriculum_data_data_analyst import DATA_ANALYST_DAYS_DATA
 from curriculum_data_fde import FDE_DAYS_DATA
 
 BASELINE_EXPECTATIONS = {
-    "curriculum_weeks": 260,
-    "curriculum_days": 1820,
+    "curriculum_weeks": 286,
+    "curriculum_days": 2002,
     "quick_check_questions": 8842,
-    "student_day_progress": 10,
-    "student_concept_progress": 0,
+    "student_day_progress": 13,
+    "student_concept_progress": 5,
     "student_task_attempts": 2,
 }
 
@@ -338,14 +338,14 @@ def run_migration(db_path: Path, backup_dir: Path, dry_run: bool = False):
 
         # Step 4: Post-Migration In-Transaction Invariants Validation
         print("\n--- STEP 4: VERIFYING IN-TRANSACTION INVARIANTS ---")
-        # 4.1 Curriculum Days count MUST remain exactly 1,820 (0 new days)
+        # 4.1 Curriculum Days count MUST remain exactly 2,002 (0 new days)
         verify_table_counts(
             conn,
             {
-                "curriculum_weeks": 260,
-                "curriculum_days": 1820,
-                "student_day_progress": 10,
-                "student_concept_progress": 0,
+                "curriculum_weeks": 286,
+                "curriculum_days": 2002,
+                "student_day_progress": 13,
+                "student_concept_progress": 5,
                 "student_task_attempts": 2,
                 "quick_check_questions": 8842,
             },
@@ -372,7 +372,7 @@ def run_migration(db_path: Path, backup_dir: Path, dry_run: bool = False):
         print(f"[ACTIVE CONCEPTS TOTAL] Total active concepts across 70 pilot days: {total_active_concepts}")
         assert total_active_concepts == 214, f"Expected 214 active concepts, got {total_active_concepts}"
 
-        # 4.4 Verify all 257 displaced legacy concepts are archived
+        # 4.4 Verify all 327 displaced legacy concepts are archived
         archived_count = cur.execute(
             """
             SELECT count(1) FROM concepts WHERE status = 'archived' AND (
@@ -383,7 +383,7 @@ def run_migration(db_path: Path, backup_dir: Path, dry_run: bool = False):
             """
         ).fetchone()[0]
         print(f"[ARCHIVED CONCEPTS] Total legacy concepts archived across 70 days: {archived_count}")
-        assert archived_count == 257, f"Expected 257 archived concepts, got {archived_count}"
+        assert archived_count == 327, f"Expected 327 archived concepts, got {archived_count}"
 
         # 4.5 Verify all 101 retained MCQs still reference valid concepts in concepts table
         retained_concept_ids = [

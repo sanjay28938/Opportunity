@@ -21,10 +21,10 @@ export default function EnterpriseIntegrationVisualizer({
   }, [activeStep]);
 
   const stages = [
-    { title: "Client Legacy Schema", desc: "Undocumented CSV/SQL feeds & REST webhooks", icon: "🏢" },
-    { title: "FDE Ingress & Protocol Adapter", desc: "HMAC cryptographic verification & payload normalization", icon: "🛡️" },
-    { title: "Dead-Letter Queue & Retry Buffer", desc: "Exponential backoff isolation on transient network error", icon: "📬" },
-    { title: "Core Platform Ingestion", desc: "Deterministic persistence into enterprise multi-tenant database", icon: "☁️" },
+    { title: "Client Legacy Schema", desc: "Undocumented CSV/SQL feeds & REST webhooks", icon: "" },
+    { title: "FDE Ingress & Protocol Adapter", desc: "HMAC cryptographic verification & payload normalization", icon: "" },
+    { title: "Dead-Letter Queue & Retry Buffer", desc: "Exponential backoff isolation on transient network error", icon: "" },
+    { title: "Core Platform Ingestion", desc: "Deterministic persistence into enterprise multi-tenant database", icon: "" },
   ];
 
   return (
@@ -33,7 +33,7 @@ export default function EnterpriseIntegrationVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
-            🏛️ Enterprise Forward Deployed Integration Topology
+             Enterprise Forward Deployed Integration Topology
           </span>
           <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30 font-mono">
             Client Adapter Architecture

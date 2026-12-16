@@ -51,7 +51,7 @@ export default function DesignSystemTokensVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-pink-700 font-bold uppercase tracking-wider">
-            🎨 Design System Tokens &amp; WCAG Accessibility
+             Design System Tokens &amp; WCAG Accessibility
           </span>
           <span className="text-[10px] bg-pink-100 text-pink-700 px-2 py-0.5 rounded-full border border-pink-500/30 font-mono">
             UI/UX Design Engine
@@ -85,7 +85,7 @@ export default function DesignSystemTokensVisualizer({
                 </div>
                 <div className="font-mono text-[11px] text-slate-700 font-semibold truncate">{c.name}</div>
                 <div className="text-[10px] text-emerald-700 font-mono flex items-center gap-1">
-                  <span>✓</span> {c.contrast}
+                  <span></span> {c.contrast}
                 </div>
               </div>
             ))}

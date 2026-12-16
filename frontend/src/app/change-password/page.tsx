@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/lib/api";
-import { clearSession, getUser, setToken, setUser, syncServerSession } from "@/lib/auth";
+import { clearSession, setUser } from "@/lib/auth";
 import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -40,15 +40,10 @@ export default function ChangePasswordPage() {
 
     try {
       setLoading(true);
-      const res = await authApi.changePassword({
+      await authApi.changePassword({
         current_password: currentPassword,
         new_password: newPassword,
       });
-
-      if (res.access_token) {
-        await syncServerSession(res.access_token);
-        setToken(res.access_token);
-      }
 
       setSuccess(true);
 

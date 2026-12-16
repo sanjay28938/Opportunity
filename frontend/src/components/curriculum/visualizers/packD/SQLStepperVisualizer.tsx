@@ -96,7 +96,7 @@ export default function SQLStepperVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-amber-700 font-bold uppercase tracking-wider">
-            ⚡ SQL Logical Query Execution Stepper
+             SQL Logical Query Execution Stepper
           </span>
           <span className="text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full border border-amber-500/30 font-mono">
             RDBMS Pipeline
@@ -131,7 +131,7 @@ export default function SQLStepperVisualizer({
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="text-[10px] font-mono text-slate-600">Step {stage.num}</span>
-                {isPassed && <span className="text-[10px] text-emerald-700">✓</span>}
+                {isPassed && <span className="text-[10px] text-emerald-700"></span>}
                 {isActive && <span className="text-[10px] text-amber-700 animate-pulse">●</span>}
               </div>
               <div
@@ -182,7 +182,7 @@ export default function SQLStepperVisualizer({
       {/* Logic Insight Callout */}
       <div className="bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <span className="text-emerald-700 font-bold">🧠 Why This Matters:</span>
+          <span className="text-emerald-700 font-bold"> Why This Matters:</span>
           <span className="text-slate-700">
             SQL is not executed top-to-bottom! WHERE runs before SELECT, which is why aliases like{" "}
             <code className="text-amber-700 font-mono bg-slate-100 px-1 py-0.5 rounded">total_sales</code> cannot be

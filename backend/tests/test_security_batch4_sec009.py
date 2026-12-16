@@ -112,8 +112,14 @@ def test_production_startup_rejects_default_or_weak_jwt_secret(bad_jwt_key: str)
         assert bad_jwt_key not in str(exc_info.value)
 
 
-def test_production_startup_rejects_default_env_fallback_even_with_env_file():
-    """Even without _env_file=None, production tier must reject .env dev secrets."""
+def test_production_startup_rejects_default_env_fallback_even_with_env_file(monkeypatch):
+    """Even without _env_file=None, production tier must reject .env dev secrets.
+
+    Updated for M-SEC-01 remediation: conftest now injects ephemeral test-only
+    secrets via the environment, so clear them here to exercise the .env file path.
+    """
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    monkeypatch.delenv("CREDENTIAL_SIGNING_KEY", raising=False)
     with pytest.raises(ValidationError):
         Settings(ENVIRONMENT="production")
 

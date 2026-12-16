@@ -67,7 +67,7 @@ export default function FlexboxGridLayoutVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
-            🎨 {layoutMode === "grid" ? "CSS Grid Layout Studio" : "CSS Flexbox Studio"}
+             {layoutMode === "grid" ? "CSS Grid Layout Studio" : "CSS Flexbox Studio"}
           </span>
           <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30">
             {layoutMode === "grid" ? "Two-Dimensional Grid Tracks" : "One-Dimensional Axis Flow"}

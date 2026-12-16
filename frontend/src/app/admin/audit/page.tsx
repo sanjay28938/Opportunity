@@ -115,7 +115,7 @@ export default function AdminAuditPage() {
   const totalPages = Math.ceil(total / pageSize) || 1;
 
   return (
-    <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 space-y-6">
+    <div className="space-y-6 min-w-0">
       <AdminNav />
 
       {/* Header */}

@@ -51,7 +51,7 @@ export default function DockerContainerEngineVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
-            🐳 Docker Container Engine &amp; Kernel Isolation
+             Docker Container Engine &amp; Kernel Isolation
           </span>
           <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30">
             Namespaces &amp; cgroups
@@ -98,7 +98,7 @@ export default function DockerContainerEngineVisualizer({
         {/* MIDDLE LAYER: DOCKER ENGINE DAEMON */}
         <div className="w-full max-w-2xl bg-indigo-50 border border-indigo-500/40 p-3 rounded-xl flex items-center justify-between text-xs font-mono text-indigo-700">
           <div className="flex items-center gap-2">
-            <span className="text-lg">🐳</span>
+            <span className="text-lg"></span>
             <span className="font-bold">Docker Engine Daemon (dockerd / containerd)</span>
           </div>
           <span className="text-[10px] bg-indigo-100 px-2 py-0.5 rounded text-slate-900">Bridge Network 172.17.0.1</span>
@@ -107,7 +107,7 @@ export default function DockerContainerEngineVisualizer({
         {/* BASE LAYER: HOST LINUX KERNEL */}
         <div className="w-full max-w-2xl bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between text-xs text-slate-600 font-mono">
           <div className="flex items-center gap-2">
-            <span className="text-lg">🐧</span>
+            <span className="text-lg"></span>
             <span>Host Linux Kernel (cgroups v2, namespaces: pid, net, ipc, mnt, uts)</span>
           </div>
           <span className="text-emerald-700">Hardware Host OK</span>

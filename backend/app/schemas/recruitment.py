@@ -18,6 +18,17 @@ class HRRegisterRequest(BaseModel):
     contact_phone: Optional[str] = None
     company_website: Optional[str] = None
     industry: Optional[str] = None
+    # SECURITY REMEDIATION (M-SEC-16): HR PII (name/email/company/phone) may
+    # only be collected with explicit, server-recorded consent — same rule as
+    # student signup. Missing/false consent is rejected at the schema layer.
+    consent_given: bool = Field(...)
+
+    @field_validator("consent_given")
+    @classmethod
+    def _require_consent(cls, v: bool) -> bool:
+        if v is not True:
+            raise ValueError("Privacy consent is required to register as HR.")
+        return v
 
     @field_validator("password")
     @classmethod

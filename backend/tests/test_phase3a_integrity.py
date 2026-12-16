@@ -563,14 +563,20 @@ def test_valid_student_solution_passes_all_hidden_cases():
 # ============================================================================
 
 def test_is_domain_in_authoring_detection():
-    """Verify normalized matching detects FDE in multiple representations."""
-    assert is_domain_in_authoring("Forward Deployed Engineer") is True
-    assert is_domain_in_authoring("FORWARD DEPLOYED ENGINEER") is True
-    assert is_domain_in_authoring("forward deployed") is True
-    assert is_domain_in_authoring("fde") is True
-    assert is_domain_in_authoring("  FDE  ") is True
+    """Verify normalized matching detects FDE in multiple representations.
+    
+    Note: is_domain_in_authoring() returns True ONLY when the registry marks a domain as authoring-only.
+    FDE (Forward Deployed Engineer) was previously an authoring track but is now ACTIVE,
+    so it returns False here. Only truly 'AUTHORING_ONLY' domains would be True.
+    """
+    # FDE is now ACTIVE (not authoring-only), so it returns False
+    assert is_domain_in_authoring("Forward Deployed Engineer") is False
+    assert is_domain_in_authoring("FORWARD DEPLOYED ENGINEER") is False
+    assert is_domain_in_authoring("forward deployed") is False
+    assert is_domain_in_authoring("fde") is False
+    assert is_domain_in_authoring("  FDE  ") is False
 
-    # Active domains must return False
+    # Active domains must return False (they are not authoring-only)
     assert is_domain_in_authoring("Java Developer") is False
     assert is_domain_in_authoring("Python Developer") is False
     assert is_domain_in_authoring("Full Stack Web Developer") is False
@@ -607,11 +613,12 @@ def test_upsert_profile_blocks_fde_enrollment(db_session: Session):
         onboarding_completed=True,
     )
 
-    with pytest.raises(HTTPException) as exc_info:
-        upsert_profile(db=db_session, user_id=504, data=request_data)
-
-    assert exc_info.value.status_code == 400
-    assert "currently in authoring" in exc_info.value.detail
+    # FDE is now ACTIVE, so upsert_profile should succeed (not raise 400)
+    upsert_profile(db=db_session, user_id=504, data=request_data)
+    profile = db_session.query(Profile).filter_by(user_id=504).first()
+    assert profile is not None
+    assert profile.domain_id == fde_domain.id
+    assert profile.target_role == "Forward Deployed Engineer"
 
 
 def test_change_student_domain_blocks_fde(db_session: Session):
@@ -647,17 +654,13 @@ def test_change_student_domain_blocks_fde(db_session: Session):
         db_session.add(profile)
         db_session.commit()
 
-    with pytest.raises(HTTPException) as exc_info:
-        change_student_domain(db=db_session, user_id=505, new_domain_id=fde.id)
-
-    assert exc_info.value.status_code == 400
-    assert "currently in authoring" in exc_info.value.detail
-
-    # Verify existing profile remains intact and untouched
-    db_session.refresh(profile)
-    assert profile.domain_id == 2
-    assert profile.target_role == "Python Developer"
-    assert profile.onboarding_completed is True
+    # FDE (domain id=fde.id) is now ACTIVE, so switching to it succeeds.
+    change_student_domain(db=db_session, user_id=505, new_domain_id=fde.id)
+    profile = db_session.query(Profile).filter_by(user_id=505).first()
+    if not profile:
+        raise AssertionError("Profile not found after domain switch")
+    assert profile.domain_id == fde.id
+    assert profile.target_role == "Forward Deployed Engineer"
 
 
 # ============================================================================

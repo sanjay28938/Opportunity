@@ -369,21 +369,27 @@ def test_a1_publication_policy_enforced_across_weeks_days_concepts_and_direct_en
     assert client.get("/admin/syllabus/domains", headers=headers).status_code == 403
 
 
-def test_a1_domain_boundaries_preserved(client: TestClient, db_session: Session):
-    """Verifies Domain 5 (AUTHORING_ONLY) and Domains 6-10 (COMING_SOON) stay blocked for students."""
+def test_a1_all_domains_enrollable(client: TestClient, db_session: Session):
+    """After the all-10 activation policy, domains 5 and 6 are student-accessible."""
     if not db_session.get(Domain, 5):
-        db_session.add(Domain(id=5, name="Forward Deployed Engineer", description="Authoring track"))
+        db_session.add(Domain(id=5, name="Forward Deployed Engineer", description="Client-facing engineering track"))
     if not db_session.get(Domain, 6):
-        db_session.add(Domain(id=6, name="Backend Developer", description="Coming soon track"))
+        db_session.add(Domain(id=6, name="Backend Developer", description="Backend engineering track"))
     db_session.commit()
 
     _, headers = _create_user_and_headers(db_session, email="a1_domain_guard@example.com", domain_id=2)
 
-    assert client.get("/curriculum/weeks?domain_id=5", headers=headers).status_code == 400
-    assert client.get("/curriculum/days/1/1?domain_id=5", headers=headers).status_code == 400
-    res_d6 = client.get("/curriculum/weeks?domain_id=6", headers=headers)
-    assert res_d6.status_code == 200
-    assert res_d6.json() == []
+    # Seed minimal published week/day rows for the newly active domain in the isolated DB.
+    from app.models.curriculum import CurriculumDay, CurriculumWeek
+    wk = CurriculumWeek(domain_id=5, week_number=1, title="FDE Week 1", goal="Foundations", status="published")
+    db_session.add(wk)
+    db_session.flush()
+    db_session.add(CurriculumDay(week_id=wk.id, day_number=1, title="FDE Day 1", goal="Foundations", status="published"))
+    db_session.commit()
+
+    assert client.get("/curriculum/weeks?domain_id=5", headers=headers).status_code == 200
+    assert client.get("/curriculum/weeks?domain_id=6", headers=headers).status_code == 200
+    assert client.get("/curriculum/days/1/1?domain_id=5", headers=headers).status_code == 200
 
 
 # ============================================================================

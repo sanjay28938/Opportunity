@@ -177,7 +177,7 @@ export default function ThreadTimelineVisualizer({
                 : "bg-slate-100 text-slate-600 hover:text-slate-900"
             }`}
           >
-            🔒 Synchronized (Mutex Lock)
+             Synchronized (Mutex Lock)
           </button>
           <button
             onClick={() => {
@@ -190,7 +190,7 @@ export default function ThreadTimelineVisualizer({
                 : "bg-slate-100 text-slate-600 hover:text-slate-900"
             }`}
           >
-            ⚡ Unsynchronized (Race Hazard)
+             Unsynchronized (Race Hazard)
           </button>
         </div>
 
@@ -237,7 +237,7 @@ export default function ThreadTimelineVisualizer({
             <span className="text-[10px] text-slate-600 block uppercase tracking-wider font-semibold">Monitor Lock Owner</span>
             <span className="text-amber-700 font-mono text-xs font-bold">{current.lockOwner}</span>
           </div>
-          <span className="text-xl">{current.lockOwner !== "None" ? "🔒" : "🔓"}</span>
+          <span className="text-xl">{current.lockOwner !== "None" ? "" : ""}</span>
         </div>
 
         <div className="col-span-2 sm:col-span-1 bg-white border border-slate-200 p-3 rounded-xl flex items-center justify-between">
@@ -325,7 +325,7 @@ export default function ThreadTimelineVisualizer({
       {/* Real-time event ticker */}
       <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
         <div className="flex items-center gap-2 text-xs font-semibold text-cyan-700">
-          <span>⚡ Execution Event [Tick {current.tick}]:</span>
+          <span> Execution Event [Tick {current.tick}]:</span>
         </div>
         <p className="text-xs text-slate-700 leading-relaxed font-mono">{current.event}</p>
       </div>

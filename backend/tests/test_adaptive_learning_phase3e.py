@@ -84,7 +84,16 @@ def test_tier_adjustment_struggle_and_demotion(db_session):
     db_session.add(rec)
     db_session.commit()
 
-    # Step 1: Student gets low score (0.45)
+    # SECURITY (M-SEC-03, Batch F): tier derives from server-recorded
+    # attempts only; the client latest_score argument is ignored.
+    db_session.add(UnderstandingAttemptHistory(
+        user_id=101, concept_id="c_test_jvm", attempt_type="quick_check",
+        score=0.45, passed=False, submission_payload={}, feedback_details={},
+        attempted_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    ))
+    db_session.commit()
+
+    # Step 1: Student gets low score (0.45) recorded server-side
     result = AdaptiveLearningService.evaluate_and_adjust_tier(
         db=db_session,
         user_id=101,
@@ -102,6 +111,12 @@ def test_tier_adjustment_struggle_and_demotion(db_session):
     assert rec.active_pedagogy_tier == "beginner"
 
     # Step 2: Demoted at lowest tier stays at beginner
+    db_session.add(UnderstandingAttemptHistory(
+        user_id=101, concept_id="c_test_jvm", attempt_type="quick_check",
+        score=0.30, passed=False, submission_payload={}, feedback_details={},
+        attempted_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+    ))
+    db_session.commit()
     result2 = AdaptiveLearningService.evaluate_and_adjust_tier(
         db=db_session,
         user_id=101,
@@ -125,7 +140,7 @@ def test_tier_adjustment_excellence_and_promotion(db_session):
     db_session.add(rec)
     db_session.commit()
 
-    # Add historical high score
+    # Add historical high scores (server-recorded evidence, Batch F)
     hist = UnderstandingAttemptHistory(
         user_id=101,
         concept_id="c_test_threads",
@@ -134,16 +149,24 @@ def test_tier_adjustment_excellence_and_promotion(db_session):
         passed=True,
         submission_payload={},
         feedback_details={},
+        attempted_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
     db_session.add(hist)
     db_session.commit()
+    db_session.add(UnderstandingAttemptHistory(
+        user_id=101, concept_id="c_test_threads", attempt_type="quick_check",
+        score=0.92, passed=True, submission_payload={}, feedback_details={},
+        attempted_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+    ))
+    db_session.commit()
 
-    # Second high score: triggers promotion to advanced
+    # Second high score: triggers promotion to advanced. A forged client
+    # latest_score of 0.99 must be ignored (server evidence governs).
     result = AdaptiveLearningService.evaluate_and_adjust_tier(
         db=db_session,
         user_id=101,
         concept_id="c_test_threads",
-        latest_score=0.92,
+        latest_score=0.99,
     )
 
     assert result.direction == "promoted"
@@ -159,6 +182,7 @@ def test_tier_adjustment_excellence_and_promotion(db_session):
         passed=True,
         submission_payload={},
         feedback_details={},
+        attempted_at=datetime(2026, 1, 3, tzinfo=timezone.utc),
     )
     db_session.add(hist2)
     db_session.commit()

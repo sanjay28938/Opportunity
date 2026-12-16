@@ -42,7 +42,7 @@ class AssignSubscriptionRequest(BaseModel):
 
 class CollegePackageCreate(BaseModel):
     college_id: int
-    package_code: str
+    package_code: str = Field(min_length=8, max_length=64)
     name: str
     max_student_seats: int = Field(default=100, ge=1)
     max_faculty_seats: int = Field(default=5, ge=1)
@@ -65,4 +65,4 @@ class CollegePackageResponse(BaseModel):
 
 
 class ClaimSeatRequest(BaseModel):
-    package_code: str
+    package_code: str = Field(min_length=8, max_length=64)

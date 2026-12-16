@@ -9,7 +9,13 @@ from app.models.domain import Domain
 from app.models.profile import Profile
 from app.models.user import User
 from app.schemas.profile import ProfileUpsertRequest
-from app.services.domain_registry import is_domain_enrollable, get_domain_registry_entry
+from app.services.domain_registry import (
+    DomainStatus,
+    is_domain_enrollable,
+    get_domain_registry_entry,
+    get_domain_registry_entry_by_name,
+    list_enrollable_registry_domains,
+)
 
 ACADEMIC_CONTEXT_ACTION = "PROFILE_ACADEMIC_CONTEXT"
 DEFAULT_USABLE_WEEKS_PER_SEMESTER = 18
@@ -193,12 +199,20 @@ ROLE_MAP = {
 }
 
 
+def _authoring_domain_message(*domain_names: str | None) -> str:
+    """Build a truthful authoring message from the current enrollable registry."""
+    name = next((n for n in domain_names if n), "This track")
+    active_names = ", ".join(e.name for e in list_enrollable_registry_domains())
+    hint = f"Please select one of the active tracks: {active_names}." if active_names else "No domains are currently open for enrollment."
+    return f"The {name} track is currently in authoring. {hint}"
+
+
 def is_domain_in_authoring(domain_name: str | None) -> bool:
-    """Returns True if the domain is currently incomplete / in authoring."""
+    """Returns True only when the authoritative registry marks a domain as authoring-only."""
     if not domain_name:
         return False
-    norm = domain_name.strip().lower()
-    return "forward deployed" in norm or norm == "fde"
+    entry = get_domain_registry_entry_by_name(domain_name.strip())
+    return bool(entry and entry.status == DomainStatus.AUTHORING_ONLY)
 
 
 def get_profile_by_user_id(db: Session, user_id: int) -> Profile | None:
@@ -251,7 +265,7 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
     if is_domain_in_authoring(target_role) or (matched_domain and is_domain_in_authoring(matched_domain.name)):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The Forward Deployed Engineer track is currently in authoring. Please select one of the active tracks: Java Developer, Python Developer, Full Stack Web Developer, or Data Analyst.",
+            detail=_authoring_domain_message(target_role, matched_domain.name if matched_domain else None),
         )
 
     serialized_self_rated = [
@@ -313,10 +327,30 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
         or data.usable_weeks_per_semester is not None
     )
 
+    from app.models.college import College
+    from app.services import admission_service
+
+    student_user = db.get(User, user_id)
+    if student_user and student_user.role == "student":
+        domain_ok, domain_reason = admission_service.is_domain_enabled_for_college(
+            db, student_user.college_id, domain_id
+        )
+        if not domain_ok:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=domain_reason or "Selected domain is disabled for your college.",
+            )
+
+    authoritative_college_name = data.college_name
+    if student_user and student_user.role == "student" and student_user.college_id is not None:
+        assigned_college = db.get(College, student_user.college_id)
+        if assigned_college:
+            authoritative_college_name = assigned_college.name
+
     if profile is None:
         profile = Profile(
             user_id=user_id,
-            college_name=data.college_name,
+            college_name=authoritative_college_name,
             course=data.course,
             year_of_study=resolved_year_of_study,
             degree_duration_years=degree_duration_years,
@@ -333,7 +367,7 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
         )
         db.add(profile)
     else:
-        profile.college_name = data.college_name
+        profile.college_name = authoritative_college_name
         profile.course = data.course
         profile.year_of_study = resolved_year_of_study
         profile.degree_duration_years = degree_duration_years
@@ -360,7 +394,6 @@ def upsert_profile(db: Session, user_id: int, data: ProfileUpsertRequest) -> Pro
 
     # Multi-Semester Engine: Auto-generate StudentPath when onboarding is completed
     if profile.onboarding_completed and profile.domain_id:
-        from app.models.user import User
         from app.services.curriculum_splitter_service import generate_student_path
 
         user = db.get(User, user_id)
@@ -420,8 +453,21 @@ def change_student_domain(db: Session, user_id: int, new_domain_id: int) -> Prof
     if is_domain_in_authoring(matched_domain.name):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The Forward Deployed Engineer track is currently in authoring. Please select one of the active tracks: Java Developer, Python Developer, Full Stack Web Developer, or Data Analyst.",
+            detail=_authoring_domain_message(matched_domain.name),
         )
+
+    from app.services import admission_service
+
+    student_user = db.get(User, user_id)
+    if student_user and student_user.role == "student":
+        domain_ok, domain_reason = admission_service.is_domain_enabled_for_college(
+            db, student_user.college_id, matched_domain.id
+        )
+        if not domain_ok:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=domain_reason or "Selected domain is disabled for your college.",
+            )
 
     profile.domain_id = matched_domain.id
     profile.target_role = matched_domain.name

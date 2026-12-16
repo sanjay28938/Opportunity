@@ -1,0 +1,73 @@
+# DRAFT (Batch D, 2026-12-13) — not enabled on any remote; review before merging.
+# Runs the remediation-gating security suites only. Full-suite green is tracked
+# separately (one pre-existing environmental failure:
+# test_live_throttle_db_not_created_by_tests — the live .runtime throttle DB
+# legitimately exists on the dev host; CI runners have no live backend).
+name: security
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/security.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+
+jobs:
+  backend-security-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock.txt
+      - name: Python dependency audit (pip-audit)
+        run: |
+          pip install pip-audit==2.10.1
+          pip-audit -r requirements.lock.txt
+      - name: Remediation + auth/security test suites
+        run: |
+          python -m pytest \
+            tests/test_security_remediation_batchA.py \
+            tests/test_security_remediation_batchB.py \
+            tests/test_security_remediation_batchC.py \
+            tests/test_security_remediation_batchE.py \
+            tests/test_security_remediation_batchF.py \
+            tests/test_security_remediation_batchI.py \
+            tests/test_auth.py \
+            tests/test_security_batch1a.py \
+            tests/test_security_batch9_sec014.py \
+            tests/test_security_batch9a_sec014a.py \
+            tests/test_security_batch11_sec015_stage1.py \
+            -q
+
+  frontend-security-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies (exact lockfile)
+        run: npm ci
+      - name: npm audit (fail on high/critical)
+        run: npm audit --audit-level=high
+      - name: Frontend security node suites
+        run: node --test tests/sec010.test.mjs tests/sec013.test.mjs
+      - name: Type-check
+        run: npx tsc --noEmit --incremental false

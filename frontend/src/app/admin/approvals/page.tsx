@@ -207,7 +207,7 @@ export default function AdminApprovalsPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 space-y-8">
+    <div className="space-y-6 min-w-0">
       <AdminNav />
 
       {/* Toast Notification */}

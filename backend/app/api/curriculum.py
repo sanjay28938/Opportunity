@@ -34,11 +34,102 @@ from app.schemas.curriculum import (
     StudentPathResponse,
     SemesterRolloverResponse,
 )
-from app.services import curriculum_service
+from app.services import admission_service, curriculum_service
 
 logger = logging.getLogger("opportunity.api.curriculum")
 
 router = APIRouter(prefix="/curriculum", tags=["curriculum"])
+
+
+def _enforce_student_domain_and_set_access(
+    db: Session,
+    current_user: User,
+    domain_id: int,
+    *,
+    week_number: int | None = None,
+    set_number: int | None = None,
+) -> None:
+    """Enforce per-college domain enablement and learning set unlock status for students."""
+    if current_user.role != "student":
+        return
+
+    domain_ok, domain_reason = admission_service.is_domain_enabled_for_college(
+        db, current_user.college_id, domain_id
+    )
+    if not domain_ok:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=domain_reason or "This learning domain is disabled for your college.",
+        )
+
+    target_set = set_number
+    if target_set is None and week_number is not None:
+        target_set = admission_service.map_week_number_to_set_number(
+            db,
+            user_id=current_user.id,
+            domain_id=domain_id,
+            week_number=week_number,
+        )
+    if target_set is not None:
+        set_ok, set_reason = admission_service.is_set_unlocked_for_student(
+            db,
+            user_id=current_user.id,
+            college_id=current_user.college_id,
+            domain_id=domain_id,
+            set_number=target_set,
+        )
+        if not set_ok:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=set_reason or f"Learning Set {target_set} is locked for your college.",
+            )
+
+
+def _enforce_access_for_day_id(db: Session, current_user: User, day_id: int) -> None:
+    if current_user.role != "student":
+        return
+    from app.models.curriculum import CurriculumDay, CurriculumWeek
+
+    row = (
+        db.query(CurriculumWeek.domain_id, CurriculumWeek.week_number)
+        .join(CurriculumDay, CurriculumDay.week_id == CurriculumWeek.id)
+        .filter(CurriculumDay.id == day_id)
+        .first()
+    )
+    if row:
+        _enforce_student_domain_and_set_access(db, current_user, row[0], week_number=row[1])
+
+
+def _enforce_access_for_concept_id(db: Session, current_user: User, concept_id: str) -> None:
+    if current_user.role != "student":
+        return
+    from app.models.curriculum import Concept, CurriculumDay, CurriculumWeek
+
+    row = (
+        db.query(CurriculumWeek.domain_id, CurriculumWeek.week_number)
+        .join(CurriculumDay, CurriculumDay.week_id == CurriculumWeek.id)
+        .join(Concept, Concept.day_id == CurriculumDay.id)
+        .filter(Concept.id == concept_id)
+        .first()
+    )
+    if row:
+        _enforce_student_domain_and_set_access(db, current_user, row[0], week_number=row[1])
+
+
+def _enforce_access_for_task_id(db: Session, current_user: User, task_id: int) -> None:
+    if current_user.role != "student":
+        return
+    from app.models.curriculum import CurriculumDay, CurriculumWeek, DayTask
+
+    row = (
+        db.query(CurriculumWeek.domain_id, CurriculumWeek.week_number)
+        .join(CurriculumDay, CurriculumDay.week_id == CurriculumWeek.id)
+        .join(DayTask, DayTask.day_id == CurriculumDay.id)
+        .filter(DayTask.id == task_id)
+        .first()
+    )
+    if row:
+        _enforce_student_domain_and_set_access(db, current_user, row[0], week_number=row[1])
 
 
 @router.get(
@@ -51,6 +142,10 @@ def get_student_curriculum_path(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> StudentPathResponse:
+    if current_user.role == "student":
+        prof = db.query(Profile).filter(Profile.user_id == current_user.id).first()
+        if prof and prof.domain_id:
+            _enforce_student_domain_and_set_access(db, current_user, prof.domain_id)
     path_summary = curriculum_service.get_student_path_summary(
         db=db,
         user_id=current_user.id,
@@ -61,6 +156,39 @@ def get_student_curriculum_path(
             detail="Student curriculum path not found. Please complete profile onboarding.",
         )
     return StudentPathResponse(**path_summary)
+
+
+@router.get(
+    "/sets/{set_number}",
+    status_code=status.HTTP_200_OK,
+    summary="Access a specific learning set (enforces college domain & set release lock)",
+)
+def get_student_learning_set(
+    set_number: int,
+    domain_id: int | None = Query(None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target_domain_id = domain_id
+    if not target_domain_id:
+        profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
+        target_domain_id = profile.domain_id if (profile and profile.domain_id) else 2
+    _enforce_student_domain_and_set_access(
+        db, current_user, target_domain_id, set_number=set_number
+    )
+    path_summary = curriculum_service.get_student_path_summary(db=db, user_id=current_user.id)
+    matching_set = None
+    if path_summary:
+        for s in path_summary.get("sets", []):
+            if s.get("set_number") == set_number:
+                matching_set = s
+                break
+    return {
+        "domain_id": target_domain_id,
+        "set_number": set_number,
+        "status": "unlocked",
+        "units": matching_set.get("units", []) if matching_set else [],
+    }
 
 
 @router.post(
@@ -116,6 +244,7 @@ def list_curriculum_weeks(
             target_domain_id = 2
 
     _raise_if_domain_in_authoring(db, target_domain_id)
+    _enforce_student_domain_and_set_access(db, current_user, target_domain_id)
 
     return curriculum_service.get_curriculum_weeks_for_student(
         db=db,
@@ -206,6 +335,9 @@ def get_curriculum_day(
         target_domain_id = profile.domain_id if (profile and profile.domain_id) else 2
 
     _raise_if_domain_in_authoring(db, target_domain_id)
+    _enforce_student_domain_and_set_access(
+        db, current_user, target_domain_id, week_number=week_number
+    )
 
     day_detail = curriculum_service.get_curriculum_day_detail(
         db=db,
@@ -233,6 +365,7 @@ def mark_concept_completed(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    _enforce_access_for_concept_id(db, current_user, concept_id)
     try:
         prog = curriculum_service.complete_concept_for_student(
             db=db,
@@ -244,6 +377,12 @@ def mark_concept_completed(
             "status": prog.status,
             "completed_at": prog.completed_at.isoformat() if prog.completed_at else None,
         }
+    except curriculum_service.CompletionEvidenceRequiredError as exc:
+        # M-SEC-03 (Batch F): fail closed with an actionable conflict, not 404.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Concept requires passing quick-check evidence before it can be marked completed.",
+        ) from exc
     except ValueError as exc:
         raise safe_http_exception(
             status.HTTP_404_NOT_FOUND,
@@ -266,6 +405,12 @@ def grade_quick_check(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> QuickCheckQuestionGradedResult:
+    if current_user.role == "student":
+        from app.models.curriculum import QuickCheckQuestion
+
+        q_obj = db.get(QuickCheckQuestion, question_id)
+        if q_obj:
+            _enforce_access_for_concept_id(db, current_user, q_obj.concept_id)
     try:
         return curriculum_service.grade_quick_check_answer(
             db=db,
@@ -334,6 +479,7 @@ def submit_task_attempt(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> TaskAttemptResponse:
+    _enforce_access_for_task_id(db, current_user, task_id)
     try:
         return curriculum_service.submit_task_attempt(
             db=db,
@@ -363,6 +509,7 @@ def run_task_code(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CodeRunResult:
+    _enforce_access_for_task_id(db, current_user, task_id)
     try:
         return curriculum_service.run_task_code_in_sandbox(
             db=db,
@@ -394,6 +541,7 @@ def grade_task_code(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> TaskGradeResult:
+    _enforce_access_for_task_id(db, current_user, task_id)
     try:
         return curriculum_service.grade_task_code_submission(
             db=db,
@@ -439,6 +587,7 @@ def record_day_reflection(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> StudentReflectionResponse:
+    _enforce_access_for_day_id(db, current_user, day_id)
     try:
         return curriculum_service.save_student_reflection(
             db=db,

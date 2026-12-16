@@ -223,19 +223,13 @@ def test_ten_domain_registry_and_gating_preserved(client, db_session):
     registry_list = res.json()
     assert len(registry_list) == 10
     for item in registry_list:
-        if item["id"] <= 4:
-            assert item["status"] == "ACTIVE"
-            assert item["is_enrollable"] is True
-        elif item["id"] == 5:
-            assert item["status"] == "AUTHORING_ONLY"
-            assert item["is_enrollable"] is False
-        else:
-            assert item["status"] == "COMING_SOON"
-            assert item["is_enrollable"] is False
+        assert item["status"] == "ACTIVE"
+        assert item["is_enrollable"] is True
+        assert item["curriculum_ready"] is True
 
-    for dom_id in range(5, 11):
+    for dom_id in range(1, 11):
         ok, _ = is_domain_enrollable(dom_id)
-        assert ok is False
+        assert ok is True
 
     # Verify DayTaskResponse includes domain_id and explicit language in isolated DB
     d2 = db_session.get(Domain, 2)

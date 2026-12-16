@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authApi, profileApi } from "@/lib/api";
-import { clearSession, setToken, setUser, syncServerSession } from "@/lib/auth";
+import { clearSession, setUser } from "@/lib/auth";
 import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -24,16 +24,13 @@ export default function LoginPage() {
 
     try {
       setLoading(true);
-      // 1. Authenticate with backend
+      // 1. Authenticate via BFF (sets HttpOnly access + rotating refresh cookies; no tokens stored in browser)
       const tokenResponse = await authApi.login({
         email,
         password,
       });
 
-      await syncServerSession(tokenResponse.access_token);
-      setToken(tokenResponse.access_token);
-
-      // 2. Fetch authenticated user data
+      // 2. Fetch authenticated user data via server-managed BFF session
       const currentUser = await authApi.getMe();
       setUser(currentUser);
 
@@ -61,8 +58,16 @@ export default function LoginPage() {
         return;
       }
 
+      if (
+        currentUser.role === "student" &&
+        (tokenResponse.admission_status || currentUser.admission_status || "APPROVED") !== "APPROVED"
+      ) {
+        router.push("/pending-approval");
+        return;
+      }
+
       // 5. Route student based on profile status
-      const existingProfile = await profileApi.getProfile();
+      const existingProfile = await profileApi.getProfile().catch(() => null);
       if (existingProfile) {
         router.push("/dashboard");
       } else {
@@ -121,6 +126,15 @@ export default function LoginPage() {
             leftIcon={<Lock className="w-4 h-4 text-slate-400" />}
             autoComplete="current-password"
           />
+
+          <div className="flex justify-end">
+            <Link
+              href="/forgot-password"
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-400 rounded"
+            >
+              Forgot password?
+            </Link>
+          </div>
 
           <div className="pt-2">
             <Button

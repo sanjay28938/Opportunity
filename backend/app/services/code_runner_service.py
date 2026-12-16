@@ -1426,14 +1426,21 @@ def run_sandboxed_code(
                 }
 
             try:
-                os.chmod(temp_path, 0o777)
-                os.chmod(source_file, 0o666)
+                # SECURITY (Bandit B103, Batch I): owner-only modes inside the
+                # random TemporaryDirectory (deleted after the run); the
+                # container runs as the host uid/gid so it can still
+                # traverse/read without any world-access bits.
+                os.chmod(temp_path, 0o700)
+                os.chmod(source_file, 0o600)
             except Exception:
                 pass
 
+            _getuid = getattr(os, "getuid", None)
+            _getgid = getattr(os, "getgid", None)
+            _container_user = f"{_getuid()}:{_getgid()}" if (_getuid and _getgid) else "1000:1000"
             cmd = [
                 "docker", "run", "--rm",
-                "--user", "1000:1000",
+                "--user", _container_user,
                 "--network", "none",
                 "--cap-drop=ALL",
                 "--security-opt=no-new-privileges",

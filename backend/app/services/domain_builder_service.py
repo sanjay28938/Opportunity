@@ -39,6 +39,28 @@ TRUE_VALUES = {"yes", "y", "true", "1"}
 FALSE_VALUES = {"no", "n", "false", "0"}
 
 
+def _is_formula_leading(value) -> bool:
+    """True if a cell would be interpreted as a formula by spreadsheet apps
+    (PSEC-020 parity): first non-whitespace/control character is =, +, -, or @."""
+    text = str(value or "")
+    stripped = text.lstrip(" \t\r\n\x0b\x0c\ufeff")
+    return bool(stripped) and stripped[0] in ("=", "+", "-", "@")
+
+
+def find_formula_leading_titles(rows) -> str | None:
+    """Return the first offending title field in client-supplied import rows,
+    or None. Used to re-validate confirm-import payloads server-side."""
+    if not isinstance(rows, list):
+        return None
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        for field in ("week_title", "day_title", "concept_title"):
+            if _is_formula_leading(row.get(field)):
+                return field
+    return None
+
+
 def validate_blueprint_csv(csv_text: str) -> dict[str, Any]:
     """Parses and validates a curriculum blueprint CSV.
 
@@ -170,6 +192,8 @@ def validate_blueprint_csv(csv_text: str) -> dict[str, Any]:
             row_errors.append({"row": row_number, "column": "week_title", "value": week_title, "message": "Week title cannot be empty."})
         elif len(week_title) > 200:
             row_errors.append({"row": row_number, "column": "week_title", "value": week_title, "message": "Week title must not exceed 200 characters."})
+        elif _is_formula_leading(week_title):
+            row_errors.append({"row": row_number, "column": "week_title", "value": week_title, "message": "Week title must not start with a spreadsheet formula character (=, +, -, @). "})
 
         # 3. day (supports intra-week 1..7 or cumulative program day numbers)
         day_val = get_val("day")
@@ -207,6 +231,8 @@ def validate_blueprint_csv(csv_text: str) -> dict[str, Any]:
             row_errors.append({"row": row_number, "column": "day_title", "value": day_title, "message": "Day title cannot be empty."})
         elif len(day_title) > 200:
             row_errors.append({"row": row_number, "column": "day_title", "value": day_title, "message": "Day title must not exceed 200 characters."})
+        elif _is_formula_leading(day_title):
+            row_errors.append({"row": row_number, "column": "day_title", "value": day_title, "message": "Day title must not start with a spreadsheet formula character (=, +, -, @). "})
 
         # 5. day_type (learn, project, revision)
         day_type = get_val("day_type").lower()
@@ -221,6 +247,8 @@ def validate_blueprint_csv(csv_text: str) -> dict[str, Any]:
             row_errors.append({"row": row_number, "column": "concept_title", "value": concept_title, "message": "Concept title cannot be empty."})
         elif len(concept_title) > 200:
             row_errors.append({"row": row_number, "column": "concept_title", "value": concept_title, "message": "Concept title must not exceed 200 characters."})
+        elif _is_formula_leading(concept_title):
+            row_errors.append({"row": row_number, "column": "concept_title", "value": concept_title, "message": "Concept title must not start with a spreadsheet formula character (=, +, -, @). "})
 
         # 7. tier (essential, standard, deep)
         tier = get_val("tier").lower()

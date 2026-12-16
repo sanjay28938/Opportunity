@@ -208,7 +208,7 @@ export default function AdminUsersPage() {
   const totalPages = Math.ceil(total / pageSize) || 1;
 
   return (
-    <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6">
+    <div className="min-w-0">
       <AdminNav />
 
       {/* Header */}

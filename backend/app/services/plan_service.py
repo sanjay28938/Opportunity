@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
+from fastapi import HTTPException, status
 
 from app.ai.base import BaseAIClient, AIServiceError, AIValidationError
 from app.ai.gemini_client import GeminiClient
@@ -17,7 +18,7 @@ from app.models.plan import Plan, PlanStep
 from app.models.profile import Profile
 from app.models.user import User
 from app.models.diagnostic_test import DiagnosticTest
-from app.models.domain import Skill
+from app.models.domain import Domain, Skill
 
 logger = logging.getLogger("opportunity.ai.plan_service")
 from app.prompts.plan_prompt import (
@@ -403,6 +404,42 @@ def save_plan(
     return plan
 
 
+def _resolve_plan_domain_id(db: Session, profile: Any) -> int | None:
+    """Resolves the authoritative domain id for plan generation.
+
+    Order: explicit profile.domain_id -> registry name/slug match ->
+    DB Domain row by name -> None. Legacy profiles with NULL domain_id
+    are matched by their target_role so they never silently receive
+    another domain's curriculum.
+    """
+    domain_id = getattr(profile, "domain_id", None)
+    if domain_id:
+        return int(domain_id)
+    target_role = (getattr(profile, "target_role", None) or "").strip()
+    if not target_role:
+        if isinstance(profile, dict):
+            target_role = (profile.get("target_role") or "").strip()
+        if not target_role:
+            return None
+    try:
+        from app.services.domain_registry import list_all_registry_domains
+
+        lowered = target_role.lower()
+        for entry in list_all_registry_domains():
+            if lowered == entry.name.lower() or lowered == entry.slug.lower():
+                row = db.execute(
+                    select(Domain).where(Domain.name == entry.name)
+                ).scalars().first()
+                if row:
+                    return row.id
+    except Exception:
+        pass
+    row = db.execute(
+        select(Domain).where(Domain.name.ilike(f"%{target_role}%"))
+    ).scalars().first()
+    return row.id if row else None
+
+
 def generate_and_save_plan(
     db: Session,
     user: User,
@@ -410,12 +447,16 @@ def generate_and_save_plan(
     ai_client: BaseAIClient | None = None,
 ) -> Plan:
     """Executes duration-based plan generation calibrated with diagnostic test scores."""
+    # 0. Resolve the authoritative domain (handles legacy NULL domain_id
+    # profiles by target_role) — every downstream choice keys off this.
+    resolved_domain_id = _resolve_plan_domain_id(db, profile)
+
     # 1. Fetch latest completed DiagnosticTest for this user and domain
     diag_stmt = (
         select(DiagnosticTest)
         .where(
             DiagnosticTest.user_id == user.id,
-            DiagnosticTest.domain_id == profile.domain_id,
+            DiagnosticTest.domain_id == resolved_domain_id,
             DiagnosticTest.is_completed == True,
         )
         .order_by(DiagnosticTest.completed_at.desc())
@@ -477,10 +518,10 @@ def generate_and_save_plan(
 
     # 2. Fetch domain core skills for validation
     core_skills: list[str] = []
-    if profile.domain_id:
+    if resolved_domain_id:
         skills_db = (
             db.execute(
-                select(Skill).where(Skill.domain_id == profile.domain_id, Skill.is_core == True)
+                select(Skill).where(Skill.domain_id == resolved_domain_id, Skill.is_core == True)
             )
             .scalars()
             .all()
@@ -505,21 +546,54 @@ def generate_and_save_plan(
         "weak_areas": weak_areas,
     })
 
-    source = "ai"
-    try:
-        plan_result = generate_plan(
-            profile=profile_dict,
-            ai_client=ai_client,
-            domain_core_skills=core_skills,
-        )
-    except (AIServiceError, AIValidationError, Exception) as exc:
-        logger.warning(
-            "AI generation failed for user %s (%s). Falling back cleanly to curated template plan.",
-            user.id,
-            exc,
-        )
-        plan_result = generate_template_plan(profile_dict)
-        source = "template"
+    profile_dict["domain_id"] = resolved_domain_id
+
+    # 3. Curriculum-assembly primary path: when the resolved domain has
+    # authored published weeks in the DB, the plan is assembled directly
+    # from THAT domain's weeks/days/concepts/tasks. This is the fix for
+    # cross-domain contamination — previously every non-AI/mock plan came
+    # from the template generator whose classifier defaulted unknown
+    # domains to the Full Stack (web) branch.
+    plan_result: PlanResult | None = None
+    source = "curriculum"
+    if resolved_domain_id:
+        try:
+            from app.models.curriculum import CurriculumWeek
+            from app.services.curriculum_assembly_service import assemble_full_plan
+
+            published_weeks = db.execute(
+                select(func.count(CurriculumWeek.id)).where(
+                    CurriculumWeek.domain_id == resolved_domain_id,
+                    CurriculumWeek.status == "published",
+                )
+            ).scalar() or 0
+            if published_weeks:
+                plan_result = assemble_full_plan(
+                    db, profile_dict, domain_id=resolved_domain_id
+                )
+        except Exception as exc:
+            logger.warning(
+                "Curriculum assembly failed for user %s (domain %s): %s. Falling back to AI/template generation.",
+                user.id, resolved_domain_id, exc,
+            )
+            plan_result = None
+
+    if plan_result is None:
+        source = "ai"
+        try:
+            plan_result = generate_plan(
+                profile=profile_dict,
+                ai_client=ai_client,
+                domain_core_skills=core_skills,
+            )
+        except (AIServiceError, AIValidationError, Exception) as exc:
+            logger.warning(
+                "AI generation failed for user %s (%s). Falling back cleanly to curated template plan.",
+                user.id,
+                exc,
+            )
+            plan_result = generate_template_plan(profile_dict)
+            source = "template"
 
     # Ensure roadmap_pattern and checkpoint schedule are populated
     plan_result.roadmap_pattern = roadmap_pattern
@@ -617,6 +691,168 @@ def get_plan_by_id(db: Session, plan_id: int, user_id: int) -> Plan | None:
     return plan
 
 
+def _step_completion_evidence(
+    db: Session, user_id: int, plan: Plan, step: PlanStep
+) -> tuple[bool, str]:
+    """Verifies authoritative lesson evidence before a step may be marked done.
+
+    A step can only be completed when the student has actually done the
+    linked lesson work in the plan's domain curriculum:
+    - learn steps: every published concept of the linked day completed,
+      with a passing quick-check attempt when the concept has quick checks;
+    - practice/project steps: a submitted task attempt for the linked day;
+    - a completed StudentDayProgress for the linked day also satisfies.
+    Unmarking is never gated. Unresolvable legacy steps are refused with a
+    409 explaining the remedy instead of silently bypassing mastery.
+    """
+    from app.models.curriculum import (
+        Concept,
+        CurriculumDay,
+        CurriculumWeek,
+        DayTask,
+        StudentConceptProgress,
+        StudentDayProgress,
+        StudentTaskAttempt,
+    )
+
+    profile = db.execute(
+        select(Profile).where(Profile.user_id == user_id)
+    ).scalars().first()
+    domain_id = _resolve_plan_domain_id(db, profile) if profile else None
+
+    def _day_progress_completed(day_id: int) -> bool:
+        prog = db.execute(
+            select(StudentDayProgress).where(
+                StudentDayProgress.user_id == user_id,
+                StudentDayProgress.day_id == day_id,
+                StudentDayProgress.status == "completed",
+            )
+        ).scalars().first()
+        return prog is not None
+
+    def _task_attempt_exists(day_id: int) -> bool:
+        task_ids = [
+            t.id
+            for t in db.execute(
+                select(DayTask).where(DayTask.day_id == day_id)
+            ).scalars().all()
+        ]
+        if not task_ids:
+            return False
+        att = db.execute(
+            select(StudentTaskAttempt).where(
+                StudentTaskAttempt.user_id == user_id,
+                StudentTaskAttempt.task_id.in_(task_ids),
+                StudentTaskAttempt.is_submitted == True,
+            )
+        ).scalars().first()
+        return att is not None
+
+    def _concepts_evidence(concepts: list) -> tuple[bool, str]:
+        missing: list[str] = []
+        for concept in concepts:
+            prog = db.execute(
+                select(StudentConceptProgress).where(
+                    StudentConceptProgress.user_id == user_id,
+                    StudentConceptProgress.concept_id == concept.id,
+                )
+            ).scalar_one_or_none()
+            if not prog or prog.status != "completed":
+                missing.append(concept.title)
+                continue
+            has_qc = bool(getattr(concept, "quick_checks", None))
+            if has_qc and not (prog.quick_check_attempts >= 1 and prog.quick_check_score >= 1):
+                missing.append(f"{concept.title} (quick check not passed)")
+        if missing:
+            return False, (
+                "Complete the linked lesson first — not finished yet: "
+                + "; ".join(missing[:3])
+                + ". Open the lesson from your learning page, study each concept and pass its quick check."
+            )
+        return True, ""
+
+    def _check_day(day: CurriculumDay) -> tuple[bool, str]:
+        if _day_progress_completed(day.id):
+            return True, ""
+        if step.step_type in ("practice", "project"):
+            if _task_attempt_exists(day.id):
+                return True, ""
+            return False, (
+                f"Submit the hands-on task for Day {day.day_number} first — "
+                "the practice step cannot be marked done before the exercise is attempted."
+            )
+        concepts = [
+            c
+            for c in day.concepts
+            if getattr(c, "status", None) == "published"
+        ]
+        if concepts:
+            return _concepts_evidence(concepts)
+        # Day has no published concepts (content not yet published for this
+        # day): fall back to a submitted task attempt as the evidence.
+        if _task_attempt_exists(day.id):
+            return True, ""
+        return False, (
+            f"Complete Day {day.day_number}'s lesson or submit its task before marking this step done."
+        )
+
+    # 1. Assembly-linked steps encode Week/Day in phase_name/title.
+    week_match = re.search(r"Week\s+(\d+)\s*:", step.phase_name or "")
+    day_match = re.search(r"^Day\s+(\d+)\s*:", step.title or "")
+    if week_match and day_match and domain_id:
+        week = db.execute(
+            select(CurriculumWeek).where(
+                CurriculumWeek.domain_id == domain_id,
+                CurriculumWeek.week_number == int(week_match.group(1)),
+            )
+        ).scalars().first()
+        if week:
+            day = db.execute(
+                select(CurriculumDay).where(
+                    CurriculumDay.week_id == week.id,
+                    CurriculumDay.day_number == int(day_match.group(1)),
+                )
+            ).scalars().first()
+            if day:
+                return _check_day(day)
+
+    # 2. Fallback: match hydrated key_topics to published concept titles
+    # within the plan's domain curriculum.
+    if domain_id:
+        hydrate_single_step(step, plan)
+        key_topics = [t for t in (getattr(step, "key_topics", None) or []) if t]
+        if key_topics:
+            concepts = list(
+                db.execute(
+                    select(Concept)
+                    .join(CurriculumDay, Concept.day_id == CurriculumDay.id)
+                    .join(CurriculumWeek, CurriculumDay.week_id == CurriculumWeek.id)
+                    .where(
+                        CurriculumWeek.domain_id == domain_id,
+                        Concept.status == "published",
+                        Concept.title.in_(key_topics),
+                    )
+                ).scalars().all()
+            )
+            if concepts:
+                if step.step_type in ("practice", "project"):
+                    day_ids = {c.day_id for c in concepts}
+                    for did in day_ids:
+                        if _day_progress_completed(did) or _task_attempt_exists(did):
+                            return True, ""
+                    return False, (
+                        "Submit the hands-on task for this step's lesson first — "
+                        "the practice step cannot be marked done before the exercise is attempted."
+                    )
+                return _concepts_evidence(concepts)
+
+    return False, (
+        "This step is not linked to a resolvable lesson in your domain curriculum, "
+        "so it cannot be marked done yet. Complete the linked lesson from your "
+        "learning page, or regenerate your plan to get a curriculum-linked roadmap."
+    )
+
+
 def toggle_plan_step(db: Session, step_id: int, user_id: int) -> PlanStep | None:
     """Toggles the is_done status of a PlanStep, strictly verifying ownership through Plan.user_id."""
     stmt = (
@@ -627,6 +863,22 @@ def toggle_plan_step(db: Session, step_id: int, user_id: int) -> PlanStep | None
     step = db.execute(stmt).scalar_one_or_none()
     if not step:
         return None
+
+    # Mastery gate: marking a step done requires authoritative lesson
+    # evidence (completed concepts / passed quick checks / submitted task).
+    # Unmarking is always allowed.
+    if not step.is_done:
+        parent_plan_for_gate = db.execute(
+            select(Plan).where(Plan.id == step.plan_id)
+        ).scalar_one_or_none()
+        if parent_plan_for_gate is None:
+            return None
+        ok, detail = _step_completion_evidence(db, user_id, parent_plan_for_gate, step)
+        if not ok:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=detail or "Complete the linked lesson evidence before marking this step done.",
+            )
 
     step.is_done = not step.is_done
     step.completed_at = datetime.now(timezone.utc) if step.is_done else None

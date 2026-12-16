@@ -28,7 +28,7 @@ export default function JWTAuthFlowVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">
-            🔐 JWT Token &amp; Stateless Authentication Handshake
+             JWT Token &amp; Stateless Authentication Handshake
           </span>
           <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-500/30">
             RFC 7519 Standard
@@ -109,19 +109,19 @@ export default function JWTAuthFlowVisualizer({
         {/* 3-Actor Exchange Timeline */}
         <div className="grid grid-cols-3 gap-6 w-full max-w-2xl text-center text-xs">
           <div className="bg-white p-3 rounded-xl border border-slate-200">
-            <span className="text-2xl block mb-1">💻</span>
+            <span className="text-2xl block mb-1"></span>
             <span className="font-bold text-slate-900 block">Client Browser</span>
             <span className="text-[10px] text-slate-600">Bearer Token Storage</span>
           </div>
 
           <div className="bg-white p-3 rounded-xl border border-slate-200">
-            <span className="text-2xl block mb-1">🛡️</span>
+            <span className="text-2xl block mb-1"></span>
             <span className="font-bold text-slate-900 block">Auth Gateway</span>
             <span className="text-[10px] text-slate-600">Issues Cryptographic JWT</span>
           </div>
 
           <div className="bg-white p-3 rounded-xl border border-slate-200">
-            <span className="text-2xl block mb-1">⚡</span>
+            <span className="text-2xl block mb-1"></span>
             <span className="font-bold text-slate-900 block">Resource Microservice</span>
             <span className="text-[10px] text-emerald-700">O(1) Local Verification</span>
           </div>

@@ -91,7 +91,7 @@ def create_college_admin(
     if existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"User with email '{email}' already exists.",
+            detail="Registration could not be completed. Please verify your details and try again.",
         )
 
     # Generate secure 12-char temporary password (e.g. Temp!x8a2Kq9L)

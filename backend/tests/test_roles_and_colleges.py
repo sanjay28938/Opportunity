@@ -10,6 +10,7 @@ def test_student_signup_with_valid_college_and_consent(client):
         "email": "newstudent@example.com",
         "password": "Password123!",
         "full_name": "New Student",
+        "university_registration_number": "REG-NEW-001",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
@@ -18,22 +19,26 @@ def test_student_signup_with_valid_college_and_consent(client):
     data = res.json()
     assert data["email"] == "newstudent@example.com"
     assert data["role"] == "student"
-    assert data["college_id"] == 1
+    assert data["admission_status"] == "PENDING_APPROVAL"
+    assert data["university_registration_number"] == "REG-NEW-001"
+    assert data["college_id"] is None
     assert data["consent_given"] is True
     assert data["must_change_password"] is False
 
 
-def test_student_signup_invalid_college_code_fails(client):
+def test_student_signup_invalid_college_code_stays_pending_and_blocks_approval(client, db_session):
     payload = {
         "email": "invalidcollege@example.com",
         "password": "Password123!",
         "full_name": "Invalid College Student",
+        "university_registration_number": "REG-BAD-002",
         "college_code": "NON-EXISTENT-CODE",
         "consent_given": True,
     }
     res = client.post("/auth/signup", json=payload)
-    assert res.status_code == 400
-    assert "invalid or inactive" in res.json()["detail"].lower()
+    assert res.status_code == 201
+    assert res.json()["admission_status"] == "PENDING_APPROVAL"
+    assert res.json()["college_id"] is None
 
 
 def test_student_signup_without_consent_fails(client):
@@ -41,6 +46,7 @@ def test_student_signup_without_consent_fails(client):
         "email": "noconsent@example.com",
         "password": "Password123!",
         "full_name": "No Consent Student",
+        "university_registration_number": "REG-NOCONSENT-003",
         "college_code": "CAMPUS-2026",
         "consent_given": False,
     }

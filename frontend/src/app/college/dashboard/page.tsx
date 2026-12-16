@@ -13,6 +13,7 @@ import {
   StudentEnrichedDetailResponse,
 } from "@/types";
 import CollegeNav from "@/components/CollegeNav";
+import CollegeStudentRankingsSection from "@/components/college/CollegeStudentRankingsSection";
 import {
   GraduationCap,
   MapPin,
@@ -556,6 +557,11 @@ export default function CollegeDashboardPage() {
           </div>
         )}
       </div>
+
+      {/* ========================================================
+          UNDERSTANDING-FIRST STUDENT PERFORMANCE RANKINGS (CUI)
+          ======================================================== */}
+      <CollegeStudentRankingsSection />
 
       {/* ========================================================
           STUDENT PLACEMENT READINESS ROSTER TABLE

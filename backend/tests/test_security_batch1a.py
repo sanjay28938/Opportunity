@@ -351,7 +351,8 @@ def test_batch1a_hr_requests_restricted_to_head_admin(batch1a_env):
     assert c.get("/recruitment/admin/hr-requests", headers=_auth(ca2)).status_code == 403
     assert c.get("/recruitment/admin/hr-requests", headers=_auth(s1)).status_code == 403
     assert c.get("/recruitment/admin/hr-requests", headers=_auth(hr1)).status_code == 403
-    assert c.get("/api/recruitment/admin/hr-requests", headers=_auth(ca1)).status_code == 403
+    # M-SEC-20 (Batch C): deprecated /api/recruitment alias mount was removed -> 404.
+    assert c.get("/api/recruitment/admin/hr-requests", headers=_auth(ca1)).status_code == 404
 
     # Head admin retains global visibility
     res = c.get("/recruitment/admin/hr-requests", headers=_auth(head))

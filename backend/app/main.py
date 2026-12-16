@@ -32,6 +32,8 @@ from app.api.talent import router as talent_router
 from app.api.subscriptions import router as subscriptions_router
 from app.api.recruitment import router as recruitment_router
 from app.api.agents import router as agents_router
+from app.api.admission import router as admission_router
+from app.api.rankings import router as rankings_router
 from app.assistant.api import router as assistant_router, warmup as assistant_warmup
 from app.assistant.settings import assistant_settings
 from app.config import is_production_environment, settings
@@ -66,11 +68,17 @@ async def lifespan(app: FastAPI):
     yield
 
 
+# SECURITY REMEDIATION (M-SEC-04): interactive docs/OpenAPI are disabled in
+# production/staging so the full route/schema map is not unauthenticated-public there.
+_IS_PROD = is_production_environment(settings.ENVIRONMENT)
 app = FastAPI(
     title="OpportunityAI API",
     description="Career planning API for college students in India",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None if _IS_PROD else "/docs",
+    redoc_url=None if _IS_PROD else "/redoc",
+    openapi_url=None if _IS_PROD else "/openapi.json",
 )
 
 CORS_ALLOWED_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
@@ -167,8 +175,10 @@ app.include_router(cohorts_router)
 app.include_router(curriculum_router)
 app.include_router(admin_syllabus_router)
 app.include_router(admin_pilot_router)
-# Deprecated schema-hidden compatibility alias preserved until external proxy non-usage is verified (SEC-015 Stage 2A)
-app.include_router(admin_pilot_router, prefix="/api", include_in_schema=False, deprecated=True)
+# SECURITY REMEDIATION (M-SEC-20): deprecated /api alias mounts removed after
+# frontend cutover grep showed zero /api/admin/pilot or /api/recruitment callers
+# (see test_security_batch11_sec015_stage1). Rollback = re-add the two alias
+# include_router lines with prefix="/api".
 app.include_router(admin_milestones_router)
 app.include_router(idea_board_router)
 app.include_router(college_ideas_router)
@@ -180,11 +190,11 @@ app.include_router(college_intelligence_router)
 app.include_router(talent_router)
 app.include_router(subscriptions_router)
 app.include_router(recruitment_router)
-# Deprecated schema-hidden compatibility alias preserved until external proxy non-usage is verified (SEC-015 Stage 2A)
-app.include_router(recruitment_router, prefix="/api", include_in_schema=False, deprecated=True)
 # Local multi-agent assistant (additive; isolated state DB; no main-schema migration)
 app.include_router(assistant_router)
 app.include_router(agents_router)
+app.include_router(admission_router)
+app.include_router(rankings_router)
 
 
 @app.get("/health", tags=["system"], summary="Health check endpoint")

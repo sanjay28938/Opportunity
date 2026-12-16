@@ -27,25 +27,25 @@ export default function ConceptArchitectureDiagramVisualizer({
     {
       title: "1. Inputs & Contract Preconditions",
       desc: "Environmental parameters, authorization contexts, and type invariants are validated before execution begins.",
-      icon: "⚙️",
+      icon: "",
       tag: "Precondition Check"
     },
     {
       title: "2. State Transformation Pipeline",
       desc: "Memory buffers are updated, computational algorithms run, and core business rules execute.",
-      icon: "🔄",
+      icon: "",
       tag: "Execution Engine"
     },
     {
       title: "3. Defensive Invariant Assertion",
       desc: "Post-conditions, transaction consistency boundaries, and error traps verify that no state corruption occurred.",
-      icon: "🛡️",
+      icon: "",
       tag: "Invariant Verification"
     },
     {
       title: "4. Output & Resource Deallocation",
       desc: "Deterministic results are returned, telemetry is logged, and acquired resource handles are safely reclaimed.",
-      icon: "✅",
+      icon: "",
       tag: "Safe Completion"
     },
   ];
@@ -56,7 +56,7 @@ export default function ConceptArchitectureDiagramVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-sky-700 font-bold uppercase tracking-wider">
-            🗺️ Architectural Diagram &amp; State Machine Flowchart
+             Architectural Diagram &amp; State Machine Flowchart
           </span>
           <span className="text-[10px] bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full border border-sky-500/30 font-mono">
             {language}

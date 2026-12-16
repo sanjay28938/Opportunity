@@ -18,6 +18,18 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(100), nullable=False)
     role: Mapped[str] = mapped_column(String(30), default="student", nullable=False)
+    university_registration_number: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+        index=True,
+    )
+    admission_status: Mapped[str] = mapped_column(
+        String(30),
+        default="APPROVED",
+        server_default="APPROVED",
+        nullable=False,
+        index=True,
+    )
     college_id: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("colleges.id", ondelete="SET NULL"),

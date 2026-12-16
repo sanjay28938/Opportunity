@@ -48,7 +48,7 @@ export default function DiagnosticResultPage() {
         const data = await diagnosticApi.getResult(testId);
         setResult(data);
       } catch (err: any) {
-        console.error("Failed to load test result:", err);
+        // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
         setError(err.message || "Failed to retrieve assessment scorecard.");
       } finally {
         setLoading(false);

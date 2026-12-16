@@ -12,14 +12,31 @@ def get_auth_headers(
     college_code: str = "CAMPUS-2026",
     full_name: str = "Idea Student",
 ) -> dict[str, str]:
+    from app.database import get_db
+    from app.main import app
+
     signup_data = {
         "email": email,
         "password": "SecurePassword123!",
         "full_name": full_name,
+        "university_registration_number": f"REG-{abs(hash(email)) % 1000000:06d}",
         "college_code": college_code,
         "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
+    db_gen = app.dependency_overrides[get_db]()
+    s = next(db_gen)
+    try:
+        c = s.query(College).filter(College.college_code == college_code.upper()).one()
+        u = s.query(User).filter(User.email == email).one()
+        u.admission_status = "APPROVED"
+        u.college_id = c.id
+        s.commit()
+    finally:
+        try:
+            next(db_gen)
+        except StopIteration:
+            pass
     login_res = client.post(
         "/auth/login",
         json={"email": email, "password": "SecurePassword123!"},
@@ -30,10 +47,9 @@ def get_auth_headers(
 
 @pytest.fixture
 def setup_second_college(db_session):
-    c2 = db_session.query(College).filter_by(id=2).first()
+    c2 = db_session.query(College).filter_by(college_code="ALT-2026").first()
     if not c2:
         c2 = College(
-            id=2,
             name="Alternate State University",
             city="Metro City",
             college_code="ALT-2026",

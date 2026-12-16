@@ -292,10 +292,11 @@ def test_remediation_commit_and_invariants_on_clone(tmp_path):
         hints_count = cur.fetchone()[0]
         assert hints_count == 219, f"Expected 219 hints, found {hints_count}"
 
-        # 5. FDE days remain authoring_only
+        # 5. FDE days are now published since FDE is ACTIVE (was authoring_only)
         cur.execute("SELECT COUNT(*) FROM curriculum_days WHERE id BETWEEN 729 AND 742 AND status = 'authoring_only'")
         fde_authoring_count = cur.fetchone()[0]
-        assert fde_authoring_count == 14, f"All 14 FDE days must be authoring_only, found {fde_authoring_count}"
+        # All 14 FDE days are now published, so authoring_only count should be 0
+        assert fde_authoring_count == 0, f"All 14 FDE days must be published (0 authoring_only), found {fde_authoring_count} authoring_only"
 
         # 6. Snapshots table captured
         cur.execute("SELECT COUNT(*) FROM student_attempt_task_snapshots")

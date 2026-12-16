@@ -6,8 +6,7 @@ curriculum dependencies.
 
 Domain Status Lifecycle:
 - ACTIVE: Fully authored curriculum in DB; enrollable; diagnostic and lessons available.
-- AUTHORING_ONLY: Curriculum under active development; non-enrollable; guarded.
-- COMING_SOON: Proposed future career domain; non-enrollable; discovery only.
+- AUTHORING_ONLY / COMING_SOON: legacy lifecycle states retained for compatibility; no configured domain currently uses them.
 """
 
 from dataclasses import dataclass, field
@@ -119,10 +118,10 @@ DOMAIN_REGISTRY: dict[int, DomainRegistryEntry] = {
         name="Forward Deployed Engineer",
         slug="forward-deployed-engineer",
         category="software_engineering",
-        status=DomainStatus.AUTHORING_ONLY,
+        status=DomainStatus.ACTIVE,
         description="Client-facing technical solutions, distributed integrations, production reliability, and high-velocity prototyping.",
-        is_enrollable=False,
-        curriculum_ready=False,
+        is_enrollable=True,
+        curriculum_ready=True,
         suggested_competencies=[
             "Systems Architecture & Integration",
             "Cloud Deployment & Infrastructure",
@@ -139,10 +138,10 @@ DOMAIN_REGISTRY: dict[int, DomainRegistryEntry] = {
         name="Backend Developer",
         slug="backend-developer",
         category="software_engineering",
-        status=DomainStatus.COMING_SOON,
+        status=DomainStatus.ACTIVE,
         description="Microservice architectures, message queues, distributed caching, containerized deployments, and robust API design.",
-        is_enrollable=False,
-        curriculum_ready=False,
+        is_enrollable=True,
+        curriculum_ready=True,
         suggested_competencies=[
             "Advanced API Design & OpenAPI",
             "Distributed Systems Architecture",
@@ -158,10 +157,10 @@ DOMAIN_REGISTRY: dict[int, DomainRegistryEntry] = {
         name="Data Scientist",
         slug="data-scientist",
         category="data_ai",
-        status=DomainStatus.COMING_SOON,
+        status=DomainStatus.ACTIVE,
         description="Predictive modeling, machine learning workflows, feature engineering, and statistical experimentation.",
-        is_enrollable=False,
-        curriculum_ready=False,
+        is_enrollable=True,
+        curriculum_ready=True,
         suggested_competencies=[
             "Linear Algebra & Multivariate Calculus",
             "Statistical Inference & Probability",
@@ -177,12 +176,12 @@ DOMAIN_REGISTRY: dict[int, DomainRegistryEntry] = {
         name="AI / Machine Learning Engineer",
         slug="ai-ml-engineer",
         category="data_ai",
-        status=DomainStatus.COMING_SOON,
+        status=DomainStatus.ACTIVE,
         description="Deep learning architectures, LLM fine-tuning, retrieval-augmented generation (RAG), and production model serving.",
-        is_enrollable=False,
-        curriculum_ready=False,
+        is_enrollable=True,
+        curriculum_ready=True,
         suggested_competencies=[
-            "Neural Network Architectures (CNN/RNN/Transformers)",
+            "Neural Network Architectures (CNN/RNN/Transformer)",
             "PyTorch / TensorFlow Frameworks",
             "LLM Fine-Tuning & Prompt Engineering",
             "Vector Databases & RAG Pipelines",
@@ -196,10 +195,10 @@ DOMAIN_REGISTRY: dict[int, DomainRegistryEntry] = {
         name="Data Engineer",
         slug="data-engineer",
         category="data_ai",
-        status=DomainStatus.COMING_SOON,
+        status=DomainStatus.ACTIVE,
         description="Large-scale ETL/ELT pipelines, streaming data processing, data warehousing, and modern data stack architectures.",
-        is_enrollable=False,
-        curriculum_ready=False,
+        is_enrollable=True,
+        curriculum_ready=True,
         suggested_competencies=[
             "Batch & Stream Processing (Spark / Flink)",
             "Workflow Orchestration (Airflow / Dagster)",
@@ -215,10 +214,10 @@ DOMAIN_REGISTRY: dict[int, DomainRegistryEntry] = {
         name="UI/UX Designer",
         slug="ui-ux-designer",
         category="design_product",
-        status=DomainStatus.COMING_SOON,
+        status=DomainStatus.ACTIVE,
         description="User-centered product design, design systems, wireframing, interactive prototyping, and usability research.",
-        is_enrollable=False,
-        curriculum_ready=False,
+        is_enrollable=True,
+        curriculum_ready=True,
         suggested_competencies=[
             "Design fundamentals",
             "Colour theory and typography",
@@ -272,9 +271,11 @@ def is_domain_enrollable(domain_id: int) -> tuple[bool, str | None]:
         return True, None
 
     if entry.status == DomainStatus.AUTHORING_ONLY:
+        active_names = ", ".join(e.name for e in list_enrollable_registry_domains())
+        hint = f"Please select one of the active tracks: {active_names}." if active_names else "No domains are currently open for enrollment."
         return (
             False,
-            f"The {entry.name} track is currently in authoring. Enrollment is temporarily paused while lessons and assessments are being authored. Please select one of the active tracks: Java Developer, Python Developer, Full Stack Web Developer, or Data Analyst.",
+            f"The {entry.name} track is currently in authoring. Enrollment is temporarily paused while lessons and assessments are being authored. {hint}",
         )
 
     if entry.status == DomainStatus.COMING_SOON:

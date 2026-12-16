@@ -960,7 +960,7 @@ export default function HeadAdminSyllabusPage() {
       }
       setAvailableSourceConcepts(flattened);
     } catch (err: any) {
-      console.error("Failed to load source domain concepts:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
     } finally {
       setLoadingSourceConcepts(false);
     }

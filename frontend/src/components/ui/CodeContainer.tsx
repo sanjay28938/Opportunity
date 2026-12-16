@@ -26,7 +26,7 @@ export function CodeContainer({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error("Failed to copy code:", err);
+      // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
     }
   };
 

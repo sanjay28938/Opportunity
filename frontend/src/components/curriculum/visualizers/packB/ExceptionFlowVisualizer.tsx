@@ -219,7 +219,7 @@ export default function ExceptionFlowVisualizer({
       {/* Explanation Banner */}
       <div className="p-3 bg-white border border-slate-300 rounded-xl space-y-1">
         <div className="flex items-center gap-2 text-xs font-semibold text-cyan-700">
-          <span>🔍 Step Analysis:</span>
+          <span> Step Analysis:</span>
           <span className="font-mono text-slate-900">{currentStep.label}</span>
         </div>
         <p className="text-xs text-slate-700 leading-relaxed">{currentStep.explanation}</p>

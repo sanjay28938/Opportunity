@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Globe, Landmark, Mail } from "lucide-react";
-import { getToken } from "@/lib/auth";
+import { isAuthenticated } from "@/lib/auth";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 
@@ -13,7 +13,7 @@ export default function Home() {
     process.env.NEXT_PUBLIC_CONTACT_EMAIL || "contact@opportunityai.org";
 
   useEffect(() => {
-    setIsLoggedIn(!!getToken());
+    setIsLoggedIn(isAuthenticated());
   }, []);
 
   return (

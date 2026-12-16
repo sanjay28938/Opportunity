@@ -22,6 +22,7 @@ import {
   CheckCircle2,
   AlertCircle,
   XCircle,
+  ArrowRight,
 } from "lucide-react";
 import {
   Concept,
@@ -40,9 +41,17 @@ interface ConceptReaderProps {
   concept: Concept;
   onClose: () => void;
   onCompleted: (conceptId: string, status: string) => void;
+  embedded?: boolean;
+  nextAction?: { label: string; onClick: () => void } | null;
 }
 
-export default function ConceptReader({ concept, onClose, onCompleted }: ConceptReaderProps) {
+export default function ConceptReader({
+  concept,
+  onClose,
+  onCompleted,
+  embedded = false,
+  nextAction = null,
+}: ConceptReaderProps) {
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [gradingResults, setGradingResults] = useState<Record<number, QuickCheckQuestionGradedResult>>({});
   const [submittingQId, setSubmittingQId] = useState<number | null>(null);
@@ -118,13 +127,15 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
   const summaryBlocks: any[] = concept.content_blocks?.filter((b: any) => b.type === "summary") || [];
 
 
-  // Synthesize or use API provided ShortLesson & GoDeeper
+  // Derived from server-provided ShortLesson/GoDeeper or content_blocks only.
+  // Missing blocks yield empty/null fields so sections render honest empty
+  // states instead of fabricated generic pedagogy (Unslop MF-5).
   const shortLesson: ShortLesson = concept.short_lesson || {
     definition:
       (concept.content_blocks?.find((b: any) => b.type === "theory_deep_dive") as any)?.paragraphs?.[0] ||
       (pointsBlocks[0] as any)?.items?.[0]?.text ||
       summaryBlocks[0]?.items?.[0] ||
-      `Foundational concept and operational invariants for ${concept.title}.`,
+      "",
     mental_model:
       (concept.content_blocks?.find((b: any) => b.type === "theory_deep_dive") as any)?.analogy ||
       (concept.content_blocks?.find((b: any) => b.type === "takeaway") as any)?.content ||
@@ -143,12 +154,7 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
           explanation: programBlocks[0].goal,
           expected_output: programBlocks[0].expected_output,
         }
-      : {
-          title: `${concept.title} Standard Execution`,
-          code: `# Practical execution for ${concept.title}\nprint("Executed ${concept.title}")`,
-          explanation: "Executable syntax demonstrating core invariants.",
-          expected_output: `Executed ${concept.title}`,
-        },
+      : null,
     visualizer: visualBlocks[0]
       ? {
           visualizer: visualBlocks[0].visualizer || visualBlocks[0].visualizer_id,
@@ -164,22 +170,14 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
             ...(summaryBlocks[0]?.items || []),
           ].slice(0, 4)
         : summaryBlocks[0]?.items ||
-          (pointsBlocks[0] as any)?.items?.map((it: any) => it.text).slice(0, 4) || [
-            `Enforce strict type and state invariants when invoking ${concept.title}.`,
-            "Separate state representation from presentation logic.",
-            "Always inspect and sanitize untrusted inputs.",
-          ],
+          (pointsBlocks[0] as any)?.items?.map((it: any) => it.text).slice(0, 4) || [],
   };
 
   const goDeeper: GoDeeper = concept.go_deeper || {
     runtime_internals:
       (concept.content_blocks?.find((b: any) => b.type === "theory_deep_dive") as any)?.mechanics ||
-      programBlocks[0]?.steps?.map((s: any) => `Line ${s.line}: ${s.explanation}`) || [
-        `Step 1: Bytecode Compilation — Source parsed into an AST for ${concept.title}.`,
-        "Step 2: Memory Allocation — Stack frames and heap references initialized.",
-        "Step 3: Invariant Enforcement — Type and scope invariants verified at instruction dispatch.",
-      ],
-    memory_or_engine_layout: `Heap Allocation & Execution Stack for ${concept.title}`,
+      programBlocks[0]?.steps?.map((s: any) => `Line ${s.line}: ${s.explanation}`) || [],
+    memory_or_engine_layout: null,
     corner_cases_and_mistakes:
       commonMistakesBlocks.flatMap((b: any) => b.items || []).map((m: any) => ({
         case_or_mistake: m.mistake,
@@ -187,34 +185,15 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
         defensive_solution: m.correction,
       })) || [],
     defensive_coding_rules:
-      commonMistakesBlocks.flatMap((b: any) => b.items || []).map((m: any) => m.correction) || [
-        "Enforce strict boundary validation before executing mutations.",
-        "Catch specific exceptions rather than broad catch-all blocks.",
-      ],
+      commonMistakesBlocks.flatMap((b: any) => b.items || []).map((m: any) => m.correction),
     architectural_problem_solved:
       (concept.content_blocks?.find((b: any) => b.type === "theory_deep_dive") as any)?.problem_solved ||
-      `Eliminates unpredictable runtime state corruption and enables reliable production scaling for ${concept.title}.`,
+      "",
     tradeoffs_matrix:
-      (concept.content_blocks?.find((b: any) => b.type === "theory_deep_dive") as any)?.tradeoffs_matrix || {
-        "Time Complexity": "O(1) optimal lookup / O(N) linear traversal",
-        "Space Complexity": "O(1) auxiliary memory footprint",
-        Pros: "High readability, deterministic state transitions, fast developer iteration",
-        Cons: "Requires defensive boundary checks under high-concurrency throughput",
-      },
+      (concept.content_blocks?.find((b: any) => b.type === "theory_deep_dive") as any)?.tradeoffs_matrix || {},
     interview_qa:
-      (concept.content_blocks?.find((b: any) => b.type === "theory_deep_dive") as any)?.interview_qa || [
-        {
-          question: `How does the runtime optimize ${concept.title} under high concurrency?`,
-          answer:
-            "The runtime caches immutable references and minimizes heap allocations. Engineers must ensure thread-safety and avoid leaking state across concurrent workers.",
-        },
-      ],
-    key_terms: keyTermsBlocks.flatMap((b: any) => b.items || []) || [
-      {
-        term: "Invariant",
-        definition: "A condition that must always remain true throughout execution lifecycle.",
-      },
-    ],
+      (concept.content_blocks?.find((b: any) => b.type === "theory_deep_dive") as any)?.interview_qa || [],
+    key_terms: keyTermsBlocks.flatMap((b: any) => b.items || []),
   };
 
   const totalQuestions = concept.quick_checks?.length || 0;
@@ -299,35 +278,47 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
       ? `${Math.min(896, Math.max(280, viewportWidth - (viewportWidth >= 640 ? 48 : 20)))}px`
       : undefined;
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-slate-900/40 backdrop-blur-xs flex justify-center p-2.5 sm:p-6 animate-in fade-in duration-200">
+  const lessonCard = (
+    <div
+      role={embedded ? undefined : "dialog"}
+      aria-modal={embedded ? undefined : "true"}
+      style={!embedded && modalMaxWidth ? { maxWidth: modalMaxWidth } : undefined}
+      className={
+        embedded
+          ? "bg-white border border-slate-200/80 rounded-2xl w-full min-w-0 flex flex-col shadow-xs overflow-hidden"
+          : "bg-white border border-slate-200/80 rounded-2xl w-full max-w-4xl min-w-0 max-h-[94vh] flex flex-col shadow-2xl overflow-hidden my-auto"
+      }
+    >
+      {/* Top Header */}
       <div
-        role="dialog"
-        aria-modal="true"
-        style={modalMaxWidth ? { maxWidth: modalMaxWidth } : undefined}
-        className="bg-white border border-slate-200/80 rounded-2xl w-full max-w-4xl min-w-0 max-h-[94vh] flex flex-col shadow-2xl overflow-hidden my-auto"
+        className={`px-4 sm:px-7 py-4 border-b border-slate-200/80 bg-white flex items-center justify-between gap-2 min-w-0 ${
+          embedded ? "" : "sticky top-0 z-20 backdrop-blur-xs"
+        }`}
       >
-        
-        {/* Top Header */}
-        <div className="px-4 sm:px-7 py-4 border-b border-slate-200/80 bg-white flex items-center justify-between gap-2 sticky top-0 z-20 backdrop-blur-xs min-w-0">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <span className="text-[11px] uppercase tracking-wider font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 rounded-full">
-                {concept.difficulty}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <span className="text-[11px] uppercase tracking-wider font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 rounded-full">
+              {concept.difficulty}
+            </span>
+            <span className="text-xs text-slate-500 flex items-center gap-1.5 font-medium">
+              <Clock className="w-3.5 h-3.5 text-slate-400" /> {concept.estimated_minutes} min drill
+            </span>
+            {concept.is_core && (
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
+                Core Concept
               </span>
-              <span className="text-xs text-slate-500 flex items-center gap-1.5 font-medium">
-                <Clock className="w-3.5 h-3.5 text-slate-400" /> {concept.estimated_minutes} min drill
+            )}
+            {concept.user_status === "completed" && (
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Completed
               </span>
-              {concept.is_core && (
-                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
-                  Core Concept
-                </span>
-              )}
-            </div>
-            <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight break-words">
-              {concept.title}
-            </h2>
+            )}
           </div>
+          <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight break-words">
+            {concept.title}
+          </h2>
+        </div>
+        {!embedded && (
           <button
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition shrink-0"
@@ -335,10 +326,15 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
           >
             <X className="w-5 h-5" />
           </button>
-        </div>
+        )}
+      </div>
 
-        {/* Scrollable Lesson Body */}
-        <div className="overflow-y-auto overflow-x-hidden px-4 sm:px-7 py-6 space-y-7 flex-1 min-w-0 text-slate-800 text-sm sm:text-base leading-relaxed bg-white">
+      {/* Scrollable Lesson Body */}
+      <div
+        className={`px-4 sm:px-7 py-6 space-y-7 flex-1 min-w-0 text-slate-800 text-sm sm:text-base leading-relaxed bg-white ${
+          embedded ? "" : "overflow-y-auto overflow-x-hidden"
+        }`}
+      >
 
           {/* ================================================================ */}
           {/* ADAPTIVE PEDAGOGY LEVEL SWITCHER                                 */}
@@ -1022,10 +1018,10 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
 
         </div>
 
-        {/* Modal Footer */}
+        {/* Lesson Footer */}
         <div className="px-5 sm:px-7 py-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-500">
-            {hasPassed ? (
+            {hasPassed || concept.user_status === "completed" ? (
               <span className="text-emerald-700 font-bold flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-emerald-600" />
                 <span>Concept Drill Completed</span>
@@ -1052,17 +1048,37 @@ export default function ConceptReader({ concept, onClose, onCompleted }: Concept
                 {markingReviewed ? "Saving..." : "Mark Reviewed & Continue"}
               </button>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition border border-slate-200 cursor-pointer"
-            >
-              Close Lesson
-            </button>
+            {embedded && nextAction ? (
+              <button
+                type="button"
+                onClick={nextAction.onClick}
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>{nextAction.label}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            ) : !embedded ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition border border-slate-200 cursor-pointer"
+              >
+                Close Lesson
+              </button>
+            ) : null}
           </div>
         </div>
 
       </div>
+  );
+
+  if (embedded) {
+    return lessonCard;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-slate-900/40 backdrop-blur-xs flex justify-center p-2.5 sm:p-6 animate-in fade-in duration-200">
+      {lessonCard}
     </div>
   );
 }

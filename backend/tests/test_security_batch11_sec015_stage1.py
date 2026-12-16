@@ -298,17 +298,19 @@ def test_sec015_stage_c_duplicate_router_inventory_and_parity(sec015_env):
     ca_headers = _auth(sec015_env["college_admin"])
     stu_headers = _auth(sec015_env["student"])
 
-    for base in ("/admin/pilot/cohort-overview", "/api/admin/pilot/cohort-overview"):
-        assert c.get(base).status_code == 401
-        assert c.get(base, headers=stu_headers).status_code == 403
-        assert c.get(base, headers=ca_headers).status_code == 200
-        assert c.get(base, headers=ha_headers).status_code == 200
+    # Canonical mounts enforce identical auth/RBAC (M-SEC-20: deprecated
+    # /api aliases removed in Batch C after zero-caller frontend grep).
+    assert c.get("/admin/pilot/cohort-overview").status_code == 401
+    assert c.get("/admin/pilot/cohort-overview", headers=stu_headers).status_code == 403
+    assert c.get("/admin/pilot/cohort-overview", headers=ca_headers).status_code == 200
+    assert c.get("/admin/pilot/cohort-overview", headers=ha_headers).status_code == 200
+    assert c.get("/api/admin/pilot/cohort-overview", headers=ha_headers).status_code == 404
 
-    for base in ("/recruitment/admin/hr-requests", "/api/recruitment/admin/hr-requests"):
-        assert c.get(base).status_code == 401
-        assert c.get(base, headers=stu_headers).status_code == 403
-        assert c.get(base, headers=ca_headers).status_code == 403
-        assert c.get(base, headers=ha_headers).status_code == 200
+    assert c.get("/recruitment/admin/hr-requests").status_code == 401
+    assert c.get("/recruitment/admin/hr-requests", headers=stu_headers).status_code == 403
+    assert c.get("/recruitment/admin/hr-requests", headers=ca_headers).status_code == 403
+    assert c.get("/recruitment/admin/hr-requests", headers=ha_headers).status_code == 200
+    assert c.get("/api/recruitment/admin/hr-requests", headers=ha_headers).status_code == 404
 
     # Confirm frontend/src contains zero /api/recruitment/ or /api/admin/pilot/ callers
     frontend_src = Path(__file__).resolve().parents[2] / "frontend" / "src"

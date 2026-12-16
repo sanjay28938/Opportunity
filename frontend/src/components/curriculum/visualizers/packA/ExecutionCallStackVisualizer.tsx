@@ -57,7 +57,7 @@ export default function ExecutionCallStackVisualizer({
   const handlePushFrame = () => {
     if (frames.length >= maxDepth) {
       setIsStackOverflow(true);
-      setLogMessage("🚨 RecursionError / StackOverflowError: Maximum call stack size exceeded!");
+      setLogMessage(" RecursionError / StackOverflowError: Maximum call stack size exceeded!");
       return;
     }
     setIsStackOverflow(false);
@@ -170,7 +170,7 @@ export default function ExecutionCallStackVisualizer({
     setRecursionDepth(targetDepth);
     if (targetDepth > maxDepth) {
       setIsStackOverflow(true);
-      setLogMessage("🚨 Stack Overflow! Exceeded maximum stack depth limit.");
+      setLogMessage(" Stack Overflow! Exceeded maximum stack depth limit.");
       return;
     }
     setIsStackOverflow(false);
@@ -226,7 +226,7 @@ export default function ExecutionCallStackVisualizer({
       >
         {isStackOverflow && (
           <div className="absolute inset-0 bg-rose-50 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center z-20 rounded-xl">
-            <span className="text-4xl mb-2">💥</span>
+            <span className="text-4xl mb-2"></span>
             <h4 className="text-base font-black text-rose-800 uppercase tracking-wider">
               RecursionError: Stack Overflow
             </h4>

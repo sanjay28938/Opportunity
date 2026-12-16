@@ -1,0 +1,59 @@
+# OpportunityAI Main — Security Findings Register (2026-12-13)
+
+Severity: Critical/High/Medium/Low/Informational. Confidence: Confirmed / Strong Evidence / Suspected. "Approval" = external action required before fix. Secret values are never reproduced (locations/categories/lengths only).
+
+| ID | Sev | Conf | Area / Evidence (file:line) | Impact · Prerequisites | Fix · Regression test | Approval |
+|---|---|---|---|---|---|---|
+| M-SEC-01 | **High** (Critical if backend network-reachable) | Confirmed | Secrets/config. `backend/app/config.py:127` ENVIRONMENT default `development`; `:129-130` hardcoded fallback signing keys (redacted); live `.env` lacks `ENVIRONMENT` + `CREDENTIAL_SIGNING_KEY`; boolean-verified effective `SECRET_KEY`(47) and `CREDENTIAL_SIGNING_KEY`(55) **equal source defaults**; prod validator exists `config.py:246-305` but only under prod/staging | Anyone with source forges HS256 tokens for any `sub` incl. head_admin on any instance using this config · backend reachable (today loopback-only mitigates) | Remove secret defaults; fail-fast when unset in every mode; rotate both keys (invalidates sessions — expected). Test: `Settings()` fails with default/missing secrets outside test env; forged-default token → 401 | **Yes — rotation window** |
+| M-SEC-02 | Medium | Confirmed | Authorization/business logic. `subscription_service.py:350-390` `claim_college_seat`: no `user.college_id==pkg.college_id` check; `used_student_seats+=1` (`:379`) on every call incl. existing subscribers; `package_code` unconstrained (`schemas/subscription.py:45,67`); non-atomic read-path grant `:130-139` | Any authenticated user with a leaked/guessed code gains paid institutional tier **for another college** and can exhaust its seats by repeating the claim | Bind claim to claimant college; idempotent per-user claim; atomic conditional increment; hashed high-entropy codes. Test: cross-college claim → 403; double-claim seat count unchanged (isolated accounts) | Code fix local; **data check** on existing package claims |
+| M-SEC-03 | Medium | Confirmed | Business logic (Unslop MF-4). `curriculum_service.py:1102-1115` unconditional `completed`; `:1419,1426` `self_check_passed=True` + reference solution reveal; `activity_service.py:47-50` any-text step completion; `adaptive.py:117-123` client `latest_score` accepted | Student inflates progress, unlocks solutions unearned, skews adaptive tiering/downstream evidence · authenticated student | Server-derive completion from graded evidence; gate reference solution; tier from server records. Test: completion without graded evidence → unchanged progress | **Product decision** (semantics) |
+| M-SEC-04 | Low | Confirmed (live) | Exposure. `main.py:69-74` no `docs_url/openapi_url` disabling; live `GET /docs,/redoc,/openapi.json` → 200 (413,621 B) | Unauthenticated complete route/schema map · network reachability | Disable docs/OpenAPI in prod/staging or admin-gate. Test: prod-config app → 404s | Local fix |
+| M-SEC-05 | Low | Confirmed | Auth enumeration. Distinct exists-errors `auth.py:41-46`, `recruitment_service.py:67-71`, `college_service.py:92-95` (login generic `:80-84`) | Valid-email harvesting for phishing/stuffing · unauthenticated | Uniform responses + out-of-band confirmation. Test: existing vs new email indistinguishable | Local fix |
+| M-SEC-06 | Low (Med impact) | Confirmed code | Authorization. `recruitment_service.py:81-87` creates `hr_pending, is_active=True`; no role allowlist in `deps.py:73-88` (only `talent.py:119,142` re-block); `talent_discovery_service.py:61` + `models/company.py:39` default `is_verified=True` | Unvetted HR registrants get working accounts pre-approval + verified employer profile; 6 `hr_pending` users exist live | `is_active=False`/pending scope until approval; central deny; `is_verified=False` default. Test: pending-HR generic route → 403 | **Owner disposition** of pending pool |
+| M-SEC-07 | Low | Confirmed pattern · Medium payload impact | Error leakage. `api/agents.py:117,119,270,272,290` `detail=str(exc)` bypassing `safe_http_exception` (`error_utils.py:18-31`); validation embeds raw exc `agents/tools/registry.py:173` | Internal tool/validation detail to authenticated agent users | Route via safe handler. Test: fault injection → static public detail only | Local fix |
+| M-SEC-08 | Medium | Confirmed | Frontend session. `frontend/src/lib/auth.ts:25-34` dual-writes JWT to session+**local**Storage, re-adopts local→session `:8-21`; `lib/api.ts:160-163`; tamperable user JSON `:71-80`; HttpOnly cookie bypassed (`app/api/auth/session/route.ts:42-50`) — SEC-013 downgrade ground | Any XSS/extension/shared-machine read steals persistent bearer (24 h TTL) · XSS or local access | Memory-only access token + HttpOnly rotating refresh via BFF, or cookie-only proxy. Test: login → no token in web storage; logout revokes all tabs | Local fix (auth-flow change) |
+| M-SEC-09 | Medium | Confirmed | Frontend CSRF/session. `app/api/auth/session/route.ts:10-50,58-76` public POST mints cookie from any backend-valid token, no Origin/CSRF/custom-header check; DELETE unauthenticated; `Secure` conditional on prod+HTTPS trusting `x-forwarded-proto` (`routeSecurity.ts:89-95`) | Login-CSRF/session-fixation with attacker's valid token (SameSite=Lax partially mitigates) | Trusted-Origin + custom-header/CSRF requirement; SameSite=Strict; force Secure in prod. Test: cross-origin POST → 403, no Set-Cookie | Local fix |
+| M-SEC-10 | Low | Confirmed gap (backend mitigates) | Frontend route table. `routeSecurity.ts:99-139,319-324` `getAllowedRolesForPath()=null` → any verified role for `/plan/*,/profile,/onboarding,/diagnostic/*,/recruitment,/projects/*,/ideas/*,/community,/settings`; some pages check `isAuthenticated()` only client-side | UI over-exposure to hr/college_admin on student surfaces; exploitable only if a backend route also misses its check (none confirmed this audit) | Deny-by-default route×role table. Test: matrix in `sec013.test.mjs` style | Local fix |
+| M-SEC-11 | Low | Confirmed | Frontend headers. Divergent CSPs `next.config.mjs:12-35` + middleware `routeSecurity.ts:31-59`: prod `script-src/style-src 'unsafe-inline'`, `img-src https:`, `connect-src … https:`; no nonce/reporting | Weakens XSS containment/exfiltration resistance if a sink appears (none found today) | Single CSP source; nonce-based `script-src 'self'`; drop bare `https:`. Test: prod header snapshot asserts neither pattern | Local fix |
+| M-SEC-12 | Low | Suspected→Confirmed code | Frontend XSS/redirect. `app/agents/page.tsx:172-173,209,611-618` renders server/LLM `suggested_routes` as raw `<Link href>` without `sanitizeHref` | Prompt-injected/compromised route (`//evil`, `https://…`, possibly `javascript:`) becomes phishing/XSS pill · authenticated agent user | `sanitizeHref(...,allowRelative)` + internal-prefix allowlist. Test: `//evil`,`javascript:` payloads inert | Local fix |
+| M-SEC-13 | Low | Confirmed | Transport fallback. `next.config.mjs:3`, `lib/api.ts:146`, `middleware.ts:14`, session route `:8`, `.env.example:2` default `http://localhost:8000` | Prod build missing env sends bearer cleartext to localhost (broken-but-dangerous downgrade) | Fail prod build/start unless HTTPS (loopback dev-only). Test: unset/http prod build fails fast | Local fix |
+| M-SEC-14 | Low | Confirmed | File handling (client). `app/admin/syllabus/page.tsx:4398-4405` + `lib/api.ts:1392-1398`: CSV via `accept` hint only; whole file `file.text()`→JSON, no size/ext/MIME check | Head-admin self-DoS/browser exhaustion; backend parser size/formula behaviour unverified | Size cap + type check pre-read. Test: oversized/non-CSV rejected, no network call | Local fix (+server check) |
+| M-SEC-15 | Low | Confirmed | Logging/PII. ~19 backend `logger…{user.email}` sites (e.g. `admin_syllabus.py:379,533,600`, `review_publish_service.py:67,111,456,534`) + ~22 frontend `console.error(err)` | PII in logs; log viewers/retention become disclosure surface | Log IDs not emails; strip error objects in prod. Test: grep gates in CI | Local fix |
+| M-SEC-16 | Informational | Confirmed | Privacy. `app/privacy/page.tsx:28-29,110` draft/legal-review text asserts deletion leaves "no retained shadows or undeleted backups" while 3.5 GB backup DBs exist; HR signup UI has no consent acknowledgment (student flow `:301-316` does) | Misleading privacy claim; consent gap for HR PII (name/email/company/phone) | Legal-aligned policy text; HR consent captured server-side. Test: HR submit blocked w/o consent; record persists consent ts | **Legal/org** |
+| M-SEC-17 | Low | Confirmed | Cross-app CORS. `config.py:396-425`: non-prod `cors_origins` **always appends** `localhost:3001/3002` (+127 forms) regardless of env; live `ENVIRONMENT=development`; credentialed CORS `main.py:118-124`. Live env raw list is 3000-only — property overrides upward | Main API trusts Pilot/other local origins in dev; any app served on :3001/:3002 gets credentialed browser access (token still needed) | Only append dev origins when explicitly configured; never in prod/staging (already excluded there). Test: dev `cors_origins` == env list | Local fix |
+| M-SEC-18 | Informational→Low | Confirmed (current runtime) | Infra binding. Frontend dev server listens `0.0.0.0:3000` (+IPv6) while backends bind `127.0.0.1` — LAN-reachable dev/HMR surface on shared networks | LAN attacker reaches dev frontend (full app logic, HMR) · same LAN | `next dev -H 127.0.0.1` locally; prod behind TLS proxy bound explicitly. Test: netstat loopback-only | Local fix |
+| M-SEC-19 | Medium | Confirmed | Session lifetime. `ACCESS_TOKEN_EXPIRE_MINUTES=1440` (24 h) + persistent storage (M-SEC-08) compounds theft window; per-token `jti` revocation exists but browser copy persists across tabs until logout/expiry | Stolen-browser-token usable up to 24 h | Short access TTL (≤15–60 m) + rotating refresh. Test: stolen-token replay after refresh-rotation → 401 | Local fix (with M-SEC-08) |
+| M-SEC-20 | Informational | Confirmed | Surface. Deprecated hidden mounts `main.py:171,184` (`/api/admin/pilot`, `/api/recruitment`, schema-hidden); duplicate surface with identical deps | Audit/scanner confusion; future route added to one mount only could diverge | Remove aliases after frontend cutover grep. Test: single mount per router | Local fix |
+
+**Counts:** Critical 0 · High 1 · Medium 5 (02, 03, 08, 09, 19) · Low 11 (04, 05, 06, 07, 10, 11, 12, 13, 14, 15, 17) · Informational 3 (16, 18, 20). Total 20.
+
+**Explicitly not findings:** Python CVE status is *unknown* (tooling absent — not "clean"); live BOLA pairs are code-read conclusions, not exploit-confirmed (see coverage matrix NOT VERIFIED rows).
+
+---
+
+## Appendix B — Remediation status (2026-12-13, Batches A–D)
+
+Evidence: `SECURITY_REMEDIATION_BATCH_*_REPORT.md` + `SECURITY_REMEDIATION_BATCH_C_DECISIONS.md` + consolidated completion report (same `docs/` folder). No live rotation/migration/deployment performed.
+
+| ID | Status |
+|---|---|
+| M-SEC-01 | Code fixed–Verified; **live rotation gated** |
+| M-SEC-02 | Fixed–Verified; live data check clean (0 packages/subscriptions) |
+| M-SEC-03 | **Proposed** (product decision, Decisions §2) |
+| M-SEC-04 | Fixed |
+| M-SEC-05 | Fixed |
+| M-SEC-06 | Code fixed; **live pool (6 active hr_pending) disposition gated** |
+| M-SEC-07 | Fixed |
+| M-SEC-08 | Interim fixed (sessionStorage-only); full redesign **proposed** (ADR §3) |
+| M-SEC-09 | Fixed |
+| M-SEC-10 | Fixed (deny-by-default, Batch C) |
+| M-SEC-11 | Partial (bare `https:` removed; nonce **proposed**) |
+| M-SEC-12 | Fixed |
+| M-SEC-13 | Fixed |
+| M-SEC-14 | Fixed (client + server caps) |
+| M-SEC-15 | Fixed |
+| M-SEC-16 | Code fixed (HR consent); **counsel pending** for retention text |
+| M-SEC-17 | Fixed |
+| M-SEC-18 | Fixed (script pinning; live re-verify at restart) |
+| M-SEC-19 | **Proposed** (ADR §3) |
+| M-SEC-20 | Fixed (aliases removed, Batch C) |

@@ -3,15 +3,24 @@ from app.config import settings
 
 
 def get_auth_headers(client, email: str = "mock_test@example.com") -> dict[str, str]:
-    """Helper to register and login a user, returning Authorization headers."""
+    """Helper to register, approve, and login a user, returning Authorization headers."""
+    from tests.conftest import TestingSessionLocal
+    from app.models.user import User
+
     signup_data = {
         "email": email,
         "password": "SecurePassword123!",
         "full_name": "Mock Mode Tester",
+        "university_registration_number": f"REG-{abs(hash(email)) % 1000000:06d}",
         "college_code": "CAMPUS-2026",
         "consent_given": True,
     }
     client.post("/auth/signup", json=signup_data)
+    with TestingSessionLocal() as s:
+        u = s.query(User).filter(User.email == email).one()
+        u.admission_status = "APPROVED"
+        u.college_id = 1
+        s.commit()
     login_res = client.post(
         "/auth/login",
         json={"email": email, "password": "SecurePassword123!"},
@@ -128,11 +137,11 @@ def test_mock_mode_generates_full_tailored_plan_for_web_developer(monkeypatch, c
     assert plan["steps"][0]["is_done"] is False
     assert plan["steps"][0]["order_index"] == 1
 
-    # 6. Verify steps can be toggled
+    # 6. Mastery gate: steps cannot be toggled done without lesson evidence
     first_step_id = plan["steps"][0]["id"]
     toggle_res = client.patch(f"/plan-steps/{first_step_id}", headers=headers)
-    assert toggle_res.status_code == 200
-    assert toggle_res.json()["is_done"] is True
+    assert toggle_res.status_code == 409
+    assert "lesson" in toggle_res.json()["detail"].lower()
 
 
 def test_mock_mode_generates_full_plan_for_data_ai_beginner(monkeypatch, client):

@@ -107,7 +107,7 @@ export default function PrivacyPage() {
                 , go to the <strong>Danger Zone</strong>, and confirm account deletion.
               </p>
               <p>
-                <strong>What happens:</strong> A single cascading transaction permanently deletes your user account, student profile, all generated career plans, and every checklist step from our database. No retained shadows or undeleted backups remain.
+                <strong>What happens:</strong> Your user account, student profile, generated career plans, and checklist steps are permanently deleted from our primary database. Access-restricted backups may retain copies until they expire under the backup retention schedule; deletion from backups occurs on expiry/rotation (retention periods pending legal review — see draft notice above).
               </p>
             </div>
           </section>

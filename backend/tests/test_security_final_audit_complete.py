@@ -661,7 +661,7 @@ def test_sec008_real_local_jdk_harness_execution_and_system_exit_fail_closed():
 def test_sec009_production_config_validator_rejects_dev_and_passes_disposable_prod(tmp_path):
     """SEC-009 production validator must fail closed on dev/HTTP/temp values and pass strict HTTPS config."""
     import sqlite3
-    from scripts.validate_production_config import validate_production_env
+    from scripts.validate_production_config import expected_alembic_head, validate_production_env
 
     # 1. Incomplete development env fails
     bad = validate_production_env(
@@ -678,11 +678,13 @@ def test_sec009_production_config_validator_rejects_dev_and_passes_disposable_pr
     assert any("ALLOWED_ORIGINS" in err for err in bad["errors"])
     assert any("ALLOWED_APP_ORIGINS" in err for err in bad["errors"])
 
-    # 2. Disposable compliant SQLite DB at alembic 025 + strict HTTPS env passes
+    # 2. Disposable compliant SQLite DB at the current alembic head + strict HTTPS env passes
     db_file = tmp_path / "prod_ready_probe.db"
     conn = sqlite3.connect(db_file)
     conn.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
-    conn.execute("INSERT INTO alembic_version (version_num) VALUES ('025_auth_token_revocation')")
+    conn.execute(
+        "INSERT INTO alembic_version (version_num) VALUES (?)", (expected_alembic_head(),)
+    )
     conn.commit()
     conn.close()
 
@@ -716,6 +718,36 @@ def test_sec009_production_config_validator_rejects_dev_and_passes_disposable_pr
     bad_serialized = str(bad_throttle)
     assert "ProdJwtSecret_UnitTest" not in bad_serialized
     assert "ProdCredSecret_UnitTest" not in bad_serialized
+
+
+def test_sec009_validator_database_readiness_tracks_alembic_head(tmp_path):
+    """Unslop B-1: validator must expect the CURRENT alembic head (not a stale
+    hardcoded revision): head passes, stale previous revision and unknown
+    revisions fail database_readiness."""
+    import sqlite3
+
+    from scripts.validate_production_config import expected_alembic_head, validate_production_env
+
+    head = expected_alembic_head()
+    assert head, "alembic chain must resolve a current head"
+
+    def probe(revision: str):
+        db_file = tmp_path / f"probe_{revision}.db"
+        conn = sqlite3.connect(db_file)
+        conn.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+        conn.execute("INSERT INTO alembic_version (version_num) VALUES (?)", (revision,))
+        conn.commit()
+        conn.close()
+        result = validate_production_env({}, db_path=db_file)
+        return result["checks"]["database_readiness"]
+
+    assert probe(head)["passed"] is True
+    # Previous known revision (025) is stale once head has moved past it.
+    if head != "025_auth_token_revocation":
+        stale = probe("025_auth_token_revocation")
+        assert stale["passed"] is False
+        assert stale["expected_alembic_head"] == head
+    assert probe("999_no_such_revision")["passed"] is False
 
 
 def test_sec015_rotate_admin_password_revokes_prior_jwt_and_audits(audit_env):

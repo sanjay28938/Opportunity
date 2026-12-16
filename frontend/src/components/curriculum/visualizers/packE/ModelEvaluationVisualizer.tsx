@@ -41,7 +41,7 @@ export default function ModelEvaluationVisualizer({
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
         <div className="flex items-center gap-2">
           <span className="text-xs text-emerald-700 font-bold uppercase tracking-wider">
-            📊 ML Classification Evaluation &amp; Confusion Matrix
+             ML Classification Evaluation &amp; Confusion Matrix
           </span>
           <span className="text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-500/30 font-mono">
             Binary Metrics

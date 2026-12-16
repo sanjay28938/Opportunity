@@ -1,5 +1,5 @@
 from typing import Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 from app.config import settings
 
@@ -14,6 +14,18 @@ engine = create_engine(
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+# SECURITY REMEDIATION (FK integrity): SQLite leaves foreign-key enforcement
+# OFF by default, which allowed orphan rows to accumulate silently.
+# Enable enforcement on every pooled connection (no effect on existing data;
+# orphan cleanup in live DBs remains a separately approved data operation).
+if is_sqlite:
+    @event.listens_for(engine, "connect")
+    def _enable_sqlite_fk(dbapi_connection, _record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 class Base(DeclarativeBase):

@@ -15,7 +15,7 @@ import {
   Award,
   CheckCircle2,
 } from "lucide-react";
-import { profileApi, domainApi, authApi, isDomainInAuthoring } from "@/lib/api";
+import { profileApi, domainApi, authApi, admissionApi, isDomainInAuthoring } from "@/lib/api";
 import { isAuthenticated } from "@/lib/auth";
 import {
   Domain,
@@ -340,20 +340,35 @@ function OnboardingContent() {
     const initData = async () => {
       try {
         setInitialLoading(true);
-        // Fetch current user and domain list in parallel
-        const [me, domainList] = await Promise.all([
+        // Fetch current user, domain list, and college access in parallel
+        const [me, domainList, collegeAccess] = await Promise.all([
           authApi.getMe(),
           domainApi.listRegistryAll().catch(() => domainApi.list()),
+          admissionApi.getMyCollegeAccess().catch(() => null),
         ]);
+        if (me.role === "student" && me.admission_status && me.admission_status !== "APPROVED") {
+          router.replace("/pending-approval");
+          return;
+        }
+        const disabledForCollege = new Set<number>(
+          (collegeAccess?.domains || [])
+            .filter((d) => !d.is_enabled_for_college)
+            .map((d) => d.domain_id)
+        );
+        const filteredDomains = domainList.filter((d) => !disabledForCollege.has(d.id));
         setCurrentUser(me);
-        setDomains(domainList);
+        setDomains(filteredDomains);
         setFullName(me.full_name);
-        if (me.college_name) {
-          setCollegeName(me.college_name);
+        if (collegeAccess?.college_name || me.college_name) {
+          setCollegeName(collegeAccess?.college_name || me.college_name || "");
         }
 
         const isEnrollableDomain = (d: Domain) =>
-          d.is_enrollable && !isDomainInAuthoring(d) && d.status !== "COMING_SOON" && d.status !== "AUTHORING_ONLY";
+          d.is_enrollable &&
+          !disabledForCollege.has(d.id) &&
+          !isDomainInAuthoring(d) &&
+          d.status !== "COMING_SOON" &&
+          d.status !== "AUTHORING_ONLY";
 
         // Check if there is an existing profile
         const existingProfile = await profileApi.getProfile().catch(() => null);
@@ -442,7 +457,7 @@ function OnboardingContent() {
           setStep(parseInt(stepParam, 10));
         }
       } catch (err: any) {
-        console.error("Initialization error:", err);
+        // Error surfaced via UI state; not console-logged (M-SEC-15/P-SEC-21).
       } finally {
         setInitialLoading(false);
       }
@@ -518,18 +533,6 @@ function OnboardingContent() {
       setError(`Please select a valid semester (1-${maxSemesters}) for ${course}.`);
       return;
     }
-    if (!Number.isInteger(hoursPerWeek) || hoursPerWeek < 5 || hoursPerWeek > 30) {
-      setError("Weekly study hours must be a whole number between 5 and 30.");
-      return;
-    }
-    if (
-      !Number.isInteger(usableWeeksPerSemester) ||
-      usableWeeksPerSemester < 16 ||
-      usableWeeksPerSemester > 20
-    ) {
-      setError("Usable study weeks per semester must be between 16 and 20.");
-      return;
-    }
     if (!startingKnowledge) {
       setError("Please select your starting knowledge level (Beginner, Intermediate, Advanced, or Master).");
       return;
@@ -544,16 +547,20 @@ function OnboardingContent() {
       return;
     }
     const domainObj = domains.find((d) => d.id === selectedDomainId);
+    const activeNames = domains
+      .filter((d) => d.is_enrollable && d.status === "ACTIVE" && !isDomainInAuthoring(d))
+      .map((d) => d.name);
+    const activeHint = activeNames.length
+      ? `Enrollment is currently open for: ${activeNames.join(", ")}.`
+      : "No domains are currently open for enrollment.";
     if (!domainObj || !domainObj.is_enrollable || isDomainInAuthoring(domainObj) || domainObj.status === "AUTHORING_ONLY") {
       setError(
-        "The Forward Deployed Engineer track is currently in authoring. Please select one of the active tracks: Java Developer, Python Developer, Full Stack Web Developer, or Data Analyst."
+        `${domainObj?.name || "This track"} is currently in authoring. ${activeHint}`
       );
       return;
     }
     if (domainObj.status === "COMING_SOON") {
-      setError(
-        `The ${domainObj.name} track is coming soon. Enrollment is currently open for active tracks: Java Developer, Python Developer, Full Stack Web Developer, and Data Analyst.`
-      );
+      setError(`The ${domainObj.name} track is coming soon. ${activeHint}`);
       return;
     }
     const pSets = getProgramSetsInfo(course, yearOfStudy, domainObj.name);
@@ -582,26 +589,23 @@ function OnboardingContent() {
       setStep(1);
       return;
     }
-    if (!Number.isInteger(hoursPerWeek) || hoursPerWeek < 5 || hoursPerWeek > 30) {
-      setError("Weekly study hours must be between 5 and 30.");
-      setStep(1);
-      return;
-    }
     if (!startingKnowledge) {
       setError("Please select your starting knowledge level.");
       setStep(1);
       return;
     }
+    const activeDomainNames = domains
+      .filter((d) => d.is_enrollable && d.status === "ACTIVE" && !isDomainInAuthoring(d))
+      .map((d) => d.name);
+    const activeDomainHint = activeDomainNames.length
+      ? `Enrollment is currently open for: ${activeDomainNames.join(", ")}.`
+      : "No domains are currently open for enrollment.";
     if (!currentDomain || !currentDomain.is_enrollable || isDomainInAuthoring(currentDomain) || currentDomain.status === "AUTHORING_ONLY") {
-      setError(
-        "The Forward Deployed Engineer track is currently in authoring. Please select one of the active tracks: Java Developer, Python Developer, Full Stack Web Developer, or Data Analyst."
-      );
+      setError(`${currentDomain?.name || "This track"} is currently in authoring. ${activeDomainHint}`);
       return;
     }
     if (currentDomain.status === "COMING_SOON") {
-      setError(
-        `The ${currentDomain.name} track is coming soon. Enrollment is currently open for active tracks: Java Developer, Python Developer, Full Stack Web Developer, and Data Analyst.`
-      );
+      setError(`The ${currentDomain.name} track is coming soon. ${activeDomainHint}`);
       return;
     }
 
@@ -819,70 +823,6 @@ function OnboardingContent() {
               </select>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="onboarding-hours-input"
-                    className="text-xs font-semibold text-slate-700 uppercase tracking-wider flex items-center gap-1.5"
-                  >
-                    <Clock className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Weekly Study Hours (5–30) <span className="text-red-500">*</span></span>
-                  </label>
-                </div>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="range"
-                    min={5}
-                    max={30}
-                    value={Math.min(30, Math.max(5, Number(hoursPerWeek) || 15))}
-                    onChange={(e) => setHoursPerWeek(Number(e.target.value))}
-                    aria-label="Weekly Study Hours Slider"
-                    className="flex-1 accent-indigo-600 cursor-pointer"
-                  />
-                  <input
-                    id="onboarding-hours-input"
-                    type="number"
-                    min={5}
-                    max={30}
-                    value={hoursPerWeek}
-                    onChange={(e) => setHoursPerWeek(Number(e.target.value))}
-                    className="w-20 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900 text-center focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Dedicated study hours per week (5 to 30 hrs).
-                </p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="onboarding-usable-weeks"
-                    className="text-xs font-semibold text-slate-700 uppercase tracking-wider flex items-center gap-1.5"
-                  >
-                    <Calendar className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Usable Weeks / Sem (16–20)</span>
-                  </label>
-                  <span className="text-xs font-bold text-indigo-700">{usableWeeksPerSemester} wks</span>
-                </div>
-                <input
-                  id="onboarding-usable-weeks"
-                  type="range"
-                  min={16}
-                  max={20}
-                  value={usableWeeksPerSemester}
-                  onChange={(e) => setUsableWeeksPerSemester(Number(e.target.value))}
-                  className="w-full accent-indigo-600 cursor-pointer"
-                />
-                <p className="text-[11px] text-slate-600">
-                  1 semester = 6 months (26 calendar weeks) &bull;{" "}
-                  <strong className="text-slate-900">{availableHoursPerSemester} hrs/sem</strong>{" "}
-                  available ({usableWeeksPerSemester} &times; {hoursPerWeek})
-                </p>
-              </div>
-            </div>
-
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                 Starting Knowledge Level <span className="text-red-500">*</span>
@@ -923,15 +863,23 @@ function OnboardingContent() {
               <input
                 type="text"
                 value={collegeName}
-                onChange={(e) => setCollegeName(e.target.value)}
+                readOnly={!!currentUser?.college_name}
+                disabled={!!currentUser?.college_name}
+                onChange={(e) => {
+                  if (!currentUser?.college_name) setCollegeName(e.target.value);
+                }}
                 placeholder="e.g. Demo Institute of Technology"
-                className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                className={`w-full px-4 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none ${
+                  currentUser?.college_name
+                    ? "bg-slate-50 border-slate-200 text-slate-700 cursor-not-allowed font-semibold"
+                    : "bg-white border-slate-300 text-slate-900"
+                }`}
               />
               <span className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
                 {currentUser?.college_name ? (
                   <>
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Verified via your registered college invite code.</span>
+                    <span>Assigned by Head Admin verification (read-only).</span>
                   </>
                 ) : (
                   <span>Enter your official college or university name.</span>
@@ -1217,8 +1165,7 @@ function OnboardingContent() {
                     </span>
                   </p>
                   <h3 className="text-sm font-semibold text-slate-800 mt-1">
-                    {remainingSemesters ?? programSets.setCount} Remaining Semesters &bull; {hoursPerWeek} hrs/week &bull;{" "}
-                    {availableHoursPerSemester} hrs/sem ({usableWeeksPerSemester} usable wks) &bull;{" "}
+                    {remainingSemesters ?? programSets.setCount} Remaining Semesters &bull;{" "}
                     <span className="text-indigo-700">{startingKnowledge}</span>
                   </h3>
                 </div>
@@ -1233,7 +1180,7 @@ function OnboardingContent() {
                   <span>OpportunityAI Multi-Semester Model (6 Months / 26 Calendar Weeks per Semester)</span>
                 </div>
                 <p className="leading-relaxed text-indigo-900/90">
-                  {programSets.description} Calibrated to <strong>{usableWeeksPerSemester} usable study weeks</strong> per semester ({availableHoursPerSemester} total study hours per semester across {remainingSemesters ?? programSets.setCount} remaining semesters), starting at <strong>{startingKnowledge}</strong> level.
+                  {programSets.description} Scheduled across {remainingSemesters ?? programSets.setCount} remaining semesters, starting at <strong>{startingKnowledge}</strong> level.
                 </p>
               </div>
 
@@ -1327,12 +1274,6 @@ function OnboardingContent() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block font-medium">Study Capacity</span>
-                  <span className="font-semibold text-slate-800 text-sm">
-                    {hoursPerWeek} hrs/week &times; {usableWeeksPerSemester} wks = {availableHoursPerSemester} hrs/sem
-                  </span>
-                </div>
-                <div>
                   <span className="text-slate-400 block font-medium">Starting Knowledge</span>
                   <span className="font-semibold text-indigo-700 text-sm inline-flex items-center gap-1">
                     <Layers className="w-3.5 h-3.5" />
@@ -1355,7 +1296,7 @@ function OnboardingContent() {
                   const pSets = getProgramSetsInfo(course, yearOfStudy, currentDomain?.name);
                   return (
                     <span className="inline-block px-3 py-1 rounded-full font-bold bg-indigo-100 text-indigo-900">
-                      {pSets.setCount} Semester Sets ({pSets.tierLabel}) &bull; {hoursPerWeek} hrs/week ({availableHoursPerSemester} hrs/sem)
+                      {pSets.setCount} Semester Sets ({pSets.tierLabel})
                     </span>
                   );
                 })()}

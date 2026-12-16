@@ -8,6 +8,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+# SECURITY REMEDIATION (M-SEC-01): Settings now fails fast outside test environments when
+# signing keys are missing/default/weak. Ephemeral in-memory suites run as ENVIRONMENT=test
+# with test-only secrets injected via the environment (never the live .env values).
+os.environ.setdefault("ENVIRONMENT", "test")
+os.environ.setdefault("SECRET_KEY", "test_only_secret_key_for_pytest_9f27c41aB3d8e6")
+os.environ.setdefault("CREDENTIAL_SIGNING_KEY", "test_only_credential_key_for_pytest_7a41d92cE5b0f3")
+
 from app.database import Base, get_db
 import app.models  # noqa: F401
 from app.models.college import College

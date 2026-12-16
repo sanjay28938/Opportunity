@@ -90,6 +90,11 @@ from app.models.agent import (
     AgentApprovalRequest,
     AgentKnowledgeChunk,
 )
+from app.models.admission import (
+    StudentAdmissionApplication,
+    CollegeDomainAccess,
+    CollegeLearningSetRelease,
+)
 
 __all__ = [
     "User",
@@ -176,5 +181,8 @@ __all__ = [
     "AgentToolExecution",
     "AgentApprovalRequest",
     "AgentKnowledgeChunk",
+    "StudentAdmissionApplication",
+    "CollegeDomainAccess",
+    "CollegeLearningSetRelease",
 ]
 
