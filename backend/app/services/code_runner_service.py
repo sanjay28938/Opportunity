@@ -306,8 +306,11 @@ INSERT OR IGNORE INTO products (id, name, category, price, stock) VALUES
     (3, 'Mechanical Keyboard', 'Electronics', 119.50, 75);
 """
 
-# Cached Docker availability
+# Docker availability is cached briefly to avoid spawning a CLI process for every
+# request while still allowing the Retry action to recover after Docker Desktop starts.
 _docker_available_cache: bool | None = None
+_docker_available_checked_at: float = 0.0
+_DOCKER_AVAILABILITY_CACHE_TTL_SECONDS = 5.0
 
 
 # ============================================================================
@@ -315,14 +318,24 @@ _docker_available_cache: bool | None = None
 # ============================================================================
 
 def is_docker_available() -> bool:
-    """Checks whether the Docker CLI and daemon are reachable on this host."""
-    global _docker_available_cache
-    if _docker_available_cache is not None:
+    """Checks Docker CLI/daemon reachability, refreshing negative results frequently.
+
+    A permanent negative cache made a running backend stay unavailable even after
+    Docker Desktop was started. The short TTL lets a student's Retry action detect
+    Docker recovery without requiring an API server restart.
+    """
+    global _docker_available_cache, _docker_available_checked_at
+    now = time.monotonic()
+    if (
+        _docker_available_cache is not None
+        and now - _docker_available_checked_at < _DOCKER_AVAILABILITY_CACHE_TTL_SECONDS
+    ):
         return _docker_available_cache
 
     docker_bin = shutil.which("docker")
     if not docker_bin:
         _docker_available_cache = False
+        _docker_available_checked_at = now
         return False
 
     try:
@@ -332,10 +345,11 @@ def is_docker_available() -> bool:
             stderr=subprocess.DEVNULL,
             timeout=1.5,
         )
-        _docker_available_cache = (proc.returncode == 0)
+        _docker_available_cache = proc.returncode == 0
     except Exception:
         _docker_available_cache = False
 
+    _docker_available_checked_at = now
     return _docker_available_cache
 
 
